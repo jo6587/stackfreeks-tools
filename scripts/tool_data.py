@@ -49,6 +49,7 @@ ICONS = {
     "innodb-buffer-pool-size-calculator": "chart-pie",
     "apache-maxrequestworkers-calculator": "feather",
     "zfs-arc-size-calculator": "cylinder",
+    "elasticsearch-heap-size-calculator": "search-code",
     "managed-database-cost-calculator": "database",
     # DevOps & Config Generators
     "cron-builder": "calendar-clock",
