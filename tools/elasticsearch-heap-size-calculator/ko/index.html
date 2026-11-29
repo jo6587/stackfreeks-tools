@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html data-force-lang="ko" lang="ko">
+<head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PEC9N890GR"></script>
+<script src="/shared/analytics.js"></script>
+<meta charset="utf-8">
+<link href="/stackfreeks_icon.png" rel="icon" type="image/png">
+<link href="/stackfreeks_icon.png" rel="apple-touch-icon">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>Elasticsearch 힙 크기 계산기 &mdash; 무료 온라인 도구 | StackFreeks</title>
+<meta content="RAM, 컨테이너 메모리 한도, 노드 역할, 같은 서버에서 도는 서비스로 Elasticsearch&middot;OpenSearch의 -Xms/-Xmx를 계산하고, 자동 설정값과 함께 jvm.options 파일&middot;Docker 설정을 복사하세요." name="description">
+<link href="https://tools.stackfreeks.com/tools/elasticsearch-heap-size-calculator/ko/" rel="canonical">
+<link href="https://tools.stackfreeks.com/tools/elasticsearch-heap-size-calculator/" hreflang="en" rel="alternate">
+  <link href="https://tools.stackfreeks.com/tools/elasticsearch-heap-size-calculator/ko/" hreflang="ko" rel="alternate">
+  <link href="https://tools.stackfreeks.com/tools/elasticsearch-heap-size-calculator/" hreflang="x-default" rel="alternate">
+  
+
+
+<meta content="Elasticsearch 힙 크기 계산기 &mdash; 무료 온라인 도구 | StackFreeks" property="og:title">
+<meta content="RAM, 컨테이너 메모리 한도, 노드 역할, 같은 서버에서 도는 서비스로 Elasticsearch&middot;OpenSearch의 -Xms/-Xmx를 계산하고, 자동 설정값과 함께 jvm.options 파일&middot;Docker 설정을 복사하세요." property="og:description">
+<meta content="https://tools.stackfreeks.com/tools/elasticsearch-heap-size-calculator/ko/" property="og:url">
+<meta content="website" property="og:type">
+<meta content="StackFreeks Tools" property="og:site_name">
+<meta content="summary" name="twitter:card">
+<meta content="Elasticsearch 힙 크기 계산기 &mdash; 무료 온라인 도구 | StackFreeks" name="twitter:title">
+<meta content="RAM, 컨테이너 메모리 한도, 노드 역할, 같은 서버에서 도는 서비스로 Elasticsearch&middot;OpenSearch의 -Xms/-Xmx를 계산하고, 자동 설정값과 함께 jvm.options 파일&middot;Docker 설정을 복사하세요." name="twitter:description">
+<link crossorigin href="https://cdn.jsdelivr.net" rel="preconnect">
+<link crossorigin="anonymous" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" integrity="sha384-GIdEBaqGN9mNkDkMkzMHW8EKUqtpPIe/sLj1X7DIrnc9uPtLROJgmuDlh+3rBw0j" referrerpolicy="no-referrer" rel="stylesheet">
+<script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
+<link href="/shared/sf.css" rel="stylesheet">
+<style>
+    /* Elasticsearch Heap Size Calculator — tool-specific only; the shell lives in /shared/sf.css */
+    .tool { padding-bottom: 8px; }
+    .tool code { color: var(--text-1); }
+    .tool-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    .tool-grid > *, .res-grid > * { min-width: 0; }
+    .card-wide { margin-top: 12px; }
+    .card-label { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+    .form-group { margin-bottom: 14px; }
+    .tool label { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
+    .tool input, .tool select { width: 100%; font-variant-numeric: tabular-nums; }
+    .hint { font-size: 13px; color: var(--text-3); margin-top: 4px; line-height: 1.5; overflow-wrap: anywhere; }
+    .res-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .res-grid .form-group { margin-bottom: 10px; }
+
+    /* segmented selectors */
+    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
+    .seg-btn { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font: 500 13px var(--font); padding: 9px 6px; cursor: pointer; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; transition: background-color var(--t), border-color var(--t), color var(--t); }
+    .seg-btn:hover { border-color: var(--text-3); color: var(--text-1); }
+    .seg-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+    .seg-wrap { margin-bottom: 14px; }
+    .seg-wrap[hidden] { display: none; }
+
+    /* result */
+    .result-main { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+    .result-number { font-size: 40px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text-1); overflow-wrap: anywhere; min-width: 0; }
+    .result-unit { font-size: 13px; color: var(--text-3); font-family: var(--font-mono); }
+    .result-flags { font-family: var(--font-mono); font-size: 15px; color: var(--text-1); margin: 4px 0 12px; overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }
+    .auto-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius-s); margin-bottom: 12px; flex-wrap: wrap; }
+    .auto-row .k { font-size: 14px; color: var(--text-2); min-width: 0; overflow-wrap: anywhere; }
+    .auto-row .v { font-size: 20px; font-weight: 650; color: var(--text-1); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
+    .sub-label { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
+    .formula { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 12px; font-family: var(--font-mono); font-size: 13px; color: var(--text-1); line-height: 1.7; overflow-wrap: anywhere; min-width: 0; }
+    .formula .muted { color: var(--text-2); }
+    .alert { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-s); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
+    .alert[hidden] { display: none; }
+    .alert .ico { flex-shrink: 0; margin-top: 2px; }
+    .alert-warn { border: 1px solid var(--warning); background: var(--warning-bg); color: var(--warning); }
+    .alert-danger { border: 1px solid var(--danger); background: var(--danger-bg); color: var(--danger); }
+    .alert-info { border: 1px solid var(--border-2); background: var(--surface-2); color: var(--text-1); }
+    .basis { font-size: 13px; color: var(--text-3); margin-top: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+    .basis a { color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; }
+    .basis a:hover { color: var(--text-1); }
+
+    /* memory breakdown */
+    .bar { display: flex; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-bottom: 12px; }
+    .bar span { display: block; height: 100%; min-width: 0; }
+    .seg-heap { background: var(--accent); }
+    .seg-off { background: var(--text-3); }
+    .seg-res { background: var(--border-2); }
+    .bd-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .bd-row:last-child { border-bottom: none; }
+    .bd-key { color: var(--text-1); min-width: 0; overflow-wrap: anywhere; display: flex; gap: 8px; align-items: baseline; }
+    .bd-key small { display: block; font-size: 13px; color: var(--text-3); }
+    .dot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+    .dot-none { background: none; border: 1px solid var(--border-2); }
+    .bd-val { color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; min-width: 0; }
+    .bd-val small { display: block; font-weight: 400; font-size: 13px; color: var(--text-3); }
+    .bd-row.total .bd-key, .bd-row.total .bd-val { font-weight: 650; }
+
+    /* commands */
+    .cmd-item { margin-top: 14px; }
+    .cmd-item:first-of-type { margin-top: 0; }
+    .cmd-wrap { position: relative; }
+    .cmd-block { margin: 0; padding: 12px 96px 12px 14px; font-size: 13px; color: var(--text-1); line-height: 1.8; white-space: pre; overflow-x: auto; }
+    .copy-btn { position: absolute; top: 7px; right: 7px; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font: 600 13px var(--font); padding: 3px 10px; cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
+    .copy-btn:hover { color: var(--text-1); border-color: var(--text-3); }
+    .copy-btn[data-copied] { color: var(--success-fg); background: var(--success); border-color: var(--success); }
+
+    .vultr-inline { margin-top: 12px; border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius-s); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .vultr-inline[hidden] { display: none; }
+    .vultr-inline p { font-size: 14px; color: var(--text-1); min-width: 0; overflow-wrap: anywhere; }
+
+    @media (max-width: 768px) {
+      .result-number { font-size: 32px; }
+      .tool-grid { grid-template-columns: minmax(0, 1fr); }
+      .card-box { padding: 16px; }
+    }
+    @media (max-width: 420px) {
+      .seg, .res-grid { grid-template-columns: minmax(0, 1fr); }
+      .cmd-block { font-size: 12px; padding-right: 14px; padding-top: 44px; }
+    }
+  </style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Elasticsearch Heap Size Calculator", "description": "Calculate Elasticsearch or OpenSearch heap (-Xms/-Xmx) from RAM, Docker memory limit and other services. Auto value + jvm.options file.", "url": "https://tools.stackfreeks.com/tools/elasticsearch-heap-size-calculator/ko/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Organization", "name": "StackFreeks", "url": "https://tools.stackfreeks.com/tools/elasticsearch-heap-size-calculator/ko/"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Elasticsearch 힙은 얼마로 잡아야 하나요?", "acceptedAnswer": {"@type": "Answer", "text": "Elastic의 JVM 설정 문서는 Xms와 Xmx를 같은 값으로, 노드가 쓸 수 있는 메모리의 50% 이하로, 그리고 압축 OOP(compressed ordinary object pointers) 한계 아래로 두라고 합니다. 이 한계는 대부분의 시스템에서 약 26GB, 일부 시스템에서는 30GB까지입니다. 50%는 목표가 아니라 상한입니다. 힙이 작을수록 파일 시스템 캐시에 메모리가 더 남습니다. 7.11부터는 힙을 따로 정하지 않으면 노드 역할과 메모리로 자동 설정합니다."}}, {"@type": "Question", "name": "RAM 4GB 서버에서 Elasticsearch 힙은 얼마가 좋나요?", "acceptedAnswer": {"@type": "Answer", "text": "서버에서 다른 서비스가 돌지 않으면 2GB(-Xms2g -Xmx2g)이며, 4GB 데이터 노드에서 자동 설정도 같은 값을 고릅니다. 같은 VPS에서 웹 서버·PHP·데이터베이스가 돈다면 그 메모리를 먼저 빼세요. 예를 들어 PHP-FPM과 MySQL에 1.5GB를 주면 노드에 2.5GB가 남아 힙은 1.25GB(-Xms1280m -Xmx1280m)입니다. 자동 설정은 이런 다른 서비스를 모릅니다."}}, {"@type": "Question", "name": "Docker에서 Elasticsearch 힙 크기는 어떻게 설정하나요?", "acceptedAnswer": {"@type": "Answer", "text": "컨테이너에서는 호스트 RAM이 아니라 컨테이너 안에서 쓸 수 있는 메모리를 기준으로 하므로, 컨테이너 메모리 한도로 힙을 계산하세요. 잠깐 시험할 때는 ES_JAVA_OPTS=\"-Xms2g -Xmx2g\"를 넘기면 됩니다. ES_JAVA_OPTS는 다른 모든 JVM 옵션을 덮어쓰기 때문에 Elastic은 운영 환경에서 권장하지 않습니다. 운영에서는 .options 파일을 /usr/share/elasticsearch/config/jvm.options.d/에 바인드 마운트하세요."}}, {"@type": "Question", "name": "OpenSearch 기본 힙 크기는 얼마인가요?", "acceptedAnswer": {"@type": "Answer", "text": "OpenSearch는 힙을 자동으로 정하지 않습니다. jvm.options 파일의 1GB 힙(-Xms1g -Xmx1g)을 씁니다. OpenSearch 문서는 시스템 RAM의 절반을 권장하고, -Xms와 -Xmx를 같은 값으로 jvm.options나 OPENSEARCH_JAVA_OPTS 환경 변수 중 한 곳에만 설정하라고 합니다. -XX:MaxRAMPercentage 같은 비율 옵션으로는 1GB 기본값이 바뀌지 않습니다."}}, {"@type": "Question", "name": "Elasticsearch가 Xmx보다 메모리를 더 쓰는 이유는?", "acceptedAnswer": {"@type": "Answer", "text": "힙은 일부일 뿐입니다. Elasticsearch는 네트워크 통신에 힙 밖 버퍼를 쓰고, JVM 자체도 메모리가 필요하며, 검색할 때 운영체제의 파일 시스템 캐시로 인덱스 파일을 읽습니다. Elastic도 Elasticsearch가 Xmx 한도보다 메모리를 더 쓰는 것이 정상이라고 합니다. 그래서 작은 서버에서 2GB 머신에 힙 1GB를 주면 다른 서비스에 남는 메모리가 거의 없습니다."}}]}</script>
+<!-- Cloudflare Web Analytics --><script data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}' defer src="https://static.cloudflareinsights.com/beacon.min.js"></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+<nav aria-label="Main" class="nav">
+<div class="nav-inner">
+<a aria-label="StackFreeks Tools" class="logo" href="/ko/"><svg aria-hidden="true" class="logo-mark" height="28" viewbox="0 0 28 28" width="28"><circle cx="14" cy="14" fill="none" r="12.4" stroke="currentColor" stroke-dasharray="64 14" stroke-linecap="round" stroke-width="1.6" transform="rotate(116 14 14)"></circle><text dominant-baseline="central" text-anchor="middle" x="14" y="14">SF</text></svg><span class="logo-text">StackFreeks Tools</span></a>
+<a class="nav-link nav-cat" href="/#cat-vps"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-hard-drive"></use></svg><span data-i18n="cat_vps_server">VPS & Server</span></a>
+<a class="nav-back nav-push" data-i18n="nav_back" href="/ko/">&larr; All Tools</a>
+<a class="nav-blog" href="https://stackfreeks.com" rel="noopener" target="_blank">Blog <svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-arrow-up-right"></use></svg></a>
+<a class="lang-toggle" href="https://tools.stackfreeks.com/tools/elasticsearch-heap-size-calculator/">English</a>
+<button aria-pressed="false" class="theme-toggle" onclick="sfTheme.toggle()" type="button"><svg aria-hidden="true" class="ico i-moon"><use href="/shared/icons.svg#i-moon"></use></svg><svg aria-hidden="true" class="ico i-sun"><use href="/shared/icons.svg#i-sun"></use></svg><span class="sr-only" data-i18n="theme_dark">Dark mode</span></button>
+</div>
+</nav>
+<header class="hero tool-head wrap-tool">
+<span class="tile tile-lg"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-search-code"></use></svg></span>
+<div class="tool-head-text">
+
+<div class="lang-ko">
+<h1>Elasticsearch 힙 크기 계산기</h1>
+<p>RAM, 컨테이너 메모리 한도, 노드 역할, 같은 서버에서 도는 서비스로 Elasticsearch&middot;OpenSearch의 -Xms/-Xmx를 계산하고, 자동 설정값과 함께 jvm.options 파일&middot;Docker 설정을 복사하세요.</p>
+</div>
+<ul class="badges">
+<li><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-circle-check"></use></svg><span data-i18n="badge_free">Free</span></li>
+<li><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-circle-check"></use></svg><span data-i18n="badge_signup">No sign-up</span></li>
+<li><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-circle-check"></use></svg><span data-i18n="badge_browser">Runs in your browser</span></li>
+</ul>
+</div>
+</header>
+<!-- Tool body -->
+<main class="tool wrap-tool">
+<div class="tool-grid">
+<!-- Inputs -->
+<div class="card-box">
+<p class="card-label" data-i18n="lbl_input">Server & node</p>
+<div class="seg-wrap">
+<p class="sub-label" data-i18n="lbl_engine" id="engineLabel">Search engine</p>
+<div aria-labelledby="engineLabel" class="seg" role="radiogroup">
+<button aria-checked="true" class="seg-btn eng-btn active" data-engine="es8" data-i18n="eng_es8" onclick="setEngine('es8')" role="radio" type="button">Elasticsearch 8.x / 9.x</button>
+<button aria-checked="false" class="seg-btn eng-btn" data-engine="es7" data-i18n="eng_es7" onclick="setEngine('es7')" role="radio" type="button">Elasticsearch 7.11&ndash;7.17</button>
+<button aria-checked="false" class="seg-btn eng-btn" data-engine="os" data-i18n="eng_os" onclick="setEngine('os')" role="radio" type="button">OpenSearch</button>
+</div>
+</div>
+<div class="seg-wrap" id="roleWrap">
+<p class="sub-label" data-i18n="lbl_role" id="roleLabel">Node role</p>
+<div aria-labelledby="roleLabel" class="seg" role="radiogroup">
+<button aria-checked="true" class="seg-btn role-btn active" data-i18n="role_data" data-role="data" onclick="setRole('data')" role="radio" type="button">Data / default</button>
+<button aria-checked="false" class="seg-btn role-btn" data-i18n="role_master" data-role="master" onclick="setRole('master')" role="radio" type="button">Master-only</button>
+<button aria-checked="false" class="seg-btn role-btn" data-i18n="role_ml" data-role="ml" onclick="setRole('ml')" role="radio" type="button">ML-only</button>
+</div>
+<p class="hint" id="roleHint"></p>
+</div>
+<div class="form-group">
+<label data-i18n="lbl_ram" for="ramGb">Total server RAM (GB)</label>
+<input id="ramGb" inputmode="decimal" max="4096" min="0.5" step="0.5" type="number" value="4">
+</div>
+<div class="form-group">
+<label data-i18n="lbl_limit" for="limitGb">Container memory limit (GB, optional)</label>
+<input data-i18n-placeholder="ph_none" id="limitGb" inputmode="decimal" max="4096" min="0" placeholder="none &mdash; not in a container" step="0.5" type="number" value>
+<p class="hint" data-i18n="hint_limit">Docker -m / mem_limit. When set, the heap is sized from this limit, not host RAM (Elastic's container rule).</p>
+</div>
+<p class="sub-label" data-i18n="lbl_reserve">Other services on this server (GB)</p>
+<div class="res-grid">
+<div class="form-group">
+<label data-i18n="lbl_res_os" for="resOs">OS extras (agents, monitoring)</label>
+<input id="resOs" inputmode="decimal" max="4096" min="0" step="0.25" type="number" value="0">
+</div>
+<div class="form-group">
+<label data-i18n="lbl_res_web" for="resWeb">Web server / PHP</label>
+<input id="resWeb" inputmode="decimal" max="4096" min="0" step="0.25" type="number" value="0">
+</div>
+<div class="form-group">
+<label data-i18n="lbl_res_db" for="resDb">Database (MySQL, PostgreSQL)</label>
+<input id="resDb" inputmode="decimal" max="4096" min="0" step="0.25" type="number" value="0">
+</div>
+<div class="form-group">
+<label data-i18n="lbl_res_other" for="resOther">Other (Redis, apps)</label>
+<input id="resOther" inputmode="decimal" max="4096" min="0" step="0.25" type="number" value="0">
+</div>
+</div>
+<p class="hint" data-i18n="hint_reserve" style="margin:-4px 0 14px;">The 50% rule already leaves room for the OS itself. Enter only what other services use.</p>
+<div class="form-group" style="margin-bottom:0;">
+<label data-i18n="lbl_check" for="checkGb">Check a heap you already set (GB, optional)</label>
+<input data-i18n-placeholder="ph_check" id="checkGb" inputmode="decimal" max="4096" min="0" placeholder="e.g. 3" step="0.25" type="number" value>
+<p class="hint" data-i18n="hint_check">The breakdown and warnings then use this heap instead of the recommendation.</p>
+</div>
+</div>
+<!-- Result -->
+<div class="card-box">
+<p class="card-label" data-i18n="lbl_result">Recommended heap</p>
+<div class="result-main">
+<span class="result-number" id="resHeap">2</span>
+<span class="result-unit">GB</span>
+</div>
+<p class="result-flags" id="resFlags">-Xms2g -Xmx2g</p>
+<div class="auto-row">
+<span class="k" id="autoKey">Elasticsearch automatic heap</span>
+<span class="v" id="autoVal">2048 MB</span>
+</div>
+<p class="sub-label" data-i18n="lbl_formula">Formula</p>
+<div class="formula">
+<div id="fNode"></div>
+<div id="fHeap"></div>
+<div class="muted" id="fAuto"></div>
+</div>
+<div class="alert alert-danger" hidden id="noneWarn" role="alert"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-circle-x"></use></svg><span id="noneWarnText"></span></div>
+<div class="alert alert-info" hidden id="capNote"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-info"></use></svg><span id="capNoteText"></span></div>
+<div class="alert alert-info" hidden id="osNote"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-info"></use></svg><span id="osNoteText"></span></div>
+<div class="alert alert-warn" hidden id="autoWarn"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-triangle-alert"></use></svg><span id="autoWarnText"></span></div>
+<div class="alert alert-warn" hidden id="lowWarn"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-triangle-alert"></use></svg><span id="lowWarnText"></span></div>
+<div class="vultr-inline" hidden id="ramCta">
+<p id="ramCtaText"></p>
+<a class="btn btn-primary" href="https://www.vultr.com/?ref=9907834-9J" id="ramCtaBtn" rel="nofollow sponsored" target="_blank"></a>
+</div>
+<p class="basis" id="basisNote"></p>
+</div>
+</div>
+<!-- Breakdown -->
+<div class="card-box card-wide">
+<p class="card-label" id="bdLabel">Memory breakdown</p>
+<div aria-hidden="true" class="bar" id="bdBar"></div>
+<div id="bdList"></div>
+<div class="alert alert-warn" hidden id="halfWarn" role="status"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-triangle-alert"></use></svg><span id="halfWarnText"></span></div>
+<div class="alert alert-danger" hidden id="overWarn" role="alert"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-circle-x"></use></svg><span id="overWarnText"></span></div>
+<div class="alert alert-warn" hidden id="oopsWarn"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-triangle-alert"></use></svg><span id="oopsWarnText"></span></div>
+</div>
+<!-- Commands -->
+<div class="card-box card-wide">
+<p class="card-label" data-i18n="lbl_apply">Apply it</p>
+<div class="cmd-item">
+<p class="sub-label" id="cmdFileLabel"></p>
+<div class="cmd-wrap">
+<pre class="cmd-block" id="cmdFile"></pre>
+<button aria-label="Copy JVM options file" class="copy-btn" onclick="copyText('cmdFile', this)" type="button"><svg aria-hidden="true" class="ico ico-inline"><use href="/shared/icons.svg#i-copy"></use></svg><span data-i18n="btn_copy">Copy</span></button>
+</div>
+</div>
+<div class="cmd-item">
+<p class="sub-label" id="cmdDockerLabel"></p>
+<div class="cmd-wrap">
+<pre class="cmd-block" id="cmdDocker"></pre>
+<button aria-label="Copy Docker lines" class="copy-btn" onclick="copyText('cmdDocker', this)" type="button"><svg aria-hidden="true" class="ico ico-inline"><use href="/shared/icons.svg#i-copy"></use></svg><span data-i18n="btn_copy">Copy</span></button>
+</div>
+</div>
+<div class="cmd-item">
+<p class="sub-label" data-i18n="cmd_verify">3. Restart the node, then verify</p>
+<div class="cmd-wrap">
+<pre class="cmd-block" id="cmdVerify"></pre>
+<button aria-label="Copy verify command" class="copy-btn" onclick="copyText('cmdVerify', this)" type="button"><svg aria-hidden="true" class="ico ico-inline"><use href="/shared/icons.svg#i-copy"></use></svg><span data-i18n="btn_copy">Copy</span></button>
+</div>
+</div>
+<span class="sr-only" id="copyStatus" role="status"></span>
+</div>
+</main>
+<!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
+<div class="ad-slot"><!-- ADSENSE_SLOT_TOP --></div>
+<!-- More in this category: previous / next tool -->
+<section aria-labelledby="h-more" class="more-tools">
+<div class="sec-head">
+<h2 data-i18n="more_tools" id="h-more">More server tools</h2>
+<a class="sec-link" href="/#cat-vps"><span data-i18n="all_in_cat">All VPS & Server tools</span><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-arrow-right"></use></svg></a>
+</div>
+<ul class="grid grid-2">
+<li><a class="card prev" href="/tools/zfs-arc-size-calculator/ko/" rel="prev"><span class="tile"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-cylinder"></use></svg></span><span class="card-text"><span class="card-name"><span class="lang-ko">ZFS ARC 크기 계산기</span></span><span class="card-desc" data-i18n="prev_tool">Previous tool</span></span><svg aria-hidden="true" class="ico card-go"><use href="/shared/icons.svg#i-arrow-left"></use></svg></a></li>
+<li><a class="card next" href="/tools/managed-database-cost-calculator/ko/" rel="next"><span class="tile"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-database"></use></svg></span><span class="card-text"><span class="card-name"><span class="lang-ko">매니지드 데이터베이스 비용 계산기</span></span><span class="card-desc" data-i18n="next_tool">Next tool</span></span><svg aria-hidden="true" class="ico card-go"><use href="/shared/icons.svg#i-arrow-right"></use></svg></a></li>
+</ul>
+</section>
+<!-- How to use -->
+<section class="guide">
+
+<div class="lang-ko">
+<h2 class="guide-title">사용 방법</h2>
+<div class="guide-grid">
+<div class="guide-card">
+<h3>1. 엔진과 노드 역할 고르기</h3>
+<p>Elasticsearch 7.11 이상은 노드 역할에 따라 힙을 자동으로 정하고, OpenSearch는 1GB 고정 힙으로 배포됩니다. 작은 서버 한 대라면 역할은 데이터/기본입니다.</p>
+</div>
+<div class="guide-card">
+<h3>2. RAM&middot;컨테이너 한도&middot;다른 서비스 입력</h3>
+<p>RAM은 free -g로 확인하세요. Docker에서 -m이나 mem_limit으로 돌린다면 그 한도를 넣습니다. 같은 서버의 PHP-FPM, MySQL, Redis 등이 쓰는 메모리도 더해 넣으세요.</p>
+</div>
+<div class="guide-card">
+<h3>3. 옵션 파일 복사</h3>
+<p>Elasticsearch는 두 줄을 jvm.options.d/heap.options로 저장합니다. OpenSearch는 jvm.options의 -Xms1g&middot;-Xmx1g 줄을 바꿉니다. Docker에서는 환경 변수 줄로 먼저 시험해 보세요.</p>
+</div>
+<div class="guide-card">
+<h3>4. 재시작 후 확인</h3>
+<p>노드를 재시작하고 _cat/nodes API에서 heap.max를 확인하세요. 며칠 동안 힙 사용량과 GC를 지켜보세요. 힙이 작을수록 파일 시스템 캐시가 더 남습니다.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- FAQ -->
+<section class="faq">
+
+<div class="lang-ko">
+<h2 class="faq-title">자주 묻는 질문</h2>
+<div class="faq-item">
+<button class="faq-q" onclick="toggleFaq(this)"><span>Elasticsearch 힙은 얼마로 잡아야 하나요?</span><span class="faq-icon">+</span></button>
+<div class="faq-a">Elastic의 JVM 설정 문서는 Xms와 Xmx를 같은 값으로, 노드가 쓸 수 있는 메모리의 50% 이하로, 그리고 압축 OOP(compressed ordinary object pointers) 한계 아래로 두라고 합니다. 이 한계는 대부분의 시스템에서 약 26GB, 일부 시스템에서는 30GB까지입니다. 50%는 목표가 아니라 상한입니다. 힙이 작을수록 파일 시스템 캐시에 메모리가 더 남습니다. 7.11부터는 힙을 따로 정하지 않으면 노드 역할과 메모리로 자동 설정합니다.</div>
+</div>
+<div class="faq-item">
+<button class="faq-q" onclick="toggleFaq(this)"><span>RAM 4GB 서버에서 Elasticsearch 힙은 얼마가 좋나요?</span><span class="faq-icon">+</span></button>
+<div class="faq-a">서버에서 다른 서비스가 돌지 않으면 2GB(-Xms2g -Xmx2g)이며, 4GB 데이터 노드에서 자동 설정도 같은 값을 고릅니다. 같은 VPS에서 웹 서버&middot;PHP&middot;데이터베이스가 돈다면 그 메모리를 먼저 빼세요. 예를 들어 PHP-FPM과 MySQL에 1.5GB를 주면 노드에 2.5GB가 남아 힙은 1.25GB(-Xms1280m -Xmx1280m)입니다. 자동 설정은 이런 다른 서비스를 모릅니다.</div>
+</div>
+<div class="faq-item">
+<button class="faq-q" onclick="toggleFaq(this)"><span>Docker에서 Elasticsearch 힙 크기는 어떻게 설정하나요?</span><span class="faq-icon">+</span></button>
+<div class="faq-a">컨테이너에서는 호스트 RAM이 아니라 컨테이너 안에서 쓸 수 있는 메모리를 기준으로 하므로, 컨테이너 메모리 한도로 힙을 계산하세요. 잠깐 시험할 때는 ES_JAVA_OPTS="-Xms2g -Xmx2g"를 넘기면 됩니다. ES_JAVA_OPTS는 다른 모든 JVM 옵션을 덮어쓰기 때문에 Elastic은 운영 환경에서 권장하지 않습니다. 운영에서는 .options 파일을 /usr/share/elasticsearch/config/jvm.options.d/에 바인드 마운트하세요.</div>
+</div>
+<div class="faq-item">
+<button class="faq-q" onclick="toggleFaq(this)"><span>OpenSearch 기본 힙 크기는 얼마인가요?</span><span class="faq-icon">+</span></button>
+<div class="faq-a">OpenSearch는 힙을 자동으로 정하지 않습니다. jvm.options 파일의 1GB 힙(-Xms1g -Xmx1g)을 씁니다. OpenSearch 문서는 시스템 RAM의 절반을 권장하고, -Xms와 -Xmx를 같은 값으로 jvm.options나 OPENSEARCH_JAVA_OPTS 환경 변수 중 한 곳에만 설정하라고 합니다. -XX:MaxRAMPercentage 같은 비율 옵션으로는 1GB 기본값이 바뀌지 않습니다.</div>
+</div>
+<div class="faq-item">
+<button class="faq-q" onclick="toggleFaq(this)"><span>Elasticsearch가 Xmx보다 메모리를 더 쓰는 이유는?</span><span class="faq-icon">+</span></button>
+<div class="faq-a">힙은 일부일 뿐입니다. Elasticsearch는 네트워크 통신에 힙 밖 버퍼를 쓰고, JVM 자체도 메모리가 필요하며, 검색할 때 운영체제의 파일 시스템 캐시로 인덱스 파일을 읽습니다. Elastic도 Elasticsearch가 Xmx 한도보다 메모리를 더 쓰는 것이 정상이라고 합니다. 그래서 작은 서버에서 2GB 머신에 힙 1GB를 주면 다른 서비스에 남는 메모리가 거의 없습니다.</div>
+</div>
+</div>
+</section>
+<!-- Related tools -->
+<section class="sf-related">
+<h2 class="sf-related-title" data-i18n="related_title">Related Tools</h2>
+<ul class="grid">
+<li><a class="card card-sm sf-related-card" href="/tools/docker-ram-calculator/ko/"><span class="tile"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-container"></use></svg></span><span class="card-text"><span class="card-name"><span class="lang-ko">Docker RAM 계산기</span></span></span></a></li>
+<li><a class="card card-sm sf-related-card" href="/tools/linux-swap-calculator/ko/"><span class="tile"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-arrow-down-up"></use></svg></span><span class="card-text"><span class="card-name"><span class="lang-ko">리눅스 스왑 크기 계산기</span></span></span></a></li>
+<li><a class="card card-sm sf-related-card" href="/tools/innodb-buffer-pool-size-calculator/ko/"><span class="tile"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-chart-pie"></use></svg></span><span class="card-text"><span class="card-name"><span class="lang-ko">InnoDB 버퍼 풀 크기 계산기</span></span></span></a></li>
+<li><a class="card card-sm sf-related-card" href="/tools/php-fpm-max-children-calculator/ko/"><span class="tile"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-layers"></use></svg></span><span class="card-text"><span class="card-name"><span class="lang-ko">PHP-FPM pm.max_children 계산기</span></span></span></a></li>
+</ul>
+</section>
+<!-- Related content -->
+<section class="related">
+<p><a href="https://stackfreeks.com/blog/docker-container-memory-limits/" rel="noopener" target="_blank">Docker Container Memory Limits: A Practical Guide (2026)</a></p>
+<p><a href="https://stackfreeks.com/blog/self-host-meilisearch-1gb-vps/" rel="noopener" target="_blank">Self-Host Meilisearch on a 1 GB VPS? What It Actually Used</a></p>
+</section>
+<!-- Vultr affiliate banner -->
+<div class="vultr-banner">
+<a class="vultr-inner" href="https://www.vultr.com/?ref=9907834-9J" rel="nofollow sponsored" target="_blank">
+<div>
+<div class="vultr-label" data-i18n="vultr_label">Sponsor</div>
+<div class="vultr-title" data-i18n="vultr_title">Get started on Vultr</div>
+<div class="vultr-sub" data-i18n="vultr_sub">Get $300 free credit &mdash; valid for 30 days (limited-time offer)</div>
+</div>
+<div class="vultr-cta" data-i18n="vultr_cta">Claim your credit &rarr;</div>
+</a>
+</div>
+<!-- Footer -->
+<footer class="site-footer">
+<div class="wrap-tool">
+<div class="footer-links">
+<a href="/about/">About</a>
+<a href="/privacy/">Privacy</a>
+<a href="/contact/">Contact</a>
+<a href="/terms/">Terms</a>
+</div>
+<div class="footer-copy" data-i18n="footer_copy">&copy; 2026 StackFreeks</div>
+</div>
+</footer>
+<script>
+window.SF_PAGE_I18N = {
+  en: {
+    cat_vps_server: 'VPS & Server',
+    more_tools: 'More server tools',
+    all_in_cat: 'All VPS & Server tools',
+    prev_tool: 'Previous tool',
+    next_tool: 'Next tool',
+    badge_free: 'Free',
+    badge_signup: 'No sign-up',
+    badge_browser: 'Runs in your browser',
+    lbl_input: 'Server & node',
+    lbl_engine: 'Search engine',
+    eng_es8: 'Elasticsearch 8.x / 9.x',
+    eng_es7: 'Elasticsearch 7.11–7.17',
+    eng_os: 'OpenSearch',
+    lbl_role: 'Node role',
+    role_data: 'Data / default',
+    role_master: 'Master-only',
+    role_ml: 'ML-only',
+    lbl_ram: 'Total server RAM (GB)',
+    lbl_limit: 'Container memory limit (GB, optional)',
+    ph_none: 'none — not in a container',
+    hint_limit: 'Docker -m / mem_limit. When set, the heap is sized from this limit, not host RAM (Elastic\'s container rule).',
+    lbl_reserve: 'Other services on this server (GB)',
+    lbl_res_os: 'OS extras (agents, monitoring)',
+    lbl_res_web: 'Web server / PHP',
+    lbl_res_db: 'Database (MySQL, PostgreSQL)',
+    lbl_res_other: 'Other (Redis, apps)',
+    hint_reserve: 'The 50% rule already leaves room for the OS itself. Enter only what other services use.',
+    lbl_check: 'Check a heap you already set (GB, optional)',
+    ph_check: 'e.g. 3',
+    hint_check: 'The breakdown and warnings then use this heap instead of the recommendation.',
+    lbl_result: 'Recommended heap',
+    lbl_formula: 'Formula',
+    lbl_apply: 'Apply it',
+    cmd_verify: '3. Restart the node, then verify',
+    btn_copy: 'Copy'
+  },
+  ko: {
+    cat_vps_server: 'VPS & 서버',
+    more_tools: '서버 툴 더 보기',
+    all_in_cat: 'VPS & 서버 전체',
+    prev_tool: '이전 툴',
+    next_tool: '다음 툴',
+    badge_free: '무료',
+    badge_signup: '가입 없음',
+    badge_browser: '브라우저에서 실행',
+    lbl_input: '서버 & 노드',
+    lbl_engine: '검색 엔진',
+    eng_es8: 'Elasticsearch 8.x / 9.x',
+    eng_es7: 'Elasticsearch 7.11–7.17',
+    eng_os: 'OpenSearch',
+    lbl_role: '노드 역할',
+    role_data: '데이터 / 기본',
+    role_master: '마스터 전용',
+    role_ml: 'ML 전용',
+    lbl_ram: '서버 총 RAM (GB)',
+    lbl_limit: '컨테이너 메모리 한도 (GB, 선택)',
+    ph_none: '없음 — 컨테이너 아님',
+    hint_limit: 'Docker -m / mem_limit 값. 넣으면 호스트 RAM 대신 이 한도로 힙을 계산합니다 (Elastic의 컨테이너 기준).',
+    lbl_reserve: '이 서버의 다른 서비스 (GB)',
+    lbl_res_os: 'OS 추가분 (에이전트, 모니터링)',
+    lbl_res_web: '웹 서버 / PHP',
+    lbl_res_db: '데이터베이스 (MySQL, PostgreSQL)',
+    lbl_res_other: '기타 (Redis, 앱)',
+    hint_reserve: '50% 기준에 OS 자체 몫은 이미 들어 있습니다. 다른 서비스가 쓰는 만큼만 넣으세요.',
+    lbl_check: '이미 설정한 힙 점검 (GB, 선택)',
+    ph_check: '예: 3',
+    hint_check: '넣으면 메모리 구성과 경고를 권장값 대신 이 힙으로 계산합니다.',
+    lbl_result: '권장 힙',
+    lbl_formula: '계산식',
+    lbl_apply: '적용하기',
+    cmd_verify: '3. 노드 재시작 후 확인',
+    btn_copy: '복사'
+  }
+};
+</script>
+<script src="/shared/i18n.js"></script>
+<script>
+var VULTR_REF = 'https://www.vultr.com/?ref=9907834-9J';
+var ES_JVM = 'https://www.elastic.co/docs/reference/elasticsearch/jvm-settings';
+var ES_SRC = 'https://github.com/elastic/elasticsearch/blob/main/distribution/tools/server-cli/src/main/java/org/elasticsearch/server/cli/MachineDependentHeap.java';
+var ES_SRC7 = 'https://github.com/elastic/elasticsearch/blob/7.17/distribution/tools/launchers/src/main/java/org/elasticsearch/tools/launchers/MachineDependentHeap.java';
+var OS_DOCS = 'https://docs.opensearch.org/latest/install-and-configure/install-opensearch/index/#java-heap-size';
+var GB = 1024;                 // all sizes below are MB; GB here means GiB, as in -Xmx2g
+var SAFE_OOPS = 26 * GB;       // Elastic: compressed-oops threshold is ~26 GB on most systems (up to 30 GB on some)
+var MIN_HEAP = 128;            // MachineDependentHeap MIN_HEAP_SIZE
+var PLAN_SIZES = [1, 2, 4, 8, 16, 32, 64, 96, 128, 192, 256, 384, 512, 768, 1024]; // RAM sizes for the CTA (no prices)
+var engine = 'es8', role = 'data';
+
+// Elasticsearch automatic heap (used when no -Xms/-Xmx is set), from MachineDependentHeap.java.
+// mem = memory the JVM sees: the container limit in Docker, otherwise total system memory. Returns MB.
+var MB_B = 1048576, GB_B = 1073741824;
+function autoHeapMb(eng, r, mem) {
+  var m = mem * MB_B, max31 = 31 * GB_B;
+  var mb = function (b) { return Math.floor(b / MB_B); };
+  if (r === 'master') return mb(Math.min(Math.floor(m * 0.6), max31));           // 60%, cap 31 GB
+  if (r === 'ml') {
+    if (eng === 'es7') return mb(m < 2 * GB_B ? Math.floor(m * 0.4) : Math.min(Math.floor(m * 0.25), 2 * GB_B)); // 7.17: 40% < 2 GB, else 25% cap 2 GB
+    // 8.x / main (feature flag off): 40% up to 16 GB, +10% above, cap 31 GB, rounded down to 4 MB
+    var b = m <= 16 * GB_B ? m * 0.4 : Math.min(16 * GB_B * 0.4 + (m - 16 * GB_B) * 0.1, max31);
+    return 4 * Math.floor(Math.floor(b) / (4 * MB_B));
+  }
+  if (m < GB_B) return mb(Math.max(Math.floor(m * 0.4), MIN_HEAP * MB_B));      // data < 1 GB: 40%, min 128 MB
+  return mb(Math.min(Math.floor(m * 0.5), max31));                               // data: 50%, cap 31 GB
+}
+
+// Core math (MB). ram/limit/reserved come from the form; check = heap the user wants to test (or null).
+function compute(eng, r, ram, limit, reserved, check) {
+  var inCt = limit > 0;
+  var node = inCt ? limit : ram - reserved;              // memory available to the node
+  var seen = inCt ? limit : ram;                         // what auto sizing sees (it ignores other services)
+  var c = { inCt: inCt, node: node, seen: seen, ram: ram, limit: limit, reserved: reserved };
+  c.auto = eng === 'os' ? 1024 : autoHeapMb(eng, r, seen); // OpenSearch: fixed -Xms1g -Xmx1g in jvm.options
+  c.half = Math.floor(node * 0.5 / 64) * 64;             // 50% upper bound, rounded down to 64 MB
+  c.useAuto = eng !== 'os' && r === 'ml';                // ML nodes: keep the automatic value (native ML memory)
+  if (c.useAuto) { c.rec = c.auto; c.capped = false; }
+  else { c.rec = Math.min(c.half, SAFE_OOPS); c.capped = c.half > SAFE_OOPS; }
+  c.ok = node >= 2 * MIN_HEAP && c.rec >= MIN_HEAP;
+  c.heap = check > 0 ? check : (c.ok ? c.rec : 0);       // heap used in the breakdown and warnings
+  c.off = node - c.heap;                                 // off-heap + filesystem cache inside the node's memory
+  c.overHalf = c.heap > 0 && c.heap > node * 0.5 + 0.5;
+  c.overTotal = inCt ? limit + reserved > ram : (reserved >= ram || c.off < 0);
+  c.overOops = c.heap > SAFE_OOPS;
+  c.autoBlind = eng !== 'os' && !inCt && reserved > 0 && c.auto > node * 0.5 + 0.5;
+  c.low = (inCt ? limit : ram) <= 2 * GB;
+  // RAM this setup needs: other services + twice a heap of at least 1 GB (the OpenSearch default heap)
+  c.need = reserved + 2 * Math.max(c.heap, GB);
+  c.needPlan = null;
+  if (c.need > ram + 0.5) {
+    for (var i = 0; i < PLAN_SIZES.length; i++) { if (PLAN_SIZES[i] * GB >= c.need) { c.needPlan = PLAN_SIZES[i]; break; } }
+  }
+  return c;
+}
+
+function flag(mb) { return mb % GB === 0 ? (mb / GB) + 'g' : Math.round(mb) + 'm'; }
+function opts(mb) { return '-Xms' + flag(mb) + ' -Xmx' + flag(mb); }
+function fmt(n) { return (Math.round(n * 100) / 100).toLocaleString('en-US'); }
+function gb(mb) { return fmt(mb / GB) + ' GB'; }
+function pct(a, b) { return b > 0 ? fmt(a / b * 100) : '0'; }
+
+var DYN = {
+  en: {
+    roleHint: {
+      data: 'Any node that is not master-only or ML-only, including a single-node setup.',
+      master: 'Dedicated master: node.roles: [ master ]. Auto sizing gives these 60%.',
+      ml: 'node.roles: [ ml ] (plus remote_cluster_client). ML jobs run outside the heap, so the automatic value is kept.'
+    },
+    autoKey: { es8: 'Elasticsearch 8.x+ automatic heap', es7: 'Elasticsearch 7.11+ automatic heap', os: 'OpenSearch shipped default' },
+    fNodeHost: function (ram, res, node) { return 'node memory = RAM − other services = ' + ram + ' − ' + res + ' = ' + node; },
+    fNodeCt: function (lim) { return 'node memory = container limit = ' + lim + ' (host RAM is not used)'; },
+    fHeap: function (node, half, rec, capped) { return 'heap = min(50% × ' + node + ' = ' + half + ', 26 GB) = ' + rec + (capped ? '  [capped]' : ''); },
+    fHeapMl: function (rec) { return 'ML-only: heap = automatic value = ' + rec; },
+    fAuto: {
+      data: function (seen, v) { return 'auto (data): ' + (seen < GB ? 'max(40% × ' + gb(seen) + ', 128 MB)' : 'min(50% × ' + gb(seen) + ', 31 GB)') + ' = ' + v + ' MB'; },
+      master: function (seen, v) { return 'auto (master-only): min(60% × ' + gb(seen) + ', 31 GB) = ' + v + ' MB'; },
+      ml8: function (seen, v) { return 'auto (ML-only, approx.): 40% of the first 16 GB + 10% of the rest of ' + gb(seen) + ', cap 31 GB, down to 4 MB = ' + v + ' MB'; },
+      ml7: function (seen, v) { return 'auto (ML-only): ' + (seen < 2 * GB ? '40% × ' + gb(seen) : 'min(25% × ' + gb(seen) + ', 2 GB)') + ' = ' + v + ' MB'; },
+      os: 'OpenSearch: jvm.options ships -Xms1g -Xmx1g; nothing is computed from RAM'
+    },
+    none: 'Less than 256 MB is left for the node. Lower the other services, raise the container limit or add RAM.',
+    capNote: function (half) { return '50% would be ' + half + '. The heap is capped at 26 GB to stay under the compressed-oops threshold (about 26 GB is safe on most systems, up to 30 GB on some; Elasticsearch auto sizing caps at 31 GB). Extra RAM still helps as filesystem cache.'; },
+    osNote: 'OpenSearch does not size the heap automatically: without a change it runs with 1 GB whatever the RAM. Set -Xms/-Xmx in jvm.options or OPENSEARCH_JAVA_OPTS, not both.',
+    autoWarn: function (auto, node) { return 'Automatic sizing sees all the memory and does not know about your other services: it would pick ' + auto + ', more than half of the ' + node + ' left for the node. Set the heap manually.'; },
+    lowWarn: function (eng) { return (eng === 'os' ? 'OpenSearch' : 'Elasticsearch') + ' uses memory beyond -Xmx: off-heap network buffers, the JVM itself and the filesystem cache. On a server with 2 GB or less, total use sits well above the heap, so keep other services small and watch for the OOM killer.' + (eng === 'os' ? ' The OpenSearch docs also note a default 1 GB class-metadata reservation when memory lock is on; limit it with -XX:MaxMetaspaceSize on small VMs.' : ''); },
+    cta: function (need, plan) { return 'This setup needs about ' + need + ' of RAM (twice a heap of at least 1 GB, plus your other services). A ' + plan + ' GB server fits it.'; },
+    ctaBtn: function (plan) { return 'Deploy a ' + plan + ' GB Vultr instance →'; },
+    basis: function (eng) {
+      return 'Basis: <a href="' + ES_JVM + '" target="_blank" rel="noopener">Elastic JVM settings docs</a>' +
+        (eng === 'es7' ? ', <a href="' + ES_SRC7 + '" target="_blank" rel="noopener">MachineDependentHeap.java (7.17 branch)</a>' : ', <a href="' + ES_SRC + '" target="_blank" rel="noopener">MachineDependentHeap.java (main / 8.19, checked 2026-11-29)</a>') +
+        (eng === 'os' ? ', <a href="' + OS_DOCS + '" target="_blank" rel="noopener">OpenSearch docs: Java heap size</a>' : '') +
+        '. 50% is an upper bound; a smaller heap leaves more filesystem cache. Treat the value as a starting point and watch heap use and GC.';
+    },
+    bdLabel: function (h, chk) { return 'Memory breakdown' + (chk ? ' (your heap ' + h + ')' : ' (recommended heap)'); },
+    bdHeap: ['JVM heap (-Xmx)', 'objects, caches, aggregations'],
+    bdOff: ['Off-heap + filesystem cache', 'node memory minus heap'],
+    bdRes: ['Other services', 'OS extras, web, database, other'],
+    bdFree: ['Host memory outside the container', 'not given to the node or your services'],
+    bdTotal: function (ct) { return ct ? 'Total host RAM' : 'Total RAM'; },
+    halfWarn: function (h, p, node) { return 'The heap (' + h + ') is ' + p + '% of the ' + node + ' available to the node. Elastic: no more than 50%.'; },
+    overWarn: function (ct) { return ct ? 'The container limit plus your other services is more than the host RAM.' : 'The heap plus other services is more than the server RAM. Nothing is left for off-heap memory and the filesystem cache.'; },
+    oopsWarn: function (h) { return 'A heap of ' + h + ' is above the 26 GB safe compressed-oops threshold. Check the startup log for "compressed ordinary object pointers [true]"; if it says false, lower the heap.'; },
+    fileLabel: { es: '1. Production: JVM options file (Elasticsearch reads every *.options file in jvm.options.d)', os: '1. Production: edit jvm.options (replace the shipped -Xms1g / -Xmx1g lines)' },
+    dockerLabel: { es: '2. Docker: ES_JAVA_OPTS (testing) or mount the file', os: '2. Docker: OPENSEARCH_JAVA_OPTS (use it or jvm.options, not both)' },
+    fileHeadEs: ['# /etc/elasticsearch/jvm.options.d/heap.options  (deb / rpm)', '# config/jvm.options.d/heap.options             (tar.gz / zip)'],
+    fileHeadOs: ['# /etc/opensearch/jvm.options  (deb / rpm)  or  config/jvm.options  (tarball)', '# replace the -Xms1g / -Xmx1g lines with:'],
+    mlNote: '# ML-only node: Elastic recommends automatic sizing; this pins the same value',
+    dockerEs: ['# docker run (testing; ES_JAVA_OPTS overrides all other JVM options)', '# production: -v ./heap.options:/usr/share/elasticsearch/config/jvm.options.d/heap.options'],
+    dockerOs: ['# docker run', '# docker-compose.yml'],
+    dockerCompose: '# docker-compose.yml',
+    noneCmd: '# Not enough memory for a node. Lower other services or add RAM.',
+    copied: 'Copied',
+    copyFail: 'Copy failed',
+    copy: 'Copy'
+  },
+  ko: {
+    roleHint: {
+      data: '마스터 전용이나 ML 전용이 아닌 모든 노드. 단일 노드 구성도 여기에 해당합니다.',
+      master: '전용 마스터: node.roles: [ master ]. 자동 설정은 60%를 줍니다.',
+      ml: 'node.roles: [ ml ] (remote_cluster_client 포함 가능). ML 작업은 힙 밖에서 돌아서 자동 설정값을 그대로 씁니다.'
+    },
+    autoKey: { es8: 'Elasticsearch 8.x+ 자동 힙', es7: 'Elasticsearch 7.11+ 자동 힙', os: 'OpenSearch 기본 배포값' },
+    fNodeHost: function (ram, res, node) { return '노드 메모리 = RAM − 다른 서비스 = ' + ram + ' − ' + res + ' = ' + node; },
+    fNodeCt: function (lim) { return '노드 메모리 = 컨테이너 한도 = ' + lim + ' (호스트 RAM은 쓰지 않음)'; },
+    fHeap: function (node, half, rec, capped) { return '힙 = min(50% × ' + node + ' = ' + half + ', 26 GB) = ' + rec + (capped ? '  [상한 적용]' : ''); },
+    fHeapMl: function (rec) { return 'ML 전용: 힙 = 자동 설정값 = ' + rec; },
+    fAuto: {
+      data: function (seen, v) { return '자동 (데이터): ' + (seen < GB ? 'max(40% × ' + gb(seen) + ', 128 MB)' : 'min(50% × ' + gb(seen) + ', 31 GB)') + ' = ' + v + ' MB'; },
+      master: function (seen, v) { return '자동 (마스터 전용): min(60% × ' + gb(seen) + ', 31 GB) = ' + v + ' MB'; },
+      ml8: function (seen, v) { return '자동 (ML 전용, 근사): ' + gb(seen) + ' 중 처음 16 GB의 40% + 나머지의 10%, 상한 31 GB, 4 MB 단위 내림 = ' + v + ' MB'; },
+      ml7: function (seen, v) { return '자동 (ML 전용): ' + (seen < 2 * GB ? '40% × ' + gb(seen) : 'min(25% × ' + gb(seen) + ', 2 GB)') + ' = ' + v + ' MB'; },
+      os: 'OpenSearch: jvm.options에 -Xms1g -Xmx1g가 들어 있고 RAM으로 계산하지 않음'
+    },
+    none: '노드에 남는 메모리가 256MB보다 적습니다. 다른 서비스를 줄이거나 컨테이너 한도·RAM을 늘리세요.',
+    capNote: function (half) { return '50%면 ' + half + '입니다. 압축 OOP 한계 아래에 두려고 힙을 26 GB로 제한했습니다 (대부분의 시스템에서 약 26 GB가 안전하고 일부는 30 GB까지, Elasticsearch 자동 설정의 상한은 31 GB). 남는 RAM은 파일 시스템 캐시로 쓰입니다.'; },
+    osNote: 'OpenSearch는 힙을 자동으로 정하지 않습니다. 바꾸지 않으면 RAM과 상관없이 1GB로 돕니다. -Xms/-Xmx는 jvm.options나 OPENSEARCH_JAVA_OPTS 중 한 곳에만 설정하세요.',
+    autoWarn: function (auto, node) { return '자동 설정은 전체 메모리를 보고 다른 서비스를 모릅니다. 자동값 ' + auto + ' 크기는 노드에 남는 ' + node + '의 절반을 넘습니다. 힙을 직접 설정하세요.'; },
+    lowWarn: function (eng) { return (eng === 'os' ? 'OpenSearch' : 'Elasticsearch') + '는 -Xmx 밖에서도 메모리를 씁니다: 힙 밖 네트워크 버퍼, JVM 자체, 파일 시스템 캐시. RAM 2GB 이하 서버에서는 전체 사용량이 힙보다 꽤 크므로, 다른 서비스를 작게 두고 OOM killer를 지켜보세요.' + (eng === 'os' ? ' OpenSearch 문서에 따르면 memory lock을 켜면 클래스 메타데이터용 1GB 예약이 기본으로 잡히므로, 작은 VM에서는 -XX:MaxMetaspaceSize로 제한하세요.' : ''); },
+    cta: function (need, plan) { return '이 구성에는 RAM이 약 ' + need + ' 필요합니다 (최소 1GB 힙의 두 배 + 다른 서비스). RAM ' + plan + ' GB 서버면 들어갑니다.'; },
+    ctaBtn: function (plan) { return 'Vultr ' + plan + ' GB 인스턴스 만들기 →'; },
+    basis: function (eng) {
+      return '근거: <a href="' + ES_JVM + '" target="_blank" rel="noopener">Elastic JVM 설정 문서</a>' +
+        (eng === 'es7' ? ', <a href="' + ES_SRC7 + '" target="_blank" rel="noopener">MachineDependentHeap.java (7.17 브랜치)</a>' : ', <a href="' + ES_SRC + '" target="_blank" rel="noopener">MachineDependentHeap.java (main / 8.19, 2026-11-29 확인)</a>') +
+        (eng === 'os' ? ', <a href="' + OS_DOCS + '" target="_blank" rel="noopener">OpenSearch 문서: Java heap size</a>' : '') +
+        '. 50%는 상한입니다. 힙이 작을수록 파일 시스템 캐시가 더 남습니다. 이 값은 출발점이니 힙 사용량과 GC를 보며 조정하세요.';
+    },
+    bdLabel: function (h, chk) { return '메모리 구성' + (chk ? ' (입력한 힙 ' + h + ')' : ' (권장 힙)'); },
+    bdHeap: ['JVM 힙 (-Xmx)', '객체, 캐시, 집계'],
+    bdOff: ['힙 밖 메모리 + 파일 시스템 캐시', '노드 메모리 − 힙'],
+    bdRes: ['다른 서비스', 'OS 추가분, 웹, DB, 기타'],
+    bdFree: ['컨테이너 밖 호스트 메모리', '노드에도 다른 서비스에도 배정 안 됨'],
+    bdTotal: function (ct) { return ct ? '호스트 총 RAM' : '총 RAM'; },
+    halfWarn: function (h, p, node) { return '힙(' + h + ')이 노드가 쓸 수 있는 ' + node + '의 ' + p + '%입니다. Elastic 기준은 50% 이하입니다.'; },
+    overWarn: function (ct) { return ct ? '컨테이너 한도와 다른 서비스를 더하면 호스트 RAM보다 큽니다.' : '힙과 다른 서비스를 더하면 서버 RAM보다 큽니다. 힙 밖 메모리와 파일 시스템 캐시에 남는 게 없습니다.'; },
+    oopsWarn: function (h) { return '힙 ' + h + ' 크기는 안전한 압축 OOP 한계(26 GB)를 넘습니다. 시작 로그에서 "compressed ordinary object pointers [true]"를 확인하고, false라면 힙을 낮추세요.'; },
+    fileLabel: { es: '1. 운영: JVM 옵션 파일 (Elasticsearch는 jvm.options.d 안의 *.options 파일을 모두 읽음)', os: '1. 운영: jvm.options 수정 (기본 -Xms1g / -Xmx1g 줄을 바꿈)' },
+    dockerLabel: { es: '2. Docker: ES_JAVA_OPTS (시험용) 또는 파일 마운트', os: '2. Docker: OPENSEARCH_JAVA_OPTS (jvm.options와 둘 중 하나만)' },
+    fileHeadEs: ['# /etc/elasticsearch/jvm.options.d/heap.options  (deb / rpm)', '# config/jvm.options.d/heap.options             (tar.gz / zip)'],
+    fileHeadOs: ['# /etc/opensearch/jvm.options  (deb / rpm)  또는  config/jvm.options  (tarball)', '# -Xms1g / -Xmx1g 줄을 아래로 바꾸세요:'],
+    mlNote: '# ML 전용 노드: Elastic은 자동 설정을 권장, 아래는 같은 값을 고정',
+    dockerEs: ['# docker run (시험용; ES_JAVA_OPTS는 다른 JVM 옵션을 모두 덮어씀)', '# 운영: -v ./heap.options:/usr/share/elasticsearch/config/jvm.options.d/heap.options'],
+    dockerOs: ['# docker run', '# docker-compose.yml'],
+    dockerCompose: '# docker-compose.yml',
+    noneCmd: '# 노드에 줄 메모리가 부족합니다. 다른 서비스를 줄이거나 RAM을 늘리세요.',
+    copied: '복사됨',
+    copyFail: '복사 실패',
+    copy: '복사'
+  }
+};
+
+function L() { return (window.sfLang && window.sfLang.current === 'ko') ? DYN.ko : DYN.en; }
+// Read a number field (GB) as MB; blank -> null. Values outside min/max are written back so field and result agree.
+function numMb(id) {
+  var el = document.getElementById(id);
+  if (el.value.trim() === '') return null;
+  var v = parseFloat(el.value), max = parseFloat(el.max), min = parseFloat(el.min);
+  if (!isFinite(v)) return null;
+  if (v > max) { el.value = max; v = max; }
+  if (v < min) { el.value = min; v = min; }
+  return Math.round(v * GB);
+}
+function setText(id, s) { document.getElementById(id).textContent = s; }
+function show(id, on, text) { document.getElementById(id).hidden = !on; if (on && text !== undefined) setText(id + 'Text', text); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+function renderBreakdown(t, c, chk) {
+  var total = c.ram;
+  var heap = Math.max(c.heap, 0), off = Math.max(c.off, 0), res = c.reserved;
+  var free = c.inCt ? Math.max(total - c.limit - res, 0) : 0;
+  var w = function (v) { return total > 0 ? Math.min(v / total * 100, 100) : 0; };
+  document.getElementById('bdBar').innerHTML =
+    '<span class="seg-heap" style="width:' + w(heap) + '%"></span><span class="seg-off" style="width:' + w(off) + '%"></span><span class="seg-res" style="width:' + w(res) + '%"></span>';
+  setText('bdLabel', t.bdLabel(gb(heap), chk));
+  var row = function (dot, k, v) {
+    return '<div class="bd-row"><span class="bd-key"><span class="dot ' + dot + '"></span><span>' + esc(k[0]) + '<small>' + esc(k[1]) + '</small></span></span>' +
+           '<span class="bd-val">' + esc(gb(v)) + '<small>' + esc(pct(v, total)) + '%</small></span></div>';
+  };
+  var html = row('seg-heap', t.bdHeap, heap) + row('seg-off', t.bdOff, off) + row('seg-res', t.bdRes, res);
+  if (c.inCt) html += row('dot-none', t.bdFree, free);
+  html += '<div class="bd-row total"><span class="bd-key">' + esc(t.bdTotal(c.inCt)) + '</span><span class="bd-val">' + esc(gb(total)) + '</span></div>';
+  document.getElementById('bdList').innerHTML = html;
+}
+
+function calculate() {
+  var t = L();
+  var ram = numMb('ramGb'); if (ram === null || ram < 512) ram = 512;
+  var limit = numMb('limitGb') || 0;
+  var reserved = ['resOs', 'resWeb', 'resDb', 'resOther'].reduce(function (s, id) { return s + (numMb(id) || 0); }, 0);
+  var check = numMb('checkGb') || 0;
+  var c = compute(engine, role, ram, limit, reserved, check);
+  var isOs = engine === 'os';
+
+  document.getElementById('roleWrap').hidden = isOs;
+  setText('roleHint', t.roleHint[role]);
+
+  // Result
+  setText('resHeap', c.ok ? fmt(c.rec / GB) : '—');
+  setText('resFlags', c.ok ? opts(c.rec) : '—');
+  setText('autoKey', t.autoKey[engine]);
+  setText('autoVal', isOs ? '1 GB' : (c.auto % GB === 0 ? (c.auto / GB) + ' GB' : c.auto + ' MB'));
+
+  setText('fNode', c.inCt ? t.fNodeCt(gb(c.limit)) : t.fNodeHost(gb(ram), gb(reserved), gb(c.node)));
+  setText('fHeap', !c.ok ? '' : c.useAuto ? t.fHeapMl(gb(c.rec)) : t.fHeap(gb(c.node), gb(c.half), gb(c.rec) + ' → ' + opts(c.rec), c.capped));
+  var fa = t.fAuto;
+  setText('fAuto', isOs ? fa.os : role === 'data' ? fa.data(c.seen, c.auto) : role === 'master' ? fa.master(c.seen, c.auto) : (engine === 'es7' ? fa.ml7 : fa.ml8)(c.seen, c.auto));
+
+  show('noneWarn', !c.ok, t.none);
+  show('capNote', c.ok && c.capped, t.capNote(gb(c.half)));
+  show('osNote', isOs, t.osNote);
+  show('autoWarn', c.autoBlind && role !== 'ml', t.autoWarn(gb(c.auto), gb(c.node)));
+  show('lowWarn', c.low, t.lowWarn(engine));
+
+  // In-context CTA: only when the server is too small for this setup.
+  var cta = document.getElementById('ramCta');
+  cta.hidden = !c.needPlan;
+  if (c.needPlan) {
+    setText('ramCtaText', t.cta(gb(c.need), c.needPlan));
+    var btn = document.getElementById('ramCtaBtn');
+    btn.textContent = t.ctaBtn(c.needPlan);
+    btn.href = VULTR_REF;
+  }
+  document.getElementById('basisNote').innerHTML = t.basis(engine);
+
+  // Breakdown + warnings against total memory
+  renderBreakdown(t, c, check > 0);
+  show('halfWarn', c.overHalf && !c.overTotal, t.halfWarn(gb(c.heap), pct(c.heap, c.node), gb(c.node)));
+  show('overWarn', c.overTotal, t.overWarn(c.inCt));
+  show('oopsWarn', c.overOops, t.oopsWarn(gb(c.heap)));
+
+  // Snippets (always the recommended value)
+  var kind = isOs ? 'os' : 'es';
+  setText('cmdFileLabel', t.fileLabel[kind]);
+  setText('cmdDockerLabel', t.dockerLabel[kind]);
+  if (!c.ok) {
+    ['cmdFile', 'cmdDocker'].forEach(function (id) { setText(id, t.noneCmd); });
+  } else {
+    var xms = '-Xms' + flag(c.rec), xmx = '-Xmx' + flag(c.rec), o = opts(c.rec);
+    var file = (isOs ? t.fileHeadOs : t.fileHeadEs).slice();
+    if (c.useAuto) file.push(t.mlNote);
+    file.push(xms, xmx);
+    setText('cmdFile', file.join('\n'));
+    var v = isOs ? 'OPENSEARCH_JAVA_OPTS' : 'ES_JAVA_OPTS';
+    var d = isOs
+      ? [t.dockerOs[0], '-e "' + v + '=' + o + '"', '', t.dockerOs[1], 'environment:', '  - "' + v + '=' + o + '"']
+      : [t.dockerEs[0], '-e ' + v + '="' + o + '"', '', t.dockerCompose, 'environment:', '  - "' + v + '=' + o + '"', '', t.dockerEs[1]];
+    setText('cmdDocker', d.join('\n'));
+  }
+  setText('cmdVerify', engine === 'es7'
+    ? 'curl -s "http://localhost:9200/_cat/nodes?v&h=name,node.role,heap.max,ram.max"'
+    : 'curl -sk -u ' + (isOs ? 'admin' : 'elastic') + ' "https://localhost:9200/_cat/nodes?v&h=name,node.role,heap.max,ram.max"');
+}
+
+function pick(cls, attr, val) {
+  document.querySelectorAll('.' + cls).forEach(function (b) {
+    var on = b.getAttribute(attr) === val;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+}
+function setEngine(e) { engine = e; pick('eng-btn', 'data-engine', e); calculate(); }
+function setRole(r) { role = r; pick('role-btn', 'data-role', r); calculate(); }
+
+var copyTimers = new WeakMap();
+function copyText(id, btn) {
+  var text = document.getElementById(id).textContent;
+  var report = function (ok) {
+    var t = L(), label = btn.querySelector('span'), use = btn.querySelector('use');
+    clearTimeout(copyTimers.get(btn));
+    if (ok) btn.setAttribute('data-copied', ''); else btn.removeAttribute('data-copied');
+    use.setAttribute('href', '/shared/icons.svg#i-' + (ok ? 'check' : 'circle-x'));
+    label.textContent = ok ? t.copied : t.copyFail;
+    setText('copyStatus', '');
+    requestAnimationFrame(function () { setText('copyStatus', label.textContent); });
+    copyTimers.set(btn, setTimeout(function () {
+      btn.removeAttribute('data-copied');
+      use.setAttribute('href', '/shared/icons.svg#i-copy');
+      label.textContent = L().copy;
+      setText('copyStatus', '');
+    }, 1500));
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () { report(true); }, function () { report(fallbackCopy(text)); });
+  } else { report(fallbackCopy(text)); }
+}
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  return ok;
+}
+
+function toggleFaq(btn) {
+  btn.closest('.faq-item').classList.toggle('open');
+}
+
+['ramGb', 'limitGb', 'resOs', 'resWeb', 'resDb', 'resOther', 'checkGb'].forEach(function (id) {
+  document.getElementById(id).addEventListener('input', calculate);
+});
+document.addEventListener('sfLangChanged', calculate);
+calculate();
+
+// Self-check against the brief and the MachineDependentHeap source (console only).
+(function () {
+  var a = compute('es8', 'data', 4 * GB, 0, 0, 0);
+  console.assert(a.rec === 2048 && opts(a.rec) === '-Xms2g -Xmx2g' && a.auto === 2048 && !a.needPlan, 'default 4 GB data = 2 GB');
+  console.assert(compute('es8', 'data', 4 * GB, 0, 1.5 * GB, 0).rec === 1280, '4 GB - 1.5 GB services = 1280 MB (FAQ)');
+  var big = compute('es8', 'data', 64 * GB, 0, 0, 0);
+  console.assert(big.capped && big.rec === 26 * GB && big.auto === 31 * GB, '64 GB capped at 26 GB, auto 31 GB');
+  console.assert(compute('es8', 'master', 4 * GB, 0, 0, 0).auto === 2457, 'master 60% of 4 GB');
+  console.assert(autoHeapMb('es8', 'ml', 32 * GB) === 8192 && autoHeapMb('es8', 'ml', 8 * GB) === 3276, 'ML 8.x');
+  console.assert(autoHeapMb('es7', 'ml', 16 * GB) === 2048 && autoHeapMb('es8', 'data', 512) === 204, 'ML 7.17 cap, data < 1 GB');
+  var ct = compute('es8', 'data', 16 * GB, 3 * GB, 0, 0);
+  console.assert(ct.rec === 1536 && ct.auto === 1536, 'container limit used, not host RAM');
+  console.assert(compute('os', 'data', 4 * GB, 0, 0, 0).auto === 1024, 'OpenSearch default 1 GB');
+  console.assert(compute('es8', 'data', 1 * GB, 0, 0, 0).needPlan === 2, '1 GB server -> 2 GB CTA');
+  var chk = compute('es8', 'data', 4 * GB, 0, 1 * GB, 3 * GB);
+  console.assert(chk.overHalf && !chk.overTotal, 'heap 3 GB of 3 GB node -> over 50%');
+  console.assert(compute('es8', 'data', 4 * GB, 3 * GB, 2 * GB, 0).overTotal, 'container + services > host');
+})();
+</script>
+</body>
+</html>
