@@ -277,6 +277,21 @@ def update_sitemap(slugs):
     write_page(sm_path, new_text)
 
 
+def write_llms_txt(tool_dirs):
+    """llms.txt (llmstxt.org) — site summary + every tool's name, URL and meta description."""
+    lines = ["# StackFreeks Tools", "",
+             "> Free browser-based tools for developers and server admins: VPS and server sizing calculators, "
+             "config generators, converters and quick tests. Everything runs in the browser — no account, no upload.",
+             "", "Each tool page is in English with a Korean version at the same URL plus `ko/`.", "", "## Tools", ""]
+    for d in tool_dirs:
+        soup = make_soup((d / "index.html").read_text(encoding="utf-8"))
+        name = soup.title.get_text().split(" — ")[0].split(" | ")[0].strip()
+        desc = soup.find("meta", attrs={"name": "description"})
+        lines.append(f"- [{name}]({BASE}/tools/{d.name}/): {desc.get('content', '').strip() if desc else ''}")
+    lines += ["", "## Optional", "", f"- [About]({BASE}/about/)", "- [StackFreeks blog](https://stackfreeks.com/)", ""]
+    write_page(ROOT / "llms.txt", "\n".join(lines))
+
+
 def main():
     tool_dirs = sorted(p for p in (ROOT / "tools").iterdir() if (p / "index.html").exists())
     slugs = [p.name for p in tool_dirs]
@@ -300,6 +315,7 @@ def main():
         generated += 1
 
     update_sitemap(slugs)
+    write_llms_txt(tool_dirs)
 
     print(f"\nGenerated {generated} KO pages ({len(slugs)} tools + 1 home).")
     print(f"Patched {generated} English originals' hreflang blocks.")

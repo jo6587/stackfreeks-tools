@@ -208,6 +208,8 @@ def check(slug: str) -> tuple[list[str], list[str]]:
         need(n <= 160, f"{next(iter(attrs.values()))} length {n} (>160)")
         if n > 140:
             warns.append(f"{next(iter(attrs.values()))} length {n} (target ≤140)")
+    og_img = soup.find("meta", attrs={"property": "og:image"})
+    need(og_img and og_img.get("content", "").startswith("https://"), "og:image missing (share preview image)")
     canon = soup.find("link", rel="canonical")
     need(canon and canon.get("href") == url, f"canonical != {url}")
     langs = {l.get("hreflang") for l in soup.find_all("link", rel="alternate") if l.get("hreflang")}
