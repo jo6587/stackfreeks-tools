@@ -35,7 +35,7 @@ if "--selftest" not in sys.argv:  # selftest needs no Google libs
 
 ROOT = Path(__file__).resolve().parent.parent
 CLIENT_SECRET = Path(os.getenv("GSC_CLIENT_SECRET", r"F:\02_PipeLineWork\01_Ops\_config\client_secret.json"))
-TOKEN_FILE = Path(os.getenv("GSC_TOKEN", ROOT.parent / "02_Autoblog_StackFreeks_Wordpress" / "gsc-token.json"))
+TOKEN_FILE = Path(os.getenv("GSC_TOKEN", ROOT.parent.parent / "02_Stackfreeks" / "pipeline" / "gsc-token.json"))
 SCOPES = ["https://www.googleapis.com/auth/webmasters.readonly"]
 SITE = os.getenv("GSC_SITE", "sc-domain:tools.stackfreeks.com")
 BASE = "https://tools.stackfreeks.com/tools/"
