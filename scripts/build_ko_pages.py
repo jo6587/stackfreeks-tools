@@ -19,6 +19,7 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://tools.stackfreeks.com"
+NOINDEX = '<meta name="robots" content="noindex'
 KO_TITLE_SUFFIX = " — 무료 온라인 도구 | StackFreeks"
 EN_TITLE_SUFFIX = " — Free Online Tool | StackFreeks"
 
@@ -314,12 +315,14 @@ def main():
         patch_english_original(src, en_url, ko_url)
         generated += 1
 
-    update_sitemap(slugs)
+    # noindex pages stay live but leave the sitemap (2026-12-05: generic tools pulled while the site recovers indexing)
+    indexed = [d.name for d in tool_dirs if NOINDEX not in (d / "index.html").read_text(encoding="utf-8")]
+    update_sitemap(indexed)
     write_llms_txt(tool_dirs)
 
     print(f"\nGenerated {generated} KO pages ({len(slugs)} tools + 1 home).")
     print(f"Patched {generated} English originals' hreflang blocks.")
-    print(f"Updated sitemap.xml ({len(slugs)} EN tools + {len(slugs)} KO tools + 2 homes).")
+    print(f"Updated sitemap.xml ({len(indexed)} EN tools + {len(indexed)} KO tools + 2 homes, {len(slugs) - len(indexed)} noindex tools left out).")
     if warnings:
         print(f"\n{len(warnings)} WARNING(s):")
         for w in warnings:

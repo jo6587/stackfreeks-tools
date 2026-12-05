@@ -228,9 +228,15 @@ def check(slug: str) -> tuple[list[str], list[str]]:
     need({"WebApplication", "FAQPage"} <= types, f"JSON-LD needs WebApplication + FAQPage (have {sorted(t for t in types if t)})")
     need("cloudflareinsights.com/beacon" in str(soup.head), "no Cloudflare Web Analytics beacon in <head>")
     sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
-    need(f"<loc>{url}</loc>" in sitemap, "not in sitemap.xml (run scripts/build_ko_pages.py)")
-    need(f"<loc>{url}ko/</loc>" in sitemap and (d / "ko" / "index.html").exists(),
-         "no /ko/ page or sitemap entry (run scripts/build_ko_pages.py)")
+    robots = soup.find("meta", attrs={"name": "robots"})
+    if robots and "noindex" in robots.get("content", ""):  # kept live, out of the index (2026-12-05)
+        need(f"<loc>{url}" not in sitemap, "noindex page still in sitemap.xml (run scripts/build_ko_pages.py)")
+        need((d / "ko" / "index.html").exists() and "noindex" in (d / "ko" / "index.html").read_text(encoding="utf-8"),
+             "noindex page's /ko/ page is missing or indexable (run scripts/build_ko_pages.py)")
+    else:
+        need(f"<loc>{url}</loc>" in sitemap, "not in sitemap.xml (run scripts/build_ko_pages.py)")
+        need(f"<loc>{url}ko/</loc>" in sitemap and (d / "ko" / "index.html").exists(),
+             "no /ko/ page or sitemap entry (run scripts/build_ko_pages.py)")
 
     # Vultr affiliate
     # plain vultr.com links (pricing citations) are fine; anything carrying a ref must be ours + sponsored
