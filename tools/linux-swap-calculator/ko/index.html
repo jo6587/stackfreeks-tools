@@ -354,6 +354,39 @@
 </div>
 </div>
 </section>
+<section class="guide">
+
+<div class="lang-ko">
+<h2 class="guide-title">계산 방식</h2>
+<div class="guide-grid">
+<div class="guide-card">
+<h3>계산식</h3>
+<p>절전(hibernation)을 끄면 RAM 구간별로 계산합니다. RAM 2GB 이하는 RAM의 2배, 2~8GB는 RAM과 같게, 8~64GB는 4GB와 RAM의 0.5배 중 큰 값, 64GB 초과는 4GB입니다. 데이터베이스 서버는 최소 4GB를 보장합니다. 절전을 켜면 RAM + &radic;RAM을 GB 단위로 올림한 값입니다. 절전을 끈 경우에는 계산값을 단계(0.5, 1, 2, 4, 8, 16GB)로 내림하고, 32GB 이상은 4GB 배수로 올림합니다. 구간은 <a href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_storage_devices/getting-started-with-swap_managing-storage-devices" rel="noopener" target="_blank">RHEL 9 권장 스왑 표</a>를 따릅니다. 이 표는 2GiB 미만은 RAM의 2배, 2~8GB는 RAM과 같게, 8GB 초과는 최소 4GB를 권장합니다.</p>
+</div>
+<div class="guide-card">
+<h3>swappiness 값</h3>
+<p>데이터베이스는 1, 일반 서버와 개발 서버는 10, 데스크톱은 60을 제안합니다. <a href="https://docs.kernel.org/admin-guide/sysctl/vm.html" rel="noopener" target="_blank">커널 vm sysctl 문서</a>는 <code>vm.swappiness</code>의 범위를 0~200, 기본값을 60으로 정의합니다. 값이 낮을수록 커널은 스왑보다 파일 캐시 회수를 먼저 합니다.</p>
+</div>
+<div class="guide-card">
+<h3>계산 예시</h3>
+<ul>
+<li><strong>WordPress를 돌리는 1GB VPS</strong>(일반): 1 &times; 2 = 2 &rarr; 스왑 2GB, swappiness 10.</li>
+<li><strong>8GB 데이터베이스 서버</strong>: 8 &times; 1 = 8, DB 최소값 4GB보다 큼 &rarr; 스왑 8GB, swappiness 1.</li>
+<li><strong>32GB 애플리케이션 서버</strong>(일반): max(4, 32 &times; 0.5) = 16 &rarr; 스왑 16GB, swappiness 10.</li>
+</ul>
+</div>
+<div class="guide-card">
+<h3>자주 하는 실수</h3>
+<ul>
+<li><strong>구멍(hole)이 있는 스왑 파일.</strong> <a href="https://man7.org/linux/man-pages/man8/swapon.8.html" rel="noopener" target="_blank">swapon(8) 매뉴얼</a>에 따르면 구멍이 있는 파일은 거부되고, <code>fallocate</code>로 만든 파일은 파일시스템에 따라 구멍이 있는 것으로 취급될 수 있습니다. 그래서 위 명령은 <code>dd</code>로 파일을 만듭니다.</li>
+<li><strong>btrfs에 일반 방식으로 만든 스왑 파일.</strong> <a href="https://btrfs.readthedocs.io/en/latest/Swapfile.html" rel="noopener" target="_blank">btrfs 스왑 파일 문서</a>는 copy-on-write 해제(압축 불가), 단일 장치, 스왑 파일이 켜져 있는 동안 서브볼륨 스냅샷 불가를 요구합니다. 커널 6.1 이상에서는 <code>btrfs filesystem mkswapfile</code>을 쓰세요.</li>
+<li><strong>재부팅하면 돌아가는 swappiness.</strong> <code>sysctl vm.swappiness=10</code>은 실행 중인 커널만 바꿉니다. <a href="https://man7.org/linux/man-pages/man5/sysctl.d.5.html" rel="noopener" target="_blank">sysctl.d(5)</a>에 따르면 systemd-sysctl이 부팅 때 <code>/etc/sysctl.d/*.conf</code>를 읽으므로, <code>/etc/sysctl.d/99-swappiness.conf</code> 같은 파일에 넣으면 값이 유지됩니다.</li>
+<li><strong>절전용 스왑이 모자람.</strong> 절전은 RAM 내용을 스왑에 쓰므로 스왑을 RAM과 같게 잡으면 여유가 없습니다. 이 툴은 RAM + &radic;RAM을 올림한 값을 줍니다(RAM 16GB &rarr; 20GB). Red Hat 표는 이보다 커서 절전 시 2~8GB에 RAM의 2배, 8~64GB에 1.5배를 권장합니다.</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
 <!-- FAQ -->
 <section class="faq">
 
@@ -543,6 +576,7 @@ function calcSwapGB(ramGB, usecase, hibernate) {
   if (hibernate) {
     // hibernation: swap >= RAM + sqrt(RAM), round up to nearest GB
     swap = ramGB + Math.sqrt(ramGB);
+    return Math.ceil(swap);  // rounding down would leave less than RAM + sqrt(RAM)
   } else if (ramGB <= 2) {
     swap = ramGB * 2;
   } else if (ramGB <= 8) {
@@ -582,13 +616,12 @@ function formatSize(gb) {
 
 function genCmds(swapGB, useSwapfile, swappiness) {
   const { val, unit } = formatSize(swapGB);
-  const sizeStr = unit === 'MB' ? `${val}M` : `${val}G`;
   const swapPath = '/swapfile';
 
   if (useSwapfile) {
     return [
       `# Create swap file (${val} ${unit})`,
-      `sudo fallocate -l ${sizeStr} ${swapPath}`,
+      `sudo dd if=/dev/zero of=${swapPath} bs=1M count=${unit === 'MB' ? val : val * 1024} status=progress`,
       `sudo chmod 600 ${swapPath}`,
       `sudo mkswap ${swapPath}`,
       `sudo swapon ${swapPath}`,
@@ -598,7 +631,7 @@ function genCmds(swapGB, useSwapfile, swappiness) {
       ``,
       `# Set swappiness`,
       `sudo sysctl vm.swappiness=${swappiness}`,
-      `echo 'vm.swappiness=${swappiness}' | sudo tee -a /etc/sysctl.conf`,
+      `echo 'vm.swappiness=${swappiness}' | sudo tee /etc/sysctl.d/99-swappiness.conf`,
     ].join('\n');
   } else {
     return [
@@ -612,7 +645,7 @@ function genCmds(swapGB, useSwapfile, swappiness) {
       ``,
       `# Set swappiness`,
       `sudo sysctl vm.swappiness=${swappiness}`,
-      `echo 'vm.swappiness=${swappiness}' | sudo tee -a /etc/sysctl.conf`,
+      `echo 'vm.swappiness=${swappiness}' | sudo tee /etc/sysctl.d/99-swappiness.conf`,
     ].join('\n');
   }
 }
