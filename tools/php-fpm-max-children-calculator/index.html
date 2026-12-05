@@ -329,6 +329,72 @@
   </div>
   </section>
 
+  <!-- Formula, worked examples, mistakes -->
+  <section class="guide">
+  <div class="lang-en">
+    <h2 class="guide-title">How the Calculation Works</h2>
+    <div class="guide-grid">
+      <div class="guide-card">
+        <h3>The formula this tool uses</h3>
+        <p>Reserved = OS + MySQL/MariaDB + Redis + other, in MB. Then <code>pm.max_children = floor((RAM × 1024 − reserved) × (1 − buffer) ÷ worker_size)</code>. The buffer is capped at 90%; zero or negative usable memory gives 0.</p>
+        <p>For <code>pm = dynamic</code>: <code>min_spare = max(1, floor(max_children × 0.25))</code>, <code>start_servers = min_spare</code>, <code>max_spare = min(max_children, max(min_spare, floor(max_children × 0.75)))</code>. The <a href="https://www.php.net/manual/en/install.fpm.configuration.php" target="_blank" rel="noopener">PHP manual</a> defines max_children as the limit on simultaneous requests and gives (min_spare + max_spare) / 2 as the default start_servers; this tool uses the lower value. pm.max_requests (default 0, no respawn) is not part of the sizing.</p>
+      </div>
+      <div class="guide-card">
+        <h3>Worked examples</h3>
+        <ul>
+          <li>2 GB VPS, WordPress + MySQL: OS 384, MySQL 512, Nginx 64 MB, buffer 15%, worker 70 MB. (2048 − 960) × 0.85 = 924.8; 924.8 ÷ 70 = 13.2 → <strong>13</strong>. Spare: start 3, min 3, max 9.</li>
+          <li>8 GB PHP-only app server: OS 512, other 256 MB, buffer 10%, worker 90 MB. (8192 − 768) × 0.9 = 6681.6 → <strong>74</strong>. Spare: 18 / 18 / 55.</li>
+          <li>4 GB with MySQL 1024 and Redis 256, OS 512, buffer 20%, worker 50 MB. (4096 − 1792) × 0.8 = 1843.2 → <strong>36</strong>. Spare: 9 / 9 / 27.</li>
+        </ul>
+      </div>
+      <div class="guide-card">
+        <h3>Measuring worker size</h3>
+        <p>The ps one-liner averages RSS, which <a href="https://man7.org/linux/man-pages/man1/ps.1.html" target="_blank" rel="noopener">man ps</a> defines as non-swapped physical memory in KiB. RSS counts shared pages (such as OPcache) in full for every worker. The <a href="https://docs.kernel.org/filesystems/proc.html" target="_blank" rel="noopener">kernel proc docs</a> describe PSS, which divides each shared page by the number of processes sharing it; read the Pss line in /proc/PID/smaps_rollup for a lower, closer figure. Sizing from RSS errs on the safe side.</p>
+      </div>
+      <div class="guide-card">
+        <h3>Common mistakes</h3>
+        <ul>
+          <li>Dividing total RAM by worker size without subtracting MySQL, Redis and the OS. Those services keep their memory when PHP is busy.</li>
+          <li>Running several pools and giving each the full result. The manual says these settings apply per pool, so the sum of all pools' max_children must fit.</li>
+          <li>Using <code>pm = static</code> on a small shared box. Static keeps all max_children workers alive at all times, so that memory is never returned to MySQL.</li>
+          <li>Editing www.conf without reloading. Changes apply after a reload; per the <a href="https://github.com/php/php-src/blob/master/sapi/fpm/php-fpm.8.in" target="_blank" rel="noopener">php-fpm man page</a>, SIGUSR2 does a graceful reload of workers and config (systemctl reload php8.2-fpm on Debian/Ubuntu).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="lang-ko">
+    <h2 class="guide-title">계산 방식</h2>
+    <div class="guide-grid">
+      <div class="guide-card">
+        <h3>이 도구가 쓰는 공식</h3>
+        <p>예약 메모리 = OS + MySQL/MariaDB + Redis + 기타(MB). 그다음 <code>pm.max_children = floor((RAM × 1024 − 예약) × (1 − 버퍼) ÷ 워커 크기)</code>입니다. 버퍼는 최대 90%이고, 쓸 수 있는 메모리가 0 이하이면 결과는 0입니다.</p>
+        <p><code>pm = dynamic</code>일 때: <code>min_spare = max(1, floor(max_children × 0.25))</code>, <code>start_servers = min_spare</code>, <code>max_spare = min(max_children, max(min_spare, floor(max_children × 0.75)))</code>. <a href="https://www.php.net/manual/en/install.fpm.configuration.php" target="_blank" rel="noopener">PHP 매뉴얼</a>은 max_children을 동시에 처리할 요청 수의 상한으로 정의하고, start_servers 기본값을 (min_spare + max_spare) / 2로 둡니다. 이 도구는 그보다 낮은 값을 씁니다. pm.max_requests(기본 0, 재시작 안 함)는 크기 계산에 들어가지 않습니다.</p>
+      </div>
+      <div class="guide-card">
+        <h3>계산 예시</h3>
+        <ul>
+          <li>2GB VPS, WordPress + MySQL: OS 384, MySQL 512, Nginx 64MB, 버퍼 15%, 워커 70MB. (2048 − 960) × 0.85 = 924.8, 924.8 ÷ 70 = 13.2 → <strong>13</strong>. spare: start 3, min 3, max 9.</li>
+          <li>8GB PHP 전용 앱 서버: OS 512, 기타 256MB, 버퍼 10%, 워커 90MB. (8192 − 768) × 0.9 = 6681.6 → <strong>74</strong>. spare: 18 / 18 / 55.</li>
+          <li>4GB, MySQL 1024, Redis 256, OS 512, 버퍼 20%, 워커 50MB. (4096 − 1792) × 0.8 = 1843.2 → <strong>36</strong>. spare: 9 / 9 / 27.</li>
+        </ul>
+      </div>
+      <div class="guide-card">
+        <h3>워커 크기 측정</h3>
+        <p>ps 한 줄 명령은 RSS 평균을 냅니다. <a href="https://man7.org/linux/man-pages/man1/ps.1.html" target="_blank" rel="noopener">man ps</a>는 RSS를 스왑되지 않은 물리 메모리(KiB)로 정의합니다. RSS는 OPcache 같은 공유 페이지를 워커마다 통째로 셉니다. <a href="https://docs.kernel.org/filesystems/proc.html" target="_blank" rel="noopener">커널 proc 문서</a>의 PSS는 공유 페이지를 공유하는 프로세스 수로 나눠 셉니다. /proc/PID/smaps_rollup의 Pss 줄을 보면 더 낮고 실제에 가까운 값이 나옵니다. RSS로 계산하면 안전한 쪽으로 틀립니다.</p>
+      </div>
+      <div class="guide-card">
+        <h3>자주 하는 실수</h3>
+        <ul>
+          <li>MySQL, Redis, OS 몫을 빼지 않고 총 RAM을 워커 크기로 나누기. 이 서비스들은 PHP가 바쁠 때도 메모리를 그대로 씁니다.</li>
+          <li>풀을 여러 개 두고 각각에 계산 결과를 그대로 넣기. 매뉴얼에 따르면 이 설정은 풀마다 따로 적용되므로, 모든 풀의 max_children 합이 메모리에 맞아야 합니다.</li>
+          <li>작은 공용 서버에서 <code>pm = static</code> 쓰기. static은 max_children 개 워커를 항상 띄워 두므로 그 메모리가 MySQL로 돌아가지 않습니다.</li>
+          <li>www.conf를 고치고 reload 하지 않기. 바뀐 설정은 reload 뒤에 적용됩니다. <a href="https://github.com/php/php-src/blob/master/sapi/fpm/php-fpm.8.in" target="_blank" rel="noopener">php-fpm man 페이지</a>에 따르면 SIGUSR2는 워커와 설정을 graceful reload 합니다(Debian/Ubuntu는 systemctl reload php8.2-fpm).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  </section>
+
   <!-- FAQ -->
   <section class="faq">
   <div class="lang-en">

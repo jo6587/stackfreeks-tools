@@ -70,7 +70,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"Object Storage Cost Calculator","description":"Compare monthly object storage costs for AWS S3, Backblaze B2, Cloudflare R2, Vultr, Wasabi and DigitalOcean Spaces. Find the cheapest plan.","url":"https://tools.stackfreeks.com/tools/object-storage-calculator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is egress in object storage pricing?","acceptedAnswer":{"@type":"Answer","text":"Egress (data transfer out) is the fee charged when users download files from your storage bucket to the internet. AWS S3 charges $0.09/GB egress — on a 1TB/month download workload that alone adds up to $92/mo. Cloudflare R2 and Wasabi offer zero egress fees, making them dramatically cheaper for read-heavy workloads."}},{"@type":"Question","name":"Is Cloudflare R2 really free for egress?","acceptedAnswer":{"@type":"Answer","text":"Yes — R2 egress to the public internet is always free. You pay only for storage ($0.015/GB/month, first 10 GB free) and API requests (Class A writes at $4.50/million, Class B reads at $0.36/million). For assets served through Cloudflare CDN, R2 is one of the most cost-efficient choices available."}},{"@type":"Question","name":"When should I choose Vultr Object Storage?","acceptedAnswer":{"@type":"Answer","text":"Vultr Object Storage shines when you already run workloads on Vultr VPS instances. Internal traffic between Vultr services avoids cross-provider egress entirely. At $0.01/GB storage and $0.01/GB egress with an S3-compatible API, it integrates with any existing S3 SDK without code changes."}},{"@type":"Question","name":"When does Backblaze B2 beat AWS S3?","acceptedAnswer":{"@type":"Answer","text":"Almost always for storage-heavy use cases. B2 charges $0.006/GB — roughly 4× cheaper than S3's $0.023/GB. It also includes free egress equal to 3× your monthly stored data. Paired with Cloudflare CDN (free via the Bandwidth Alliance), B2 effectively becomes zero-egress as well."}},{"@type":"Question","name":"Does Wasabi really charge zero for egress?","acceptedAnswer":{"@type":"Answer","text":"Wasabi's egress is free as long as your total data downloaded per month does not exceed your total stored data. If you download more than you store, the excess is billed at $0.04/GB. For typical storage-heavy workloads (backups, archives, media), Wasabi's $0.0059/GB storage with no egress is extremely competitive."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is egress in object storage pricing?","acceptedAnswer":{"@type":"Answer","text":"Egress (data transfer out) is the fee charged when users download files from your bucket to the internet. AWS S3 gives the first 100 GB per month free and then charges $0.09/GB, so sending out 1 TB (1,024 GB) costs about $83/mo in egress alone. Cloudflare R2 charges no egress, and Wasabi charges none as long as monthly egress stays within your stored volume."}},{"@type":"Question","name":"Is Cloudflare R2 really free for egress?","acceptedAnswer":{"@type":"Answer","text":"Yes — R2 egress to the public internet is always free. You pay only for storage ($0.015/GB/month, first 10 GB free) and API requests (Class A writes at $4.50/million, Class B reads at $0.36/million). For assets served through Cloudflare CDN, R2 is one of the most cost-efficient choices available."}},{"@type":"Question","name":"When should I choose Vultr Object Storage?","acceptedAnswer":{"@type":"Answer","text":"Vultr Object Storage fits when you already run workloads on Vultr VPS instances, since the data stays with one provider. The Standard tier is $18/month and includes 1,000 GB of storage and 1,000 GB of outbound transfer; extra storage is $0.018/GB and extra transfer $0.01/GB. Its S3-compatible API works with existing S3 SDKs."}},{"@type":"Question","name":"When does Backblaze B2 beat AWS S3?","acceptedAnswer":{"@type":"Answer","text":"Mostly for storage-heavy workloads. B2 charges $6.95/TB ($0.00695/GB), about 3.3× less than S3 Standard's $0.023/GB. Egress is free up to 3× your average monthly storage, then $0.01/GB; Backblaze also lists CDN and compute partners through which egress beyond that is free."}},{"@type":"Question","name":"Does Wasabi really charge zero for egress?","acceptedAnswer":{"@type":"Answer","text":"Wasabi charges no egress fees as long as your monthly egress does not exceed your active stored volume. It publishes no per-GB overage price; instead it says it may limit or suspend service for accounts that regularly exceed this. Pay-as-you-go storage is $7.99/TB/month with a 1 TB monthly minimum, a 90-day minimum storage duration and a 4 KB minimum billable object size."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -205,13 +205,89 @@
         </div>
   </section>
 
+  <!-- How the numbers are built -->
+  <section class="guide">
+        <div class="lang-en">
+          <h2 class="guide-title">How the calculation works</h2>
+          <div class="guide-grid">
+            <div class="guide-card">
+              <h3>The formula per provider</h3>
+              <p>S = stored GB, E = monthly egress GB. Values below zero count as zero. Requests are not included.</p>
+              <ul>
+                <li>AWS S3: S × $0.023 + (E − 100) × $0.09</li>
+                <li>Cloudflare R2: (S − 10) × $0.015, egress $0</li>
+                <li>Backblaze B2: (S − 10) × $0.00695 + egress above 3 × S at $0.01</li>
+                <li>Wasabi: the larger of S and 1,024 GB × $0.00799, egress $0</li>
+                <li>DigitalOcean Spaces: $5 + storage above 250 GB at $0.02 + egress above 1,024 GB at $0.01</li>
+                <li>Vultr: $18 + storage above 1,000 GB at $0.018 + egress above 1,000 GB at $0.01</li>
+              </ul>
+            </div>
+            <div class="guide-card">
+              <h3>Rate check (2026-12-05)</h3>
+              <p>All six rates were taken from the linked official pages and checked on 2026-12-05: <a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">AWS S3</a> (Standard, us-east-1), <a href="https://developers.cloudflare.com/r2/pricing/" target="_blank" rel="noopener">Cloudflare R2</a>, <a href="https://www.backblaze.com/cloud-storage/pricing" target="_blank" rel="noopener">Backblaze B2</a> ($6.95/TB), <a href="https://wasabi.com/cloud-storage-pricing/" target="_blank" rel="noopener">Wasabi</a> ($7.99/TB, 1 TB minimum), <a href="https://www.digitalocean.com/pricing/spaces-object-storage" target="_blank" rel="noopener">DigitalOcean Spaces</a> and <a href="https://docs.vultr.com/support/platform/billing/how-is-object-storage-billed" target="_blank" rel="noopener">Vultr</a> (Standard tier). Not modelled: request charges, and the lower S3 rates above 50 TB stored or 10 TB egress. When egress exceeds storage, the Wasabi row shows a note: Wasabi publishes no overage price but may limit or suspend accounts that do this regularly (<a href="https://wasabi.com/pricing/faq" target="_blank" rel="noopener">Wasabi FAQ</a>).</p>
+            </div>
+            <div class="guide-card">
+              <h3>Worked examples</h3>
+              <p>500 GB backups, 50 GB egress: B2 $3.41, R2 $7.35, Wasabi $8.18 (1 TB minimum), Spaces $10.00, S3 $11.50 (egress within the free 100 GB), Vultr $18.00.</p>
+              <p>2,000 GB media, 5,000 GB egress: B2 $13.83, Wasabi $15.98 (but egress is 2.5× storage, outside its free egress policy), R2 $29.85, Vultr $76.00, Spaces $79.76, S3 $487.00 ($441 of it egress).</p>
+              <p>100 GB of small files, 20 million uploads a month, no egress: the tool shows S3 $2.30 and R2 $1.35, but S3 PUT requests add $100.00 (20,000 × $0.005 per 1,000) and R2 Class A requests add $85.50 (19 million billable × $4.50 per million).</p>
+            </div>
+            <div class="guide-card">
+              <h3>Common mistakes</h3>
+              <ul>
+                <li>Ignoring egress. S3 charges $0.090/GB for the first 10 TB out per month after the free 100 GB (<a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">AWS</a>).</li>
+                <li>Missing minimums. Wasabi bills 90 days minimum per object, a 4 KB minimum object size and at least 1 TB per month (<a href="https://wasabi.com/pricing/faq" target="_blank" rel="noopener">Wasabi FAQ</a>). S3 Standard-IA bills 30 days and 128 KB minimum; R2 Infrequent Access bills 30 days.</li>
+                <li>Forgetting requests for many small files: S3 PUT is $0.005 per 1,000, R2 Class A is $4.50 per million after 1 million free.</li>
+                <li>Treating "free egress" as unlimited. Wasabi's policy covers egress up to your stored volume and may limit or suspend accounts that exceed it regularly; B2 is free up to 3× average storage, then $0.01/GB. S3-compatible APIs do not mean S3-compatible prices.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="lang-ko">
+          <h2 class="guide-title">계산 방식</h2>
+          <div class="guide-grid">
+            <div class="guide-card">
+              <h3>제공사별 공식</h3>
+              <p>S = 저장 용량(GB), E = 월간 이그레스(GB). 0보다 작은 값은 0으로 봅니다. 요청(API) 비용은 포함하지 않습니다.</p>
+              <ul>
+                <li>AWS S3: S × $0.023 + (E − 100) × $0.09</li>
+                <li>Cloudflare R2: (S − 10) × $0.015, 이그레스 $0</li>
+                <li>Backblaze B2: (S − 10) × $0.00695 + 3 × S를 넘는 이그레스에 $0.01</li>
+                <li>Wasabi: S와 1,024 GB 중 큰 값 × $0.00799, 이그레스 $0</li>
+                <li>DigitalOcean Spaces: $5 + 250 GB 초과 저장분에 $0.02 + 1,024 GB 초과 이그레스에 $0.01</li>
+                <li>Vultr: $18 + 1,000 GB 초과 저장분에 $0.018 + 1,000 GB 초과 이그레스에 $0.01</li>
+              </ul>
+            </div>
+            <div class="guide-card">
+              <h3>요금 확인 (2026-12-05)</h3>
+              <p>여섯 곳의 요금은 모두 링크한 공식 페이지에서 가져왔고 2026-12-05에 확인했습니다: <a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">AWS S3</a>(Standard, us-east-1), <a href="https://developers.cloudflare.com/r2/pricing/" target="_blank" rel="noopener">Cloudflare R2</a>, <a href="https://www.backblaze.com/cloud-storage/pricing" target="_blank" rel="noopener">Backblaze B2</a>($6.95/TB), <a href="https://wasabi.com/cloud-storage-pricing/" target="_blank" rel="noopener">Wasabi</a>($7.99/TB, 월 최소 1 TB), <a href="https://www.digitalocean.com/pricing/spaces-object-storage" target="_blank" rel="noopener">DigitalOcean Spaces</a>, <a href="https://docs.vultr.com/support/platform/billing/how-is-object-storage-billed" target="_blank" rel="noopener">Vultr</a>(Standard 등급). 요청 비용과, 저장 50 TB·이그레스 10 TB를 넘을 때의 S3 할인 구간은 반영하지 않았습니다. 이그레스가 저장 용량보다 크면 Wasabi 줄에 안내가 붙습니다. Wasabi는 초과분 단가를 공개하지 않지만, 이를 자주 넘는 계정은 제한하거나 중지할 수 있다고 밝힙니다(<a href="https://wasabi.com/pricing/faq" target="_blank" rel="noopener">Wasabi FAQ</a>).</p>
+            </div>
+            <div class="guide-card">
+              <h3>계산 예시</h3>
+              <p>백업 500 GB, 이그레스 50 GB: B2 $3.41, R2 $7.35, Wasabi $8.18(월 최소 1 TB), Spaces $10.00, S3 $11.50(이그레스가 무료 100 GB 이내), Vultr $18.00.</p>
+              <p>미디어 2,000 GB, 이그레스 5,000 GB: B2 $13.83, Wasabi $15.98(단, 이그레스가 저장 용량의 2.5배라 무료 이그레스 정책 범위를 벗어남), R2 $29.85, Vultr $76.00, Spaces $79.76, S3 $487.00(그중 이그레스 $441).</p>
+              <p>작은 파일 100 GB, 월 업로드 2천만 건, 이그레스 없음: 도구는 S3 $2.30, R2 $1.35로 보여 주지만, S3 PUT 요청이 $100.00(20,000 × 1,000건당 $0.005), R2 Class A 요청이 $85.50(과금 대상 1,900만 건 × 백만 건당 $4.50) 더 붙습니다.</p>
+            </div>
+            <div class="guide-card">
+              <h3>자주 하는 실수</h3>
+              <ul>
+                <li>이그레스를 빼고 계산하기. S3는 무료 100 GB 이후 월 첫 10 TB까지 아웃바운드에 $0.090/GB를 받습니다(<a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">AWS</a>).</li>
+                <li>최소 과금 놓치기. Wasabi는 객체마다 최소 90일, 최소 객체 크기 4 KB, 월 최소 1 TB를 과금합니다(<a href="https://wasabi.com/pricing/faq" target="_blank" rel="noopener">Wasabi FAQ</a>). S3 Standard-IA는 최소 30일·128 KB, R2 Infrequent Access는 최소 30일을 과금합니다.</li>
+                <li>작은 파일이 많을 때 요청 비용 잊기: S3 PUT은 1,000건당 $0.005, R2 Class A는 무료 100만 건 이후 백만 건당 $4.50입니다.</li>
+                <li>"이그레스 무료"를 무제한으로 여기기. Wasabi 정책은 저장 용량만큼의 이그레스까지이며, 이를 자주 넘으면 서비스를 제한하거나 중지할 수 있다고 밝힙니다. B2는 평균 저장량의 3배까지 무료이고 그 이상은 $0.01/GB입니다. S3 호환 API라고 S3와 요금이 같지는 않습니다.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+  </section>
+
   <!-- FAQ -->
   <section class="faq">
         <div class="lang-en">
           <h2 class="faq-title">Frequently Asked Questions</h2>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)"><span>What is egress in object storage pricing?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Egress (data transfer out) is the fee charged when users download files from your storage bucket to the internet. AWS S3 charges $0.09/GB egress — on a 1TB/month download workload that alone adds up to $92/mo. Cloudflare R2 and Wasabi offer zero egress fees, making them dramatically cheaper for read-heavy workloads.</div>
+            <div class="faq-a">Egress (data transfer out) is the fee charged when users download files from your bucket to the internet. AWS S3 gives the first 100 GB per month free and then charges $0.09/GB, so sending out 1 TB (1,024 GB) costs about $83/mo in egress alone. Cloudflare R2 charges no egress, and Wasabi charges none as long as monthly egress stays within your stored volume.</div>
           </div>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)"><span>Is Cloudflare R2 really free for egress?</span><span class="faq-icon">+</span></button>
@@ -219,22 +295,22 @@
           </div>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)"><span>When should I choose Vultr Object Storage?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Vultr Object Storage shines when you already run workloads on Vultr VPS instances. Internal traffic between Vultr services avoids cross-provider egress entirely. At $0.01/GB storage and $0.01/GB egress with an S3-compatible API, it integrates with any existing S3 SDK without code changes.</div>
+            <div class="faq-a">Vultr Object Storage fits when you already run workloads on Vultr VPS instances, since the data stays with one provider. The Standard tier is $18/month and includes 1,000 GB of storage and 1,000 GB of outbound transfer; extra storage is $0.018/GB and extra transfer $0.01/GB. Its S3-compatible API works with existing S3 SDKs.</div>
           </div>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)"><span>When does Backblaze B2 beat AWS S3?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Almost always for storage-heavy use cases. B2 charges $0.006/GB — roughly 4× cheaper than S3's $0.023/GB. It also includes free egress equal to 3× your monthly stored data. Paired with Cloudflare CDN (free via the Bandwidth Alliance), B2 effectively becomes zero-egress as well.</div>
+            <div class="faq-a">Mostly for storage-heavy workloads. B2 charges $6.95/TB ($0.00695/GB), about 3.3× less than S3 Standard's $0.023/GB. Egress is free up to 3× your average monthly storage, then $0.01/GB; Backblaze also lists CDN and compute partners through which egress beyond that is free.</div>
           </div>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)"><span>Does Wasabi really charge zero for egress?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Wasabi's egress is free as long as your total data downloaded per month does not exceed your total stored data. If you download more than you store, the excess is billed at $0.04/GB. For typical storage-heavy workloads (backups, archives, media), Wasabi's $0.0059/GB storage with no egress is extremely competitive.</div>
+            <div class="faq-a">Wasabi charges no egress fees as long as your monthly egress does not exceed your active stored volume. It publishes no per-GB overage price; instead it says it may limit or suspend service for accounts that regularly exceed this. Pay-as-you-go storage is $7.99/TB/month with a 1 TB monthly minimum, a 90-day minimum storage duration and a 4 KB minimum billable object size.</div>
           </div>
         </div>
         <div class="lang-ko">
           <h2 class="faq-title">자주 묻는 질문</h2>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)"><span>오브젝트 스토리지에서 이그레스(egress)란 무엇인가요?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">이그레스(데이터 전송 아웃)는 사용자가 버킷에서 인터넷으로 파일을 다운로드할 때 발생하는 비용입니다. AWS S3는 $0.09/GB를 청구하며, 1TB/월 다운로드 시 이그레스만 $92가 됩니다. Cloudflare R2와 Wasabi는 이그레스가 무료이므로 읽기가 많은 워크로드에서 훨씬 저렴합니다.</div>
+            <div class="faq-a">이그레스(데이터 전송 아웃)는 사용자가 버킷에서 인터넷으로 파일을 내려받을 때 붙는 요금입니다. AWS S3는 매월 첫 100 GB가 무료이고 그 뒤로 $0.09/GB를 받으므로, 1 TB(1,024 GB)를 내보내면 이그레스만 약 $83/월입니다. Cloudflare R2는 이그레스 요금이 없고, Wasabi는 월 이그레스가 저장 용량 이내일 때 요금이 없습니다.</div>
           </div>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)"><span>Cloudflare R2의 이그레스는 정말 무료인가요?</span><span class="faq-icon">+</span></button>
@@ -242,15 +318,15 @@
           </div>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)"><span>Vultr Object Storage는 언제 선택하나요?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Vultr VPS 인스턴스에서 이미 워크로드를 실행 중이라면 Vultr Object Storage가 최적입니다. Vultr 서비스 간 내부 트래픽은 크로스 프로바이더 이그레스가 없으며, S3 호환 API로 기존 SDK를 코드 수정 없이 그대로 사용할 수 있습니다.</div>
+            <div class="faq-a">Vultr VPS에서 이미 워크로드를 실행 중이라면 데이터를 한 제공사 안에 둘 수 있습니다. Standard 등급은 월 $18이며 저장 1,000 GB와 아웃바운드 전송 1,000 GB가 포함되고, 초과분은 저장 $0.018/GB, 전송 $0.01/GB입니다. S3 호환 API라서 기존 S3 SDK를 그대로 쓸 수 있습니다.</div>
           </div>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)"><span>Backblaze B2가 AWS S3보다 저렴한 경우는?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">스토리지 집약적 워크로드에서는 거의 항상 저렴합니다. B2는 $0.006/GB로 S3의 $0.023/GB보다 약 4배 저렴하며, 월간 저장 용량의 3배를 무료 이그레스로 제공합니다. Cloudflare CDN과 결합하면(Bandwidth Alliance 무료) 사실상 이그레스 비용 없이 사용할 수 있습니다.</div>
+            <div class="faq-a">저장 용량이 큰 워크로드에서 주로 유리합니다. B2는 $6.95/TB($0.00695/GB)로 S3 Standard의 $0.023/GB보다 약 3.3배 저렴합니다. 평균 월 저장량의 3배까지 이그레스가 무료이고 그 이상은 $0.01/GB이며, Backblaze가 안내하는 CDN·컴퓨트 파트너를 거치면 초과분도 무료입니다.</div>
           </div>
           <div class="faq-item">
             <button class="faq-q" onclick="toggleFaq(this)"><span>Wasabi는 정말 이그레스가 무료인가요?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Wasabi의 이그레스는 월간 다운로드 총량이 저장 데이터를 초과하지 않는 경우 무료입니다. 초과분은 $0.04/GB로 청구됩니다. 백업·아카이브·미디어 등 스토리지 집약적 워크로드에서는 $0.0059/GB의 낮은 스토리지 요금과 무료 이그레스가 매우 경쟁력 있습니다.</div>
+            <div class="faq-a">Wasabi는 월 이그레스가 저장 중인 용량을 넘지 않으면 이그레스 요금이 없습니다. 초과분 단가는 공개하지 않으며, 대신 이를 자주 넘는 계정은 서비스를 제한하거나 중지할 수 있다고 밝힙니다. 종량제 저장 요금은 $7.99/TB/월이고 월 최소 1 TB, 최소 보관 90일, 최소 과금 객체 크기 4 KB가 적용됩니다.</div>
           </div>
         </div>
   </section>
@@ -320,12 +396,13 @@
         egress_cost_label: 'Egress',
         unit_per_mo: '/mo',
         badge_best: 'Best value',
-        note_wasabi: 'Free egress up to stored amount',
+        note_wasabi: 'No egress fees up to stored amount · 1 TB minimum',
+        note_wasabi_over: 'Egress exceeds storage: Wasabi may limit or suspend accounts that do this regularly',
         note_b2: '3× monthly storage free egress',
         note_r2: 'Zero egress fees always',
-        note_vultr: 'S3-compatible · multi-region',
+        note_vultr: '$18/mo: 1,000 GB + 1,000 GB egress included',
         note_do: '$5/mo: 250 GB + 1 TB egress included',
-        note_s3: 'Standard · us-east-1'
+        note_s3: 'Standard · us-east-1 · first 100 GB egress free'
       },
       ko: {
         cat_vps_server: 'VPS & 서버',
@@ -343,12 +420,13 @@
         egress_cost_label: '이그레스',
         unit_per_mo: '/월',
         badge_best: '최저가',
-        note_wasabi: '저장 용량만큼 이그레스 무료',
+        note_wasabi: '저장 용량까지 이그레스 무료 · 월 최소 1 TB',
+        note_wasabi_over: '이그레스가 저장 용량 초과: 자주 넘으면 Wasabi가 서비스를 제한·중지할 수 있음',
         note_b2: '월 저장 용량의 3배까지 이그레스 무료',
         note_r2: '이그레스 요금 항상 무료',
-        note_vultr: 'S3 호환 · 멀티 리전',
+        note_vultr: '월 $18: 저장 1,000 GB + 이그레스 1,000 GB 포함',
         note_do: '월 $5: 250 GB + 이그레스 1 TB 포함',
-        note_s3: 'Standard · us-east-1'
+        note_s3: 'Standard · us-east-1 · 이그레스 첫 100 GB 무료'
       }
     };
   </script>
@@ -361,12 +439,11 @@
         name: 'Wasabi',
         dot: 'var(--border-2)',
         note: 'note_wasabi',
+        noteOver: 'note_wasabi_over',
         url: 'https://wasabi.com/cloud-storage-pricing/',
         calc(s, e) {
-          const storage = s * 0.0059;
-          // egress free if e <= s, charge $0.04/GB overage
-          const egress = e > s ? (e - s) * 0.04 : 0;
-          return { storage, egress };
+          // 1 TB monthly minimum; no published egress overage price (may limit/suspend if e > s regularly)
+          return { storage: Math.max(s, 1024) * 0.00799, egress: 0 };
         }
       },
       {
@@ -376,7 +453,7 @@
         note: 'note_b2',
         url: 'https://www.backblaze.com/b2/cloud-storage-pricing.html',
         calc(s, e) {
-          const storage = Math.max(0, s - 10) * 0.006;
+          const storage = Math.max(0, s - 10) * 0.00695;
           const freeEgress = Math.min(s * 3, e);
           const egress = Math.max(0, e - freeEgress) * 0.01;
           return { storage, egress };
@@ -401,7 +478,8 @@
         url: 'https://www.vultr.com/?ref=9907834-9J',
         isVultr: true,
         calc(s, e) {
-          return { storage: s * 0.01, egress: e * 0.01 };
+          // Standard tier: $18/mo incl. 1,000 GB stored + 1,000 GB out
+          return { storage: 18 + Math.max(0, s - 1000) * 0.018, egress: Math.max(0, e - 1000) * 0.01 };
         }
       },
       {
@@ -424,7 +502,7 @@
         note: 'note_s3',
         url: 'https://aws.amazon.com/s3/pricing/',
         calc(s, e) {
-          return { storage: s * 0.023, egress: e * 0.09 };
+          return { storage: s * 0.023, egress: Math.max(0, e - 100) * 0.09 };
         }
       }
     ];
@@ -464,7 +542,7 @@
 
       const results = PROVIDERS.map(p => {
         const { storage, egress } = p.calc(s, e);
-        return { ...p, storageCost: storage, egressCost: egress, total: storage + egress };
+        return { ...p, noteKey: p.noteOver && e > s ? p.noteOver : p.note, storageCost: storage, egressCost: egress, total: storage + egress };
       }).sort((a, b) => a.total - b.total);
 
       const minTotal = results[0].total;
@@ -483,7 +561,7 @@
               <div class="provider-dot" style="background:${p.dot}"></div>
               <div>
                 ${nameLink}
-                <div class="provider-note">${sfT(p.note)}</div>
+                <div class="provider-note">${sfT(p.noteKey)}</div>
               </div>
             </div>
             <div class="provider-cost">
