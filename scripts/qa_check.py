@@ -383,7 +383,11 @@ def check_page(rel: str) -> tuple[list[str], list[str]]:
     og_img = soup.find("meta", attrs={"property": "og:image"})
     need(og_img and og_img.get("content", "").startswith("https://"), "og:image missing")
     need(soup.head and "cloudflareinsights.com/beacon" in str(soup.head), "no Cloudflare beacon in <head>")
-    need(f"<loc>{url}</loc>" in (ROOT / "sitemap.xml").read_text(encoding="utf-8"), "not in sitemap.xml (run scripts/build_ko_pages.py)")
+    in_map = f"<loc>{url}</loc>" in (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    if 'name="robots" content="noindex' in html:  # per-device pages (/card/ko/) stay out of search
+        need(not in_map, "noindex page still in sitemap.xml (run scripts/build_ko_pages.py)")
+    else:
+        need(in_map, "not in sitemap.xml (run scripts/build_ko_pages.py)")
     nav = soup.find("nav")
     hrefs = {a["href"] for a in nav.find_all("a", href=True)} if nav else set()
     menu = MENU if ko or rel != "" else MENU_EN

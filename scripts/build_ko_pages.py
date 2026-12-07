@@ -184,7 +184,7 @@ def replace_lang_toggle(soup, en_url):
 
 
 KO_MENU = {"menu_home": "홈", "menu_games": "게임", "menu_ranking": "랭킹", "menu_blog": "블로그",
-           "menu_tools": "툴", "menu_about": "소개", "nav_back": "← 전체 툴"}
+           "menu_tools": "툴", "menu_about": "소개", "nav_back": "← 전체 툴", "menu_card": "회원증"}
 
 
 def bake_ko_menu(soup):
@@ -280,7 +280,7 @@ def handwritten_urls():
         if any(part.startswith(".") for part in f.relative_to(ROOT).parts):
             continue
         html = f.read_text(encoding="utf-8")
-        if HANDWRITTEN in html:
+        if HANDWRITTEN in html and NOINDEX not in html:  # /card/ko/ is per-device, kept out of search
             m = re.search(r'<link rel="canonical" href="([^"]+)"', html)
             if m:
                 urls.append(m.group(1))
