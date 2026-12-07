@@ -27,49 +27,80 @@
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('sf-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
   <link rel="stylesheet" href="/shared/play.css">
   <style>
-    /* 홈(/ko/) — 렌의 모닥불. 셸은 /shared/play.css, 색은 토큰만 */
-    .stage { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 28px; margin-top: 36px; }
-    .fire { position: relative; display: flex; align-items: center; gap: 28px; min-height: 440px; padding: 40px 40px 76px; background: var(--paper-2);
-      border: 3px solid var(--line); border-radius: 36px; overflow: hidden; }
-    .fire::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: var(--wood); border-top: 3px solid var(--line); }
-    .fire .ren-big { width: min(230px, 30vw); height: auto; aspect-ratio: 100 / 120; flex: none; align-self: flex-end; margin-bottom: -26px; position: relative; z-index: 1;
-      transform-origin: 50% 100%; animation: breathe 3.2s ease-in-out infinite; }
-    @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, .97); } }
-    .bubble { position: relative; background: var(--paper); border: 3px solid var(--line); border-radius: 28px; padding: 28px 30px; }
-    .bubble::before { content: ""; position: absolute; left: -17px; bottom: 44px; width: 28px; height: 28px; background: var(--paper);
-      border-left: 3px solid var(--line); border-bottom: 3px solid var(--line); transform: rotate(45deg); }
-    .bubble h1 { font-size: clamp(30px, 4.2vw, 44px); margin-bottom: 12px; }
-    .bubble p { color: var(--ink-2); margin-bottom: 22px; }
-    .acts { display: flex; flex-wrap: wrap; gap: 12px; }
-    .today { padding: 24px 26px; }
-    .today h2 { font-size: 26px; }
-    .today .sub { font-size: 15px; color: var(--ink-2); margin: 2px 0 10px; }
-    .today .more { display: inline-block; margin-top: 12px; font-family: var(--font-d); font-size: 17px; }
-    .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 18px; list-style: none; margin: 0; padding: 0; }
-    .game { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: center; padding: 16px; color: var(--ink); text-decoration: none;
-      transition: transform 150ms ease-out, background-color 150ms; }
-    .game:hover { transform: translateY(-3px); background: var(--paper-2); }
-    .game img { width: 96px; height: 96px; object-fit: cover; object-position: 20% 75%; border: 3px solid var(--line); border-radius: 18px; }
-    .game b { font-family: var(--font-d); font-weight: 400; font-size: 22px; display: block; white-space: nowrap; }
-    .game span { color: var(--ink-2); font-size: 15px; }
-    .soon { padding: 16px 20px; border: 3px dashed var(--line-2); border-radius: var(--r); color: var(--ink-2); display: flex; align-items: center; gap: 14px; }
-    .soon svg { width: 44px; height: 53px; flex: none; }
-    .posts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
-    .posts li { border-top: 2px dashed var(--line-2); }
-    .posts li:first-child { border-top: 0; }
-    .posts a { display: block; padding: 16px 4px; color: var(--ink); text-decoration: none; }
+    /* 홈(/ko/) — Ren의 모닥불. 셸·렌 움직임은 /shared/play.css, 색은 토큰만 */
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; padding: 28px 0 8px; align-items: start; }
+    .hero-main { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 12px; align-items: center; }
+    .kicker { display: inline-block; margin-bottom: 14px; padding: 4px 14px; font-family: var(--font-d); font-size: 18px; color: var(--wood); background: var(--butter); border: 3px solid var(--line); border-radius: 999px; }
+    .hero h1 { font-size: clamp(30px, 3.4vw, 40px); line-height: 1.3; margin-bottom: 16px; word-break: keep-all; }
+    .lead { font-size: 18px; line-height: 1.75; color: var(--ink-2); margin-bottom: 26px; max-width: 30ch; word-break: keep-all; }
+    .acts { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; }
+    .btn-xl { min-height: 60px; padding: 0 30px; }
+    .t-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-family: var(--font-d); font-size: 19px; color: var(--ink); text-decoration: none; }
+    .t-link i { width: 22px; height: 3px; background: currentColor; position: relative; transition: transform .15s ease; }
+    .t-link i::after { content: ""; position: absolute; right: -1px; top: -5px; width: 10px; height: 10px; border-right: 3px solid; border-top: 3px solid; transform: rotate(45deg); }
+    .t-link:hover i { transform: translateX(4px); }
+    .campfire { width: 100%; height: auto; overflow: visible; }
+    .campfire .glow { opacity: .22; transform-box: fill-box; transform-origin: 50% 50%; animation: glow 2.2s ease-in-out infinite; }
+    .campfire .sparks circle { transform-box: fill-box; opacity: 0; animation: spark 2.8s ease-out infinite; }
+    .campfire .sparks circle:nth-child(2) { animation-delay: .6s; } .campfire .sparks circle:nth-child(3) { animation-delay: 1.2s; }
+    .campfire .sparks circle:nth-child(4) { animation-delay: 1.8s; } .campfire .sparks circle:nth-child(5) { animation-delay: 2.3s; }
+    .campfire:hover .ren-img .lid { display: none; } .campfire:hover .ren-img .joy { opacity: 1; }
+    @keyframes glow { 0%, 100% { opacity: .18; transform: scale(1); } 50% { opacity: .32; transform: scale(1.06, 1.1); } }
+    @keyframes spark { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(14px, -110px) scale(.4); } }
+    @media (prefers-reduced-motion: reduce) { .campfire .glow, .campfire .sparks circle { animation: none; } .campfire .sparks circle { opacity: 1; } }
+    .side { display: grid; gap: 18px; }
+    .side .card { padding: 22px; }
+    .side h2 { font-size: 22px; margin-bottom: 8px; }
+    .side .sub { font-size: 15px; color: var(--ink-2); margin-bottom: 6px; }
+    .invite { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 14px; align-items: center; }
+    .invite svg { width: 60px; height: 83px; }
+    .invite b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 21px; line-height: 1.3; }
+    .side .more { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-d); font-size: 17px; }
+    .side p.note { font-size: 16px; color: var(--ink-2); }
+    .mark { background: linear-gradient(var(--butter), var(--butter)) left 100% / 100% 26% no-repeat; padding: 0 4px 4px; }
+    .sec-d { margin-top: 56px; }
+    .sec-d .h { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+    .sec-d h2 { font-size: 34px; }
+    .sec-d .h p { color: var(--ink-2); font-size: 17px; margin-top: 4px; }
+    .sec-d .h .t-link { font-size: 17px; }
+    .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 26px; list-style: none; margin: 0; padding: 0; }
+    .frame { position: relative; padding: 12px 12px 18px; background: var(--paper-2); border: 3px solid var(--line); border-bottom-width: 9px; border-radius: 22px; transition: transform .14s ease; }
+    .frame:hover { transform: translateY(-3px); }
+    .frame .thumb { position: relative; aspect-ratio: 16 / 10; border: 3px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .frame .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 40% 72%; }
+    .frame .thumb .night { display: none; }
+    :root[data-theme="dark"] .frame .thumb .day { display: none; }
+    :root[data-theme="dark"] .frame .thumb .night { display: block; }
+    .frame .badge { position: absolute; right: 18px; top: 150px; z-index: 3; pointer-events: none; width: 70px; height: 70px; display: grid; place-items: center; border-radius: 50%; background: var(--butter); border: 3px solid var(--line); border-bottom-width: 6px; font-family: var(--font-d); font-size: 19px; color: var(--wood); transition: transform .14s ease; }
+    .frame:hover .badge { transform: translateY(-2px) rotate(-6deg); }
+    .frame .info { position: relative; margin: -22px 10px 0; padding: 20px 20px 16px; background: var(--paper); border: 3px solid var(--line); border-radius: 16px; }
+    .frame h3 { font-size: 26px; margin: 0 0 2px; }
+    .frame h3 a { color: var(--ink); text-decoration: none; }
+    .frame .cover { position: absolute; inset: 0; z-index: 1; border-radius: 20px; }
+    .frame .info { z-index: 2; pointer-events: none; } .frame .info a { pointer-events: auto; }
+    .frame .kind { font-size: 15px; color: var(--ink-2); }
+    .frame .desc { margin: 8px 0 10px; font-size: 17px; color: var(--ink-2); }
+    .frame .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-family: var(--font-d); font-size: 16px; color: var(--link); }
+    .soon { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; align-self: start; gap: 14px; padding: 18px 20px; border: 3px dashed var(--line-2); border-radius: 22px; color: var(--ink-2); }
+    .soon svg { width: 48px; height: 66px; }
+    .posts { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .posts a { display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 18px 22px; color: var(--ink); text-decoration: none; }
     .posts a:hover b { text-decoration: underline; text-underline-offset: 4px; }
-    .posts b { font-family: var(--font-d); font-weight: 400; font-size: 21px; display: block; }
-    .posts span { font-size: 15px; color: var(--ink-2); }
-    .two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px; }
-    .two .card { padding: 22px 26px; }
-    .about-ren { display: flex; gap: 18px; align-items: center; }
-    .about-ren svg { width: 72px; height: 86px; flex: none; }
-    @media (max-width: 860px) {
-      .stage, .two { grid-template-columns: minmax(0, 1fr); }
-      .fire { flex-direction: column; align-items: stretch; padding: 24px 20px 64px; min-height: 0; }
-      .fire .ren-big { order: 0; align-self: center; width: 104px; margin: 0 0 4px; }
-      .bubble::before { left: 50%; top: -17px; bottom: auto; transform: translateX(-50%) rotate(135deg); }
+    .posts b { font-family: var(--font-d); font-weight: 400; font-size: 22px; }
+    .posts span { color: var(--ink-2); font-size: 15px; white-space: nowrap; }
+    .end { display: flex; align-items: center; gap: 22px; padding: 26px 30px; }
+    .end svg { width: 72px; height: 100px; flex: none; }
+    .end b { font-family: var(--font-d); font-weight: 400; font-size: 28px; display: block; }
+    .end p { font-size: 16px; color: var(--ink-2); }
+    .end .btn { margin-left: auto; flex: none; }
+    @media (max-width: 960px) { .hero { grid-template-columns: minmax(0, 1fr); } .side { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
+    @media (max-width: 640px) {
+      .hero { padding-top: 12px; }
+      .hero-main { grid-template-columns: minmax(0, 1fr); }
+      .hero-main .campfire { max-width: 320px; margin: 0 auto; order: -1; }
+      .posts a { flex-direction: column; align-items: start; gap: 4px; }
+      .end { flex-wrap: wrap; padding: 22px; }
+      .end .btn { margin-left: 0; }
     }
   </style>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
@@ -77,7 +108,7 @@
 <body>
   <nav class="p-nav" aria-label="주 메뉴">
     <div class="p-nav-in">
-      <a class="p-logo" href="/ko/"><svg viewBox="0 0 100 120" aria-hidden="true"><use href="/shared/ren.svg#ren-normal"/></svg>StackFreeks</a>
+      <a class="p-logo" href="/ko/"><svg class="ren-img logo" viewBox="0 0 436 604" aria-hidden="true"><g class="flick"><image href="/shared/scene/ren.webp" width="436" height="604"/><g class="lid"><ellipse cx="154" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><ellipse cx="282" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><path d="M136 446H172M264 446H300" style="fill:none;stroke:var(--ren-line)" stroke-width="9" stroke-linecap="round"/></g><g class="joy"><ellipse cx="154" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><ellipse cx="282" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><path d="M134 452Q154 424 174 452M262 452Q282 424 302 452" style="fill:none;stroke:var(--ren-line)" stroke-width="10" stroke-linecap="round"/></g></g></svg><span><b>StackFreeks</b><small>Ren의 모닥불</small></span></a>
       <div class="p-menu">
         <a href="/ko/" aria-current="page">홈</a>
         <a href="/games/ko/">게임</a>
@@ -91,45 +122,64 @@
   </nav>
 
   <main class="wrap">
-    <section class="stage" aria-labelledby="hook">
-      <div class="fire">
-        <svg class="ren-big" viewBox="0 0 100 120" role="img" aria-label="불씨 렌"><use href="/shared/ren.svg#ren-joy"/></svg>
-        <div class="bubble">
-          <h1 id="hook">라면 물, 눈대중으로 550ml 맞출 수 있어요?</h1>
-          <p>불씨 렌이 고른 오늘의 30초 게임이에요. 눈금 없는 냄비에 물을 붓고, 불을 줄이고, 면 넣을 때를 고르면 끝이에요.</p>
-          <div class="acts"><a class="btn" href="/games/ramen/ko/">바로 해 보기</a><a class="btn btn-2" href="/guide/ramen/ko/">공략 보기</a></div>
+    <section class="hero" aria-labelledby="hook">
+      <div class="hero-main">
+        <div>
+          <p class="kicker">Ren의 모닥불</p>
+          <h1 id="hook">열면 바로 한 판,<br>꺼지기 전에 한 판 더.</h1>
+          <p class="lead">가입 없이 무료로 하는 30초 브라우저 게임 모음이에요. 폰에서도 PC에서도 그대로 되고, 기록은 랭킹에 올라가요.</p>
+          <div class="acts"><a class="btn btn-xl" href="/games/ko/">게임 고르기</a><a class="t-link" href="/ranking/ko/">랭킹 보기<i></i></a></div>
         </div>
+        <svg class="campfire" viewBox="0 110 420 390" role="img" aria-label="장작 위에 앉은 불씨 렌">
+          <ellipse class="glow" cx="210" cy="380" rx="210" ry="80" style="fill:var(--orange)"/>
+          <image href="/shared/scene/ring-back.webp" x="10" y="270" width="400" height="216"/>
+          <image href="/shared/scene/logs.webp" x="105" y="280" width="210" height="146"/>
+          <svg class="ren-img " viewBox="0 0 436 604" aria-hidden="true" x="148" y="196" width="124" height="172"><g class="flick"><image href="/shared/scene/ren.webp" width="436" height="604"/><g class="lid"><ellipse cx="154" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><ellipse cx="282" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><path d="M136 446H172M264 446H300" style="fill:none;stroke:var(--ren-line)" stroke-width="9" stroke-linecap="round"/></g><g class="joy"><ellipse cx="154" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><ellipse cx="282" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><path d="M134 452Q154 424 174 452M262 452Q282 424 302 452" style="fill:none;stroke:var(--ren-line)" stroke-width="10" stroke-linecap="round"/></g></g></svg>
+          <image href="/shared/scene/ring-front.webp" x="10" y="270" width="400" height="216"/>
+          <g class="sparks" style="fill:var(--butter);stroke:var(--line)" stroke-width="2.5"><circle cx="170" cy="240" r="6"/><circle cx="250" cy="225" r="5"/><circle cx="205" cy="200" r="4"/><circle cx="232" cy="255" r="5"/><circle cx="185" cy="215" r="4"/></g>
+        </svg>
       </div>
-      <aside class="today card" aria-labelledby="today-h">
-        <h2 id="today-h">오늘의 랭킹</h2>
-        <p class="sub">라면 물 맞추기 · 오차가 작을수록 위</p>
-        <ol class="rank-list" id="top"><li class="ghost" aria-hidden="true"><span class="rank-no">1</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">2</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">3</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">4</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">5</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="empty">랭킹을 불러오는 중이에요.</li></ol>
-        <a class="more" href="/ranking/ko/">전체 랭킹 보기</a>
-      </aside>
+      <div class="side">
+        <section class="card" aria-labelledby="rank-h">
+          <h2 id="rank-h">오늘의 랭킹</h2>
+          <p class="sub">라면 물 맞추기 · 오차가 작을수록 위</p>
+          <ol class="rank-list" id="top"><li class="empty">랭킹을 불러오는 중이에요.</li></ol>
+          <div class="invite" id="invite" hidden><svg class="ren-img joyful hop" viewBox="0 0 436 604" aria-hidden="true"><g class="flick"><image href="/shared/scene/ren.webp" width="436" height="604"/><g class="lid"><ellipse cx="154" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><ellipse cx="282" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><path d="M136 446H172M264 446H300" style="fill:none;stroke:var(--ren-line)" stroke-width="9" stroke-linecap="round"/></g><g class="joy"><ellipse cx="154" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><ellipse cx="282" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><path d="M134 452Q154 424 174 452M262 452Q282 424 302 452" style="fill:none;stroke:var(--ren-line)" stroke-width="10" stroke-linecap="round"/></g></g></svg>
+            <div><b>1등 자리가 비어 있어요</b><a class="t-link" href="/games/ramen/ko/" style="font-size:17px">첫 기록 남기기<i></i></a></div></div>
+          <a class="more" href="/ranking/ko/">전체 랭킹 보기</a>
+        </section>
+        <section class="card" aria-labelledby="ren-h">
+          <h2 id="ren-h">Ren은요</h2>
+          <p class="note">꺼질 듯하다가도 다시 타오르는 불씨예요. 잘하면 웃고, 넘치면 쪼그라들고, 한 판 더 하면 살아나요.</p>
+        </section>
+      </div>
     </section>
 
-    <section class="sec" aria-labelledby="games-h">
-      <div class="sec-h"><h2 id="games-h">게임</h2><a href="/games/ko/">모두 보기</a></div>
-      <ul class="games">
-        <li><a class="game card" href="/games/ramen/ko/"><img src="/games/ramen/kitchen-day.webp" width="96" height="96" alt="" loading="lazy"><span><b>라면 물 맞추기</b><span>눈대중으로 550ml, 면은 4분. 30초.</span></span></a></li>
-        <li class="soon"><svg viewBox="0 0 100 120" aria-hidden="true"><use href="/shared/ren.svg#ren-normal"/></svg><span>다음 게임은 렌이 만드는 중이에요.</span></li>
+    <section class="sec-d" aria-labelledby="games-h">
+      <div class="h"><div><h2 id="games-h"><span class="mark">게임</span></h2><p>한 판 30초. 브라우저에서 바로 해요.</p></div><a class="t-link" href="/games/ko/">모두 보기<i></i></a></div>
+      <ul class="shelf">
+        <li class="frame">
+          <a class="cover" href="/games/ramen/ko/" tabindex="-1" aria-hidden="true"></a>
+          <div class="thumb"><img class="day" src="/games/ramen/kitchen-day.webp" alt="" loading="lazy"><img class="night" src="/games/ramen/kitchen-night.webp" alt="" loading="lazy"></div>
+          <span class="badge" aria-hidden="true">하기</span>
+          <div class="info"><h3><a href="/games/ramen/ko/">라면 물 맞추기</a></h3><p class="kind">눈대중 · 타이밍</p>
+            <p class="desc">눈금 없는 냄비에 550ml를 붓고, 넘치지 않게 끓여서 면을 4분에 건져요.</p>
+            <p class="meta"><span>1판 30초</span><span>PC · 모바일</span></p></div>
+        </li>
+        <li class="soon"><svg class="ren-img nod" viewBox="0 0 436 604" aria-hidden="true"><g class="flick"><image href="/shared/scene/ren.webp" width="436" height="604"/><g class="lid"><ellipse cx="154" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><ellipse cx="282" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><path d="M136 446H172M264 446H300" style="fill:none;stroke:var(--ren-line)" stroke-width="9" stroke-linecap="round"/></g><g class="joy"><ellipse cx="154" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><ellipse cx="282" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><path d="M134 452Q154 424 174 452M262 452Q282 424 302 452" style="fill:none;stroke:var(--ren-line)" stroke-width="10" stroke-linecap="round"/></g></g></svg><span>다음 게임은 Ren이 만드는 중이에요.</span></li>
       </ul>
     </section>
 
-    <div class="two sec">
-      <section class="card" aria-labelledby="posts-h">
-        <div class="sec-h"><h2 id="posts-h">새 글</h2><a href="/blog/ko/">블로그</a></div>
-        <ul class="posts">
-          <li><a href="/guide/ramen/ko/"><b>라면 물 맞추기 공략: 550ml는 냄비 높이 몇 %일까</b><span>공략 · 2026-12-07</span></a></li>
-        </ul>
-      </section>
-      <section class="card" aria-labelledby="ren-h">
-        <h2 id="ren-h" class="sr-only">렌과 툴</h2>
-        <div class="about-ren"><svg viewBox="0 0 100 120" aria-hidden="true"><use href="/shared/ren.svg#ren-revive"/></svg>
-          <p>렌은 꺼질 듯하다가도 다시 타오르는 불씨예요. 지면 쪼그라들고, 한 판 더 하면 다시 살아나요.</p></div>
-        <p style="margin-top:16px">예전에 있던 무료 툴 74개는 <a href="/ko/tools/">툴 메뉴</a>에 그대로 있어요.</p>
-      </section>
-    </div>
+    <section class="sec-d" aria-labelledby="posts-h">
+      <div class="h"><div><h2 id="posts-h"><span class="mark">새 글</span></h2><p>게임 코드 속 숫자를 그대로 풀어 써요.</p></div><a class="t-link" href="/blog/ko/">블로그<i></i></a></div>
+      <ul class="posts"><li class="card"><a href="/guide/ramen/ko/"><b>라면 물 맞추기 공략: 550ml는 냄비 높이 몇 %일까</b><span>공략 · 2026-12-07</span></a></li></ul>
+    </section>
+
+    <section class="card end sec-d" aria-label="한 판 더">
+      <svg class="ren-img rise" viewBox="0 0 436 604" aria-hidden="true"><g class="flick"><image href="/shared/scene/ren.webp" width="436" height="604"/><g class="lid"><ellipse cx="154" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><ellipse cx="282" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><path d="M136 446H172M264 446H300" style="fill:none;stroke:var(--ren-line)" stroke-width="9" stroke-linecap="round"/></g><g class="joy"><ellipse cx="154" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><ellipse cx="282" cy="444" rx="22" ry="22" style="fill:var(--ren-img-core)"/><path d="M134 452Q154 424 174 452M262 452Q282 424 302 452" style="fill:none;stroke:var(--ren-line)" stroke-width="10" stroke-linecap="round"/></g></g></svg>
+      <div><b>한 판 더 할까요?</b><p>지면 렌이 쪼그라들고, 다시 하면 살아나요. 예전 무료 툴 74개는 <a href="/ko/tools/">툴 메뉴</a>에 있어요.</p></div>
+      <a class="btn" href="/games/ramen/ko/">다시 불 붙이기</a>
+    </section>
   </main>
 
   <footer class="p-foot">
@@ -141,6 +191,12 @@
 
   <script src="/shared/play.js"></script>
   <script src="/shared/rank.js"></script>
-  <script>SFRank.renderTop('ramen', document.getElementById('top'), 5);</script>
+  <script>
+    // 기록이 없으면 빈 줄 대신 '1등 자리가 비어 있어요'를 크게 보여 준다. 서버에 못 닿으면 그 안내를 그대로 둔다.
+    var top = document.getElementById('top');
+    SFRank.renderTop('ramen', top, 5).then(function () {
+      if (!top.querySelector('li:not(.ghost):not(.empty)') && !/닿지/.test(top.textContent)) { top.hidden = true; document.getElementById('invite').hidden = false; }
+    });
+  </script>
 </body>
 </html>
