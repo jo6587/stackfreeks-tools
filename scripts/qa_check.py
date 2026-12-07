@@ -390,7 +390,7 @@ def check_page(rel: str) -> tuple[list[str], list[str]]:
     need(set(menu) <= hrefs, f"nav missing menu links {sorted(set(menu) - hrefs)} (홈·게임·랭킹·블로그·툴·소개)")
     need("localStorage.getItem('sf-theme')" in str(soup.head), "no theme preload script in <head> (dark mode flashes)")
     need(soup.select_one("button.theme-toggle"), "no .theme-toggle button")
-    need(soup.find("link", rel="stylesheet", href="/shared/play.css"), "not linked to /shared/play.css")
+    need(soup.find("link", rel="stylesheet", href=re.compile(r"^/shared/play\.css(\?v=[\w.-]+)?$")), "not linked to /shared/play.css")
     need(soup.find("meta", attrs={"name": "viewport"}), "no viewport meta")
     for st in soup.find_all("style"):
         hexes = re.findall(r"#[0-9a-fA-F]{3,6}\b", st.get_text())
