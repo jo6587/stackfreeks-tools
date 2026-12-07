@@ -95,6 +95,8 @@ def rewrite_internal_links(soup):
         href = a["href"].strip()
         if href == "/":
             a["href"] = "/ko/"
+        elif href == "/about/":
+            a["href"] = "/about/ko/"
         elif href.startswith("/tools/#") or href == "/tools/":
             a["href"] = "/ko" + href
         elif re.match(r"^/tools/[^/]+/$", href):
@@ -181,6 +183,20 @@ def replace_lang_toggle(soup, en_url):
     btn.replace_with(a)
 
 
+KO_MENU = {"menu_home": "홈", "menu_games": "게임", "menu_ranking": "랭킹", "menu_blog": "블로그",
+           "menu_tools": "툴", "menu_about": "소개", "nav_back": "← 전체 툴"}
+
+
+def bake_ko_menu(soup):
+    """Write the Korean menu into the HTML so it reads right before i18n.js runs."""
+    nav = soup.select_one("nav.p-nav")
+    if nav:
+        nav["aria-label"] = "주 메뉴"
+    for el in soup.select("nav.p-nav [data-i18n], .tool-bar [data-i18n]"):
+        if el["data-i18n"] in KO_MENU:
+            el.string = KO_MENU[el["data-i18n"]]
+
+
 def build_ko_page(src_path, en_url, ko_url, slug, out_path):
     soup = make_soup(src_path.read_text(encoding="utf-8"))
 
@@ -226,6 +242,7 @@ def build_ko_page(src_path, en_url, ko_url, slug, out_path):
     replace_hreflang(soup, en_url, ko_url)
     rewrite_internal_links(soup)
     replace_lang_toggle(soup, en_url)
+    bake_ko_menu(soup)
     process_jsonld(soup, ko_url, slug)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
