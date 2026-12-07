@@ -11,6 +11,7 @@ const SF_I18N = {
   en: {
     // Navbar
     nav_back: '← All Tools',
+    menu_home: 'Home', menu_games: 'Games', menu_ranking: 'Ranking', menu_blog: 'Blog', menu_tools: 'Tools', menu_about: 'About',
     // Vultr banner
     vultr_label: 'Sponsor',
     vultr_title: 'Get started on Vultr',
@@ -41,6 +42,7 @@ const SF_I18N = {
   ko: {
     // Navbar
     nav_back: '← 전체 툴',
+    menu_home: '홈', menu_games: '게임', menu_ranking: '랭킹', menu_blog: '블로그', menu_tools: '툴', menu_about: '소개',
     // Vultr banner
     vultr_label: '스폰서',
     vultr_title: 'Vultr로 시작하세요',
