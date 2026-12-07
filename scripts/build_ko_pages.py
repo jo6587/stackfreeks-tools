@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Prerender standalone Korean (/ko/) sibling pages for every tool + the home page.
+"""Prerender standalone Korean (/ko/) sibling pages for every tool + the tool list.
 
 For each tools/<slug>/index.html -> tools/<slug>/ko/index.html
-and index.html -> ko/index.html
+and tools/index.html (tool list) -> ko/tools/index.html
+
+Hand-written pages (home /, /ko/, games, guides, ranking, blog) carry
+<meta name="sf-source" content="handwritten"> and are never written here; they
+are only listed in sitemap.xml.
 
 Also patches the English originals' hreflang alternate block to be reciprocal,
 and regenerates the Tools section of sitemap.xml with EN + KO entries.
@@ -23,6 +27,7 @@ NOINDEX = '<meta name="robots" content="noindex'
 KO_TITLE_SUFFIX = " — 무료 온라인 도구 | StackFreeks"
 EN_TITLE_SUFFIX = " — Free Online Tool | StackFreeks"
 
+HANDWRITTEN = '<meta name="sf-source" content="handwritten">'
 warnings = []
 
 
@@ -41,6 +46,9 @@ def write_page(path, text):
     """Skip unchanged pages (keeps mtime, which qa_check --push compares) and keep the file's line endings."""
     newline = None
     if path.exists():
+        if HANDWRITTEN in path.read_text(encoding="utf-8"):  # Korean originals are written by hand (2026-12-07)
+            warnings.append(f"{path.relative_to(ROOT)} is hand-written; not overwritten")
+            return
         if path.read_text(encoding="utf-8") == text:
             return
         newline = "\r\n" if b"\r\n" in path.read_bytes() else "\n"
@@ -87,6 +95,8 @@ def rewrite_internal_links(soup):
         href = a["href"].strip()
         if href == "/":
             a["href"] = "/ko/"
+        elif href.startswith("/tools/#") or href == "/tools/":
+            a["href"] = "/ko" + href
         elif re.match(r"^/tools/[^/]+/$", href):
             a["href"] = href + "ko/"
 
@@ -171,7 +181,7 @@ def replace_lang_toggle(soup, en_url):
     btn.replace_with(a)
 
 
-def build_ko_page(src_path, en_url, ko_url, slug, is_home):
+def build_ko_page(src_path, en_url, ko_url, slug, out_path):
     soup = make_soup(src_path.read_text(encoding="utf-8"))
 
     html_tag = soup.find("html")
@@ -218,7 +228,6 @@ def build_ko_page(src_path, en_url, ko_url, slug, is_home):
     replace_lang_toggle(soup, en_url)
     process_jsonld(soup, ko_url, slug)
 
-    out_path = src_path.parent / "ko" / "index.html"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     write_page(out_path, serialize(soup))
     return out_path
@@ -247,13 +256,35 @@ def patch_english_original(src_path, en_url, ko_url):
     write_page(src_path, new_text)
 
 
+def handwritten_urls():
+    """Canonical URLs of every hand-written page (home, games, guides, ranking, blog), sorted."""
+    urls = []
+    for f in sorted(ROOT.rglob("index.html")):
+        if any(part.startswith(".") for part in f.relative_to(ROOT).parts):
+            continue
+        html = f.read_text(encoding="utf-8")
+        if HANDWRITTEN in html:
+            m = re.search(r'<link rel="canonical" href="([^"]+)"', html)
+            if m:
+                urls.append(m.group(1))
+            else:
+                warnings.append(f"{f.relative_to(ROOT)}: hand-written page has no canonical, left out of sitemap")
+    return sorted(set(urls), key=lambda u: (u.count("/"), u))
+
+
 def update_sitemap(slugs):
     sm_path = ROOT / "sitemap.xml"
     text = sm_path.read_text(encoding="utf-8")
 
-    lines = ["", "  <!-- Homepage KO -->", "  <url>",
-             f"    <loc>{BASE}/ko/</loc>", "    <changefreq>weekly</changefreq>",
-             "    <priority>0.9</priority>", "  </url>", "", "  <!-- Tools -->"]
+    lines = ["", "  <!-- Hand-written pages -->"]
+    for u in handwritten_urls():
+        if u == f"{BASE}/":  # the EN home keeps its own entry at the top of the file
+            continue
+        lines += ["  <url>", f"    <loc>{u}</loc>", "    <changefreq>weekly</changefreq>", "    <priority>0.9</priority>", "  </url>"]
+    lines += ["", "  <!-- Tool list -->"]
+    for u in (f"{BASE}/tools/", f"{BASE}/ko/tools/"):
+        lines += ["  <url>", f"    <loc>{u}</loc>", "    <changefreq>weekly</changefreq>", "    <priority>0.8</priority>", "  </url>"]
+    lines += ["", "  <!-- Tools -->"]
     for s in slugs:
         lines.append("  <url>")
         lines.append(f"    <loc>{BASE}/tools/{s}/</loc>")
@@ -267,10 +298,12 @@ def update_sitemap(slugs):
         lines.append("  </url>")
     block = "\n".join(lines) + "\n\n"
 
-    # Replace everything from the KO-homepage / Tools section to just before </urlset>
+    # Replace everything from the generated sections to just before </urlset>
     # (idempotent across re-runs).
-    if "  <!-- Homepage KO -->" in text:
-        start = text.index("  <!-- Homepage KO -->")
+    for marker in ("  <!-- Hand-written pages -->", "  <!-- Homepage KO -->"):
+        if marker in text:
+            start = text.index(marker)
+            break
     else:
         start = text.index("  <!-- Tools -->")
     end = text.index("</urlset>")
@@ -289,6 +322,8 @@ def write_llms_txt(tool_dirs):
         name = soup.title.get_text().split(" — ")[0].split(" | ")[0].strip()
         desc = soup.find("meta", attrs={"name": "description"})
         lines.append(f"- [{name}]({BASE}/tools/{d.name}/): {desc.get('content', '').strip() if desc else ''}")
+    lines += ["", "## Games (Korean)", "", f"- [라면 물 맞추기]({BASE}/games/ramen/ko/): 눈대중으로 물 550ml를 붓고 불과 면 넣는 때를 맞추는 30초 게임",
+              f"- [라면 물 맞추기 공략]({BASE}/guide/ramen/ko/): 게임 속 숫자(목표 550ml, 점수 계산)를 표와 FAQ로 풀어 쓴 글"]
     lines += ["", "## Optional", "", f"- [About]({BASE}/about/)", "- [StackFreeks blog](https://stackfreeks.com/)", ""]
     write_page(ROOT / "llms.txt", "\n".join(lines))
 
@@ -299,19 +334,19 @@ def main():
 
     generated = 0
 
-    # Home
-    home = ROOT / "index.html"
-    build_ko_page(home, f"{BASE}/", f"{BASE}/ko/", "index.html", True)
-    patch_english_original(home, f"{BASE}/", f"{BASE}/ko/")
+    # Tool list (the old home, moved to /tools/ on 2026-12-07). The home pages are hand-written.
+    tlist = ROOT / "tools" / "index.html"
+    build_ko_page(tlist, f"{BASE}/tools/", f"{BASE}/ko/tools/", "tools/index.html", ROOT / "ko" / "tools" / "index.html")
+    patch_english_original(tlist, f"{BASE}/tools/", f"{BASE}/ko/tools/")
     generated += 1
-    print(f"  home -> ko/index.html")
+    print("  tools/index.html -> ko/tools/index.html")
 
     for d in tool_dirs:
         slug = d.name
         en_url = f"{BASE}/tools/{slug}/"
         ko_url = f"{BASE}/tools/{slug}/ko/"
         src = d / "index.html"
-        build_ko_page(src, en_url, ko_url, slug, False)
+        build_ko_page(src, en_url, ko_url, slug, d / "ko" / "index.html")
         patch_english_original(src, en_url, ko_url)
         generated += 1
 
@@ -320,9 +355,9 @@ def main():
     update_sitemap(indexed)
     write_llms_txt(tool_dirs)
 
-    print(f"\nGenerated {generated} KO pages ({len(slugs)} tools + 1 home).")
+    print(f"\nGenerated {generated} KO pages ({len(slugs)} tools + 1 tool list).")
     print(f"Patched {generated} English originals' hreflang blocks.")
-    print(f"Updated sitemap.xml ({len(indexed)} EN tools + {len(indexed)} KO tools + 2 homes, {len(slugs) - len(indexed)} noindex tools left out).")
+    print(f"Updated sitemap.xml ({len(indexed)} EN tools + {len(indexed)} KO tools + tool lists + {len(handwritten_urls())} hand-written pages, {len(slugs) - len(indexed)} noindex tools left out).")
     if warnings:
         print(f"\n{len(warnings)} WARNING(s):")
         for w in warnings:

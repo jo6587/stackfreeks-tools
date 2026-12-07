@@ -1,0 +1,173 @@
+"""StackFreeks 놀이 랭킹 API (표준 라이브러리만, sqlite 한 파일).
+
+  POST /start   {"game":"ramen"}                         -> {"token": "..."}   일회용 시작 표
+  POST /submit  {"token","game","nick","device","water_ml","noodle_ms"} -> {"rank","total","top_percent","best"}
+  GET  /top?game=ramen                                   -> {"rows":[{"nick","err","noodle"}...]}
+  GET  /health
+
+점수는 서버가 계산한다(err = |water_ml - 550|). 표 없이·표 재사용·너무 빨리·범위 밖 값은 거절.
+요청 수 제한은 nginx(deploy/nginx-rank.conf)가 한다.
+"""
+import json
+import os
+import re
+import secrets
+import sqlite3
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+DB = os.environ.get("RANK_DB", "/data/rank.db")
+ORIGINS = set(os.environ.get("RANK_ORIGINS", "https://tools.stackfreeks.com").split(","))
+MIN_SEC = float(os.environ.get("RANK_MIN_SEC", "6"))  # 이보다 빨리 끝난 판은 사람이 한 판이 아니다
+MAX_SEC = 600
+GAMES = {"ramen": 550}  # 게임 -> 목표 물 양(ml). 게임 코드(games/ramen/ko/)와 같은 값
+NICK = re.compile(r"^[가-힣A-Za-z0-9_ ]{1,12}$")
+DEVICE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+MAX_BODY = 2048
+MAX_TOKENS = 20000
+
+lock = threading.Lock()
+tokens = {}  # token -> (game, issued_at). shortcut: 메모리라 컨테이너를 다시 띄우면 진행 중인 판의 표가 사라진다, 여러 컨테이너로 늘릴 때 DB로
+
+
+def db():
+    con = sqlite3.connect(DB, check_same_thread=False)
+    con.execute("""CREATE TABLE IF NOT EXISTS best (
+        game TEXT, device TEXT, nick TEXT, err INTEGER, noodle INTEGER, at INTEGER,
+        PRIMARY KEY (game, device))""")
+    return con
+
+
+con = None
+
+
+def issue(game):
+    if game not in GAMES:
+        return None
+    t = secrets.token_urlsafe(18)
+    with lock:
+        if len(tokens) >= MAX_TOKENS:  # 가장 오래된 표부터 버린다
+            for k in sorted(tokens, key=lambda k: tokens[k][1])[: MAX_TOKENS // 10]:
+                del tokens[k]
+        tokens[t] = (game, time.monotonic())
+    return t
+
+
+def submit(body):
+    """검사 통과면 (결과 dict, None), 아니면 (None, 거절 이유)."""
+    game = body.get("game")
+    if game not in GAMES:
+        return None, "unknown game"
+    nick = body.get("nick")  # 사람이 친 칸이라 토큰을 쓰기 전에 본다(다시 고쳐서 올릴 수 있게)
+    nick = nick.strip() if isinstance(nick, str) else ""
+    if not NICK.match(nick):
+        return None, "bad nick"
+    with lock:
+        got = tokens.pop(body.get("token") or "", None)  # pop: 한 번 쓰면 끝
+    if not got or got[0] != game:
+        return None, "bad token"
+    age = time.monotonic() - got[1]
+    if age < MIN_SEC or age > MAX_SEC:
+        return None, "bad timing"
+    device = body.get("device")
+    if not isinstance(device, str) or not DEVICE.match(device):
+        return None, "bad device"
+    water, noodle = body.get("water_ml"), body.get("noodle_ms")
+    if type(water) is not int or not 0 <= water <= 1500:
+        return None, "bad water"
+    if type(noodle) is not int or not -60000 <= noodle <= 60000:
+        return None, "bad noodle"
+    err, noodle = abs(water - GAMES[game]), abs(noodle)
+    with lock:
+        row = con.execute("SELECT err, noodle FROM best WHERE game=? AND device=?", (game, device)).fetchone()
+        best = row is None or (err, noodle) < tuple(row)
+        if best:
+            con.execute("INSERT OR REPLACE INTO best VALUES (?,?,?,?,?,?)", (game, device, nick, err, noodle, int(time.time())))
+        else:
+            con.execute("UPDATE best SET nick=? WHERE game=? AND device=?", (nick, game, device))
+        con.commit()
+        total = con.execute("SELECT COUNT(*) FROM best WHERE game=?", (game,)).fetchone()[0]
+        # 이번 판 기록 기준 순위(내 최고 기록이 아니어도 이번 판이 몇 등인지)
+        better = con.execute("SELECT COUNT(*) FROM best WHERE game=? AND device<>? AND (err<? OR (err=? AND noodle<?))",
+                             (game, device, err, err, noodle)).fetchone()[0]
+    rank = better + 1
+    return {"err": err, "rank": rank, "total": total, "top_percent": max(1, -(-rank * 100 // total)), "best": best}, None
+
+
+def top(game, limit=20):
+    with lock:
+        rows = con.execute("SELECT nick, err, noodle FROM best WHERE game=? ORDER BY err, noodle, at LIMIT ?",
+                           (game, limit)).fetchall()
+    return [{"nick": n, "err": e, "noodle": d} for n, e, d in rows]
+
+
+class H(BaseHTTPRequestHandler):
+    server_version = "sf-rank"
+
+    def log_message(self, *a):  # nginx가 접근 로그를 남긴다
+        pass
+
+    def cors(self):
+        o = self.headers.get("Origin")
+        if o in ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", o)
+            self.send_header("Vary", "Origin")
+
+    def reply(self, code, obj, cache=False):
+        data = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(code)
+        self.cors()
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "public, max-age=15" if cache else "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.cors()
+        self.send_header("Access-Control-Allow-Methods", "GET, POST")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Max-Age", "86400")
+        self.end_headers()
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        if u.path == "/health":
+            return self.reply(200, {"ok": True})
+        if u.path == "/top":
+            game = parse_qs(u.query).get("game", [""])[0]
+            if game not in GAMES:
+                return self.reply(400, {"error": "unknown game"})
+            return self.reply(200, {"rows": top(game)}, cache=True)
+        self.reply(404, {"error": "not found"})
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n <= 0 or n > MAX_BODY:
+            return self.reply(413, {"error": "body size"})
+        try:
+            body = json.loads(self.rfile.read(n))
+            assert isinstance(body, dict)
+        except Exception:
+            return self.reply(400, {"error": "bad json"})
+        path = urlparse(self.path).path
+        if path == "/start":
+            t = issue(body.get("game"))
+            return self.reply(200, {"token": t}) if t else self.reply(400, {"error": "unknown game"})
+        if path == "/submit":
+            res, why = submit(body)
+            return self.reply(200, res) if res else self.reply(422, {"error": why})
+        self.reply(404, {"error": "not found"})
+
+
+def main(port=8080):
+    global con
+    con = db()
+    ThreadingHTTPServer(("0.0.0.0", port), H).serve_forever()
+
+
+if __name__ == "__main__":
+    main(int(os.environ.get("PORT", "8080")))

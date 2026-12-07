@@ -3,7 +3,8 @@
 The judgment part (acceptance criteria, real usefulness vs competitors) is agents/tool-critic.md.
 
   python scripts/qa_check.py <slug> [<slug> ...]   # exit 1 on any FAIL
-  python scripts/qa_check.py --all                 # every tool (survey; old tools may predate rules)
+  python scripts/qa_check.py --all                 # every tool + every hand-written page (home, games, guides…)
+  python scripts/qa_check.py ko/ games/ramen/ko/   # hand-written pages by folder (ends with /)
   python scripts/qa_check.py --push                # pre-push gate: tools changed since origin/main
   python scripts/qa_check.py --selftest            # the parser-backed rules check themselves
 
@@ -325,6 +326,104 @@ def check(slug: str) -> tuple[list[str], list[str]]:
     return fails, warns
 
 
+HANDWRITTEN = '<meta name="sf-source" content="handwritten">'
+MENU = ("/ko/", "/games/ko/", "/ranking/ko/", "/blog/ko/", "/ko/tools/", "/about/ko/")
+MENU_EN = ("/", "/games/ko/", "/ranking/ko/", "/blog/ko/", "/tools/", "/about/")
+# (글씨, 바탕, 최소 대비) — /shared/play.css 라이트 :root와 다크 블록 둘 다 (design-guide §2)
+PLAY_PAIRS = (("--ink", "--bg", 7), ("--ink-2", "--bg", 4.5), ("--ink-2", "--paper", 4.5), ("--link", "--bg", 4.5),
+              ("--link", "--paper", 4.5), ("--btn-fg", "--btn", 4.5), ("--ink", "--paper", 7), ("--ink", "--paper-2", 4.5),
+              ("--good-fg", "--good", 4.5), ("--bad-fg", "--bad", 4.5))
+
+
+def handwritten_pages():
+    """Folders (relative, ending in /) of every hand-written page."""
+    out = []
+    for f in sorted(ROOT.rglob("index.html")):
+        rel = f.relative_to(ROOT)
+        if any(part.startswith(".") for part in rel.parts):
+            continue
+        if HANDWRITTEN in f.read_text(encoding="utf-8"):
+            out.append("" if rel.parent == Path(".") else rel.parent.as_posix() + "/")
+    return out
+
+
+def play_tokens(css: str):
+    """{'light': {token: hex}, 'dark': {token: hex}} from play.css (first :root = light, [data-theme=dark] = dark)."""
+    light = re.search(r":root\s*\{([^}]*)\}", css)
+    dark = re.search(r':root\[data-theme="dark"\]\s*\{([^}]*)\}', css)
+    grab = lambda b: dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})", b.group(1))) if b else {}
+    return {"light": grab(light), "dark": grab(dark)}
+
+
+def check_page(rel: str) -> tuple[list[str], list[str]]:
+    """Hand-written page (home, games, guides, ranking, blog) — design-guide §9."""
+    page = ROOT / rel / "index.html"
+    if not page.exists():
+        return [f"{page} missing"], []
+    html = page.read_text(encoding="utf-8")
+    soup = BeautifulSoup(html, "lxml")
+    fails, warns = [], []
+
+    def need(ok, msg):
+        if not ok:
+            fails.append(msg)
+
+    url = f"{BASE}/{rel}"
+    ko = rel.endswith("ko/")
+    need(HANDWRITTEN in html, "no sf-source=handwritten meta (build_ko_pages.py would treat it as generated)")
+    need(soup.html.get("lang") == ("ko" if ko else "en"), f"<html lang> should be {'ko' if ko else 'en'}")
+    title = soup.title.string.strip() if soup.title and soup.title.string else ""
+    need(title.endswith(" | StackFreeks"), f"title should end with ' | StackFreeks': {title!r}")
+    need(len(soup.find_all("h1")) == 1, f"exactly one <h1> (have {len(soup.find_all('h1'))})")
+    desc = soup.find("meta", attrs={"name": "description"})
+    desc = desc.get("content", "") if desc else ""
+    need(0 < len(desc) <= 160, f"meta description length {len(desc)}")
+    canon = soup.find("link", rel="canonical")
+    need(canon and canon.get("href") == url, f"canonical != {url}")
+    og_img = soup.find("meta", attrs={"property": "og:image"})
+    need(og_img and og_img.get("content", "").startswith("https://"), "og:image missing")
+    need(soup.head and "cloudflareinsights.com/beacon" in str(soup.head), "no Cloudflare beacon in <head>")
+    need(f"<loc>{url}</loc>" in (ROOT / "sitemap.xml").read_text(encoding="utf-8"), "not in sitemap.xml (run scripts/build_ko_pages.py)")
+    nav = soup.find("nav")
+    hrefs = {a["href"] for a in nav.find_all("a", href=True)} if nav else set()
+    menu = MENU if ko or rel != "" else MENU_EN
+    need(set(menu) <= hrefs, f"nav missing menu links {sorted(set(menu) - hrefs)} (홈·게임·랭킹·블로그·툴·소개)")
+    need("localStorage.getItem('sf-theme')" in str(soup.head), "no theme preload script in <head> (dark mode flashes)")
+    need(soup.select_one("button.theme-toggle"), "no .theme-toggle button")
+    need(soup.find("link", rel="stylesheet", href="/shared/play.css"), "not linked to /shared/play.css")
+    need(soup.find("meta", attrs={"name": "viewport"}), "no viewport meta")
+    for st in soup.find_all("style"):
+        hexes = re.findall(r"#[0-9a-fA-F]{3,6}\b", st.get_text())
+        need(not hexes, f"hex colour in page <style> {hexes[:3]} — tokens only, so dark mode follows (design-guide §9)")
+    fails += glyph_fails(soup)
+    for a in soup.find_all("a", href=True):
+        h = a["href"]
+        if h.startswith("/") and not h.startswith("//"):
+            target = ROOT / h.split("#")[0].split("?")[0].lstrip("/")
+            need(target.is_file() or (target / "index.html").is_file(), f"internal link {h} points to nothing")
+    css = (ROOT / "shared" / "play.css").read_text(encoding="utf-8") if (ROOT / "shared" / "play.css").exists() else ""
+    toks = play_tokens(css)
+    for theme, t in toks.items():
+        for fg, bg, low in PLAY_PAIRS:
+            if fg in t and bg in t:
+                cr = contrast(t[fg], t[bg])
+                need(cr >= low, f"play.css {theme}: {fg} {t[fg]} on {bg} {t[bg]} = {cr:.2f}:1 (needs {low})")
+            else:
+                fails.append(f"play.css {theme}: {fg} or {bg} not defined as #rrggbb")
+    if rel.startswith("guide/"):
+        types = set()
+        for sc in soup.find_all("script", type="application/ld+json"):
+            try:
+                d = json.loads(sc.string or "")
+                types |= {i.get("@type") for i in (d if isinstance(d, list) else [d])}
+            except ValueError:
+                fails.append("JSON-LD does not parse")
+        need({"Article", "FAQPage"} <= types, f"guide JSON-LD needs Article + FAQPage (have {sorted(t for t in types if t)})")
+        need(len(soup.select(".faq-item")) >= 3, "guide FAQ needs 3+ .faq-item")
+        need(soup.find("table"), "guide needs at least one <table> of the game's numbers")
+    return fails, warns
+
+
 def changed_slugs():
     def git(*a):
         return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.split()
@@ -364,6 +463,8 @@ def selftest():
 
     assert COLOR_DECL.search("color: var(--surface-2)").group(1) in SURFACE_TOKENS
     assert COLOR_DECL.search("background-color: var(--surface-2)") is None
+    tk = play_tokens(':root { --bg: #ffffff; --ink: #000000; } :root[data-theme="dark"] { --bg: #000000; }')
+    assert tk == {"light": {"--bg": "#ffffff", "--ink": "#000000"}, "dark": {"--bg": "#000000"}}, tk
     print("selftest OK")
     return 0
 
@@ -374,16 +475,29 @@ def main():
     if args == ["--selftest"]:
         return selftest()
     added = set()
+    pages = [a for a in args if a == "" or a.endswith("/")]
+    args = [a for a in args if a not in pages] or (args if not pages else [])
     if args == ["--all"]:
         slugs = sorted(p.parent.name for p in (ROOT / "tools").glob("*/index.html"))
+        pages = handwritten_pages()
     elif args == ["--push"]:
         slugs, added = changed_slugs()
     else:
         slugs = args
-    if not slugs:
+    if args == ["--push"]:
+        pages = handwritten_pages()
+    if not slugs and not pages:
         print("qa_check: no tools to check")
         return 0
     bad = 0
+    for rel in pages:
+        fails, warns = check_page(rel)
+        print(f"{'FAIL' if fails else 'PASS'}  /{rel}")
+        for m in fails:
+            print(f"   FAIL {m}")
+        for m in warns:
+            print(f"   WARN {m}")
+        bad += bool(fails)
     for s in slugs:
         fails, warns = check(s)
         if s in added:  # new tool: also needs the critic's verdict (Step 1.5), fresher than the page
