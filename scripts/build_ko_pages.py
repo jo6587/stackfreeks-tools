@@ -339,7 +339,7 @@ def write_llms_txt(tool_dirs):
         name = soup.title.get_text().split(" — ")[0].split(" | ")[0].strip()
         desc = soup.find("meta", attrs={"name": "description"})
         lines.append(f"- [{name}]({BASE}/tools/{d.name}/): {desc.get('content', '').strip() if desc else ''}")
-    lines += ["", "## Games (Korean)", "", f"- [라면 물 맞추기]({BASE}/games/ramen/ko/): 눈대중으로 물 550ml를 붓고 불과 면 넣는 때를 맞추는 30초 게임",
+    lines += ["", "## Games (Korean)", "", f"- [라면 물 맞추기]({BASE}/games/ramen/ko/): 눈대중으로 물 550ml를 붓고 불과 면 넣는 때를 맞추는 가벼운 한 판 게임",
               f"- [라면 물 맞추기 공략]({BASE}/guide/ramen/ko/): 게임 속 숫자(목표 550ml, 점수 계산)를 표와 FAQ로 풀어 쓴 글"]
     lines += ["", "## Optional", "", f"- [About]({BASE}/about/)", "- [StackFreeks blog](https://stackfreeks.com/)", ""]
     write_page(ROOT / "llms.txt", "\n".join(lines))
