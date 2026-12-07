@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('sf-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
-  <link rel="stylesheet" href="/shared/play.css?v=20261208e">
+  <link rel="stylesheet" href="/shared/play.css?v=20261208f">
   <style>
     /* 목록 페이지 — 셸은 /shared/play.css */
     .page-h { display: flex; align-items: center; gap: 18px; margin: 40px 0 26px; }
@@ -44,12 +44,24 @@
     .posts b { font-family: var(--font-d); font-weight: 400; font-size: 24px; display: block; margin-bottom: 4px; }
     .posts p { color: var(--ink-2); }
     .posts small { display: block; margin-top: 8px; color: var(--ink-2); font-size: 15px; }
-    .board { padding: 24px 28px; }
+    .mine { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 22px; padding: 22px 24px 16px; }
+    .mine small { display: block; font-size: 14px; color: var(--camp-moss); font-weight: 700; letter-spacing: .06em; }
+    .mine b { font-family: var(--font-d); font-weight: 400; font-size: 22px; color: var(--camp-ink); }
+    .board { padding: 0; overflow: hidden; }
+    .board-h { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; padding: 14px 24px; background: var(--camp-forest); color: var(--camp-sand); border-bottom: 2px solid var(--line); }
+    .board-h h2 { font-size: 22px; }
+    .board-h span { font-size: 14px; }
+    .board .rank-list { padding: 8px 24px 14px; }
+    .board .rank-list li { min-height: 60px; }
+    .board .empty { padding: 12px 0 4px; }
     .board .rank-list li { font-size: 18px; }
     .rules { margin-top: 28px; padding: 24px 28px; }
     .rules h2 { font-size: 24px; margin-bottom: 10px; }
-    .rules ul { margin: 0; padding-left: 22px; }
-    .rules li { margin-bottom: 6px; }
+    .rules ul { list-style: none; margin: 0; padding: 0; counter-reset: rule; }
+    .rules li { position: relative; padding: 10px 0 10px 42px; border-top: 2px dashed var(--line-2); }
+    .rules li:first-child { border-top: 0; }
+    .rules li::before { counter-increment: rule; content: counter(rule); position: absolute; left: 0; top: 11px; width: 28px; height: 28px; display: grid; place-items: center;
+      border: 2px solid var(--line); border-radius: 50%; background: var(--paper-2); font-family: var(--font-d); font-size: 15px; line-height: 1; }
   </style>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -71,8 +83,10 @@
   </nav>
 
   <main class="wrap">
-    <header class="page-h"><svg viewBox="0 0 100 120" aria-hidden="true"><use href="/shared/ren.svg#ren-revive"/></svg><div><h1>랭킹</h1><p>라면 물 맞추기 · 물 오차가 작을수록 위</p></div></header>
-    <section class="board card" aria-label="라면 물 맞추기 순위">
+    <header class="page-h"><svg viewBox="0 0 100 120" aria-hidden="true"><use href="/shared/ren.svg#ren-revive"/></svg><div><h1>랭킹</h1><p>가입 없이 닉네임만으로 올라가는 순위예요.</p></div></header>
+    <div class="mine ticket" id="mine"><div><small>내 기록</small><b id="mine-v">아직 기록이 없어요</b></div><a class="btn btn-s" id="mine-a" href="/games/ramen/ko/">첫 판 하기</a></div>
+    <section class="board card medal" aria-labelledby="board-h">
+      <div class="board-h"><h2 id="board-h">라면 물 맞추기 순위표</h2><span>물 오차가 작을수록 위</span></div>
       <ol class="rank-list" id="top"><li class="ghost" aria-hidden="true"><span class="rank-no">1</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">2</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">3</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">4</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">5</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="empty">랭킹을 불러오는 중이에요.</li></ol>
     </section>
     <section class="rules card" aria-labelledby="rules-h">
@@ -97,6 +111,16 @@
 
   <script src="/shared/play.js"></script>
   <script src="/shared/rank.js"></script>
-  <script>SFRank.renderTop('ramen', document.getElementById('top'), 20);</script>
+  <script>
+    SFRank.renderTop('ramen', document.getElementById('top'), 20);
+    // 이 기기 기록: localStorage만 읽는다(rank.js가 sf-best-ramen·sf-nick을 쓴다)
+    (function () {
+      var best = null, nick = SFRank.nick();
+      try { best = localStorage.getItem('sf-best-ramen'); } catch (e) {}
+      if (best === null) return;
+      document.getElementById('mine-v').textContent = (nick ? nick + ' · ' : '') + '최고 ' + best + 'ml 차이';
+      document.getElementById('mine-a').textContent = '한 판 더';
+    })();
+  </script>
 </body>
 </html>
