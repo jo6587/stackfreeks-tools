@@ -26,16 +26,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('sf-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
-  <link rel="stylesheet" href="/shared/play.css?v=20261208t">
+  <link rel="stylesheet" href="/shared/play.css?v=20261208u">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"라면 물 맞추기","url":"https://tools.stackfreeks.com/games/ramen/ko/","inLanguage":"ko","genre":"캐주얼","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"웹 브라우저","gamePlatform":"웹 브라우저","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"눈금 없는 냄비에 눈대중으로 물 550ml를 붓고 불과 면 익히는 시간을 맞추는 가벼운 한 판 게임"}</script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
   <style>
     /* 라면 물 맞추기 — 게임 전용. 셸은 /shared/play.css, 색은 토큰만 */
-    .g-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 22px 0 14px; }
-    .g-head h1 { font-size: clamp(28px, 6vw, 40px); }
-    .g-head p { color: var(--ink-2); font-size: 16px; }
-    .g-grid { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 32px; align-items: start; }
-    .stage { position: relative; aspect-ratio: 3 / 4; border: 2px solid var(--line); border-radius: var(--r); box-shadow: var(--shade); overflow: hidden; background: var(--paper-2); }
+    /* 첫 화면은 게임만: 위 한 줄 바 아래를 무대와 버튼이 꽉 채운다(설명·랭킹·결과는 시트) */
+    .g-main { --ctl: 118px; display: flex; flex-direction: column; gap: 12px; width: min(100%, calc((100dvh - 66px - var(--ctl) - 34px) * .75)); min-width: min(100%, 300px);
+      min-height: calc(100dvh - 66px); margin-inline: auto; padding: 8px 0 14px; }
+    .stage { position: relative; width: 100%; aspect-ratio: 3 / 4; border: 2px solid var(--line); border-radius: var(--r); box-shadow: var(--shade); overflow: hidden; background: var(--paper-2); }
     .stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .stage > svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
     .hud { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none; }
@@ -51,36 +50,38 @@
     #foam-meter .bar i { background: var(--water); }
     #foam-meter.hot .bar i { background: var(--btn); }
     .meter small { font-family: var(--font-d); font-size: 14px; line-height: 1.4; background: var(--paper); border: 2px solid var(--line); border-radius: 8px; padding: 0 6px; }
-    .controls { margin-top: 14px; display: grid; gap: 10px; }
+    .controls { margin-top: auto; display: grid; gap: 10px; }
     .controls .btn { width: 100%; }
     .fire { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .fire button { min-height: 48px; font-family: var(--font-d); font-size: 19px; border: 2px solid var(--line); border-radius: 8px; box-shadow: 0 4px 0 var(--line); background: var(--paper); color: var(--ink); cursor: pointer; }
     .fire button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
     .fire button[aria-pressed="true"] { background: var(--orange); }
     .pour-btn { touch-action: none; }
-    .result { margin-top: 14px; padding: 20px; }
     .result-top { display: flex; gap: 16px; align-items: center; }
-    .result-top .ren { width: 84px; height: 100px; object-fit: contain; }
+    .result-top .ren { width: 84px; height: 100px; object-fit: contain; flex: none; }
     .big { font-family: var(--font-d); font-size: clamp(34px, 9vw, 48px); line-height: 1.1; }
     .big small { font-size: .5em; color: var(--ink-2); }
     .verdict { font-family: var(--font-d); font-size: 20px; }
     .stats { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 0; }
     .stats li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 2px dashed var(--line-2); font-variant-numeric: tabular-nums; }
     .stats b { font-weight: 400; font-family: var(--font-d); font-size: 18px; text-align: right; }
-    .row-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .row-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 16px; }
+    .row-btns .btn { padding-inline: 8px; }
+    .more { margin-top: 18px; padding-top: 12px; border-top: 2px dashed var(--line-2); }
+    .more h3 { font-size: 18px; margin-bottom: 6px; }
+    .more ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
     .submit { margin-top: 16px; display: flex; gap: 8px; }
     .submit input { flex: 1; min-width: 0; min-height: 48px; font: inherit; font-size: 17px; padding: 6px 14px; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
     .note { margin-top: 10px; font-size: 15px; color: var(--ink-2); }
     .note.ok { background: var(--good); color: var(--good-fg); padding: 8px 12px; border-radius: var(--r-s); }
     .note.no { background: var(--bad); color: var(--bad-fg); padding: 8px 12px; border-radius: var(--r-s); }
-    .side { display: grid; gap: 22px; }
-    .side .card { padding: 22px 24px; }
-    .side h2 { font-size: 24px; margin-bottom: 10px; }
     .steps { margin: 0; padding-left: 22px; }
     .steps li { margin-bottom: 6px; }
-    @media (max-width: 860px) {
-      .g-grid { grid-template-columns: minmax(0, 1fr); }
-      .stage-col { max-width: 480px; width: 100%; margin-inline: auto; }
+    /* 휴대폰: 무대를 화면 끝까지 */
+    @media (max-width: 520px) {
+      .g-main { width: 100%; padding-top: 4px; }
+      .stage { border-inline: 0; border-radius: 0; box-shadow: none; }
+      .controls { padding-inline: 12px; }
     }
     @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-26px); } }
     .hop { animation: hop 520ms cubic-bezier(.2, .8, .2, 1) 2; transform-box: fill-box; }
@@ -97,16 +98,7 @@
     </div>
   </nav>
 
-  <main class="wrap">
-    <header class="g-head">
-      <div>
-        <h1>라면 물 맞추기</h1>
-        <p>눈금 없는 냄비에 물 550ml. 불 조절하고, 면은 4분.</p>
-      </div>
-    </header>
-
-    <div class="g-grid">
-      <div class="stage-col">
+  <main class="g-main">
         <div class="stage" id="stage">
           <img class="light-only" src="/games/ramen/kitchen-day.webp" width="768" height="1024" alt="">
           <img class="dark-only" src="/games/ramen/kitchen-night.webp" width="768" height="1024" alt="" loading="lazy">
@@ -156,8 +148,31 @@
           <button class="btn pour-btn" id="pour" type="button">꾹 눌러서 물 붓기</button>
           <button class="btn btn-2 btn-s" id="pour-done" type="button" disabled>다 부었어요</button>
         </div>
+  </main>
 
-        <section class="result card" id="result" hidden aria-labelledby="res-h">
+  <header class="hero">
+    <h1>라면 물 맞추기</h1>
+    <p>눈금 없는 냄비에 물 550ml. 불 조절하고, 면은 4분.</p>
+  </header>
+  <section class="guide" aria-labelledby="how-h">
+    <h2 id="how-h">이렇게 해요</h2>
+          <ol class="steps">
+            <li>버튼을 꾹 누르고 있으면 물이 들어가요. 550ml쯤에서 손을 떼요. 냄비에 눈금은 없어요.</li>
+            <li>불 세기를 고르면 물이 데워져요. 보글보글 끓으면 면을 넣어요.</li>
+            <li>시계는 2분까지만 보이고 김이 서려요. 4분이라고 느껴질 때 불을 꺼요.</li>
+            <li>센불로 두면 거품이 올라와 넘쳐요. 면을 넣은 뒤엔 불을 줄여요. 왼쪽 아래 막대가 온도와 거품이에요.</li>
+          </ol>
+    <p class="note"><a href="/guide/ramen/ko/">공략 보기: 550ml는 냄비 높이 몇 %일까</a></p>
+  </section>
+  <section class="rank-box" id="rankBox" aria-labelledby="top-h">
+    <h2 id="top-h">오늘의 랭킹</h2>
+          <ol class="rank-list" id="top"><li class="ghost" aria-hidden="true"><span class="rank-no">1</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">2</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">3</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">4</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">5</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="empty">랭킹을 불러오는 중이에요.</li></ol>
+    <p class="note"><a href="/ranking/ko/">전체 랭킹</a></p>
+  </section>
+
+  <dialog class="sheet" id="resultSheet" aria-labelledby="res-h">
+    <div class="sheet-head"><button class="sheet-x g-icon" id="res-x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg><span class="sr-only">닫기</span></button></div>
+    <div class="sheet-body">
           <div class="result-top">
             <img class="ren" id="res-ren" src="/shared/scene/ren.webp" alt="렌" width="84" height="100">
             <div>
@@ -179,31 +194,16 @@
           </form>
           <p class="note" id="note" aria-live="polite"></p>
           <div class="row-btns">
-            <button class="btn btn-s" id="share" type="button">결과 공유</button>
-            <button class="btn btn-2 btn-s" id="again" type="button">다시 하기</button>
+            <button class="btn btn-s" id="again" type="button">한 번 더</button>
+            <button class="btn btn-2 btn-s" id="share" type="button">결과 공유</button>
+            <button class="btn btn-2 btn-s" id="to-rank" type="button">랭킹</button>
           </div>
-        </section>
-      </div>
-
-      <aside class="side">
-        <section class="card" aria-labelledby="how-h">
-          <h2 id="how-h">이렇게 해요</h2>
-          <ol class="steps">
-            <li>버튼을 꾹 누르고 있으면 물이 들어가요. 550ml쯤에서 손을 떼요. 냄비에 눈금은 없어요.</li>
-            <li>불 세기를 고르면 물이 데워져요. 보글보글 끓으면 면을 넣어요.</li>
-            <li>시계는 2분까지만 보이고 김이 서려요. 4분이라고 느껴질 때 불을 꺼요.</li>
-            <li>센불로 두면 거품이 올라와 넘쳐요. 면을 넣은 뒤엔 불을 줄여요. 왼쪽 아래 막대가 온도와 거품이에요.</li>
-          </ol>
-          <p class="note"><a href="/guide/ramen/ko/">공략 보기: 550ml는 냄비 높이 몇 %일까</a></p>
-        </section>
-        <section class="card" aria-labelledby="top-h">
-          <h2 id="top-h">오늘의 랭킹</h2>
-          <ol class="rank-list" id="top"><li class="ghost" aria-hidden="true"><span class="rank-no">1</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">2</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">3</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">4</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">5</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li><li class="empty">랭킹을 불러오는 중이에요.</li></ol>
-          <p class="note"><a href="/ranking/ko/">전체 랭킹</a></p>
-        </section>
-      </aside>
+          <div class="more">
+            <h3>다른 놀이</h3>
+            <ul><li><a href="/test/reaction-time/ko/">반응 속도 테스트</a></li><li><a href="/test/click-speed/ko/">클릭 속도 테스트</a></li><li><a href="/test/aim-trainer/ko/">에임 트레이너</a></li><li><a href="/games/ko/">게임 모두 보기</a></li></ul>
+          </div>
     </div>
-  </main>
+  </dialog>
 
   <footer class="p-foot">
     <div class="wrap">
@@ -214,6 +214,7 @@
 
   <script src="/shared/play.js"></script>
   <script src="/shared/rank.js"></script>
+  <script src="/shared/game-page.js?v=20261208b"></script>
   <script>
   // 게임 규칙 숫자. 공략 글(/guide/ramen/ko/)과 랭킹 서버(rank-api/server.py GAMES)가 이 값을 그대로 쓴다.
   const R = {
@@ -407,13 +408,16 @@
     const best = SFRank.best('ramen', err);
     $('st-best').textContent = `${best}ml`;
     say(good ? '맛있겠다!' : bad ? '다음엔 잘할 거예요' : '먹을 만해요', `물 오차 ${err}ml`);
-    $('controls').hidden = true; $('result').hidden = false;
+    // 끝난 냄비를 잠깐 보여 준 뒤 결과 시트를 띄운다. 시트를 닫아도 아래 버튼으로 다시 볼 수 있다
+    $('controls').innerHTML = '<button class="btn" id="again2" type="button">한 번 더</button><button class="btn btn-2 btn-s" id="res-open" type="button">결과 보기</button>';
+    $('again2').addEventListener('click', start);
+    $('res-open').addEventListener('click', openResult);
+    setTimeout(() => S.phase === 'done' && openResult(), 700);
     S.out = { water_ml: ml, noodle_ms: Math.max(-60000, Math.min(60000, noodleMs)), err, cookSec };
     $('note').textContent = ''; $('note').className = 'note';
     $('submit-form').hidden = !S.token;
     if (!S.token) $('note').textContent = '지금은 랭킹 서버에 닿지 않아 기록은 이 기기에만 남아요.';
     $('nick').value = SFRank.nick();
-    $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   $('submit-form').addEventListener('submit', async e => {
@@ -425,7 +429,7 @@
       S.out.pct = r.data.top_percent;
       $('res-pct').textContent = r.data.total === 1 ? '첫 기록이에요 · 1등' : `${r.data.total}명 중 ${r.data.rank}등 · 상위 ${r.data.top_percent}%`;
       $('note').className = 'note ok'; $('note').textContent = r.data.best ? '내 최고 기록으로 올라갔어요.' : '올렸어요. 최고 기록은 그대로예요.';
-      loadTop();
+      loadTop(true);
     } else { btn.disabled = false; $('note').className = 'note no'; $('note').textContent = r.message; }
   });
 
@@ -437,14 +441,19 @@
     catch (err) { $('note').textContent = text + ' ' + url; }
   });
 
+  const sheet = $('resultSheet');
+  function openResult() { if (!sheet.open) sheet.showModal(); }
+  $('res-x').addEventListener('click', () => sheet.close());
+  sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });  // 바깥 어두운 곳을 누르면 닫힌다
   $('again').addEventListener('click', start);
+  $('to-rank').addEventListener('click', () => { sheet.close(); SFSheet.open('rankSheet'); });
 
   function start() {
     cancelAnimationFrame(raf);
     bubbles.splice(0).forEach(b => b.remove());
     const retry = !!S;
     S = fresh();
-    $('controls').hidden = false; $('result').hidden = true;
+    if (sheet.open) sheet.close();
     $('controls').innerHTML = '<button class="btn pour-btn" id="pour" type="button">꾹 눌러서 물 붓기</button><button class="btn btn-2 btn-s" id="pour-done" type="button" disabled>다 부었어요</button>';
     bindPour();
     ['temp', 'foam-meter', 'clock'].forEach(id => $(id).hidden = true);
@@ -454,7 +463,7 @@
     SFRank.start('ramen').then(t => { S.token = t; });
     last = performance.now(); raf = requestAnimationFrame(tick);
   }
-  function loadTop() { SFRank.renderTop('ramen', $('top'), 5); }
+  function loadTop(fresh) { SFRank.renderTop('ramen', $('top'), 5, undefined, fresh); }
   start(); loadTop();
   </script>
 </body>
