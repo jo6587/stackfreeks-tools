@@ -2,7 +2,7 @@
 // - 헤더 a.p-card: 닉네임을 보여 주고, 누르면 회원증 팝업(#cardSheet)을 연다. href(/ko/#card)는 JS 없는 화면용.
 // - 홈의 #homeCard: 오른쪽 칸 맨 위 작은 회원증.
 // - 주소가 #card로 끝나면 열면서 바로 팝업을 띄운다(예전 /card/ 주소는 _redirects로 여기 온다).
-// 기록은 이 기기 localStorage(sf-nick·sf-device·sf-joined·sf-best-*)에서만 읽는다.
+// 기록은 이 기기 localStorage(sf-nick·sf-face·sf-device·sf-joined·sf-best-*)에서만 읽는다.
 (function () {
   var ko = (document.documentElement.getAttribute('data-force-lang') || document.documentElement.lang) === 'ko';
   var T = ko ? {
@@ -13,6 +13,7 @@
     badNick: '닉네임은 한글·영문·숫자·밑줄로 12자까지예요.', blocked: '이 브라우저는 저장을 막고 있어요(시크릿 창일 수 있어요).',
     keep: '랭킹에 이미 올린 기록의 닉네임은 바뀌지 않아요. 다음에 올리는 기록부터 새 닉네임으로 올라가요.',
     wipe: '이 기기의 회원증과 기록 지우기', wipeAsk: '이 기기의 닉네임, 기록, 배지를 지울까요? 되돌릴 수 없어요. 랭킹에 이미 올린 기록은 남아요.',
+    face: '아이콘', faceNone: '없음', faceNames: { ren: '불씨 렌', acorn: '도토리', drop: '물방울', mallow: '마시멜로', pinecone: '솔방울', mushroom: '버섯', raccoon: '너구리', fox: '여우', owl: '부엉이', bear: '곰', cloud: '구름', pebble: '조약돌', leaf: '단풍잎' },
     wiped: '지웠어요. 새 회원증이 만들어졌어요.', close: '닫기', mine: '내 회원증', open: '회원증 보기', badgeN: '배지 ', noNum: '첫 기록 뒤 발급'
   } : {
     card: 'My card', title: 'STACKFREEKS CAMP', issued: 'Issued ', recN: 'Records: ', nick: 'Nickname', none: 'Not set yet', count: '',
@@ -22,6 +23,7 @@
     badNick: 'Use up to 12 letters, numbers, spaces or underscores.', blocked: 'This browser blocks saving (it may be a private window).',
     keep: 'Scores already on the ranking keep the old nickname. New scores will use the new one.',
     wipe: 'Delete the card and records on this device', wipeAsk: 'Delete the nickname, records and badges on this device? This cannot be undone. Scores already on the ranking stay.',
+    face: 'Icon', faceNone: 'None', faceNames: { ren: 'Ren the ember', acorn: 'Acorn', drop: 'Water drop', mallow: 'Marshmallow', pinecone: 'Pinecone', mushroom: 'Mushroom', raccoon: 'Raccoon', fox: 'Fox', owl: 'Owl', bear: 'Bear', cloud: 'Cloud', pebble: 'Pebble', leaf: 'Maple leaf' },
     wiped: 'Deleted. A new card was made.', close: 'Close', mine: 'My card', open: 'Open my card', badgeN: 'Badges: ', noNum: 'After 1st score'
   };
   // 게임이 늘면 한 줄씩 더한다. 기록은 작을수록 좋다(라면: 550ml에서 벗어난 ml).
@@ -39,9 +41,16 @@
   function set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var REN = '<img src="/shared/scene/ren.webp" alt="" width="436" height="604">';
+  // 회원증 아이콘(sf-face). 기본은 없음: 닉네임 첫 글자를 보여 준다. 그림은 /shared/face/<id>.webp(출처 ART.md)
+  var FACES = ['ren', 'acorn', 'drop', 'mallow', 'pinecone', 'mushroom', 'raccoon', 'fox', 'owl', 'bear', 'cloud', 'pebble', 'leaf'];
+  function faceHTML(id, nick) {
+    if (id === 'ren') return REN;
+    if (FACES.indexOf(id) >= 0) return '<img class="mc-pic" src="/shared/face/' + id + '.webp" alt="" width="256" height="256">';
+    var c = el('span', 'mc-init', nick ? Array.from(nick)[0].toUpperCase() : ''); return c.outerHTML;
+  }
 
   if (!document.querySelector('link[href^="/shared/card.css"]')) {
-    var css = el('link'); css.rel = 'stylesheet'; css.href = '/shared/card.css?v=20261209a'; document.head.append(css);
+    var css = el('link'); css.rel = 'stylesheet'; css.href = '/shared/card.css?v=20261209b'; document.head.append(css);
   }
 
   function state() {
@@ -54,7 +63,7 @@
       return { g: g, best: best };
     });
     var no = dev ? (dev.slice(0, 4) + '-' + dev.slice(4, 8)).toUpperCase() : '';  // 번호(기기 id)는 랭킹에 첫 기록을 올릴 때 생긴다
-    return { nick: get('sf-nick'), no: no ? 'No. ' + no : T.noNum, num: no, joined: joined.replace(/-/g, '.'), have: have, games: games };
+    return { nick: get('sf-nick'), face: get('sf-face'), no: no ? 'No. ' + no : T.noNum, num: no, joined: joined.replace(/-/g, '.'), have: have, games: games };
   }
 
   // 헤더 버튼: 닉네임(없으면 "회원증"). i18n.js가 data-i18n으로 글자를 덮지 않게 속성을 뗀다
@@ -78,9 +87,10 @@
       '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></div>' +
       '<div class="sheet-body">' +
       '<article class="mc-card"><div class="mc-main"><div class="mc-ttl"><b>' + T.title + '</b><span data-k="joined"></span></div>' +
-      '<div class="mc-who"><div class="mc-face">' + REN + '</div><div><div data-k="nick"></div><div class="mc-sum" data-k="count"></div></div></div>' +
+      '<div class="mc-who"><div class="mc-face" data-k="face"></div><div><div data-k="nick"></div><div class="mc-sum" data-k="count"></div></div></div>' +
       '<ul class="mc-badges" data-k="badges" aria-label="' + T.badgeList + '"></ul></div>' +
       '<div class="mc-stub"><small>No.</small><span data-k="no"></span></div></article><p class="mc-foot">' + T.foot + '</p>' +
+      '<section class="mc-sec"><h2 id="mc-face-h">' + T.face + '</h2><div class="mc-faces" role="radiogroup" aria-labelledby="mc-face-h" data-k="faces"></div></section>' +
       '<section class="mc-sec"><h2>' + T.recs + '</h2><div data-k="recs"></div></section>' +
       '<section class="mc-sec"><h2>' + T.change + '</h2><form class="mc-form" novalidate><label class="sr-only" for="mc-nick">' + T.nick + '</label>' +
       '<input id="mc-nick" maxlength="12" autocomplete="nickname" placeholder="' + T.ph + '"><button class="mc-btn" type="submit">' + T.save + '</button></form>' +
@@ -96,9 +106,19 @@
       if (!set('sf-nick', v)) { msg.className = 'mc-msg bad'; msg.textContent = T.blocked; return; }
       msg.className = 'mc-msg'; msg.textContent = T.saved; refresh();
     });
+    q('.mc-faces').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-face]');
+      if (!b) return;
+      var id = b.getAttribute('data-face');
+      if (id ? !set('sf-face', id) : (function () { try { localStorage.removeItem('sf-face'); return true; } catch (er) { return false; } })()) {
+        q('.mc-msg').className = 'mc-msg bad'; q('.mc-msg').textContent = T.blocked; return;
+      }
+      refresh();
+      var now = q('.mc-faces [aria-checked="true"]'); if (now) now.focus();
+    });
     q('.mc-wipe').addEventListener('click', function () {
       if (!confirm(T.wipeAsk)) return;
-      ['sf-nick', 'sf-device', 'sf-joined'].concat(GAMES.map(function (g) { return 'sf-best-' + g.id; }))
+      ['sf-nick', 'sf-face', 'sf-device', 'sf-joined'].concat(GAMES.map(function (g) { return 'sf-best-' + g.id; }))
         .forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
       q('.mc-msg').className = 'mc-msg'; q('.mc-msg').textContent = T.wiped; refresh();
     });
@@ -111,6 +131,15 @@
     q('no').textContent = s.num || T.noNum; q('no').className = s.num ? '' : 'wait';
     q('nick').textContent = s.nick || T.none; q('nick').className = 'mc-nick' + (s.nick ? '' : ' none');
     q('joined').textContent = T.issued + s.joined;
+    q('face').innerHTML = faceHTML(s.face, s.nick);
+    var fs = q('faces'); fs.textContent = '';
+    [''].concat(FACES).forEach(function (id) {
+      var b = el('button', 'mc-face mc-pick'); b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('data-face', id);
+      var on = id ? s.face === id : FACES.indexOf(s.face) < 0;
+      b.setAttribute('aria-checked', on ? 'true' : 'false'); b.setAttribute('aria-label', id ? T.faceNames[id] : T.faceNone);
+      b.innerHTML = id ? faceHTML(id) : '';
+      fs.append(b);
+    });
     q('count').textContent = T.badgeN + s.have + T.count + ' · ' + T.recN + s.games.filter(function (x) { return x.best !== null; }).length + T.count;
     sheet.querySelector('#mc-nick').value = s.nick || '';
     var ul = q('badges'), recs = q('recs');
@@ -135,7 +164,7 @@
     var s = state();
     box.textContent = '';
     box.classList.add('mc-mini');
-    var ph = el('div', 'mc-face'); ph.innerHTML = REN;
+    var ph = el('div', 'mc-face'); ph.innerHTML = faceHTML(s.face, s.nick);
     var who = el('div');
     who.append(el('b', null, s.nick || T.none), el('span', null, s.no + ' · ' + T.badgeN + s.have + T.count));
     var btn = el('button', 'mc-btn', T.open); btn.type = 'button'; btn.addEventListener('click', open);

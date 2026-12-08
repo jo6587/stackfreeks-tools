@@ -38,6 +38,26 @@ window.SFRank = (function () {
   return {
     api: API,
     nick: function () { return get('sf-nick') || ''; },
+    // 회원증 닉네임이 있으면 닉네임 칸을 숨기고 '회원증 닉네임 OOO · 바꾸기'로 보여 준다(올리기 버튼은 그대로)
+    useCard: function (form, input) {
+      var n = this.nick(), who = form.querySelector('.rb-who');
+      if (!document.getElementById('rb-who-css')) {
+        var st = document.createElement('style'); st.id = 'rb-who-css';
+        st.textContent = '.rb-who{flex:1 1 100%;margin:0 0 8px;color:var(--ink-2)}.rb-who b{color:var(--ink);font-family:var(--font-d);font-weight:400;font-size:1.1em}' +
+          '.rb-change{margin-left:6px;min-height:32px;padding:0 6px;border:0;background:none;font:inherit;color:var(--ink-2);text-decoration:underline;cursor:pointer}';
+        document.head.append(st);
+      }
+      if (!who) { who = document.createElement('p'); who.className = 'rb-who'; form.prepend(who); }
+      input.value = n;
+      var lab = form.querySelector('label[for="' + input.id + '"]:not(.sr-only)');  // 보이는 '닉네임으로 올리기' 안내는 칸과 함께 숨긴다
+      input.hidden = !!n; who.hidden = !n; if (lab) lab.hidden = !!n;
+      if (!n) return;
+      who.textContent = T('회원증 닉네임 ', 'Card nickname ');
+      var b = document.createElement('b'), c = document.createElement('button');
+      b.textContent = n; c.type = 'button'; c.className = 'rb-change'; c.textContent = T('바꾸기', 'Change');
+      c.addEventListener('click', function () { who.hidden = true; input.hidden = false; if (lab) lab.hidden = false; input.focus(); input.select(); });
+      who.append(b, c);
+    },
     best: function (game, err) {  // 이 기기 최고 기록(작을수록 좋다)을 갱신하고 돌려준다
       var k = 'sf-best-' + game, b = get(k);
       b = b === null ? err : Math.min(+b, err);
@@ -104,7 +124,7 @@ window.SFRank = (function () {
         start: function () { token = null; self.start(game).then(function (t) { token = t; }); },
         show: function (s) {
           if (window.SFCount) SFCount('done');  // shortcut: 랭킹에 들어가는 모드의 판만 센다(에임 10개·클릭 5초), 모드별로 세야 하면 페이지에서 부르기
-          score = s; input.value = self.nick(); msg.textContent = ''; form.hidden = false;
+          score = s; self.useCard(form, input); msg.textContent = ''; form.hidden = false;
           now.textContent = T('이번 기록 ', 'This round ') + s + ' ' + unit; now.hidden = false;
           // 게임 화면(game-page.js)이면 끝난 화면을 잠깐 보여 준 뒤 랭킹 시트를 띄운다
           if (window.SFSheet) setTimeout(function () { SFSheet.open('rankSheet'); }, 700);
