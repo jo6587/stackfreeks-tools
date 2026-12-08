@@ -171,8 +171,9 @@ def check(slug: str) -> tuple[list[str], list[str]]:
     need(not re.search(r"\.nav-back\s*\{[^}]*var\(--text-3\)", html), ".nav-back uses var(--text-3) (unreadable)")
     need("<!-- ADSENSE_SLOT_TOP -->" in html, "no <!-- ADSENSE_SLOT_TOP --> comment")
     need(soup.select_one(".lang-en") and soup.select_one(".lang-ko"), "hero missing .lang-en / .lang-ko block")
-    i18n = html.find('<script src="/shared/i18n.js"></script>')
-    need(i18n != -1, 'no <script src="/shared/i18n.js"></script>')
+    im = re.search(r'<script src="/shared/i18n\.js(\?v=\w+)?"></script>', html)
+    i18n = im.start() if im else -1
+    need(i18n != -1, 'no <script src="/shared/i18n.js?v=..."></script>')
     pm = PAGE_I18N_ASSIGN.search(html)
     page_i18n = pm.start() if pm else -1
     need(page_i18n == -1 or page_i18n < i18n, "SF_PAGE_I18N defined after i18n.js loads")
