@@ -27,7 +27,7 @@ const SF_I18N = {
     // Theme toggle (sr-only label; aria-pressed = dark is on)
     theme_dark: 'Dark mode',
     // Footer
-    footer_copy: '© 2026 StackFreeks',
+    footer_copy: '© 2026 StackFreeks', foot_about: 'About', foot_privacy: 'Privacy', foot_contact: 'Contact', foot_terms: 'Terms',
     // Common tool-body chrome (reused across tools)
     x_clear: 'Clear',
     x_copied: 'Copied!',
@@ -58,7 +58,7 @@ const SF_I18N = {
     // Theme toggle
     theme_dark: '다크 모드',
     // Footer
-    footer_copy: '© 2026 StackFreeks',
+    footer_copy: '© 2026 StackFreeks', foot_about: '소개', foot_privacy: '개인정보처리방침', foot_contact: '문의', foot_terms: '이용약관',
     // Common tool-body chrome (reused across tools)
     x_clear: '지우기',
     x_copied: '복사됨!',

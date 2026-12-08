@@ -156,7 +156,7 @@ def check(slug: str) -> tuple[list[str], list[str]]:
     soup = BeautifulSoup(html, "lxml")
     # design checks below also cover linked local stylesheets (/shared/sf.css), read as if inline
     for link in soup.find_all("link", rel="stylesheet", href=True):
-        sheet = ROOT / link["href"].lstrip("/")
+        sheet = ROOT / link["href"].split("?")[0].lstrip("/")
         if link["href"].startswith("/") and sheet.is_file():
             html += f"\n<style>{sheet.read_text(encoding='utf-8')}</style>"
     url = f"{BASE}/tools/{slug}/"
