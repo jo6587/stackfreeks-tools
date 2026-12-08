@@ -43,8 +43,8 @@
     .card-label { font-size: 15px; font-weight: 600; color: var(--text-1); margin-bottom: 14px; }
     .tool label { display: block; margin-bottom: 6px; }
 
-    /* Controls row */
-    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
+    /* Controls row — not .controls: sf.css draws a panel border on that class */
+    .ctl-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
     .control-group { flex: 1; min-width: 160px; }
     .control-group select { width: 100%; height: 38px; padding-top: 0; padding-bottom: 0; cursor: pointer; }
 
@@ -113,18 +113,16 @@
 
     .hint { font-size: 13px; color: var(--text-3); margin-top: 8px; line-height: 1.5; }
 
-    /* Live stats: one hairline-ruled panel */
-    .stats-grid {
+    /* Live stats: tinted cells inside the card, no box of their own (.tool.wrap-tool beats the sf.css panel border) */
+    .tool.wrap-tool .stats-grid {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 1px;
-      background: var(--border);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-s);
-      overflow: hidden;
+      gap: 8px;
+      border: 0;
+      box-shadow: none;
       margin-top: 16px;
     }
-    .stat-cell { background: var(--surface); padding: 12px 14px; text-align: center; }
+    .stat-cell { background: var(--surface-2); border-radius: var(--radius-s); padding: 12px 10px; text-align: center; }
     .stat-label { font-size: 13px; color: var(--text-3); margin-bottom: 2px; }
     .stat-val { font-size: 22px; font-weight: 650; color: var(--text-1); font-variant-numeric: tabular-nums; }
     .stat-val.accent { color: var(--accent-text); }
@@ -145,14 +143,24 @@
     .results-best { margin-top: 10px; font-size: 13px; color: var(--text-3); }
     .results-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
+    /* Narrow: language picker on its own line, the two buttons share the next one */
+    @media (max-width: 560px) {
+      .ctl-row { display: grid; grid-template-columns: 1fr 1fr; }
+      .ctl-row .control-group { grid-column: 1 / -1; min-width: 0; }
+      .ctl-row .btn { width: 100%; padding-inline: 8px; }
+    }
     .about-section p { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 72ch; margin-bottom: 12px; }
     .related-label { color: var(--text-3); font-size: 13px; font-weight: 500; margin-bottom: 8px; }
     .related-grid { display: flex; flex-wrap: wrap; gap: 8px; }
     .related-tag { color: var(--text-3); font-size: 13px; font-weight: 500; }
 
     @media (max-width: 768px) {
-      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      /* WPM on its own row, the other four below: 5 = 1 + 4, so no empty cell */
+      .tool.wrap-tool .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .stat-cell:first-child { grid-column: 1 / -1; }
       .stat-val { font-size: 20px; }
+      .stat-cell:first-child .stat-val { font-size: 28px; }
+      .stat-cell { padding: 10px 4px; }
       .code-display, .capture { font-size: 13px; padding: 14px; }
     }
   </style>
@@ -189,7 +197,7 @@
 <main class="tool wrap-tool">
 <div class="card-box">
 <p class="card-label" data-i18n="tool_label">Code Typing Test</p>
-<div class="controls">
+<div class="ctl-row">
 <div class="control-group">
 <label data-i18n="lang_lbl">Language</label>
 <select id="langSelect">
