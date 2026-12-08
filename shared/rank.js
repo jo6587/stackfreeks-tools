@@ -56,8 +56,8 @@ window.SFRank = (function () {
       }).catch(function () { return { ok: false, message: T('랭킹 서버에 닿지 않아요. 잠시 뒤에 다시 해 주세요.', 'Can’t reach the ranking server. Please try again in a bit.') }; });
     },
     // unit이 있으면 점수 하나짜리 테스트(행의 score), 없으면 라면(행의 err ml)
-    renderTop: function (game, ol, n, unit) {
-      return fetch(API + '/top?game=' + encodeURIComponent(game)).then(function (r) { return r.json(); }).then(function (j) {
+    renderTop: function (game, ol, n, unit, fresh) {  // fresh: 방금 올린 기록이 보이게 15초 캐시를 건너뛴다
+      return fetch(API + '/top?game=' + encodeURIComponent(game), fresh ? { cache: 'no-cache' } : undefined).then(function (r) { return r.json(); }).then(function (j) {
         var rows = (j.rows || []).slice(0, n || 20);
         ol.textContent = '';
         if (!rows.length) { ghost(ol, T('아직 기록이 없어요. 첫 기록의 주인공이 돼요.', 'No records yet. Yours could be the first.'), unit); return; }
@@ -77,13 +77,14 @@ window.SFRank = (function () {
       var bi = function (ko, en) { return '<span class="lang-en">' + en + '</span><span class="lang-ko">' + ko + '</span>'; };
       box.innerHTML = '<h2 class="rb-title">' + bi('랭킹', 'Ranking') + '</h2>' +
         (note ? '<p class="rb-label">' + bi(note[0], note[1]) + '</p>' : '') +
+        '<p class="rb-score" hidden></p>' +
         '<form class="rb-form" hidden><label class="rb-label" for="' + id + '">' + bi('닉네임으로 이번 기록 올리기', 'Post this score with a nickname') + '</label>' +
         '<div class="rb-row"><input id="' + id + '" maxlength="12" autocomplete="nickname" spellcheck="false">' +
         '<button class="btn btn-primary" type="submit">' + bi('올리기', 'Post') + '</button></div></form>' +
         '<p class="rb-msg" aria-live="polite"></p><ol class="rank-list"></ol>' +
         '<p class="rb-more"><a href="' + (EN ? '/ranking/' : '/ranking/ko/') + '">' + bi('전체 랭킹', 'Full ranking') + '</a></p>';
-      var form = box.querySelector('form'), input = box.querySelector('input'), msg = box.querySelector('.rb-msg'), ol = box.querySelector('ol');
-      var load = function () { self.renderTop(game, ol, 5, unit); };
+      var form = box.querySelector('form'), input = box.querySelector('input'), msg = box.querySelector('.rb-msg'), ol = box.querySelector('ol'), now = box.querySelector('.rb-score');
+      var load = function (fresh) { self.renderTop(game, ol, 5, unit, fresh); };
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         if (!token) { msg.textContent = T('랭킹 서버에 닿지 않아 이번 판은 올릴 수 없어요.', 'Can’t reach the ranking server, so this round can’t be posted.'); return; }
@@ -95,14 +96,19 @@ window.SFRank = (function () {
           var d = r.data;
           msg.textContent = d.total === 1 ? T('첫 기록이에요 · 1등', 'First record · #1')
             : T(d.total + '명 중 ' + d.rank + '등 · 상위 ' + d.top_percent + '%', '#' + d.rank + ' of ' + d.total + ' · top ' + d.top_percent + '%');
-          load();
+          load(true);
         });
       });
       load();
       return {
         start: function () { token = null; self.start(game).then(function (t) { token = t; }); },
-        show: function (s) { score = s; input.value = self.nick(); msg.textContent = ''; form.hidden = false; },
-        hide: function () { form.hidden = true; msg.textContent = ''; }
+        show: function (s) {
+          score = s; input.value = self.nick(); msg.textContent = ''; form.hidden = false;
+          now.textContent = T('이번 기록 ', 'This round ') + s + ' ' + unit; now.hidden = false;
+          // 게임 화면(game-page.js)이면 끝난 화면을 잠깐 보여 준 뒤 랭킹 시트를 띄운다
+          if (window.SFSheet) setTimeout(function () { SFSheet.open('rankSheet'); }, 700);
+        },
+        hide: function () { form.hidden = true; msg.textContent = ''; now.hidden = true; }
       };
     }
   };
