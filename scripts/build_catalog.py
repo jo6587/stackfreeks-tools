@@ -65,7 +65,9 @@ def frame(it, lang, h, pad, groups=None):
     th = it.get('thumb')
     if th:
         night = th.get('night')
-        imgs = f'<div class="thumb"><img class="day" src="{e(th["day"])}" alt="" loading="lazy">' + (f'<img class="night" src="{e(night)}" alt="" loading="lazy">' if night else '') + '</div>'
+        # 밤 그림이 없으면 class="day"를 달지 않는다(다크 모드가 .day를 숨김)
+        imgs = (f'<div class="thumb"><img class="day" src="{e(th["day"])}" alt="" loading="lazy"><img class="night" src="{e(night)}" alt="" loading="lazy"></div>' if night
+                else f'<div class="thumb"><img src="{e(th["day"])}" alt="" loading="lazy"></div>')
     else:
         imgs = f'<div class="thumb poster"><svg><use href="/shared/icons.svg#{e(it["icon"])}"/></svg></div>'
     test = it['kind'] == 'test'
