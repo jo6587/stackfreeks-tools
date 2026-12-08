@@ -13,7 +13,7 @@
     badNick: '닉네임은 한글·영문·숫자·밑줄로 12자까지예요.', blocked: '이 브라우저는 저장을 막고 있어요(시크릿 창일 수 있어요).',
     keep: '랭킹에 이미 올린 기록의 닉네임은 바뀌지 않아요. 다음에 올리는 기록부터 새 닉네임으로 올라가요.',
     wipe: '이 기기의 회원증과 기록 지우기', wipeAsk: '이 기기의 닉네임, 기록, 배지를 지울까요? 되돌릴 수 없어요. 랭킹에 이미 올린 기록은 남아요.',
-    wiped: '지웠어요. 새 회원증이 만들어졌어요.', close: '닫기', mine: '내 회원증', open: '회원증 보기', badgeN: '배지 '
+    wiped: '지웠어요. 새 회원증이 만들어졌어요.', close: '닫기', mine: '내 회원증', open: '회원증 보기', badgeN: '배지 ', noNum: '첫 기록 뒤 발급'
   } : {
     card: 'My card', title: 'STACKFREEKS CAMP', issued: 'Issued ', recN: 'Records: ', nick: 'Nickname', none: 'Not set yet', count: '',
     badgeList: 'Badges by game', notYet: 'Not yet', nextGame: 'Next game', foot: 'This card lives only in this browser. Clearing your browser data deletes it too.',
@@ -22,7 +22,7 @@
     badNick: 'Use up to 12 letters, numbers, spaces or underscores.', blocked: 'This browser blocks saving (it may be a private window).',
     keep: 'Scores already on the ranking keep the old nickname. New scores will use the new one.',
     wipe: 'Delete the card and records on this device', wipeAsk: 'Delete the nickname, records and badges on this device? This cannot be undone. Scores already on the ranking stay.',
-    wiped: 'Deleted. A new card was made.', close: 'Close', mine: 'My card', open: 'Open my card', badgeN: 'Badges: '
+    wiped: 'Deleted. A new card was made.', close: 'Close', mine: 'My card', open: 'Open my card', badgeN: 'Badges: ', noNum: 'After 1st score'
   };
   // 게임이 늘면 한 줄씩 더한다. 기록은 작을수록 좋다(라면: 550ml에서 벗어난 ml).
   var GAMES = [ko ? {
@@ -41,7 +41,7 @@
   var REN = '<img src="/shared/scene/ren.webp" alt="" width="436" height="604">';
 
   if (!document.querySelector('link[href^="/shared/card.css"]')) {
-    var css = el('link'); css.rel = 'stylesheet'; css.href = '/shared/card.css?v=20261208b'; document.head.append(css);
+    var css = el('link'); css.rel = 'stylesheet'; css.href = '/shared/card.css?v=20261208c'; document.head.append(css);
   }
 
   function state() {
@@ -53,8 +53,8 @@
       if (best !== null) have++;
       return { g: g, best: best };
     });
-    var no = (dev ? dev.slice(0, 4) + '-' + dev.slice(4, 8) : '----').toUpperCase();
-    return { nick: get('sf-nick'), no: 'No. ' + no, num: no, joined: joined.replace(/-/g, '.'), have: have, games: games };
+    var no = dev ? (dev.slice(0, 4) + '-' + dev.slice(4, 8)).toUpperCase() : '';  // 번호(기기 id)는 랭킹에 첫 기록을 올릴 때 생긴다
+    return { nick: get('sf-nick'), no: no ? 'No. ' + no : T.noNum, num: no, joined: joined.replace(/-/g, '.'), have: have, games: games };
   }
 
   // 헤더 버튼: 닉네임(없으면 "회원증"). i18n.js가 data-i18n으로 글자를 덮지 않게 속성을 뗀다
@@ -66,7 +66,7 @@
       a.textContent = '';
       a.classList.add('mc-pill');
       a.append(el('span', null, s.nick || T.card));
-      if (s.num[0] !== '-') a.append(el('small', null, s.num.slice(0, 4)));  // 번호는 첫 기록을 올린 뒤에 생긴다
+      if (s.num) a.append(el('small', null, s.num.slice(0, 4)));  // 번호는 첫 기록을 올린 뒤에 생긴다
       a.setAttribute('aria-label', T.mine + (s.nick ? ': ' + s.nick : ''));
     });
   }
@@ -108,7 +108,7 @@
   function fill() {
     if (!sheet) return;
     var s = state(), q = function (k) { return sheet.querySelector('[data-k="' + k + '"]'); };
-    q('no').textContent = s.num;
+    q('no').textContent = s.num || T.noNum; q('no').className = s.num ? '' : 'wait';
     q('nick').textContent = s.nick || T.none; q('nick').className = 'mc-nick' + (s.nick ? '' : ' none');
     q('joined').textContent = T.issued + s.joined;
     q('count').textContent = T.badgeN + s.have + T.count + ' · ' + T.recN + s.games.filter(function (x) { return x.best !== null; }).length + T.count;
