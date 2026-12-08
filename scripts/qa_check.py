@@ -148,7 +148,7 @@ def glyph_fails(soup) -> list[str]:
 
 
 def check(slug: str) -> tuple[list[str], list[str]]:
-    d = ROOT / "tools" / slug
+    d = ROOT / (slug if "/" in slug else f"tools/{slug}")  # "test/chimp" lives under test/
     page = d / "index.html"
     if not page.exists():
         return [f"{page} missing"], []
@@ -159,7 +159,7 @@ def check(slug: str) -> tuple[list[str], list[str]]:
         sheet = ROOT / link["href"].split("?")[0].lstrip("/")
         if link["href"].startswith("/") and sheet.is_file():
             html += f"\n<style>{sheet.read_text(encoding='utf-8')}</style>"
-    url = f"{BASE}/tools/{slug}/"
+    url = f"{BASE}/{d.relative_to(ROOT).as_posix()}/"
     fails, warns = [], []
 
     def need(ok, msg):
@@ -167,7 +167,7 @@ def check(slug: str) -> tuple[list[str], list[str]]:
             fails.append(msg)
 
     # structure
-    need(soup.select_one('a[data-i18n="nav_back"]'), 'no <a data-i18n="nav_back">')
+    need(soup.select_one('a[data-i18n="nav_back"], a[data-i18n="nav_back_test"]'), 'no <a data-i18n="nav_back">')
     need(not re.search(r"\.nav-back\s*\{[^}]*var\(--text-3\)", html), ".nav-back uses var(--text-3) (unreadable)")
     need("<!-- ADSENSE_SLOT_TOP -->" in html, "no <!-- ADSENSE_SLOT_TOP --> comment")
     need(soup.select_one(".lang-en") and soup.select_one(".lang-ko"), "hero missing .lang-en / .lang-ko block")
@@ -307,7 +307,7 @@ def check(slug: str) -> tuple[list[str], list[str]]:
     need(len(soup.select(".faq-item")) >= 3, "FAQ (.faq-item) needs 3+ items")
     related = soup.select_one(".sf-related")
     rel_links = {a["href"] for a in related.find_all("a", href=True)
-                 if re.fullmatch(r"/tools/[a-z0-9-]+/", a["href"]) and a["href"] != f"/tools/{slug}/"} if related else set()
+                 if re.fullmatch(r"/(tools|test)/[a-z0-9-]+/", a["href"]) and a["href"] != f"/{d.relative_to(ROOT).as_posix()}/"} if related else set()
     need(len(rel_links) >= 3, f".sf-related needs 3+ internal tool links (have {len(rel_links)})")
     for href in rel_links:
         need((ROOT / href.strip("/") / "index.html").exists(), f"related link {href} points to a missing tool")
@@ -327,8 +327,8 @@ def check(slug: str) -> tuple[list[str], list[str]]:
 
 
 HANDWRITTEN = '<meta name="sf-source" content="handwritten">'
-MENU = ("/ko/", "/games/ko/", "/ranking/ko/", "/blog/ko/", "/ko/tools/", "/about/ko/")
-MENU_EN = ("/", "/games/", "/ranking/", "/blog/", "/tools/", "/about/")
+MENU = ("/ko/", "/games/ko/", "/test/ko/", "/ranking/ko/", "/blog/ko/", "/ko/tools/", "/about/ko/")
+MENU_EN = ("/", "/games/", "/test/", "/ranking/", "/blog/", "/tools/", "/about/")
 # (글씨, 바탕, 최소 대비) — /shared/play.css 라이트 :root와 다크 블록 둘 다 (design-guide §2)
 PLAY_PAIRS = (("--ink", "--bg", 7), ("--ink-2", "--bg", 4.5), ("--ink-2", "--paper", 4.5), ("--link", "--bg", 4.5),
               ("--link", "--paper", 4.5), ("--btn-fg", "--btn", 4.5), ("--ink", "--paper", 7), ("--ink", "--paper-2", 4.5),
@@ -431,12 +431,13 @@ def check_page(rel: str) -> tuple[list[str], list[str]]:
 def changed_slugs():
     def git(*a):
         return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.split()
-    slug = lambda p: p.split("/")[1]
-    tool_files = lambda files: [p for p in files if re.match(r"tools/[^/]+/", p)]
+    slug = lambda p: p.split("/")[1] if p.startswith("tools/") else "/".join(p.split("/")[:2])
+    tool_files = lambda files: [p for p in files if re.match(r"(tools|test)/[a-z0-9-]+/", p) and not p.startswith("test/ko/")]
     changed = {slug(p) for p in tool_files(git("diff", "--name-only", "origin/main..HEAD"))}
     added = {slug(p) for p in tool_files(git("diff", "--name-only", "--diff-filter=A", "origin/main..HEAD"))
              if p.endswith("/index.html") and p.count("/") == 2}
-    return sorted(s for s in changed if (ROOT / "tools" / s / "index.html").exists()), added
+    where = lambda s: ROOT / (s if "/" in s else f"tools/{s}")
+    return sorted(s for s in changed if (where(s) / "index.html").exists()), added
 
 
 def selftest():
@@ -482,7 +483,7 @@ def main():
     pages = [a for a in args if a == "" or a.endswith("/")]
     args = [a for a in args if a not in pages] or (args if not pages else [])
     if args == ["--all"]:
-        slugs = sorted(p.parent.name for p in (ROOT / "tools").glob("*/index.html"))
+        slugs = sorted(p.parent.name for p in (ROOT / "tools").glob("*/index.html")) + sorted(f"test/{p.parent.name}" for p in (ROOT / "test").glob("*/index.html") if p.parent.name != "ko")
         pages = handwritten_pages()
     elif args == ["--push"]:
         slugs, added = changed_slugs()
@@ -508,7 +509,7 @@ def main():
             rep = ROOT / "output" / s / "qa-report.md"
             if not rep.exists() or not rep.read_text(encoding="utf-8").startswith("QA: PASS"):
                 fails.append(f"{rep.relative_to(ROOT)} missing or not 'QA: PASS' — run Step 1.5 (agents/tool-critic.md)")
-            elif rep.stat().st_mtime < (ROOT / "tools" / s / "index.html").stat().st_mtime:
+            elif rep.stat().st_mtime < (ROOT / (s if "/" in s else f"tools/{s}") / "index.html").stat().st_mtime:
                 fails.append("qa-report.md is older than index.html — re-run Step 1.5")
         print(f"{'FAIL' if fails else 'PASS'}  {s}")
         for m in fails:
