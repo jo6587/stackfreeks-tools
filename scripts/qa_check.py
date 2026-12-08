@@ -391,7 +391,12 @@ def check_page(rel: str) -> tuple[list[str], list[str]]:
     nav = soup.find("nav")
     hrefs = {a["href"] for a in nav.find_all("a", href=True)} if nav else set()
     menu = MENU if ko else MENU_EN
-    need(set(menu) <= hrefs, f"nav missing menu links {sorted(set(menu) - hrefs)} (홈·게임·랭킹·블로그·툴·소개)")
+    if nav and "g-bar" in nav.get("class", []):  # 게임 화면: 한 줄 게임 바(돌아가기 · 이름 · 랭킹)
+        back = "/games/ko/" if ko else "/games/"
+        rank = "/ranking/ko/" if ko else "/ranking/"
+        need({back, rank} <= hrefs, f"game bar missing links {sorted({back, rank} - hrefs)} (돌아가기·랭킹)")
+    else:
+        need(set(menu) <= hrefs, f"nav missing menu links {sorted(set(menu) - hrefs)} (홈·게임·랭킹·블로그·툴·소개)")
     need("localStorage.getItem('sf-theme')" in str(soup.head), "no theme preload script in <head> (dark mode flashes)")
     need(soup.select_one("button.theme-toggle"), "no .theme-toggle button")
     need(soup.find("link", rel="stylesheet", href=re.compile(r"^/shared/play\.css(\?v=[\w.-]+)?$")), "not linked to /shared/play.css")
