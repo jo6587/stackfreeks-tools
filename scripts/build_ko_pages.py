@@ -188,7 +188,8 @@ def replace_lang_toggle(soup, en_url):
 
 
 KO_MENU = {"menu_home": "홈", "menu_games": "게임", "menu_ranking": "랭킹", "menu_blog": "블로그",
-           "menu_tools": "툴", "menu_about": "소개", "nav_back": "← 전체 툴", "menu_card": "회원증"}
+           "menu_tools": "툴", "menu_about": "소개", "nav_back": "← 전체 툴", "menu_card": "회원증",
+           "foot_about": "소개", "foot_privacy": "개인정보처리방침", "foot_contact": "문의", "foot_terms": "이용약관"}
 
 
 def bake_ko_menu(soup):
@@ -196,7 +197,7 @@ def bake_ko_menu(soup):
     nav = soup.select_one("nav.p-nav")
     if nav:
         nav["aria-label"] = "주 메뉴"
-    for el in soup.select("nav.p-nav [data-i18n], .tool-bar [data-i18n]"):
+    for el in soup.select("nav.p-nav [data-i18n], .tool-bar [data-i18n], .site-footer [data-i18n]"):
         if el["data-i18n"] in KO_MENU:
             el.string = KO_MENU[el["data-i18n"]]
 
