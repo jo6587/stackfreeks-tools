@@ -192,7 +192,7 @@ def replace_lang_toggle(soup, en_url):
 
 KO_MENU = {"menu_home": "홈", "menu_games": "게임", "menu_ranking": "랭킹", "menu_blog": "블로그",
            "menu_tools": "툴", "menu_about": "소개", "nav_back": "← 전체 툴", "menu_card": "회원증",
-           "menu_test": "테스트", "nav_back_test": "← 전체 테스트",
+           "menu_test": "테스트", "nav_back_test": "← 테스트",
            "foot_about": "소개", "foot_privacy": "개인정보처리방침", "foot_contact": "문의", "foot_terms": "이용약관"}
 
 

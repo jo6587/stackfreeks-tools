@@ -10,7 +10,7 @@
 const SF_I18N = {
   en: {
     // Navbar
-    nav_back: '← All Tools', nav_back_test: '← All Tests',
+    nav_back: '← All Tools', nav_back_test: '← Tests',
     menu_home: 'Home', menu_games: 'Games', menu_test: 'Tests', menu_ranking: 'Ranking', menu_blog: 'Blog', menu_tools: 'Tools', menu_about: 'About', menu_card: 'My card', lang_other: '한국어',
     // Vultr banner
     vultr_label: 'Sponsor',
@@ -41,7 +41,7 @@ const SF_I18N = {
   },
   ko: {
     // Navbar
-    nav_back: '← 전체 툴', nav_back_test: '← 전체 테스트',
+    nav_back: '← 전체 툴', nav_back_test: '← 테스트',
     menu_home: '홈', menu_games: '게임', menu_test: '테스트', menu_ranking: '랭킹', menu_blog: '블로그', menu_tools: '툴', menu_about: '소개', menu_card: '회원증', lang_other: 'English',
     // Vultr banner
     vultr_label: '스폰서',
