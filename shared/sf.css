@@ -672,6 +672,16 @@ input, select, textarea { border-width: 2px; }
   border: 2px solid var(--camp-ink); border-radius: 14px; background: var(--paper); color: var(--ink); box-shadow: 0 6px 0 var(--camp-ink); }
 .sheet { scrollbar-width: none; }  /* 팝업 안 스크롤바는 숨긴다(휠·터치로는 그대로 내려간다) */
 .sheet::-webkit-scrollbar { display: none; }
+/* 스크롤바 대신 "아래에 더 있어요" 표시: 아래 끝이 옅어지고 ▾가 까딱인다. 끝까지 내리면 사라진다.
+   스크롤할 게 없으면 시간줄이 비활성이라 처음부터 안 보인다(animation-timeline을 모르는 브라우저도 안 보임) */
+.sheet::after { content: "▾"; position: sticky; bottom: 0; display: block; height: 64px; margin-top: -64px; padding-top: 30px; pointer-events: none;
+  text-align: center; font-size: 30px; line-height: 1; color: var(--orange); background: linear-gradient(transparent, var(--paper) 62%); opacity: 0; }
+@supports (animation-timeline: scroll()) {
+  .sheet::after { animation: sheet-more linear both, sheet-bob 1.4s ease-in-out infinite; animation-timeline: scroll(nearest), auto; }
+}
+@keyframes sheet-more { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sheet-bob { 50% { translate: 0 4px; } }
+@media (prefers-reduced-motion: reduce) { .sheet::after { animation-name: sheet-more, none; } }
 .sheet::backdrop { background: rgb(30 18 10 / .6); }
 .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; padding: 10px 10px 0; background: linear-gradient(var(--paper) 70%, transparent); }
 .sheet-body { padding: 18px 22px 28px; }  /* 머리(닫기·테마 버튼)와 첫 제목 사이 틈 */
