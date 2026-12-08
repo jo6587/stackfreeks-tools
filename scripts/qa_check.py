@@ -328,7 +328,7 @@ def check(slug: str) -> tuple[list[str], list[str]]:
 
 HANDWRITTEN = '<meta name="sf-source" content="handwritten">'
 MENU = ("/ko/", "/games/ko/", "/ranking/ko/", "/blog/ko/", "/ko/tools/", "/about/ko/")
-MENU_EN = ("/", "/games/ko/", "/ranking/ko/", "/blog/ko/", "/tools/", "/about/")
+MENU_EN = ("/", "/games/", "/ranking/", "/blog/", "/tools/", "/about/")
 # (글씨, 바탕, 최소 대비) — /shared/play.css 라이트 :root와 다크 블록 둘 다 (design-guide §2)
 PLAY_PAIRS = (("--ink", "--bg", 7), ("--ink-2", "--bg", 4.5), ("--ink-2", "--paper", 4.5), ("--link", "--bg", 4.5),
               ("--link", "--paper", 4.5), ("--btn-fg", "--btn", 4.5), ("--ink", "--paper", 7), ("--ink", "--paper-2", 4.5),
@@ -390,7 +390,7 @@ def check_page(rel: str) -> tuple[list[str], list[str]]:
         need(in_map, "not in sitemap.xml (run scripts/build_ko_pages.py)")
     nav = soup.find("nav")
     hrefs = {a["href"] for a in nav.find_all("a", href=True)} if nav else set()
-    menu = MENU if ko or rel != "" else MENU_EN
+    menu = MENU if ko else MENU_EN
     need(set(menu) <= hrefs, f"nav missing menu links {sorted(set(menu) - hrefs)} (홈·게임·랭킹·블로그·툴·소개)")
     need("localStorage.getItem('sf-theme')" in str(soup.head), "no theme preload script in <head> (dark mode flashes)")
     need(soup.select_one("button.theme-toggle"), "no .theme-toggle button")

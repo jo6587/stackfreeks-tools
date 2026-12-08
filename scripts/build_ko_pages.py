@@ -95,8 +95,8 @@ def rewrite_internal_links(soup):
         href = a["href"].strip()
         if href == "/":
             a["href"] = "/ko/"
-        elif href == "/about/":
-            a["href"] = "/about/ko/"
+        elif href in ("/about/", "/games/", "/ranking/", "/blog/", "/card/", "/guide/ramen/"):
+            a["href"] = href + "ko/"
         elif href.startswith("/tools/#") or href == "/tools/":
             a["href"] = "/ko" + href
         elif re.match(r"^/tools/[^/]+/$", href):
@@ -174,6 +174,10 @@ def process_jsonld(soup, ko_url, slug):
 
 
 def replace_lang_toggle(soup, en_url):
+    lang = soup.select_one("a.p-lang")  # header globe: the Korean copy points back to English
+    if lang is not None:
+        lang["href"], lang["hreflang"], lang["lang"], lang["aria-label"] = en_url, "en", "en", "Language: English"
+        lang.span.string = "English"
     btn = soup.find(class_="lang-toggle")
     if btn is None:
         return

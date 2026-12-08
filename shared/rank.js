@@ -3,10 +3,12 @@
 window.SFRank = (function () {
   var q = new URLSearchParams(location.search).get('api');
   var API = q && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(q) ? q : 'https://rank.stackfreeks.com';
+  var EN = document.documentElement.lang === 'en';
+  function T(ko, en) { return EN ? en : ko; }
   var WHY = {
-    'bad nick': '닉네임은 한글·영문·숫자·밑줄로 12자까지예요.',
-    'bad token': '이 판은 이미 올렸거나 너무 오래됐어요. 한 판 더 해요.',
-    'bad timing': '판이 너무 빨리 끝났거나 너무 오래됐어요. 한 판 더 해요.'
+    'bad nick': T('닉네임은 한글·영문·숫자·밑줄로 12자까지예요.', 'Nicknames are up to 12 letters, numbers or underscores.'),
+    'bad token': T('이 판은 이미 올렸거나 너무 오래됐어요. 한 판 더 해요.', 'This round was already sent or is too old. Play one more.'),
+    'bad timing': T('판이 너무 빨리 끝났거나 너무 오래됐어요. 한 판 더 해요.', 'That round ended too fast or took too long. Play one more.')
   };
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -47,22 +49,22 @@ window.SFRank = (function () {
       nick = (nick || '').trim(); set('sf-nick', nick);
       var body = Object.assign({ token: token, game: game, nick: nick, device: device() }, data);
       return post('/submit', body).then(function (r) {
-        if (r.status === 429) return { ok: false, message: '잠깐 쉬었다가 다시 올려 주세요.' };
-        return r.json().then(function (j) { return r.ok ? { ok: true, data: j } : { ok: false, message: WHY[j.error] || '기록이 올라가지 않았어요(' + j.error + ').' }; });
-      }).catch(function () { return { ok: false, message: '랭킹 서버에 닿지 않아요. 잠시 뒤에 다시 해 주세요.' }; });
+        if (r.status === 429) return { ok: false, message: T('잠깐 쉬었다가 다시 올려 주세요.', 'Take a short break, then send it again.') };
+        return r.json().then(function (j) { return r.ok ? { ok: true, data: j } : { ok: false, message: WHY[j.error] || T('기록이 올라가지 않았어요(', 'Your record was not saved (') + j.error + ').' }; });
+      }).catch(function () { return { ok: false, message: T('랭킹 서버에 닿지 않아요. 잠시 뒤에 다시 해 주세요.', 'Can’t reach the ranking server. Please try again in a bit.') }; });
     },
     renderTop: function (game, ol, n) {
       return fetch(API + '/top?game=' + encodeURIComponent(game)).then(function (r) { return r.json(); }).then(function (j) {
         var rows = (j.rows || []).slice(0, n || 20);
         ol.textContent = '';
-        if (!rows.length) { ghost(ol, '아직 기록이 없어요. 첫 기록의 주인공이 돼요.'); return; }
+        if (!rows.length) { ghost(ol, T('아직 기록이 없어요. 첫 기록의 주인공이 돼요.', 'No records yet. Yours could be the first.')); return; }
         rows.forEach(function (r, i) {
           var li = document.createElement('li');
           li.innerHTML = '<span class="rank-no">' + (i + 1) + '</span><span class="rank-nick"></span>' + digits(r.err);
           li.querySelector('.rank-nick').textContent = r.nick;
           ol.append(li);
         });
-      }).catch(function () { ghost(ol, '랭킹 서버에 닿지 않아요. 게임은 그대로 할 수 있어요.'); });
+      }).catch(function () { ghost(ol, T('랭킹 서버에 닿지 않아요. 게임은 그대로 할 수 있어요.', 'Can’t reach the ranking server. The game still works.')); });
     }
   };
 })();
