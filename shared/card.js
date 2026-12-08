@@ -6,7 +6,7 @@
 (function () {
   var ko = (document.documentElement.getAttribute('data-force-lang') || document.documentElement.lang) === 'ko';
   var T = ko ? {
-    card: '회원증', title: 'StackFreeks 회원증', nick: '닉네임', joined: '발급일', badges: '배지', none: '아직 없어요', count: '개',
+    card: '회원증', title: 'STACKFREEKS CAMP', issued: '발급 ', recN: '기록 ', nick: '닉네임', none: '아직 없어요', count: '개',
     badgeList: '게임별 배지', notYet: '아직', nextGame: '다음 게임', foot: '이 카드는 이 브라우저에만 있어요. 브라우저 데이터를 지우면 함께 사라져요.',
     recs: '내 기록', noRec: '아직 기록이 없어요', best: '최고 기록 ', first: '첫 판 하기', again: '한 판 더',
     change: '닉네임 바꾸기', ph: '한글·영문·숫자 12자까지', save: '저장', saved: '저장했어요.',
@@ -15,7 +15,7 @@
     wipe: '이 기기의 회원증과 기록 지우기', wipeAsk: '이 기기의 닉네임, 기록, 배지를 지울까요? 되돌릴 수 없어요. 랭킹에 이미 올린 기록은 남아요.',
     wiped: '지웠어요. 새 회원증이 만들어졌어요.', close: '닫기', mine: '내 회원증', open: '회원증 보기', badgeN: '배지 '
   } : {
-    card: 'My card', title: 'StackFreeks Member', nick: 'Nickname', joined: 'Issued', badges: 'Badges', none: 'Not set yet', count: '',
+    card: 'My card', title: 'STACKFREEKS CAMP', issued: 'Issued ', recN: 'Records: ', nick: 'Nickname', none: 'Not set yet', count: '',
     badgeList: 'Badges by game', notYet: 'Not yet', nextGame: 'Next game', foot: 'This card lives only in this browser. Clearing your browser data deletes it too.',
     recs: 'My records', noRec: 'No record yet', best: 'Best ', first: 'Play first round', again: 'Play again',
     change: 'Change nickname', ph: 'Up to 12 letters or numbers', save: 'Save', saved: 'Saved.',
@@ -28,11 +28,11 @@
   var GAMES = [ko ? {
     id: 'ramen', name: '라면 물', full: '라면 물 맞추기', url: '/games/ramen/ko/', unit: 'ml 차이',
     grade: function (e) { return e <= 5 ? ['눈대중 장인', 'gold'] : e <= 20 ? ['거의 정확', 'on'] : ['도전 완료', 'on']; },
-    next: function (e) { return e === null ? '한 판 하면 첫 와펜을 받아요' : e > 20 ? '20ml 이하면 거의 정확 와펜' : e > 5 ? '5ml 이하면 눈대중 장인 와펜' : ''; }
+    next: function (e) { return e === null ? '한 판 하면 첫 도장을 받아요' : e > 20 ? '20ml 이하면 거의 정확 도장' : e > 5 ? '5ml 이하면 눈대중 장인 도장' : ''; }
   } : {
     id: 'ramen', name: 'Ramen Water', full: 'Ramen Water', url: '/games/ramen/ko/', unit: ' ml off',
     grade: function (e) { return e <= 5 ? ['Eyeball Master', 'gold'] : e <= 20 ? ['Nearly Exact', 'on'] : ['Gave It a Go', 'on']; },
-    next: function (e) { return e === null ? 'Play one round to get your first patch' : e > 20 ? 'Within 20 ml earns the Nearly Exact patch' : e > 5 ? 'Within 5 ml earns the Eyeball Master patch' : ''; }
+    next: function (e) { return e === null ? 'Play one round to get your first stamp' : e > 20 ? 'Within 20 ml earns the Nearly Exact stamp' : e > 5 ? 'Within 5 ml earns the Eyeball Master stamp' : ''; }
   }];
   var NICK = /^[가-힣A-Za-z0-9_ ]{1,12}$/;  // rank-api/server.py NICK과 같다
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -41,7 +41,7 @@
   var REN = '<img src="/shared/scene/ren.webp" alt="" width="436" height="604">';
 
   if (!document.querySelector('link[href^="/shared/card.css"]')) {
-    var css = el('link'); css.rel = 'stylesheet'; css.href = '/shared/card.css?v=20261208a'; document.head.append(css);
+    var css = el('link'); css.rel = 'stylesheet'; css.href = '/shared/card.css?v=20261208b'; document.head.append(css);
   }
 
   function state() {
@@ -53,7 +53,8 @@
       if (best !== null) have++;
       return { g: g, best: best };
     });
-    return { nick: get('sf-nick'), no: 'No. ' + (dev ? dev.slice(0, 4) + '-' + dev.slice(4, 8) : '----').toUpperCase(), joined: joined.replace(/-/g, '.'), have: have, games: games };
+    var no = (dev ? dev.slice(0, 4) + '-' + dev.slice(4, 8) : '----').toUpperCase();
+    return { nick: get('sf-nick'), no: 'No. ' + no, num: no, joined: joined.replace(/-/g, '.'), have: have, games: games };
   }
 
   // 헤더 버튼: 닉네임(없으면 "회원증"). i18n.js가 data-i18n으로 글자를 덮지 않게 속성을 뗀다
@@ -63,7 +64,9 @@
       a.removeAttribute('data-i18n');
       a.removeAttribute('aria-current');
       a.textContent = '';
+      a.classList.add('mc-pill');
       a.append(el('span', null, s.nick || T.card));
+      if (s.num[0] !== '-') a.append(el('small', null, s.num.slice(0, 4)));  // 번호는 첫 기록을 올린 뒤에 생긴다
       a.setAttribute('aria-label', T.mine + (s.nick ? ': ' + s.nick : ''));
     });
   }
@@ -74,10 +77,10 @@
     sheet.innerHTML = '<div class="sheet-head"><button class="sheet-x g-icon" type="button" aria-label="' + T.close + '">' +
       '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></div>' +
       '<div class="sheet-body">' +
-      '<article class="mc-card"><div class="mc-top"><b>' + T.title + '</b><span data-k="no"></span></div>' +
-      '<div class="mc-body"><div class="mc-photo">' + REN + '</div><dl>' +
-      '<dt>' + T.nick + '</dt><dd data-k="nick"></dd><dt>' + T.joined + '</dt><dd data-k="joined"></dd><dt>' + T.badges + '</dt><dd data-k="count"></dd></dl></div>' +
-      '<ul class="mc-badges" data-k="badges" aria-label="' + T.badgeList + '"></ul><p class="mc-foot">' + T.foot + '</p></article>' +
+      '<article class="mc-card"><div class="mc-main"><div class="mc-ttl"><b>' + T.title + '</b><span data-k="joined"></span></div>' +
+      '<div class="mc-who"><div class="mc-face">' + REN + '</div><div><div data-k="nick"></div><div class="mc-sum" data-k="count"></div></div></div>' +
+      '<ul class="mc-badges" data-k="badges" aria-label="' + T.badgeList + '"></ul></div>' +
+      '<div class="mc-stub"><small>No.</small><span data-k="no"></span></div></article><p class="mc-foot">' + T.foot + '</p>' +
       '<section class="mc-sec"><h2>' + T.recs + '</h2><div data-k="recs"></div></section>' +
       '<section class="mc-sec"><h2>' + T.change + '</h2><form class="mc-form" novalidate><label class="sr-only" for="mc-nick">' + T.nick + '</label>' +
       '<input id="mc-nick" maxlength="12" autocomplete="nickname" placeholder="' + T.ph + '"><button class="mc-btn" type="submit">' + T.save + '</button></form>' +
@@ -105,10 +108,10 @@
   function fill() {
     if (!sheet) return;
     var s = state(), q = function (k) { return sheet.querySelector('[data-k="' + k + '"]'); };
-    q('no').textContent = s.no;
-    q('nick').textContent = s.nick || T.none; q('nick').className = s.nick ? '' : 'none';
-    q('joined').textContent = s.joined;
-    q('count').textContent = s.have + T.count;
+    q('no').textContent = s.num;
+    q('nick').textContent = s.nick || T.none; q('nick').className = 'mc-nick' + (s.nick ? '' : ' none');
+    q('joined').textContent = T.issued + s.joined;
+    q('count').textContent = T.badgeN + s.have + T.count + ' · ' + T.recN + s.games.filter(function (x) { return x.best !== null; }).length + T.count;
     sheet.querySelector('#mc-nick').value = s.nick || '';
     var ul = q('badges'), recs = q('recs');
     ul.textContent = ''; recs.textContent = '';
@@ -132,7 +135,7 @@
     var s = state();
     box.textContent = '';
     box.classList.add('mc-mini');
-    var ph = el('div', 'mc-photo'); ph.innerHTML = REN;
+    var ph = el('div', 'mc-face'); ph.innerHTML = REN;
     var who = el('div');
     who.append(el('b', null, s.nick || T.none), el('span', null, s.no + ' · ' + T.badgeN + s.have + T.count));
     var btn = el('button', 'mc-btn', T.open); btn.type = 'button'; btn.addEventListener('click', open);
