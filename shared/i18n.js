@@ -258,3 +258,9 @@ const SF_I18N = {
 
   document.addEventListener('DOMContentLoaded', injectCloudwaysBanner);
 })();
+
+// 접속 세기: 실제 사이트에서만, 페이지 경로 하나를 랭킹 서버(rank-api /visit)로. 쿠키 없음, 서버는 IP 대신 날마다 바뀌는 익명 번호만 남긴다.
+(function () {
+  if (location.hostname !== 'tools.stackfreeks.com' || !navigator.sendBeacon) return;
+  try { navigator.sendBeacon('https://rank.stackfreeks.com/visit', JSON.stringify({ path: location.pathname })); } catch (e) {}
+})();

@@ -8,11 +8,15 @@
   GET  /top?game=reaction                                -> {"rows":[{"nick","score"}...]}
   POST /event   {"game":"ramen","kind":"start|done|share"}  -> 204   게임별 하루 판 수(개인정보 없이 숫자만)
   GET  /stats?days=7                                     -> {"days":7,"rows":[{"game","start","done","share"}...]}
+  POST /nick    {"nick","device"}                        -> {"ok":true} | 409 nick taken   닉네임 하나는 기기 하나가 쓴다
+  POST /visit   {"path":"/test/aim-trainer/ko/"}         -> 204   페이지 접속(날마다 바뀌는 익명 번호, IP는 저장 안 함)
+  GET  /visits?days=7                                    -> {"days":[{"day","visitors","views"}],"paths":[{"path","visitors","views"}]}
   GET  /health
 
 점수는 서버가 계산한다(err = |water_ml - 550|). 표 없이·표 재사용·너무 빨리·범위 밖 값은 거절.
 요청 수 제한은 nginx(deploy/nginx-rank.conf)가 한다.
 """
+import hashlib
 import json
 import os
 import re
@@ -48,6 +52,10 @@ GAME_ID = re.compile(r"^[a-z0-9-]{1,40}$")  # 새 게임은 서버 배포 없이
 KINDS = ("start", "done", "share")
 MAX_EVENT_ROWS = 600  # 하루에 새로 생길 수 있는 (게임, 종류) 줄 수. 아무 이름이나 보내 DB를 불리는 것을 막는다
 
+PATH = re.compile(r"^/[A-Za-z0-9/_.-]{0,200}$")
+BOT = re.compile(r"bot|crawl|spider|slurp|curl|wget|python|httpclient|headless|lighthouse|preview|monitor|uptime|facebookexternalhit|embedly|go-http|java/|okhttp|axios|node-fetch", re.I)
+MAX_VISIT_ROWS = 50000  # 하루 (방문자, 경로) 줄 수 상한. 아무 경로나 보내 DB를 불리는 것을 막는다
+
 lock = threading.Lock()
 tokens = {}  # token -> (game, issued_at). shortcut: 메모리라 컨테이너를 다시 띄우면 진행 중인 판의 표가 사라진다, 여러 컨테이너로 늘릴 때 DB로
 
@@ -59,6 +67,13 @@ def db():
         PRIMARY KEY (game, device))""")
     con.execute("""CREATE TABLE IF NOT EXISTS events (
         day TEXT, game TEXT, kind TEXT, n INTEGER, PRIMARY KEY (day, game, kind))""")
+    # key: 공백을 빼고 소문자로 바꾼 닉네임("Ren"과 "r e n"은 같은 닉네임)
+    con.execute("CREATE TABLE IF NOT EXISTS nicks (key TEXT PRIMARY KEY, device TEXT UNIQUE, at INTEGER)")
+    con.execute("""CREATE TABLE IF NOT EXISTS visits (
+        day TEXT, visitor TEXT, path TEXT, views INTEGER, PRIMARY KEY (day, visitor, path))""")
+    con.execute("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)")
+    con.execute("INSERT OR IGNORE INTO meta VALUES ('salt', ?)", (secrets.token_hex(16),))
+    con.commit()
     return con
 
 
@@ -91,6 +106,66 @@ def stats(days):
     return sorted(rows.values(), key=lambda r: -r["done"])
 
 
+def nick_key(nick):
+    return re.sub(r"\s+", "", nick).lower()
+
+
+def nick_owner(nick):
+    row = con.execute("SELECT device FROM nicks WHERE key=?", (nick_key(nick),)).fetchone()
+    return row[0] if row else None
+
+
+def claim(nick, device):
+    """닉네임을 이 기기 것으로. 다른 기기가 쓰고 있으면 False. 기기마다 하나라 예전 닉네임은 놓는다. lock 안에서 부른다."""
+    owner = nick_owner(nick)
+    if owner and owner != device:
+        return False
+    con.execute("DELETE FROM nicks WHERE device=?", (device,))
+    con.execute("INSERT INTO nicks VALUES (?,?,?)", (nick_key(nick), device, int(time.time())))
+    con.commit()
+    return True
+
+
+def nick(body):
+    n, device = body.get("nick"), body.get("device")
+    n = n.strip() if isinstance(n, str) else ""
+    if not NICK.match(n):
+        return "bad nick"
+    if not isinstance(device, str) or not DEVICE.match(device):
+        return "bad device"
+    with lock:
+        return None if claim(n, device) else "nick taken"
+
+
+def visit(body, ip, ua):
+    path = body.get("path")
+    if not isinstance(path, str) or not PATH.match(path) or not ua or BOT.search(ua):
+        return False
+    day = kst_day()
+    with lock:
+        salt = con.execute("SELECT v FROM meta WHERE k='salt'").fetchone()[0]
+        # 날마다 바뀌는 해시라 IP로 되돌릴 수 없고, 어제와 오늘의 같은 사람도 이어 붙지 않는다(스택프릭스 visits.ts와 같은 방식)
+        who = hashlib.sha256(f"{day}|{ip}|{ua}|{salt}".encode()).hexdigest()[:32]
+        cur = con.execute("UPDATE visits SET views=views+1 WHERE day=? AND visitor=? AND path=?", (day, who, path))
+        if not cur.rowcount:
+            if con.execute("SELECT COUNT(*) FROM visits WHERE day=?", (day,)).fetchone()[0] >= MAX_VISIT_ROWS:
+                return False
+            con.execute("INSERT INTO visits VALUES (?,?,?,1)", (day, who, path))
+        con.commit()
+    return True
+
+
+def visits(days):
+    since = kst_day(time.time() - (days - 1) * 86400)
+    with lock:
+        by_day = con.execute("SELECT day, COUNT(DISTINCT visitor), SUM(views) FROM visits WHERE day>=? GROUP BY day ORDER BY day",
+                             (since,)).fetchall()
+        by_path = con.execute("SELECT path, COUNT(DISTINCT visitor), SUM(views) FROM visits WHERE day>=? GROUP BY path "
+                              "ORDER BY 2 DESC, 3 DESC LIMIT 50", (since,)).fetchall()
+    return {"days": [{"day": d, "visitors": v, "views": n} for d, v, n in by_day],
+            "paths": [{"path": p, "visitors": v, "views": n} for p, v, n in by_path]}
+
+
 con = None
 
 
@@ -115,7 +190,12 @@ def submit(body):
     nick = nick.strip() if isinstance(nick, str) else ""
     if not NICK.match(nick):
         return None, "bad nick"
+    device = body.get("device")
+    if not isinstance(device, str) or not DEVICE.match(device):
+        return None, "bad device"
     with lock:
+        if nick_owner(nick) not in (None, device):  # 남의 닉네임이면 판(토큰)은 남겨 두고 닉네임만 바꾸게 한다
+            return None, "nick taken"
         got = tokens.pop(body.get("token") or "", None)  # pop: 한 번 쓰면 끝
     if not got or got[0] != game:
         return None, "bad token"
@@ -124,9 +204,6 @@ def submit(body):
     min_sec = min(MIN_SEC, cfg["min_sec"]) if cfg else MIN_SEC
     if age < min_sec or age > cfg.get("max_sec", MAX_SEC):
         return None, "bad timing"
-    device = body.get("device")
-    if not isinstance(device, str) or not DEVICE.match(device):
-        return None, "bad device"
     if game in SCORES:
         cfg, score = SCORES[game], body.get("score")
         if type(score) is not int or not cfg["lo"] <= score <= cfg["hi"]:
@@ -146,6 +223,8 @@ def submit(body):
 
 def save(game, device, nick, err, noodle, shown):
     with lock:
+        if not claim(nick, device):  # 위에서 본 뒤 그 사이에 남이 가져간 경우
+            return None, "nick taken"
         row = con.execute("SELECT err, noodle FROM best WHERE game=? AND device=?", (game, device)).fetchone()
         best = row is None or (err, noodle) < tuple(row)
         if best:
@@ -215,6 +294,12 @@ class H(BaseHTTPRequestHandler):
             if not 1 <= days <= 90:
                 return self.reply(400, {"error": "days 1-90"})
             return self.reply(200, {"days": days, "since": kst_day(time.time() - (days - 1) * 86400), "rows": stats(days)}, cache=True)
+        if u.path == "/visits":
+            d = parse_qs(u.query).get("days", ["7"])[0]
+            days = int(d) if d.isdigit() else 0
+            if not 1 <= days <= 90:
+                return self.reply(400, {"error": "days 1-90"})
+            return self.reply(200, visits(days), cache=True)
         self.reply(404, {"error": "not found"})
 
     def do_POST(self):
@@ -233,6 +318,16 @@ class H(BaseHTTPRequestHandler):
         if path == "/submit":
             res, why = submit(body)
             return self.reply(200, res) if res else self.reply(422, {"error": why})
+        if path == "/nick":
+            why = nick(body)
+            return self.reply(409 if why == "nick taken" else 422, {"error": why}) if why else self.reply(200, {"ok": True})
+        if path == "/visit":
+            # 다른 사이트가 보낸 신호는 세지 않는다. IP는 nginx가 X-Real-IP로 넘긴다(해시에만 쓰고 저장하지 않는다)
+            if self.headers.get("Origin") in ORIGINS:
+                visit(body, self.headers.get("X-Real-IP") or self.client_address[0], self.headers.get("User-Agent") or "")
+            self.send_response(204)
+            self.cors()
+            return self.end_headers()
         if path == "/event":
             if not count(body):
                 return self.reply(422, {"error": "bad event"})

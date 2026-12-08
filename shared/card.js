@@ -9,7 +9,7 @@
     card: '회원증', title: 'STACKFREEKS CAMP', issued: '발급 ', recN: '기록 ', nick: '닉네임', none: '아직 없어요', count: '개',
     badgeList: '게임별 배지', notYet: '아직', nextGame: '다음 게임', foot: '이 카드는 이 브라우저에만 있어요. 브라우저 데이터를 지우면 함께 사라져요.',
     recs: '내 기록', noRec: '아직 기록이 없어요', best: '최고 기록 ', first: '첫 판 하기', again: '한 판 더',
-    change: '닉네임 바꾸기', ph: '한글·영문·숫자 12자까지', save: '저장', saved: '저장했어요.',
+    change: '닉네임 바꾸기', ph: '한글·영문·숫자 12자까지', save: '저장', saved: '저장했어요.', taken: '다른 사람이 쓰고 있는 닉네임이에요. 다른 걸로 해 주세요.',
     badNick: '닉네임은 한글·영문·숫자·밑줄로 12자까지예요.', blocked: '이 브라우저는 저장을 막고 있어요(시크릿 창일 수 있어요).',
     keep: '랭킹에 이미 올린 기록의 닉네임은 바뀌지 않아요. 다음에 올리는 기록부터 새 닉네임으로 올라가요.',
     wipe: '이 기기의 회원증과 기록 지우기', wipeAsk: '이 기기의 닉네임, 기록, 배지를 지울까요? 되돌릴 수 없어요. 랭킹에 이미 올린 기록은 남아요.',
@@ -19,7 +19,7 @@
     card: 'My card', title: 'STACKFREEKS CAMP', issued: 'Issued ', recN: 'Records: ', nick: 'Nickname', none: 'Not set yet', count: '',
     badgeList: 'Badges by game', notYet: 'Not yet', nextGame: 'Next game', foot: 'This card lives only in this browser. Clearing your browser data deletes it too.',
     recs: 'My records', noRec: 'No record yet', best: 'Best ', first: 'Play first round', again: 'Play again',
-    change: 'Change nickname', ph: 'Up to 12 letters or numbers', save: 'Save', saved: 'Saved.',
+    change: 'Change nickname', ph: 'Up to 12 letters or numbers', save: 'Save', saved: 'Saved.', taken: 'Someone else already uses this nickname. Please pick another.',
     badNick: 'Use up to 12 letters, numbers, spaces or underscores.', blocked: 'This browser blocks saving (it may be a private window).',
     keep: 'Scores already on the ranking keep the old nickname. New scores will use the new one.',
     wipe: 'Delete the card and records on this device', wipeAsk: 'Delete the nickname, records and badges on this device? This cannot be undone. Scores already on the ranking stay.',
@@ -39,6 +39,19 @@
   var NICK = /^[가-힣A-Za-z0-9_ ]{1,12}$/;  // rank-api/server.py NICK과 같다
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  // 닉네임은 기기 하나가 쓴다: 저장 전에 랭킹 서버(rank-api /nick)에 내 것으로 해 둔다. 주소·기기 번호는 rank.js와 같은 규칙
+  function claimNick(n) {
+    var q = new URLSearchParams(location.search).get('api');
+    var api = q && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(q) ? q : 'https://rank.stackfreeks.com';
+    var d = get('sf-device');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(d || '')) {
+      d = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); });
+      set('sf-device', d);
+    }
+    // 서버에 닿지 않으면 저장은 그대로 한다(랭킹에 올릴 때 서버가 다시 본다)
+    return fetch(api + '/nick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nick: n, device: d }) })
+      .then(function (r) { return r.status !== 409; }, function () { return true; });
+  }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var REN = '<img src="/shared/scene/ren.webp" alt="" width="436" height="604">';
   // 회원증 아이콘(sf-face). 기본은 없음: 닉네임 첫 글자를 보여 준다. 그림은 /shared/face/<id>.webp(출처 ART.md)
@@ -103,8 +116,13 @@
       e.preventDefault();
       var v = q('#mc-nick').value.trim(), msg = q('.mc-msg');
       if (!NICK.test(v)) { msg.className = 'mc-msg bad'; msg.textContent = T.badNick; return; }
-      if (!set('sf-nick', v)) { msg.className = 'mc-msg bad'; msg.textContent = T.blocked; return; }
-      msg.className = 'mc-msg'; msg.textContent = T.saved; refresh();
+      var btn = q('.mc-form button'); btn.disabled = true;
+      claimNick(v).then(function (mine) {
+        btn.disabled = false;
+        if (!mine) { msg.className = 'mc-msg bad'; msg.textContent = T.taken; return; }
+        if (!set('sf-nick', v)) { msg.className = 'mc-msg bad'; msg.textContent = T.blocked; return; }
+        msg.className = 'mc-msg'; msg.textContent = T.saved; refresh();
+      });
     });
     q('.mc-faces').addEventListener('click', function (e) {
       var b = e.target.closest('button[data-face]');
