@@ -6,6 +6,8 @@
   점수 하나짜리 테스트(SCORES, 예: reaction·typing):
   POST /submit  {"token","game","nick","device","score"} -> {"score","rank","total","top_percent","best"}
   GET  /top?game=reaction                                -> {"rows":[{"nick","score"}...]}
+  POST /event   {"game":"ramen","kind":"start|done|share"}  -> 204   게임별 하루 판 수(개인정보 없이 숫자만)
+  GET  /stats?days=7                                     -> {"days":7,"rows":[{"game","start","done","share"}...]}
   GET  /health
 
 점수는 서버가 계산한다(err = |water_ml - 550|). 표 없이·표 재사용·너무 빨리·범위 밖 값은 거절.
@@ -42,6 +44,9 @@ NICK = re.compile(r"^[가-힣A-Za-z0-9_ ]{1,12}$")
 DEVICE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 MAX_BODY = 2048
 MAX_TOKENS = 20000
+GAME_ID = re.compile(r"^[a-z0-9-]{1,40}$")  # 새 게임은 서버 배포 없이 세도록 목록 대신 모양만 본다
+KINDS = ("start", "done", "share")
+MAX_EVENT_ROWS = 600  # 하루에 새로 생길 수 있는 (게임, 종류) 줄 수. 아무 이름이나 보내 DB를 불리는 것을 막는다
 
 lock = threading.Lock()
 tokens = {}  # token -> (game, issued_at). shortcut: 메모리라 컨테이너를 다시 띄우면 진행 중인 판의 표가 사라진다, 여러 컨테이너로 늘릴 때 DB로
@@ -52,7 +57,38 @@ def db():
     con.execute("""CREATE TABLE IF NOT EXISTS best (
         game TEXT, device TEXT, nick TEXT, err INTEGER, noodle INTEGER, at INTEGER,
         PRIMARY KEY (game, device))""")
+    con.execute("""CREATE TABLE IF NOT EXISTS events (
+        day TEXT, game TEXT, kind TEXT, n INTEGER, PRIMARY KEY (day, game, kind))""")
     return con
+
+
+def kst_day(t=None):
+    return time.strftime("%Y-%m-%d", time.gmtime((t or time.time()) + 9 * 3600))
+
+
+def count(body):
+    game, kind = body.get("game"), body.get("kind")
+    if not isinstance(game, str) or not GAME_ID.match(game) or kind not in KINDS:
+        return False
+    day = kst_day()
+    with lock:
+        cur = con.execute("UPDATE events SET n=n+1 WHERE day=? AND game=? AND kind=?", (day, game, kind))
+        if not cur.rowcount:
+            if con.execute("SELECT COUNT(*) FROM events WHERE day=?", (day,)).fetchone()[0] >= MAX_EVENT_ROWS:
+                return False
+            con.execute("INSERT INTO events VALUES (?,?,?,1)", (day, game, kind))
+        con.commit()
+    return True
+
+
+def stats(days):
+    since = kst_day(time.time() - (days - 1) * 86400)
+    with lock:
+        got = con.execute("SELECT game, kind, SUM(n) FROM events WHERE day>=? GROUP BY game, kind", (since,)).fetchall()
+    rows = {}
+    for game, kind, n in got:
+        rows.setdefault(game, {"game": game, "start": 0, "done": 0, "share": 0})[kind] = n
+    return sorted(rows.values(), key=lambda r: -r["done"])
 
 
 con = None
@@ -173,6 +209,12 @@ class H(BaseHTTPRequestHandler):
             if game not in GAMES and game not in SCORES:
                 return self.reply(400, {"error": "unknown game"})
             return self.reply(200, {"rows": top(game)}, cache=True)
+        if u.path == "/stats":
+            d = parse_qs(u.query).get("days", ["7"])[0]
+            days = int(d) if d.isdigit() else 0
+            if not 1 <= days <= 90:
+                return self.reply(400, {"error": "days 1-90"})
+            return self.reply(200, {"days": days, "since": kst_day(time.time() - (days - 1) * 86400), "rows": stats(days)}, cache=True)
         self.reply(404, {"error": "not found"})
 
     def do_POST(self):
@@ -191,6 +233,12 @@ class H(BaseHTTPRequestHandler):
         if path == "/submit":
             res, why = submit(body)
             return self.reply(200, res) if res else self.reply(422, {"error": why})
+        if path == "/event":
+            if not count(body):
+                return self.reply(422, {"error": "bad event"})
+            self.send_response(204)
+            self.cors()
+            return self.end_headers()
         self.reply(404, {"error": "not found"})
 
 

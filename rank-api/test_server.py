@@ -18,7 +18,8 @@ def call(path, body=None):
                   headers={"Content-Type": "application/json", "Origin": "https://tools.stackfreeks.com"})
     try:
         with urlopen(req) as r:
-            return r.status, json.loads(r.read()), r.headers
+            raw = r.read()
+            return r.status, json.loads(raw) if raw else None, r.headers
     except HTTPError as e:
         return e.code, json.loads(e.read()), e.headers
 
@@ -113,6 +114,24 @@ class T(unittest.TestCase):
             self.assertEqual(run(30)["score"], 30)
         finally:
             server.SCORES["chimp"]["per"] = 1
+
+    def test_events(self):
+        for kind in ("start", "start", "done", "share"):
+            self.assertEqual(call("/event", {"game": "age-guess", "kind": kind})[0], 204)
+        for bad in ({"game": "Age Guess", "kind": "start"}, {"game": "ramen", "kind": "view"}, {"game": 1, "kind": "done"}):
+            self.assertEqual(call("/event", bad)[0], 422, bad)
+        rows = call("/stats?days=7")[1]["rows"]
+        self.assertIn({"game": "age-guess", "start": 2, "done": 1, "share": 1}, rows)
+        self.assertEqual(call("/stats?days=0")[0], 400)
+        self.assertEqual(call("/stats?days=x")[0], 400)
+
+    def test_event_rows_capped(self):
+        old = server.MAX_EVENT_ROWS
+        server.MAX_EVENT_ROWS = 0
+        try:
+            self.assertEqual(call("/event", {"game": "spam-name", "kind": "start"})[0], 422)
+        finally:
+            server.MAX_EVENT_ROWS = old
 
 
 if __name__ == "__main__":
