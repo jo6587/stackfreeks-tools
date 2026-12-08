@@ -24,10 +24,14 @@ def call(path, body=None):
         return e.code, json.loads(e.read()), e.headers
 
 
+def nk():  # 닉네임은 기기마다 하나라, 테스트마다 겹치지 않는 닉네임을 쓴다
+    return "t" + uuid.uuid4().hex[:8]
+
+
 def play(**over):
     tok = call("/start", {"game": "ramen"})[1]["token"]
     time.sleep(0.35)
-    body = {"token": tok, "game": "ramen", "nick": "렌", "device": str(uuid.uuid4()), "water_ml": 560, "noodle_ms": 1200}
+    body = {"token": tok, "game": "ramen", "nick": nk(), "device": str(uuid.uuid4()), "water_ml": 560, "noodle_ms": 1200}
     body.update(over)
     return call("/submit", body)
 
@@ -40,18 +44,18 @@ class T(unittest.TestCase):
         self.assertEqual(h["Access-Control-Allow-Origin"], "https://tools.stackfreeks.com")
 
     def test_no_token(self):
-        self.assertEqual(call("/submit", {"game": "ramen", "nick": "a", "device": str(uuid.uuid4()), "water_ml": 550, "noodle_ms": 0})[0], 422)
+        self.assertEqual(call("/submit", {"game": "ramen", "nick": nk(), "device": str(uuid.uuid4()), "water_ml": 550, "noodle_ms": 0})[0], 422)
 
     def test_reused_token(self):
         tok = call("/start", {"game": "ramen"})[1]["token"]
         time.sleep(0.35)
-        b = {"token": tok, "game": "ramen", "nick": "a", "device": str(uuid.uuid4()), "water_ml": 550, "noodle_ms": 0}
+        b = {"token": tok, "game": "ramen", "nick": nk(), "device": str(uuid.uuid4()), "water_ml": 550, "noodle_ms": 0}
         self.assertEqual(call("/submit", b)[0], 200)
         self.assertEqual(call("/submit", b)[1]["error"], "bad token")
 
     def test_too_fast(self):
         tok = call("/start", {"game": "ramen"})[1]["token"]
-        r = call("/submit", {"token": tok, "game": "ramen", "nick": "a", "device": str(uuid.uuid4()), "water_ml": 550, "noodle_ms": 0})
+        r = call("/submit", {"token": tok, "game": "ramen", "nick": nk(), "device": str(uuid.uuid4()), "water_ml": 550, "noodle_ms": 0})
         self.assertEqual(r[1]["error"], "bad timing")
 
     def test_bad_values(self):
@@ -66,7 +70,7 @@ class T(unittest.TestCase):
         time.sleep(0.35)
         b = {"token": tok, "game": "ramen", "nick": "렌😀", "device": str(uuid.uuid4()), "water_ml": 550, "noodle_ms": 0}
         self.assertEqual(call("/submit", b)[1]["error"], "bad nick")
-        b["nick"] = "렌"
+        b["nick"] = nk()
         self.assertEqual(call("/submit", b)[0], 200)  # 닉네임만 고쳐서 같은 판을 올릴 수 있다
 
     def test_big_body(self):
@@ -82,10 +86,13 @@ class T(unittest.TestCase):
         self.assertFalse(any(r["nick"] == "첫판" for r in rows))
 
     def test_score_tests(self):
+        names = {}
+
         def run(game, score, dev=None):
             tok = call("/start", {"game": game})[1]["token"]
             time.sleep(0.35)
-            return call("/submit", {"token": tok, "game": game, "nick": "렌", "device": dev or str(uuid.uuid4()), "score": score})
+            dev = dev or str(uuid.uuid4())
+            return call("/submit", {"token": tok, "game": game, "nick": names.setdefault(dev, nk()), "device": dev, "score": score})
         self.assertEqual(run("reaction", 240)[1]["score"], 240)
         for game, bad in (("reaction", 60), ("reaction", 240.5), ("reaction", "240"), ("typing", 400), ("typing", 0)):
             self.assertEqual(run(game, bad)[1]["error"], "bad score", (game, bad))
@@ -95,18 +102,18 @@ class T(unittest.TestCase):
         self.assertTrue(res["best"])
         self.assertFalse(run("typing", 60, dev)[1]["best"])
         rows = call("/top?game=typing")[1]["rows"]
-        self.assertIn({"nick": "렌", "score": 70}, rows)
+        self.assertIn({"nick": names[dev], "score": 70}, rows)
         self.assertEqual(rows, sorted(rows, key=lambda r: -r["score"]))
         fast = str(uuid.uuid4())
         run("reaction", 180, fast)
         rows = call("/top?game=reaction")[1]["rows"]
-        self.assertEqual(rows[0], {"nick": "렌", "score": 180})  # 반응속도는 작은 값이 이긴다
+        self.assertEqual(rows[0], {"nick": names[fast], "score": 180})  # 반응속도는 작은 값이 이긴다
 
     def test_memory_needs_time(self):
         def run(score):
             tok = call("/start", {"game": "chimp"})[1]["token"]
             time.sleep(0.35)
-            return call("/submit", {"token": tok, "game": "chimp", "nick": "렌", "device": str(uuid.uuid4()), "score": score})[1]
+            return call("/submit", {"token": tok, "game": "chimp", "nick": nk(), "device": str(uuid.uuid4()), "score": score})[1]
         self.assertEqual(run(30)["error"], "bad timing")  # 30라운드를 0.35초에 끝낼 수 없다
         self.assertEqual(run(41)["error"], "bad score")
         server.SCORES["chimp"]["per"] = 0.001
@@ -132,6 +139,44 @@ class T(unittest.TestCase):
             self.assertEqual(call("/event", {"game": "spam-name", "kind": "start"})[0], 422)
         finally:
             server.MAX_EVENT_ROWS = old
+
+    def test_nick_claim(self):
+        a, b, name = str(uuid.uuid4()), str(uuid.uuid4()), nk()
+        self.assertEqual(call("/nick", {"nick": name, "device": a})[0], 200)
+        self.assertEqual(call("/nick", {"nick": name, "device": a})[0], 200)  # 내 닉네임은 다시 저장해도 된다
+        self.assertEqual(call("/nick", {"nick": name.upper(), "device": b})[:2], (409, {"error": "nick taken"}))  # 대소문자만 다른 것도 같다
+        self.assertEqual(call("/nick", {"nick": "<x>", "device": b})[0], 422)
+        self.assertEqual(play(nick=" " + name, device=b)[1]["error"], "nick taken")  # 랭킹에 올릴 때도 막는다
+        self.assertEqual(play(nick=name, device=a)[0], 200)
+        self.assertEqual(call("/nick", {"nick": nk(), "device": a})[0], 200)  # a가 다른 닉네임으로 바꾸면
+        self.assertEqual(call("/nick", {"nick": name, "device": b})[0], 200)  # 예전 닉네임은 풀린다
+
+    def test_nick_taken_keeps_token(self):
+        name = nk()
+        call("/nick", {"nick": name, "device": str(uuid.uuid4())})
+        tok = call("/start", {"game": "ramen"})[1]["token"]
+        time.sleep(0.35)
+        b = {"token": tok, "game": "ramen", "nick": name, "device": str(uuid.uuid4()), "water_ml": 550, "noodle_ms": 0}
+        self.assertEqual(call("/submit", b)[1]["error"], "nick taken")
+        b["nick"] = nk()
+        self.assertEqual(call("/submit", b)[0], 200)
+
+    def test_visits(self):
+        def hit(path, ua="Mozilla/5.0", ip="1.2.3.4", origin="https://tools.stackfreeks.com"):
+            req = Request(URL + "/visit", data=json.dumps({"path": path}).encode(),
+                          headers={"Content-Type": "text/plain", "Origin": origin, "User-Agent": ua, "X-Real-IP": ip})
+            with urlopen(req) as r:
+                return r.status
+        p = "/test/v" + uuid.uuid4().hex[:6] + "/"
+        for args in ((p,), (p,), (p, "Mozilla/5.0", "5.6.7.8"), (p, "Googlebot/2.1"), (p, "Mozilla/5.0", "9.9.9.9", "https://evil.example"),
+                     ("/<script>",), ("nope",)):
+            self.assertEqual(hit(*args), 204, args)
+        rows = {r["path"]: r for r in call("/visits?days=7")[1]["paths"]}
+        self.assertEqual(rows[p], {"path": p, "visitors": 2, "views": 3})  # 봇·남의 사이트·이상한 경로는 안 센다
+        self.assertNotIn("/<script>", rows)
+        with server.lock:
+            self.assertNotIn("1.2.3.4", repr(server.con.execute("SELECT * FROM visits").fetchall()))  # IP는 저장하지 않는다
+        self.assertEqual(call("/visits?days=0")[0], 400)
 
 
 if __name__ == "__main__":

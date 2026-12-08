@@ -9,7 +9,8 @@ window.SFRank = (function () {
     'bad nick': T('닉네임은 한글·영문·숫자·밑줄로 12자까지예요.', 'Nicknames are up to 12 letters, numbers or underscores.'),
     'bad token': T('이 판은 이미 올렸거나 너무 오래됐어요. 한 판 더 해요.', 'This round was already sent or is too old. Play one more.'),
     'bad score': T('이 기록은 받을 수 있는 범위를 벗어났어요. 한 판 더 해요.', 'This score is outside the range we accept. Play one more.'),
-    'bad timing': T('판이 너무 빨리 끝났거나 너무 오래됐어요. 한 판 더 해요.', 'That round ended too fast or took too long. Play one more.')
+    'bad timing': T('판이 너무 빨리 끝났거나 너무 오래됐어요. 한 판 더 해요.', 'That round ended too fast or took too long. Play one more.'),
+    'nick taken': T('다른 사람이 쓰고 있는 닉네임이에요. 닉네임을 바꿔서 다시 올려 주세요.', 'Someone else already uses this nickname. Change it and send again.')
   };
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -69,10 +70,11 @@ window.SFRank = (function () {
         .then(function (j) { return j && j.token; }).catch(function () { return null; });
     },
     submit: function (game, token, nick, data) {
-      nick = (nick || '').trim(); set('sf-nick', nick);
+      nick = (nick || '').trim();
       var body = Object.assign({ token: token, game: game, nick: nick, device: device() }, data);
       return post('/submit', body).then(function (r) {
         if (r.status === 429) return { ok: false, message: T('잠깐 쉬었다가 다시 올려 주세요.', 'Take a short break, then send it again.') };
+        if (r.ok) set('sf-nick', nick);  // 서버가 받은 닉네임만 이 기기 닉네임으로(남의 닉네임은 남기지 않는다)
         return r.json().then(function (j) { return r.ok ? { ok: true, data: j } : { ok: false, message: WHY[j.error] || T('기록이 올라가지 않았어요(', 'Your record was not saved (') + j.error + ').' }; });
       }).catch(function () { return { ok: false, message: T('랭킹 서버에 닿지 않아요. 잠시 뒤에 다시 해 주세요.', 'Can’t reach the ranking server. Please try again in a bit.') }; });
     },
