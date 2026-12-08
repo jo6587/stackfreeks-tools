@@ -21,8 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HOME_MAX = 6
 T = {
-    'ko': {'play': '플레이'},
-    'en': {'play': 'Play'},
+    'ko': {'play': '플레이', 'start': '시작'},
+    'en': {'play': 'Play', 'start': 'Start'},
 }
 
 
@@ -60,17 +60,23 @@ def href(it, lang):
     return f'href="{e(u)}"' + (' hreflang="ko"' if ko_only else '')
 
 
-def frame(it, lang, h, pad):
-    night = it['thumb'].get('night')
-    imgs = f'<img class="day" src="{e(it["thumb"]["day"])}" alt="" loading="lazy">' + (f'<img class="night" src="{e(night)}" alt="" loading="lazy">' if night else '')
-    meta = ''.join(f'<span>{e(m)}</span>' for m in it['meta'][lang])
+def frame(it, lang, h, pad, groups=None):
+    """게임 카드. 테스트도 홈에서는 이 카드를 쓴다: 그림이 없으면 아이콘 포스터, 꼬리표는 그룹 이름."""
+    th = it.get('thumb')
+    if th:
+        night = th.get('night')
+        imgs = f'<div class="thumb"><img class="day" src="{e(th["day"])}" alt="" loading="lazy">' + (f'<img class="night" src="{e(night)}" alt="" loading="lazy">' if night else '') + '</div>'
+    else:
+        imgs = f'<div class="thumb poster"><svg><use href="/shared/icons.svg#{e(it["icon"])}"/></svg></div>'
+    test = it['kind'] == 'test'
+    label = groups[it['group']][lang] if test else it['label'][lang]
+    meta = ''.join(f'<span>{e(m)}</span>' for m in it.get('meta', {}).get(lang, []))
     return (f'{pad}<li class="frame" data-added="{it["added"]}">\n'
             f'{pad}  <a class="cover" {href(it, lang)} tabindex="-1" aria-hidden="true"></a>\n'
-            f'{pad}  <div class="thumb">{imgs}</div>\n'
-            f'{pad}  <span class="badge" aria-hidden="true">{T[lang]["play"]}</span>\n'
-            f'{pad}  <div class="info"><{h}><a {href(it, lang)}>{e(it["title"][lang])}</a></{h}><p class="kind">{e(it["label"][lang])}</p>\n'
-            f'{pad}    <p class="desc">{e(it["desc"][lang])}</p>\n'
-            f'{pad}    <p class="meta">{meta}</p></div>\n'
+            f'{pad}  {imgs}\n'
+            f'{pad}  <span class="badge" aria-hidden="true">{T[lang]["start" if test else "play"]}</span>\n'
+            f'{pad}  <div class="info"><{h}><a {href(it, lang)}>{e(it["title"][lang])}</a></{h}><p class="kind">{e(label)}</p>\n'
+            f'{pad}    <p class="desc">{e(it["desc"][lang])}</p>' + (f'\n{pad}    <p class="meta">{meta}</p>' if meta else '') + '</div>\n'
             f'{pad}</li>\n')
 
 
@@ -88,7 +94,7 @@ def regions(groups, items, lang):
     tests = [i for i in items if i['kind'] == 'test']
     out = {
         'home-games': ''.join(frame(i, lang, 'h3', '        ') for i in games[:HOME_MAX]),
-        'home-tests': ''.join(test_li(i, lang, '        ') for i in tests[:HOME_MAX]),
+        'home-tests': ''.join(frame(i, lang, 'h3', '        ', groups) for i in tests[:HOME_MAX]),
         'games': ''.join(frame(i, lang, 'h2', '      ') for i in games),
     }
     secs = []
