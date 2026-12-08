@@ -71,10 +71,12 @@ window.SFRank = (function () {
     },
     // 툴 모양 테스트(/test/)용 랭킹 칸: 상위 5명 + 끝난 판을 올리는 닉네임 칸.
     // 페이지는 판이 시작될 때 start(), 끝나면 show(점수), 다시 할 때 hide()만 부른다.
-    attach: function (box, game, unit) {
+    // note=[한국어, 영어]: 랭킹에 들어가는 모드만 따로 있을 때 제목 아래 한 줄(예: 5초 모드만).
+    attach: function (box, game, unit, note) {
       var self = this, token = null, score = null, id = 'rb-nick-' + game;
       var bi = function (ko, en) { return '<span class="lang-en">' + en + '</span><span class="lang-ko">' + ko + '</span>'; };
       box.innerHTML = '<h2 class="rb-title">' + bi('랭킹', 'Ranking') + '</h2>' +
+        (note ? '<p class="rb-label">' + bi(note[0], note[1]) + '</p>' : '') +
         '<form class="rb-form" hidden><label class="rb-label" for="' + id + '">' + bi('닉네임으로 이번 기록 올리기', 'Post this score with a nickname') + '</label>' +
         '<div class="rb-row"><input id="' + id + '" maxlength="12" autocomplete="nickname" spellcheck="false">' +
         '<button class="btn btn-primary" type="submit">' + bi('올리기', 'Post') + '</button></div></form>' +

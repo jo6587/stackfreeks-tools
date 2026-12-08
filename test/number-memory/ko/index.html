@@ -158,6 +158,7 @@
 <div class="progress" id="progress"></div>
 <div class="yourbest" hidden id="yourBest"></div>
 <p class="caveat" data-i18n="caveat">This measures digit span &mdash; the digits you can hold in short-term memory right now. Tiredness, distraction, and stress lower it; practice and chunking raise it. Treat one run as a snapshot.</p>
+<div class="rank-box" id="rankBox"></div>
 </main>
 <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
 <div class="ad-slot"><!-- ADSENSE_SLOT_TOP --></div>
@@ -330,7 +331,9 @@ window.SF_PAGE_I18N = {
   }
 };
 </script>
+<script src="/shared/rank.js?v=20261208r"></script>
 <script>
+  var rank = SFRank.attach(document.getElementById('rankBox'), 'number', 'Lv');
 (function () {
   // ── Number Memory Test ──
   // Human Benchmark style: show an N-digit number for a countdown, hide it,
@@ -387,6 +390,7 @@ window.SF_PAGE_I18N = {
   }
 
   function renderIdle() {
+    rank.hide();
     state = 'idle';
     level = 1;
     currentNumber = '';
@@ -401,6 +405,7 @@ window.SF_PAGE_I18N = {
 
   function startLevel() {
     state = 'showing';
+    if (level === 1) rank.start();
     currentNumber = makeNumber(level);
     // ponytail: tunable display time — classic HB grows the window with level.
     var showMs = 2000 + level * 1000;
@@ -473,6 +478,7 @@ window.SF_PAGE_I18N = {
       try { localStorage.setItem(BEST_KEY, String(score)); newBest = true; } catch (e) { /* ignore */ }
     }
 
+    if (score >= 1) rank.show(score);
     var shownGuess = guess && guess.length ? guess : t('empty_dash');
     stage.innerHTML =
       '<div class="over-title">' + t('over_title').replace('{n}', score) + '</div>' +
