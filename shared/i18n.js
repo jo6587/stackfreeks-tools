@@ -80,8 +80,12 @@ const SF_I18N = {
 })();
 
 (function () {
-  // Detect language: localStorage > browser preference > default EN
+  // Detect language: a page with a twin in the other language (a.p-lang link) speaks its own
+  // <html lang>, so /tools/x/ stays English even in a Korean browser. Pages without a twin
+  // (legal, contact, 404) fall back to localStorage > browser preference > default EN.
+  const twin = document.querySelector('a.p-lang[href]');
   let lang = document.documentElement.getAttribute('data-force-lang') ||
+    (twin && document.documentElement.lang === 'ko' ? 'ko' : twin ? 'en' : null) ||
     localStorage.getItem('sf-lang') ||
     (navigator.language.startsWith('ko') ? 'ko' : 'en');
 
@@ -172,6 +176,7 @@ const SF_I18N = {
     get current() { return lang; },
     apply: applyLang,
     toggle: function () {
+      if (twin) { location.href = twin.href; return; }  // the other language lives at its own URL
       lang = lang === 'en' ? 'ko' : 'en';
       localStorage.setItem('sf-lang', lang);
       applyLang();
