@@ -50,7 +50,7 @@
   }
 
   if (!document.querySelector('link[href^="/shared/card.css"]')) {
-    var css = el('link'); css.rel = 'stylesheet'; css.href = '/shared/card.css?v=20261209b'; document.head.append(css);
+    var css = el('link'); css.rel = 'stylesheet'; css.href = '/shared/card.css?v=20261209c'; document.head.append(css);
   }
 
   function state() {
@@ -183,5 +183,15 @@
   window.addEventListener('storage', refresh);  // 다른 탭에서 게임을 하면 바로 반영
   function start() { refresh(); if (location.hash === '#card') open(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.SFCard = { open: open, refresh: refresh };
+  // 랭킹 올리기 칸에 붙이는 작은 회원증(아이콘·닉네임·번호). 닉네임이 없으면 null. rank.js useCard가 쓴다
+  function ticket() {
+    var s = state();
+    if (!s.nick) return null;
+    var t = el('div', 'mc-tk'), f = el('div', 'mc-face'), w = el('div');
+    f.innerHTML = faceHTML(s.face, s.nick);
+    w.append(el('small', null, T.mine), el('b', null, s.nick), el('span', null, s.no));
+    t.append(f, w);
+    return t;
+  }
+  window.SFCard = { open: open, refresh: refresh, ticket: ticket };
 })();
