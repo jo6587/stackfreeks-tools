@@ -8,13 +8,14 @@ window.SFRank = (function () {
   var WHY = {
     'bad nick': T('닉네임은 한글·영문·숫자·밑줄로 12자까지예요.', 'Nicknames are up to 12 letters, numbers or underscores.'),
     'bad token': T('이 판은 이미 올렸거나 너무 오래됐어요. 한 판 더 해요.', 'This round was already sent or is too old. Play one more.'),
+    'bad score': T('이 기록은 받을 수 있는 범위를 벗어났어요. 한 판 더 해요.', 'This score is outside the range we accept. Play one more.'),
     'bad timing': T('판이 너무 빨리 끝났거나 너무 오래됐어요. 한 판 더 해요.', 'That round ended too fast or took too long. Play one more.')
   };
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function device() {
     var d = get('sf-device');
-    if (!d) {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(d || '')) {  // 깨진 값이면 새로 만든다(서버가 거절한다)
       d = crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); });
       set('sf-device', d);
     }
@@ -23,14 +24,15 @@ window.SFRank = (function () {
   function post(path, body) {
     return fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   }
-  function digits(n) {
-    var s = String(Math.min(999, n)).padStart(3, '0');
-    return '<span class="digits" aria-label="' + n + 'ml"><b>' + s[0] + '</b><b>' + s[1] + '</b><b>' + s[2] + '</b><small>ml</small></span>';
+  function digits(n, unit) {  // 세 칸 이상, 숫자가 길면 칸을 늘린다(반응속도 1200ms)
+    unit = unit || 'ml';
+    var s = String(n).padStart(3, '0');
+    return '<span class="digits" aria-label="' + n + unit + '"><b>' + s.split('').join('</b><b>') + '</b><small>' + unit + '</small></span>';
   }
   // 기록이 없거나 서버가 멀어도 다섯 줄 자리는 그대로 둔다
-  function ghost(ol, msg) {
+  function ghost(ol, msg, unit) {
     var h = '';
-    for (var i = 1; i <= 5; i++) h += '<li class="ghost" aria-hidden="true"><span class="rank-no">' + i + '</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>ml</small></span></li>';
+    for (var i = 1; i <= 5; i++) h += '<li class="ghost" aria-hidden="true"><span class="rank-no">' + i + '</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>' + (unit || 'ml') + '</small></span></li>';
     ol.innerHTML = h + '<li class="empty">' + msg + '</li>';
   }
   return {
@@ -53,18 +55,53 @@ window.SFRank = (function () {
         return r.json().then(function (j) { return r.ok ? { ok: true, data: j } : { ok: false, message: WHY[j.error] || T('기록이 올라가지 않았어요(', 'Your record was not saved (') + j.error + ').' }; });
       }).catch(function () { return { ok: false, message: T('랭킹 서버에 닿지 않아요. 잠시 뒤에 다시 해 주세요.', 'Can’t reach the ranking server. Please try again in a bit.') }; });
     },
-    renderTop: function (game, ol, n) {
+    // unit이 있으면 점수 하나짜리 테스트(행의 score), 없으면 라면(행의 err ml)
+    renderTop: function (game, ol, n, unit) {
       return fetch(API + '/top?game=' + encodeURIComponent(game)).then(function (r) { return r.json(); }).then(function (j) {
         var rows = (j.rows || []).slice(0, n || 20);
         ol.textContent = '';
-        if (!rows.length) { ghost(ol, T('아직 기록이 없어요. 첫 기록의 주인공이 돼요.', 'No records yet. Yours could be the first.')); return; }
+        if (!rows.length) { ghost(ol, T('아직 기록이 없어요. 첫 기록의 주인공이 돼요.', 'No records yet. Yours could be the first.'), unit); return; }
         rows.forEach(function (r, i) {
           var li = document.createElement('li');
-          li.innerHTML = '<span class="rank-no">' + (i + 1) + '</span><span class="rank-nick"></span>' + digits(r.err);
+          li.innerHTML = '<span class="rank-no">' + (i + 1) + '</span><span class="rank-nick"></span>' + (unit ? digits(r.score, unit) : digits(r.err));
           li.querySelector('.rank-nick').textContent = r.nick;
           ol.append(li);
         });
-      }).catch(function () { ghost(ol, T('랭킹 서버에 닿지 않아요. 게임은 그대로 할 수 있어요.', 'Can’t reach the ranking server. The game still works.')); });
+      }).catch(function () { ghost(ol, T('랭킹 서버에 닿지 않아요. 게임은 그대로 할 수 있어요.', 'Can’t reach the ranking server. The game still works.'), unit); });
+    },
+    // 툴 모양 테스트(/test/)용 랭킹 칸: 상위 5명 + 끝난 판을 올리는 닉네임 칸.
+    // 페이지는 판이 시작될 때 start(), 끝나면 show(점수), 다시 할 때 hide()만 부른다.
+    attach: function (box, game, unit) {
+      var self = this, token = null, score = null, id = 'rb-nick-' + game;
+      var bi = function (ko, en) { return '<span class="lang-en">' + en + '</span><span class="lang-ko">' + ko + '</span>'; };
+      box.innerHTML = '<h2 class="rb-title">' + bi('랭킹', 'Ranking') + '</h2>' +
+        '<form class="rb-form" hidden><label class="rb-label" for="' + id + '">' + bi('닉네임으로 이번 기록 올리기', 'Post this score with a nickname') + '</label>' +
+        '<div class="rb-row"><input id="' + id + '" maxlength="12" autocomplete="nickname" spellcheck="false">' +
+        '<button class="btn btn-primary" type="submit">' + bi('올리기', 'Post') + '</button></div></form>' +
+        '<p class="rb-msg" aria-live="polite"></p><ol class="rank-list"></ol>' +
+        '<p class="rb-more"><a href="' + (EN ? '/ranking/' : '/ranking/ko/') + '">' + bi('전체 랭킹', 'Full ranking') + '</a></p>';
+      var form = box.querySelector('form'), input = box.querySelector('input'), msg = box.querySelector('.rb-msg'), ol = box.querySelector('ol');
+      var load = function () { self.renderTop(game, ol, 5, unit); };
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!token) { msg.textContent = T('랭킹 서버에 닿지 않아 이번 판은 올릴 수 없어요.', 'Can’t reach the ranking server, so this round can’t be posted.'); return; }
+        var btn = form.querySelector('button'); btn.disabled = true;
+        self.submit(game, token, input.value, { score: score }).then(function (r) {
+          btn.disabled = false;
+          if (!r.ok) { msg.textContent = r.message; return; }
+          token = null; form.hidden = true;
+          var d = r.data;
+          msg.textContent = d.total === 1 ? T('첫 기록이에요 · 1등', 'First record · #1')
+            : T(d.total + '명 중 ' + d.rank + '등 · 상위 ' + d.top_percent + '%', '#' + d.rank + ' of ' + d.total + ' · top ' + d.top_percent + '%');
+          load();
+        });
+      });
+      load();
+      return {
+        start: function () { token = null; self.start(game).then(function (t) { token = t; }); },
+        show: function (s) { score = s; input.value = self.nick(); msg.textContent = ''; form.hidden = false; },
+        hide: function () { form.hidden = true; msg.textContent = ''; }
+      };
     }
   };
 })();

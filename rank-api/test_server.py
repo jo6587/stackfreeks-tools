@@ -80,6 +80,27 @@ class T(unittest.TestCase):
         self.assertIn({"nick": "둘째판", "err": 1, "noodle": 1200}, rows)
         self.assertFalse(any(r["nick"] == "첫판" for r in rows))
 
+    def test_score_tests(self):
+        def run(game, score, dev=None):
+            tok = call("/start", {"game": game})[1]["token"]
+            time.sleep(0.35)
+            return call("/submit", {"token": tok, "game": game, "nick": "렌", "device": dev or str(uuid.uuid4()), "score": score})
+        self.assertEqual(run("reaction", 240)[1]["score"], 240)
+        for game, bad in (("reaction", 60), ("reaction", 240.5), ("reaction", "240"), ("typing", 400), ("typing", 0)):
+            self.assertEqual(run(game, bad)[1]["error"], "bad score", (game, bad))
+        dev = str(uuid.uuid4())
+        run("typing", 50, dev)
+        code, res, _ = run("typing", 70, dev)  # 타이핑은 큰 값이 이긴다
+        self.assertTrue(res["best"])
+        self.assertFalse(run("typing", 60, dev)[1]["best"])
+        rows = call("/top?game=typing")[1]["rows"]
+        self.assertIn({"nick": "렌", "score": 70}, rows)
+        self.assertEqual(rows, sorted(rows, key=lambda r: -r["score"]))
+        fast = str(uuid.uuid4())
+        run("reaction", 180, fast)
+        rows = call("/top?game=reaction")[1]["rows"]
+        self.assertEqual(rows[0], {"nick": "렌", "score": 180})  # 반응속도는 작은 값이 이긴다
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
