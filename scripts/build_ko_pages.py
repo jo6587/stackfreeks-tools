@@ -98,7 +98,9 @@ def rewrite_internal_links(soup):
         href = a["href"].strip()
         if href == "/":
             a["href"] = "/ko/"
-        elif href in ("/about/", "/games/", "/test/", "/ranking/", "/blog/", "/card/", "/guide/ramen/"):
+        elif href == "/#card":  # 회원증 팝업(shared/card.js)
+            a["href"] = "/ko/#card"
+        elif href in ("/about/", "/games/", "/test/", "/ranking/", "/blog/", "/guide/ramen/"):
             a["href"] = href + "ko/"
         elif href.startswith("/tools/#") or href == "/tools/":
             a["href"] = "/ko" + href
