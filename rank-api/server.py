@@ -26,10 +26,17 @@ ORIGINS = set(os.environ.get("RANK_ORIGINS", "https://tools.stackfreeks.com").sp
 MIN_SEC = float(os.environ.get("RANK_MIN_SEC", "6"))  # 이보다 빨리 끝난 판은 사람이 한 판이 아니다
 MAX_SEC = 600
 GAMES = {"ramen": 550}  # 게임 -> 목표 물 양(ml). 게임 코드(games/ramen/ko/)와 같은 값
-# 점수 하나짜리 테스트(/test/): 받는 범위(사람이 낼 수 없는 값은 거절), 작은 값이 이기는지, 한 판 최소 시간(초)
+# 점수 하나짜리 테스트(/test/): 받는 범위(사람이 낼 수 없는 값은 거절), 작은 값이 이기는지, 한 판 최소 시간(초),
+# per: 점수 1점마다 더 걸려야 하는 최소 초(레벨이 오를수록 판이 길어지는 기억 테스트), max_sec: 긴 판을 허락할 때
 SCORES = {
     "reaction": {"lo": 100, "hi": 5000, "low": True, "min_sec": 6},   # 5번 평균 ms, 초록까지 최소 1.2초×5
     "typing": {"lo": 1, "hi": 250, "low": False, "min_sec": 5},       # 순 WPM, 코드 한 조각
+    "click": {"lo": 1, "hi": 150, "low": False, "min_sec": 5},        # 5초 모드 클릭 수(초당 30번까지)
+    "aim": {"lo": 150, "hi": 5000, "low": True, "min_sec": 1.5},      # 10개 모드 과녁당 평균 ms
+    "number": {"lo": 1, "hi": 40, "low": False, "min_sec": 3, "per": 3, "max_sec": 3600},  # 기억한 자릿수, 레벨마다 3초+ 보여 준다
+    "sequence": {"lo": 1, "hi": 80, "low": False, "min_sec": 0.5, "per": 0.8, "max_sec": 3600},  # 레벨, 레벨마다 깜빡임(0.6초+0.63초×레벨)을 다시 본다
+    "verbal": {"lo": 1, "hi": 3000, "low": False, "min_sec": 1, "per": 0.3, "max_sec": 3600},  # 점수, 단어 하나에 한 번 누름
+    "chimp": {"lo": 1, "hi": 40, "low": False, "min_sec": 1, "per": 1, "max_sec": 3600},  # 라운드, 숫자를 차례로 누름
 }
 NICK = re.compile(r"^[가-힣A-Za-z0-9_ ]{1,12}$")
 DEVICE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -77,8 +84,9 @@ def submit(body):
     if not got or got[0] != game:
         return None, "bad token"
     age = time.monotonic() - got[1]
-    min_sec = min(MIN_SEC, SCORES[game]["min_sec"]) if game in SCORES else MIN_SEC
-    if age < min_sec or age > MAX_SEC:
+    cfg = SCORES.get(game, {})
+    min_sec = min(MIN_SEC, cfg["min_sec"]) if cfg else MIN_SEC
+    if age < min_sec or age > cfg.get("max_sec", MAX_SEC):
         return None, "bad timing"
     device = body.get("device")
     if not isinstance(device, str) or not DEVICE.match(device):
@@ -87,6 +95,8 @@ def submit(body):
         cfg, score = SCORES[game], body.get("score")
         if type(score) is not int or not cfg["lo"] <= score <= cfg["hi"]:
             return None, "bad score"
+        if age < min_sec + cfg.get("per", 0) * score:  # 높은 레벨은 그만큼 오래 걸린다
+            return None, "bad timing"
         # 정렬 키 err는 작을수록 앞: 큰 값이 이기는 테스트는 음수로 넣는다
         return save(game, device, nick, score if cfg["low"] else -score, 0, {"score": score})
     water, noodle = body.get("water_ml"), body.get("noodle_ms")

@@ -101,6 +101,19 @@ class T(unittest.TestCase):
         rows = call("/top?game=reaction")[1]["rows"]
         self.assertEqual(rows[0], {"nick": "렌", "score": 180})  # 반응속도는 작은 값이 이긴다
 
+    def test_memory_needs_time(self):
+        def run(score):
+            tok = call("/start", {"game": "chimp"})[1]["token"]
+            time.sleep(0.35)
+            return call("/submit", {"token": tok, "game": "chimp", "nick": "렌", "device": str(uuid.uuid4()), "score": score})[1]
+        self.assertEqual(run(30)["error"], "bad timing")  # 30라운드를 0.35초에 끝낼 수 없다
+        self.assertEqual(run(41)["error"], "bad score")
+        server.SCORES["chimp"]["per"] = 0.001
+        try:
+            self.assertEqual(run(30)["score"], 30)
+        finally:
+            server.SCORES["chimp"]["per"] = 1
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
