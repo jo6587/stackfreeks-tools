@@ -35,7 +35,7 @@
 <link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
 <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
-<link href="/shared/sf.css?v=20261208p" rel="stylesheet">
+<link href="/shared/sf.css?v=20261208q" rel="stylesheet">
 <style>
     /* Reaction Time Test — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
@@ -127,6 +127,7 @@
 </div>
 <div class="progress" data-i18n="x_attempt_1_of_5" id="progress">Attempt 1 of 5</div>
 <div class="yourbest" hidden id="yourBest"></div>
+<div class="rank-box" id="rankBox"></div>
 <p class="caveat" data-i18n="caveat">Your result includes about 10&ndash;50 ms of unavoidable display and input latency (monitor refresh, mouse polling, browser overhead), so treat it as a relative score, not a lab measurement.</p>
 </main>
 <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -320,9 +321,11 @@ window.SF_PAGE_I18N = {
       }
 };
 </script>
+<script src="/shared/rank.js?v=20261208q"></script>
 <script>
 (function () {
   // ── Reaction Time Test game ──
+  var rank = SFRank.attach(document.getElementById('rankBox'), 'reaction', 'ms');
   // ponytail: the reported ms is (green-shown -> pointerdown). It carries ~10-50ms
   // of display + input latency (monitor refresh, mouse/touch polling, event loop).
   // Good enough for a relative score; not a lab instrument. No calibration attempted.
@@ -417,6 +420,7 @@ window.SF_PAGE_I18N = {
     var sum = 0, best = Infinity;
     for (var i = 0; i < times.length; i++) { sum += times[i]; if (times[i] < best) best = times[i]; }
     var avg = Math.round(sum / times.length);
+    rank.show(avg);
 
     var newBest = false;
     try {
@@ -447,6 +451,7 @@ window.SF_PAGE_I18N = {
   }
 
   function reset() {
+    rank.hide();
     clearGreenTimer();
     times = [];
     attempt = 0;
@@ -463,6 +468,9 @@ window.SF_PAGE_I18N = {
   function handleActivate() {
     switch (state) {
       case 'idle':
+        rank.start();  // 일회용 표는 첫 시도에서 받는다(서버가 한 판 최소 시간을 잰다)
+        startAttempt();
+        break;
       case 'attemptDone':
         startAttempt();
         break;

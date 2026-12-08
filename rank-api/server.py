@@ -3,6 +3,9 @@
   POST /start   {"game":"ramen"}                         -> {"token": "..."}   일회용 시작 표
   POST /submit  {"token","game","nick","device","water_ml","noodle_ms"} -> {"rank","total","top_percent","best"}
   GET  /top?game=ramen                                   -> {"rows":[{"nick","err","noodle"}...]}
+  점수 하나짜리 테스트(SCORES, 예: reaction·typing):
+  POST /submit  {"token","game","nick","device","score"} -> {"score","rank","total","top_percent","best"}
+  GET  /top?game=reaction                                -> {"rows":[{"nick","score"}...]}
   GET  /health
 
 점수는 서버가 계산한다(err = |water_ml - 550|). 표 없이·표 재사용·너무 빨리·범위 밖 값은 거절.
@@ -23,6 +26,11 @@ ORIGINS = set(os.environ.get("RANK_ORIGINS", "https://tools.stackfreeks.com").sp
 MIN_SEC = float(os.environ.get("RANK_MIN_SEC", "6"))  # 이보다 빨리 끝난 판은 사람이 한 판이 아니다
 MAX_SEC = 600
 GAMES = {"ramen": 550}  # 게임 -> 목표 물 양(ml). 게임 코드(games/ramen/ko/)와 같은 값
+# 점수 하나짜리 테스트(/test/): 받는 범위(사람이 낼 수 없는 값은 거절), 작은 값이 이기는지, 한 판 최소 시간(초)
+SCORES = {
+    "reaction": {"lo": 100, "hi": 5000, "low": True, "min_sec": 6},   # 5번 평균 ms, 초록까지 최소 1.2초×5
+    "typing": {"lo": 1, "hi": 250, "low": False, "min_sec": 5},       # 순 WPM, 코드 한 조각
+}
 NICK = re.compile(r"^[가-힣A-Za-z0-9_ ]{1,12}$")
 DEVICE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 MAX_BODY = 2048
@@ -44,7 +52,7 @@ con = None
 
 
 def issue(game):
-    if game not in GAMES:
+    if game not in GAMES and game not in SCORES:
         return None
     t = secrets.token_urlsafe(18)
     with lock:
@@ -58,7 +66,7 @@ def issue(game):
 def submit(body):
     """검사 통과면 (결과 dict, None), 아니면 (None, 거절 이유)."""
     game = body.get("game")
-    if game not in GAMES:
+    if game not in GAMES and game not in SCORES:
         return None, "unknown game"
     nick = body.get("nick")  # 사람이 친 칸이라 토큰을 쓰기 전에 본다(다시 고쳐서 올릴 수 있게)
     nick = nick.strip() if isinstance(nick, str) else ""
@@ -69,17 +77,28 @@ def submit(body):
     if not got or got[0] != game:
         return None, "bad token"
     age = time.monotonic() - got[1]
-    if age < MIN_SEC or age > MAX_SEC:
+    min_sec = min(MIN_SEC, SCORES[game]["min_sec"]) if game in SCORES else MIN_SEC
+    if age < min_sec or age > MAX_SEC:
         return None, "bad timing"
     device = body.get("device")
     if not isinstance(device, str) or not DEVICE.match(device):
         return None, "bad device"
+    if game in SCORES:
+        cfg, score = SCORES[game], body.get("score")
+        if type(score) is not int or not cfg["lo"] <= score <= cfg["hi"]:
+            return None, "bad score"
+        # 정렬 키 err는 작을수록 앞: 큰 값이 이기는 테스트는 음수로 넣는다
+        return save(game, device, nick, score if cfg["low"] else -score, 0, {"score": score})
     water, noodle = body.get("water_ml"), body.get("noodle_ms")
     if type(water) is not int or not 0 <= water <= 1500:
         return None, "bad water"
     if type(noodle) is not int or not -60000 <= noodle <= 60000:
         return None, "bad noodle"
     err, noodle = abs(water - GAMES[game]), abs(noodle)
+    return save(game, device, nick, err, noodle, {"err": err})
+
+
+def save(game, device, nick, err, noodle, shown):
     with lock:
         row = con.execute("SELECT err, noodle FROM best WHERE game=? AND device=?", (game, device)).fetchone()
         best = row is None or (err, noodle) < tuple(row)
@@ -93,13 +112,15 @@ def submit(body):
         better = con.execute("SELECT COUNT(*) FROM best WHERE game=? AND device<>? AND (err<? OR (err=? AND noodle<?))",
                              (game, device, err, err, noodle)).fetchone()[0]
     rank = better + 1
-    return {"err": err, "rank": rank, "total": total, "top_percent": max(1, -(-rank * 100 // total)), "best": best}, None
+    return {**shown, "rank": rank, "total": total, "top_percent": max(1, -(-rank * 100 // total)), "best": best}, None
 
 
 def top(game, limit=20):
     with lock:
         rows = con.execute("SELECT nick, err, noodle FROM best WHERE game=? ORDER BY err, noodle, at LIMIT ?",
                            (game, limit)).fetchall()
+    if game in SCORES:
+        return [{"nick": n, "score": abs(e)} for n, e, _ in rows]
     return [{"nick": n, "err": e, "noodle": d} for n, e, d in rows]
 
 
@@ -139,7 +160,7 @@ class H(BaseHTTPRequestHandler):
             return self.reply(200, {"ok": True})
         if u.path == "/top":
             game = parse_qs(u.query).get("game", [""])[0]
-            if game not in GAMES:
+            if game not in GAMES and game not in SCORES:
                 return self.reply(400, {"error": "unknown game"})
             return self.reply(200, {"rows": top(game)}, cache=True)
         self.reply(404, {"error": "not found"})
