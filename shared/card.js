@@ -41,7 +41,7 @@
   var REN = '<img src="/shared/scene/ren.webp" alt="" width="436" height="604">';
 
   if (!document.querySelector('link[href^="/shared/card.css"]')) {
-    var css = el('link'); css.rel = 'stylesheet'; css.href = '/shared/card.css?v=20261208c'; document.head.append(css);
+    var css = el('link'); css.rel = 'stylesheet'; css.href = '/shared/card.css?v=20261209a'; document.head.append(css);
   }
 
   function state() {
