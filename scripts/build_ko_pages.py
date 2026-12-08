@@ -90,16 +90,19 @@ def replace_hreflang(soup, en_url, ko_url):
                 ref = nt
 
 
+SECTIONS = ("tools", "test")
+
+
 def rewrite_internal_links(soup):
     for a in soup.find_all("a", href=True):
         href = a["href"].strip()
         if href == "/":
             a["href"] = "/ko/"
-        elif href in ("/about/", "/games/", "/ranking/", "/blog/", "/card/", "/guide/ramen/"):
+        elif href in ("/about/", "/games/", "/test/", "/ranking/", "/blog/", "/card/", "/guide/ramen/"):
             a["href"] = href + "ko/"
         elif href.startswith("/tools/#") or href == "/tools/":
             a["href"] = "/ko" + href
-        elif re.match(r"^/tools/[^/]+/$", href):
+        elif re.match(r"^/(tools|test)/[^/]+/$", href) and href != "/test/ko/":
             a["href"] = href + "ko/"
 
 
@@ -189,6 +192,7 @@ def replace_lang_toggle(soup, en_url):
 
 KO_MENU = {"menu_home": "홈", "menu_games": "게임", "menu_ranking": "랭킹", "menu_blog": "블로그",
            "menu_tools": "툴", "menu_about": "소개", "nav_back": "← 전체 툴", "menu_card": "회원증",
+           "menu_test": "테스트", "nav_back_test": "← 전체 테스트",
            "foot_about": "소개", "foot_privacy": "개인정보처리방침", "foot_contact": "문의", "foot_terms": "이용약관"}
 
 
@@ -295,6 +299,7 @@ def handwritten_urls():
 
 
 def update_sitemap(slugs):
+    """slugs are section paths like "tools/word-counter" or "test/chimp"."""
     sm_path = ROOT / "sitemap.xml"
     text = sm_path.read_text(encoding="utf-8")
 
@@ -309,12 +314,12 @@ def update_sitemap(slugs):
     lines += ["", "  <!-- Tools -->"]
     for s in slugs:
         lines.append("  <url>")
-        lines.append(f"    <loc>{BASE}/tools/{s}/</loc>")
+        lines.append(f"    <loc>{BASE}/{s}/</loc>")
         lines.append("    <changefreq>monthly</changefreq>")
         lines.append("    <priority>0.8</priority>")
         lines.append("  </url>")
         lines.append("  <url>")
-        lines.append(f"    <loc>{BASE}/tools/{s}/ko/</loc>")
+        lines.append(f"    <loc>{BASE}/{s}/ko/</loc>")
         lines.append("    <changefreq>monthly</changefreq>")
         lines.append("    <priority>0.7</priority>")
         lines.append("  </url>")
@@ -343,7 +348,7 @@ def write_llms_txt(tool_dirs):
         soup = make_soup((d / "index.html").read_text(encoding="utf-8"))
         name = soup.title.get_text().split(" — ")[0].split(" | ")[0].strip()
         desc = soup.find("meta", attrs={"name": "description"})
-        lines.append(f"- [{name}]({BASE}/tools/{d.name}/): {desc.get('content', '').strip() if desc else ''}")
+        lines.append(f"- [{name}]({BASE}/{d.parent.name}/{d.name}/): {desc.get('content', '').strip() if desc else ''}")
     lines += ["", "## Games (Korean)", "", f"- [라면 물 맞추기]({BASE}/games/ramen/ko/): 눈대중으로 물 550ml를 붓고 불과 면 넣는 때를 맞추는 가벼운 한 판 게임",
               f"- [라면 물 맞추기 공략]({BASE}/guide/ramen/ko/): 게임 속 숫자(목표 550ml, 점수 계산)를 표와 FAQ로 풀어 쓴 글"]
     lines += ["", "## Optional", "", f"- [About]({BASE}/about/)", "- [StackFreeks blog](https://stackfreeks.com/)", ""]
@@ -351,8 +356,9 @@ def write_llms_txt(tool_dirs):
 
 
 def main():
-    tool_dirs = sorted(p for p in (ROOT / "tools").iterdir() if (p / "index.html").exists())
-    slugs = [p.name for p in tool_dirs]
+    # tools/<slug>/ and, since 2026-12-08, the fun tests under test/<slug>/ (same page recipe)
+    tool_dirs = sorted(p for sec in SECTIONS for p in (ROOT / sec).iterdir() if (p / "index.html").exists() and p.name != "ko")
+    slugs = [f"{p.parent.name}/{p.name}" for p in tool_dirs]
 
     generated = 0
 
@@ -365,15 +371,15 @@ def main():
 
     for d in tool_dirs:
         slug = d.name
-        en_url = f"{BASE}/tools/{slug}/"
-        ko_url = f"{BASE}/tools/{slug}/ko/"
+        en_url = f"{BASE}/{d.parent.name}/{slug}/"
+        ko_url = f"{BASE}/{d.parent.name}/{slug}/ko/"
         src = d / "index.html"
         build_ko_page(src, en_url, ko_url, slug, d / "ko" / "index.html")
         patch_english_original(src, en_url, ko_url)
         generated += 1
 
     # noindex pages stay live but leave the sitemap (2026-12-05: generic tools pulled while the site recovers indexing)
-    indexed = [d.name for d in tool_dirs if NOINDEX not in (d / "index.html").read_text(encoding="utf-8")]
+    indexed = [f"{d.parent.name}/{d.name}" for d in tool_dirs if NOINDEX not in (d / "index.html").read_text(encoding="utf-8")]
     update_sitemap(indexed)
     write_llms_txt(tool_dirs)
 
