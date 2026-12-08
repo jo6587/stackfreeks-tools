@@ -43,20 +43,21 @@ window.SFRank = (function () {
       var n = this.nick(), who = form.querySelector('.rb-who');
       if (!document.getElementById('rb-who-css')) {
         var st = document.createElement('style'); st.id = 'rb-who-css';
-        st.textContent = '.rb-who{flex:1 1 100%;margin:0 0 8px;color:var(--ink-2)}.rb-who b{color:var(--ink);font-family:var(--font-d);font-weight:400;font-size:1.1em}' +
+        st.textContent = '.rb-who{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 10px;color:var(--ink-2)}.rb-who>b{color:var(--ink);font-family:var(--font-d);font-weight:400;font-size:1.1em}' +
           '.rb-change{margin-left:6px;min-height:32px;padding:0 6px;border:0;background:none;font:inherit;color:var(--ink-2);text-decoration:underline;cursor:pointer}';
         document.head.append(st);
       }
-      if (!who) { who = document.createElement('p'); who.className = 'rb-who'; form.prepend(who); }
+      if (!who) { who = document.createElement('div'); who.className = 'rb-who'; form.prepend(who); }
       input.value = n;
       var lab = form.querySelector('label[for="' + input.id + '"]:not(.sr-only)');  // 보이는 '닉네임으로 올리기' 안내는 칸과 함께 숨긴다
       input.hidden = !!n; who.hidden = !n; if (lab) lab.hidden = !!n;
       if (!n) return;
-      who.textContent = T('회원증 닉네임 ', 'Card nickname ');
-      var b = document.createElement('b'), c = document.createElement('button');
-      b.textContent = n; c.type = 'button'; c.className = 'rb-change'; c.textContent = T('바꾸기', 'Change');
+      who.textContent = '';
+      var c = document.createElement('button'), tk = window.SFCard && SFCard.ticket && SFCard.ticket();
+      c.type = 'button'; c.className = 'rb-change'; c.textContent = T('닉네임 바꾸기', 'Change nickname');
       c.addEventListener('click', function () { who.hidden = true; input.hidden = false; if (lab) lab.hidden = false; input.focus(); input.select(); });
-      who.append(b, c);
+      if (tk) who.append(tk, c);  // 회원증 팝업이 있는 페이지: 아이콘·닉네임·번호가 든 작은 회원증
+      else { var b = document.createElement('b'); b.textContent = n; who.append(T('회원증 닉네임 ', 'Card nickname '), b, c); }
     },
     best: function (game, err) {  // 이 기기 최고 기록(작을수록 좋다)을 갱신하고 돌려준다
       var k = 'sf-best-' + game, b = get(k);
