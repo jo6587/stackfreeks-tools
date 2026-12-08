@@ -42,7 +42,14 @@
   <style>
     /* Typing Speed Test — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .card-label { font-size: 15px; font-weight: 600; color: var(--text-1); margin-bottom: 14px; }
+    /* Start screen over the code, like the reaction test's first box. Gone on the first keystroke, back after reset */
+    .ready-cover { position: absolute; inset: 0; z-index: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+      padding: 24px; text-align: center; cursor: text; background: color-mix(in srgb, var(--surface-2) 86%, transparent); }
+    .typing-wrap.ready .ready-cover { display: flex; }
+    .typing-wrap.ready { overflow: hidden; }
+    .ready-cover b { font-family: var(--font-d); font-weight: 400; font-size: 32px; line-height: 1.2; color: var(--text-1); }
+    .ready-cover span { max-width: 420px; font-size: 15px; line-height: 1.6; color: var(--text-2); word-break: keep-all; text-wrap: balance; }
+    .ready-cover em { margin-top: 8px; padding: 6px 14px; border: 2px dashed var(--line-2); border-radius: 999px; font-style: normal; font-size: 14px; color: var(--text-2); }
     .tool label { display: block; margin-bottom: 6px; }
 
     /* Controls row — not .controls: sf.css draws a panel border on that class */
@@ -164,6 +171,7 @@
       .stat-cell:first-child .stat-val { font-size: 28px; }
       .stat-cell { padding: 10px 4px; }
       .code-display, .capture { font-size: 13px; padding: 14px; }
+      .ready-cover b { font-size: 26px; }
     }
   </style>
   
@@ -211,7 +219,6 @@
   <!-- Tool body -->
   <main class="tool wrap-tool">
     <div class="card-box">
-      <p class="card-label" data-i18n="tool_label">Code Typing Test</p>
 
       <div class="ctl-row">
         <div class="control-group">
@@ -234,6 +241,7 @@
         <pre class="code-display" id="display" aria-hidden="true"></pre>
         <textarea class="capture" id="capture" spellcheck="false" autocapitalize="off"
           autocomplete="off" autocorrect="off" aria-label="Type the code snippet here" data-i18n-aria="x_type_the_code_snippet_here"></textarea>
+        <div class="ready-cover" aria-hidden="true"><b data-i18n="tool_label">Code Typing Test</b><span data-i18n="cover_sub">Type the code underneath exactly as shown. The clock starts on your first key.</span><em data-i18n="cover_go">Press any key or tap here to start</em></div>
       </div>
       <p class="hint" data-i18n="tool_hint">Click the box and start typing. The timer starts on your first keystroke. Tab inserts a tab character; pasting is disabled.</p>
 
@@ -471,6 +479,8 @@ window.SF_PAGE_I18N = {
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
     tool_label: "Code Typing Test",
+    cover_sub: "Type the code underneath exactly as shown. The clock starts on your first key.",
+    cover_go: "Press any key or tap here to start",
     lang_lbl: "Language",
     new_btn: "New snippet",
     restart_btn: "Try again (same)",
@@ -492,6 +502,8 @@ window.SF_PAGE_I18N = {
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
     tool_label: "코드 타이핑 테스트",
+    cover_sub: "아래 깔린 코드를 그대로 따라 치세요. 첫 키를 누르는 순간 시간이 가요.",
+    cover_go: "아무 키나 누르거나 여기를 눌러 시작",
     lang_lbl: "언어",
     new_btn: "새 스니펫",
     restart_btn: "다시 시도 (같은 것)",
@@ -819,6 +831,7 @@ function reset() {
   rank.hide();
   renderDisplay('');
   updateStats('');
+  wrap.classList.add('ready');
   capture.focus();
 }
 
@@ -927,6 +940,7 @@ function finish() {
 
 capture.addEventListener('input', function () {
   if (finished) return;
+  wrap.classList.remove('ready');
   // Never let the field hold more than the target (guards over-typing / stray paste).
   if (capture.value.length > target.length) {
     capture.value = capture.value.slice(0, target.length);
