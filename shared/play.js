@@ -19,3 +19,11 @@
   });
   paint();
 })();
+// 목록(catalog.json으로 만든 칸)에서 올린 지 14일 안 된 게임·테스트에 NEW 표시
+(function () {
+  var now = Date.now();
+  document.querySelectorAll('[data-added]').forEach(function (li) {
+    var t = Date.parse(li.dataset.added);
+    if (now - t < 14 * 864e5) li.classList.add('is-new');
+  });
+})();
