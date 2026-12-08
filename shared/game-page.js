@@ -50,3 +50,29 @@
 
   window.SFSheet = { open: function (id) { open(document.getElementById(id)); } };
 })();
+
+// 게임별 하루 판 수(rank-api /event): 처음 만진 판 start, 끝난 판 done, 공유 버튼 share. 숫자만 보내고 기기·닉네임은 안 보낸다.
+// 게임 id = 주소의 /games/<id>/ 나 /test/<id>/ (catalog.json id와 같다). 끝난 판은 페이지가 SFCount('done')을 부른다.
+// 공유 버튼은 data-share만 붙이면 센다.
+(function () {
+  var m = location.pathname.match(/^\/(?:games|test)\/([a-z0-9-]+)\//);
+  if (!m) { window.SFCount = function () {}; return; }
+  var q = new URLSearchParams(location.search).get('api');
+  var api = q && /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(q) ? q : 'https://rank.stackfreeks.com';
+  window.SFCount = function (kind) {
+    var body = JSON.stringify({ game: m[1], kind: kind });
+    try { if (navigator.sendBeacon && navigator.sendBeacon(api + '/event', body)) return; } catch (e) {}
+    fetch(api + '/event', { method: 'POST', body: body, keepalive: true }).catch(function () {});
+  };
+  var started = false;
+  function first(e) {
+    if (started || (e.key && /^(Tab|Shift|Alt|Control|Meta|Escape)$/.test(e.key)) || (e.target.closest && e.target.closest('.g-bar, dialog, a'))) return;  // 위 줄·시트·링크는 판이 아니다
+    started = true;
+    SFCount('start');
+  }
+  document.addEventListener('pointerdown', first, true);
+  document.addEventListener('keydown', first, true);
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-share]')) SFCount('share');
+  }, true);
+})();

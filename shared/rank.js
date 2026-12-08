@@ -103,6 +103,7 @@ window.SFRank = (function () {
       return {
         start: function () { token = null; self.start(game).then(function (t) { token = t; }); },
         show: function (s) {
+          if (window.SFCount) SFCount('done');  // shortcut: 랭킹에 들어가는 모드의 판만 센다(에임 10개·클릭 5초), 모드별로 세야 하면 페이지에서 부르기
           score = s; input.value = self.nick(); msg.textContent = ''; form.hidden = false;
           now.textContent = T('이번 기록 ', 'This round ') + s + ' ' + unit; now.hidden = false;
           // 게임 화면(game-page.js)이면 끝난 화면을 잠깐 보여 준 뒤 랭킹 시트를 띄운다
