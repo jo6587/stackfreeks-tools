@@ -11,6 +11,7 @@ The judgment part (acceptance criteria, real usefulness vs competitors) is agent
 --push also requires output/<slug>/qa-report.md starting with "QA: PASS" and newer than
 tools/<slug>/index.html for every tool *added* in the push. Installed as .git/hooks/pre-push.
 """
+import hashlib
 import json
 import re
 import subprocess
@@ -35,6 +36,10 @@ SURFACE_TOKENS = ("--success", "--danger-bg", "--warning-bg", "--accent-soft", "
                   "--surface", "--surface-2", "--bg", "--border", "--border-2")
 COLOR_DECL = re.compile(r"(?<![-\w])color\s*:\s*var\((--[\w-]+)\)")
 
+# /shared/tokens.css is the one source of design values; sf.css and play.css @import it (design-guide §2)
+TOKENS_IMPORT = re.compile(r'@import url\("/shared/tokens\.css\?v=(\w+)"\);')
+RAW_COLOR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch)\([^)]*\)|(?<![-\w])(?:white|black)(?![-\w])")
+
 # design-guide §8: no emoji / unicode-symbol icons.
 # EMOJI_ANY — emoji presentation, banned anywhere in <body> (never body wording here).
 # MARK_SCOPED — plain marks, banned only as an element's sole content or inside a button/label,
@@ -55,6 +60,71 @@ def blog_post_urls():
         except Exception:
             _post_urls = set()
     return _post_urls or None
+
+
+def read_sheet(path: Path) -> str:
+    """A shared stylesheet as the browser sees it: the tokens.css @import replaced by its content."""
+    css = path.read_text(encoding="utf-8")
+    return TOKENS_IMPORT.sub(lambda _: (ROOT / "shared" / "tokens.css").read_text(encoding="utf-8"), css)
+
+
+def token_source_fails(tokens: str, sheets: dict[str, str]) -> list[str]:
+    """tokens.css stays the single source: equal dark blocks, current ?v= hash, no hex redefinition in sheets."""
+    fails = []
+    decls = lambda b: {k: " ".join(v.split()) for k, v in
+                       re.findall(r"(--[\w-]+|color-scheme)\s*:\s*([^;]+);", re.sub(r"/\*.*?\*/", "", b, flags=re.S))}
+    dark = [re.search(sel + r"\s*\{([^}]*)\}", tokens) for sel in
+            (r':root:not\(\[data-theme="light"\]\)', r':root\[data-theme="dark"\]')]
+    if not all(dark):
+        fails.append("needs both dark blocks (@media prefers-color-scheme and [data-theme=dark])")
+    else:
+        system, picked = (set(decls(m.group(1)).items()) for m in dark)
+        if system != picked:
+            fails.append(f"the two dark blocks differ: {sorted({k for k, _ in system ^ picked})}")
+    want = hashlib.sha1(tokens.encode("utf-8")).hexdigest()[:8]  # read_text already turned CRLF into LF
+    names = set(decls(tokens))
+    for name, css in sheets.items():
+        if TOKENS_IMPORT.findall(css) != [want]:
+            fails.append(f'{name}: first rule must be @import url("/shared/tokens.css?v={want}"); '
+                         f"(then bump the {name} ?v= on every page, or browsers keep the old file for 4 hours)")
+        for body in re.findall(r":root[^{},]*\{([^}]*)\}", css):
+            again = sorted(k for k, v in decls(body).items() if k in names and v.startswith("#"))
+            if again:
+                fails.append(f"{name}: redefines {again} — change it in shared/tokens.css")
+    return fails
+
+
+def is_new_page(page: Path) -> bool:
+    """True if the page is not on origin/main yet. False when origin/main is unknown (CI's shallow checkout)."""
+    ok = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True).returncode == 0
+    return (ok("rev-parse", "--verify", "-q", "origin/main")
+            and not ok("cat-file", "-e", f"origin/main:{page.relative_to(ROOT).as_posix()}"))
+
+
+def off_token_warns(html: str, tokens: str) -> list[str]:
+    """Raw colours and off-scale font sizes in a page's own CSS (<style>, style=""). SVG attributes and canvas JS
+    are not CSS, so game art passes; a line where the colour IS the content carries /* content-color */."""
+    css = re.findall(r"<style[^>]*>(.*?)</style>", html, re.S)
+    css += [m[1] for m in re.findall(r"""style\s*=\s*(\\?["'])(.*?)\1""", html, re.S)]
+    scale = set(re.findall(r"--fs-[\w-]+:\s*(\d+)px", tokens)) | {"12"}  # 12px = the micro-label floor (§3)
+    colors, sizes = set(), set()
+    for line in "\n".join(css).splitlines():
+        if "content-color" in line:
+            continue
+        line = re.sub(r"/\*.*?\*/", "", line)
+        for value in re.findall(r"[-\w]+\s*:\s*([^;{}]+)", line):
+            colors |= set(RAW_COLOR.findall(value))
+        for value in re.findall(r"(?<![-\w])font(?:-size)?\s*:\s*([^;{}]+)", line):
+            for n, unit in re.findall(r"(?<![\w.#-])([\d.]+)(px|rem)\b", value.split("/")[0]):
+                if unit == "rem" or n not in scale:
+                    sizes.add(n + unit)
+    out = []
+    if colors:
+        out.append(f"new page writes colours directly {sorted(colors)[:5]} — use tokens (shared/tokens.css), "
+                   f"or mark the line /* content-color */ if the colour itself is the content (design-guide §2)")
+    if sizes:
+        out.append(f"new page uses font sizes off the --fs-* scale {sorted(sizes)[:5]} (design-guide §3)")
+    return out
 
 
 def contrast(a: str, b: str) -> float:
@@ -154,13 +224,16 @@ def check(slug: str) -> tuple[list[str], list[str]]:
         return [f"{page} missing"], []
     html = page.read_text(encoding="utf-8")
     soup = BeautifulSoup(html, "lxml")
+    own = html
     # design checks below also cover linked local stylesheets (/shared/sf.css), read as if inline
     for link in soup.find_all("link", rel="stylesheet", href=True):
         sheet = ROOT / link["href"].split("?")[0].lstrip("/")
         if link["href"].startswith("/") and sheet.is_file():
-            html += f"\n<style>{sheet.read_text(encoding='utf-8')}</style>"
+            html += f"\n<style>{read_sheet(sheet)}</style>"
     url = f"{BASE}/{d.relative_to(ROOT).as_posix()}/"
     fails, warns = [], []
+    if is_new_page(page):
+        warns += off_token_warns(own, (ROOT / "shared" / "tokens.css").read_text(encoding="utf-8"))
 
     def need(ok, msg):
         if not ok:
@@ -330,7 +403,7 @@ def check(slug: str) -> tuple[list[str], list[str]]:
 HANDWRITTEN = '<meta name="sf-source" content="handwritten">'
 MENU = ("/ko/", "/games/ko/", "/test/ko/", "/ranking/ko/", "/blog/ko/", "/ko/tools/", "/about/ko/")
 MENU_EN = ("/", "/games/", "/test/", "/ranking/", "/blog/", "/tools/", "/about/")
-# (글씨, 바탕, 최소 대비) — /shared/play.css 라이트 :root와 다크 블록 둘 다 (design-guide §2)
+# (글씨, 바탕, 최소 대비) — play.css가 쓰는 tokens.css 라이트 :root와 다크 블록 둘 다 (design-guide §2)
 PLAY_PAIRS = (("--ink", "--bg", 7), ("--ink-2", "--bg", 4.5), ("--ink-2", "--paper", 4.5), ("--link", "--bg", 4.5),
               ("--link", "--paper", 4.5), ("--btn-fg", "--btn", 4.5), ("--ink", "--paper", 7), ("--ink", "--paper-2", 4.5),
               ("--good-fg", "--good", 4.5), ("--bad-fg", "--bad", 4.5))
@@ -349,11 +422,18 @@ def handwritten_pages():
 
 
 def play_tokens(css: str):
-    """{'light': {token: hex}, 'dark': {token: hex}} from play.css (first :root = light, [data-theme=dark] = dark)."""
+    """{'light': {token: hex}, 'dark': {token: hex}}: first :root = light, [data-theme=dark] laid over it, aliases resolved."""
     light = re.search(r":root\s*\{([^}]*)\}", css)
     dark = re.search(r':root\[data-theme="dark"\]\s*\{([^}]*)\}', css)
-    grab = lambda b: dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})", b.group(1))) if b else {}
-    return {"light": grab(light), "dark": grab(dark)}
+    grab = lambda b: dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6}|var\(--[\w-]+\))", b.group(1))) if b else {}
+
+    def solve(t):
+        for k, v in t.items():
+            while v and v.startswith("var("):
+                v = t.get(v[4:-1])
+            if v:
+                yield k, v
+    return {"light": dict(solve(grab(light))), "dark": dict(solve({**grab(light), **grab(dark)}))}
 
 
 def check_page(rel: str) -> tuple[list[str], list[str]]:
@@ -364,6 +444,8 @@ def check_page(rel: str) -> tuple[list[str], list[str]]:
     html = page.read_text(encoding="utf-8")
     soup = BeautifulSoup(html, "lxml")
     fails, warns = [], []
+    if is_new_page(page):
+        warns += off_token_warns(html, (ROOT / "shared" / "tokens.css").read_text(encoding="utf-8"))
 
     def need(ok, msg):
         if not ok:
@@ -411,8 +493,7 @@ def check_page(rel: str) -> tuple[list[str], list[str]]:
         if h.startswith("/") and not h.startswith("//"):
             target = ROOT / h.split("#")[0].split("?")[0].lstrip("/")
             need(target.is_file() or (target / "index.html").is_file(), f"internal link {h} points to nothing")
-    css = (ROOT / "shared" / "play.css").read_text(encoding="utf-8") if (ROOT / "shared" / "play.css").exists() else ""
-    toks = play_tokens(css)
+    toks = play_tokens(read_sheet(ROOT / "shared" / "play.css"))
     for theme, t in toks.items():
         for fg, bg, low in PLAY_PAIRS:
             if fg in t and bg in t:
@@ -474,8 +555,24 @@ def selftest():
 
     assert COLOR_DECL.search("color: var(--surface-2)").group(1) in SURFACE_TOKENS
     assert COLOR_DECL.search("background-color: var(--surface-2)") is None
-    tk = play_tokens(':root { --bg: #ffffff; --ink: #000000; } :root[data-theme="dark"] { --bg: #000000; }')
-    assert tk == {"light": {"--bg": "#ffffff", "--ink": "#000000"}, "dark": {"--bg": "#000000"}}, tk
+    tk = play_tokens(':root { --bg: #ffffff; --text-1: #000000; --ink: var(--text-1); } '
+                     ':root[data-theme="dark"] { --bg: #000000; --text-1: #eeeeee; }')
+    assert tk == {"light": {"--bg": "#ffffff", "--text-1": "#000000", "--ink": "#000000"},
+                  "dark": {"--bg": "#000000", "--text-1": "#eeeeee", "--ink": "#eeeeee"}}, tk
+
+    tokens = (':root { --bg: #ffffff; --fs-s: 14px; } @media (prefers-color-scheme: dark) { '
+              ':root:not([data-theme="light"]) { --bg: #000000; } } :root[data-theme="dark"] { --bg: #000000; /* x */ }')
+    good = f'@import url("/shared/tokens.css?v={hashlib.sha1(tokens.encode()).hexdigest()[:8]}");\n:root {{ --wrap: 9px; }}'
+    assert token_source_fails(tokens, {"a.css": good}) == []
+    assert len(token_source_fails(tokens, {"a.css": good + ":root { --bg: #111111; }"})) == 1
+    assert len(token_source_fails(tokens + " ", {"a.css": good})) == 1  # edited tokens, stale ?v=
+    assert "['--bg']" in token_source_fails(tokens.replace("#000000; }", "#000001; }", 1), {})[0]
+
+    fine = ('<style>a#fade { color: var(--ink); font-size: 14px; font: 700 12px/18px x; font-size: 1.2em; white-space: pre }\n'
+            '.sw { background: #ff0000; } /* content-color */</style><svg fill="#f00"></svg><script>c.fillStyle = "#abc"</script>')
+    assert off_token_warns(fine, tokens) == [], off_token_warns(fine, tokens)
+    assert len(off_token_warns('<style>p { color: white; font-size: 1rem }</style>', tokens)) == 2
+    assert len(off_token_warns("<b style='border: 1px solid rgb(0 0 0 / .1)'></b><i style=\"font-size:15px\"></i>", tokens)) == 2
     print("selftest OK")
     return 0
 
@@ -501,6 +598,12 @@ def main():
         print("qa_check: no tools to check")
         return 0
     bad = 0
+    read = lambda n: (ROOT / "shared" / n).read_text(encoding="utf-8")
+    src = token_source_fails(read("tokens.css"), {n: read(n) for n in ("sf.css", "play.css")})
+    print(f"{'FAIL' if src else 'PASS'}  shared/tokens.css")
+    for m in src:
+        print(f"   FAIL {m}")
+    bad += bool(src)
     for rel in pages:
         fails, warns = check_page(rel)
         print(f"{'FAIL' if fails else 'PASS'}  /{rel}")
