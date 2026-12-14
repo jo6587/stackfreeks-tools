@@ -79,7 +79,8 @@
     /* buttons are built by the game script as class="btn" */
     .tool .btn { background: var(--accent-strong); color: var(--accent-fg); }
     .tool .btn:hover { background: var(--accent-hover); }
-  </style>
+      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+</style>
 
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Aim Trainer","description":"Free online aim trainer. Click targets as fast as you can across 10, 30 or 50 spawns to measure your average milliseconds per target, accuracy and total time, and see how your mouse aim compares.","url":"https://tools.stackfreeks.com/test/aim-trainer/","applicationCategory":"GameApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
@@ -300,6 +301,9 @@
   <script>
 window.SF_PAGE_I18N = {
   en: {
+    share_btn: "Share result",
+    share_line: "{n} ms per target ({c} targets)",
+    share_name: "Aim Trainer",
     cat_fun: "Fun & Tests",
     more_tools: "More fun & tests",
     all_in_cat: "All Fun & Tests tools",
@@ -332,6 +336,9 @@ window.SF_PAGE_I18N = {
         x_start: "Start"
       },
   ko: {
+    share_btn: "결과 공유",
+    share_line: "타깃당 {n}ms ({c}개)",
+    share_name: "에임 트레이너",
     cat_fun: "재미 & 테스트",
     more_tools: "재미 & 테스트 더 보기",
     all_in_cat: "재미 & 테스트 전체",
@@ -366,7 +373,7 @@ window.SF_PAGE_I18N = {
 };
 </script>
 
-<script src="/shared/rank.js?v=20261209e"></script>
+<script src="/shared/rank.js?v=20261214a"></script>
 <script src="/shared/card.js?v=20261209d"></script>
   <script>
   var rank = SFRank.attach(document.getElementById('rankBox'), 'aim', 'ms', ['과녁 10개 모드 기록만 올라가요.', 'Only 10-target runs are ranked.']);
@@ -474,6 +481,7 @@ window.SF_PAGE_I18N = {
   }
 
   function finish() {
+    if (window.SFCount) SFCount('done');
     playing = false;
     var total = Math.round(performance.now() - startT);
     var avg = Math.round(total / count);
@@ -501,11 +509,17 @@ window.SF_PAGE_I18N = {
           '<div class="stat-cell"><div class="stat-label">' + t('stat_misses') + '</div><div class="stat-val">' + misses + '</div></div>' +
           '<div class="stat-cell"><div class="stat-label">' + t('stat_accuracy') + '</div><div class="stat-val">' + accuracy + '%</div></div>' +
         '</div>' +
-        '<button class="btn" id="retryBtn" type="button">' + t('btn_retry') + '</button>' +
+        '<button class="btn" id="retryBtn" type="button">' + t('btn_retry') + '</button> ' +
+        '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
+        '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
         '<div class="yourbest" id="yourBest"></div>' +
       '</div>';
     yourBestEl = document.getElementById('yourBest');
     showBest();
+    document.getElementById('shareBtn').addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      SFShare(t('share_line').replace('{n}', avg).replace('{c}', count), t('share_name'), document.getElementById('shareNote'));
+    });
     document.getElementById('retryBtn').addEventListener('click', function (ev) {
       ev.stopPropagation();
       reset();
@@ -574,7 +588,7 @@ function toggleFaq(btn) {
 }
 </script>
 
-  <script src="/shared/game-page.js?v=20261209a"></script>
+  <script src="/shared/game-page.js?v=20261214a"></script>
   <script src="/shared/i18n.js?v=20261209a"></script>
 
 </body>
