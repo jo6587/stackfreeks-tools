@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PEC9N890GR"></script>
+  <script src="/shared/analytics.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="sf-source" content="handwritten">
+  <title>눈사람 쌓기 — 한 번 눌러 눈덩이 쌓는 30초 게임 | StackFreeks</title>
+  <meta name="description" content="좌우로 움직이는 눈덩이를 눌러 떨어뜨려 눈사람을 높이 쌓는 30초 게임이에요. 어긋난 만큼 깎이고, 딱 맞추면 조금 커져요. 결과는 단 수와 등급으로 나와요.">
+  <link rel="canonical" href="https://tools.stackfreeks.com/games/snow-stack/ko/">
+  <link rel="icon" type="image/png" href="/stackfreeks_icon.png">
+  <meta property="og:title" content="눈사람 쌓기 — 30초 동안 몇 단까지 쌓을 수 있어요?">
+  <meta property="og:description" content="한 번 눌러 눈덩이를 떨어뜨리는 가벼운 타이밍 게임. 어긋나면 깎이고, 딱 맞추면 커져요.">
+  <meta property="og:url" content="https://tools.stackfreeks.com/games/snow-stack/ko/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="StackFreeks">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:image" content="https://tools.stackfreeks.com/games/snow-stack/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://tools.stackfreeks.com/games/snow-stack/og.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('sf-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+  <link rel="stylesheet" href="/shared/play.css?v=20261210a">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"눈사람 쌓기","url":"https://tools.stackfreeks.com/games/snow-stack/ko/","inLanguage":"ko","genre":"캐주얼","playMode":"SinglePlayer","applicationCategory":"Game","operatingSystem":"웹 브라우저","gamePlatform":"웹 브라우저","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"좌우로 움직이는 눈덩이를 한 번 눌러 떨어뜨려 30초 동안 눈사람을 높이 쌓는 가벼운 타이밍 게임"}</script>
+  <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
+  <style>
+    /* 눈사람 쌓기 — 게임 전용. 셸은 /shared/play.css, 색은 토큰만 */
+    /* 첫 화면은 게임만: 위 한 줄 바 아래를 무대와 버튼이 꽉 채운다(설명·결과는 시트) */
+    .g-main { --ctl: 92px; display: flex; flex-direction: column; gap: 12px; width: min(100%, calc((100dvh - 66px - var(--ctl) - 34px) * .75)); min-width: min(100%, 300px);
+      min-height: calc(100dvh - 66px); margin-inline: auto; padding: 8px 0 14px; }
+    .stage { position: relative; width: 100%; aspect-ratio: 3 / 4; border: 2px solid var(--line); border-radius: var(--r); box-shadow: var(--shade); overflow: hidden;
+      background: var(--paper-2); touch-action: manipulation; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    .stage > svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .hud { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none; }
+    .say { background: var(--paper); border: 2px solid var(--line); border-radius: var(--r); padding: 8px 14px; font-size: 16px; line-height: 1.45; max-width: 68%; }
+    .say b { font-family: var(--font-d); font-weight: 400; font-size: 20px; display: block; }
+    .chips { display: grid; gap: 6px; justify-items: end; }
+    .chip { background: var(--ink); color: var(--bg); border-radius: 999px; padding: 4px 12px; font-family: var(--font-d); font-size: 20px; white-space: nowrap; }
+    .chip.time { background: var(--paper); color: var(--ink); border: 2px solid var(--line); font-size: 16px; }
+    .chip.time.low { background: var(--bad); color: var(--bad-fg); }
+    .controls { margin-top: auto; display: grid; gap: 10px; }
+    .controls .btn { width: 100%; }
+    .row-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .drop-btn { touch-action: manipulation; }
+    .key-hint { font-size: 13px; color: var(--ink-2); text-align: center; }
+    /* 휴대폰: 무대를 화면 끝까지 */
+    @media (max-width: 520px) {
+      .g-main { width: 100%; padding-top: 4px; }
+      .stage { border-inline: 0; border-radius: 0; box-shadow: none; }
+      .controls { padding-inline: 12px; }
+      .key-hint { display: none; }
+    }
+    /* 내리는 눈(그림). 움직임을 줄인 화면에선 멈춘다 */
+    @keyframes snow-fall { from { transform: translateY(-60px); } to { transform: translateY(860px); } }
+    .flake { animation: snow-fall linear infinite; }
+    @media (prefers-reduced-motion: reduce) { .flake { animation: none; } }
+
+    #resultSheet { width: min(480px, 100% - 20px); }
+    /* 결과: 캠핑 포스터 한 장(test/year-end와 같은 틀). 종이색은 낮밤 고정 */
+    .poster { position: relative; isolation: isolate; padding: 14px 14px 22px; color: var(--camp-ink-2); }
+    .poster::before, .poster::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--line); border-radius: 8px; }
+    .poster::before { z-index: -2; background: var(--camp-kraft); transform: rotate(-1.6deg) translate(-3px, 8px); }
+    .poster::after { z-index: -1; background: var(--camp-sand); box-shadow: var(--shade); }
+    .p-art { position: relative; aspect-ratio: 16 / 10; border: 2px solid var(--camp-ink); border-radius: 4px; overflow: hidden; background: var(--camp-ticket); }
+    .p-art svg { display: block; width: 100%; height: 100%; }
+    .p-stamp { position: absolute; top: 12px; left: 12px; padding: 4px 10px; font-family: var(--font-d); font-size: 20px; color: var(--camp-ink);
+      background: var(--camp-mustard); border: 2px solid var(--camp-ink); border-radius: 4px; transform: rotate(-4deg); }
+    .p-tag { margin: -26px 12px 0; position: relative; padding: 18px 16px 16px; text-align: center; background: var(--camp-ticket); border: 2px solid var(--camp-ink); border-radius: 4px; }
+    .p-kicker { font-size: 14px; color: var(--camp-ink-2); }
+    .p-name { margin-top: 2px; font-family: var(--font-d); font-size: 30px; color: var(--camp-brick); line-height: 1.25; word-break: keep-all; text-wrap: balance; }
+    .p-line { margin-top: 8px; font-family: var(--font-d); font-size: 20px; color: var(--camp-ink); line-height: 1.45; word-break: keep-all; }
+    .p-box { margin-top: 14px; padding: 12px 14px; background: var(--camp-ticket); border: 2px dashed var(--camp-ink-2); border-radius: 6px; }
+    .p-box p { font-size: 16px; color: var(--camp-ink); line-height: 1.55; word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .p-box p + p { margin-top: 4px; }
+    .p-box b { font-family: var(--font-d); font-weight: 400; color: var(--camp-brick); }
+    .res-actions { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .res-actions .btn { padding-inline: 10px; }
+    .btn .ico { width: 20px; height: 20px; flex: none; stroke-width: 2; }
+    .note { margin-top: 10px; min-height: 1.4em; font-size: 14px; color: var(--ink-2); }
+    .note.ok { background: var(--good); color: var(--good-fg); padding: 8px 12px; border-radius: var(--r-s); }
+    .more { margin-top: 18px; padding-top: 12px; border-top: 2px dashed var(--line-2); }
+    .more h3 { font-size: 20px; margin-bottom: 6px; }
+    .more ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+    .more a { display: inline-block; padding: 10px 0; }
+    .steps { margin: 0; padding-left: 22px; }
+    .steps li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <nav class="p-nav g-bar" aria-label="게임">
+    <div class="p-nav-in">
+      <a class="g-back" href="/games/ko/">← 게임</a>
+      <p class="g-title">눈사람 쌓기</p>
+      <a class="g-icon" href="/ranking/ko/"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg><span class="sr-only">랭킹</span></a>
+      <a class="p-lang" href="/games/" hreflang="en" lang="en" aria-label="Language: English"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg><span>English</span></a>
+      <button class="theme-toggle" type="button" aria-pressed="false"><svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="sr-only">다크 모드</span></button>
+    </div>
+  </nav>
+
+  <main class="g-main">
+    <div class="stage" id="stage">
+      <svg class="scene" viewBox="0 0 600 800" aria-hidden="true">
+        <!-- 하늘: 해(낮)·달과 별(밤) -->
+        <circle cx="480" cy="260" r="34" style="fill:var(--butter);stroke:var(--line)" stroke-width="3"/>
+        <g class="dark-only" style="fill:var(--butter)">
+          <circle cx="210" cy="96" r="3"/><circle cx="330" cy="140" r="2.5"/><circle cx="470" cy="84" r="3"/><circle cx="545" cy="180" r="2.5"/><circle cx="150" cy="230" r="2"/>
+        </g>
+        <!-- 세계: 카메라가 탑을 따라 올라가면 통째로 내려간다 -->
+        <g id="world">
+          <!-- 뒤 산 -->
+          <path d="M-20 700L110 560L190 640L300 520L420 630L500 570L620 700Z" style="fill:var(--steel);stroke:var(--line)" stroke-width="3" stroke-linejoin="round"/>
+          <!-- 텐트(왼쪽) -->
+          <g style="stroke:var(--line)" stroke-width="3" stroke-linejoin="round">
+            <path d="M18 702L78 604L138 702Z" style="fill:var(--orange)"/>
+            <path d="M78 604L64 702H92Z" style="fill:var(--wood)"/>
+            <path d="M78 604V590" stroke-linecap="round"/>
+          </g>
+          <!-- 모닥불 -->
+          <g transform="translate(150 700)">
+            <path d="M-12 -2l24-8M-12 -10l24 8" style="stroke:var(--wood)" stroke-width="7" stroke-linecap="round"/>
+            <path d="M0 -12q-10-8-4-22q4 8 8 4q6 10-4 18z" style="fill:var(--orange);stroke:var(--line)" stroke-width="2.5"/>
+          </g>
+          <!-- 소나무(오른쪽) -->
+          <g style="fill:var(--good);stroke:var(--line)" stroke-width="3" stroke-linejoin="round">
+            <path d="M530 520L490 600H570Z"/><path d="M530 570L480 650H580Z"/><path d="M530 620L470 702H590Z"/>
+          </g>
+          <!-- 눈 덮인 땅 -->
+          <path d="M-20 700Q150 684 300 692T620 696V1400H-20Z" style="fill:var(--camp-ticket);stroke:var(--line)" stroke-width="3"/>
+          <g id="stack"></g>
+          <g id="fx"></g>
+          <rect id="piece" x="0" y="0" width="0" height="0" rx="18" style="fill:var(--camp-ticket);stroke:var(--camp-ink)" stroke-width="3"/>
+        </g>
+        <!-- 내리는 눈 -->
+        <g style="fill:var(--camp-ticket);stroke:var(--line)" stroke-width="1.5" opacity=".9">
+          <circle class="flake" cx="60" cy="0" r="5" style="animation-duration:9s;animation-delay:-2s"/>
+          <circle class="flake" cx="180" cy="0" r="4" style="animation-duration:11s;animation-delay:-7s"/>
+          <circle class="flake" cx="270" cy="0" r="6" style="animation-duration:10s;animation-delay:-4s"/>
+          <circle class="flake" cx="390" cy="0" r="4" style="animation-duration:12s;animation-delay:-9s"/>
+          <circle class="flake" cx="480" cy="0" r="5" style="animation-duration:9.5s;animation-delay:-1s"/>
+          <circle class="flake" cx="560" cy="0" r="4" style="animation-duration:13s;animation-delay:-6s"/>
+        </g>
+      </svg>
+      <div class="hud">
+        <p class="say" id="say" aria-live="polite"><b>준비됐어요?</b>눈덩이가 탑 위에 올 때 눌러요.</p>
+        <div class="chips"><span class="chip num" id="chip">0단</span><span class="chip time num" id="clock">30초</span></div>
+      </div>
+    </div>
+
+    <div class="controls" id="controls">
+      <button class="btn drop-btn" id="drop" type="button">시작하기</button>
+      <p class="key-hint">무대를 눌러도 되고, 키보드는 스페이스 바예요.</p>
+    </div>
+  </main>
+
+  <header class="hero">
+    <h1>눈사람 쌓기</h1>
+    <p>좌우로 움직이는 눈덩이를 눌러 떨어뜨려요. 30초 동안 몇 단까지 쌓을 수 있을까요?</p>
+  </header>
+  <section class="guide" aria-labelledby="how-h">
+    <h2 id="how-h">이렇게 해요</h2>
+    <ol class="steps">
+      <li>눈덩이가 탑 위를 좌우로 지나가요. 바로 아래 눈덩이와 겹칠 때 눌러서 떨어뜨려요.</li>
+      <li>어긋난 만큼은 깎여서 떨어지고, 겹친 부분만 남아요. 그래서 위로 갈수록 눈덩이가 작아질 수 있어요.</li>
+      <li>거의 딱 맞추면 "딱!"이 뜨고 눈덩이가 조금 다시 커져요.</li>
+      <li>높이 쌓을수록 눈덩이가 빨라져요. 30초가 지나거나 완전히 빗나가면 판이 끝나요.</li>
+    </ol>
+    <h2 id="grade-h">등급</h2>
+    <ol class="steps">
+      <li>0~4단: 눈덩이 굴리는 중</li>
+      <li>5~9단: 현관 앞 꼬마 눈사람</li>
+      <li>10~14단: 마당 눈사람</li>
+      <li>15~21단: 텐트보다 큰 눈탑</li>
+      <li>22단 이상: 캠프장 전설 눈탑</li>
+    </ol>
+    <p class="note">기록은 이 기기에만 남고, 어디에도 보내지 않아요.</p>
+  </section>
+
+  <dialog class="sheet" id="resultSheet" aria-labelledby="res-h">
+    <div class="sheet-head"><button class="sheet-x g-icon" id="res-x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg><span class="sr-only">닫기</span></button></div>
+    <div class="sheet-body">
+      <div class="poster">
+        <div class="p-art">
+          <svg id="res-art" viewBox="0 0 400 300" aria-hidden="true"></svg>
+          <span class="p-stamp num" id="res-count">0단</span>
+        </div>
+        <div class="p-tag">
+          <p class="p-kicker">내가 쌓은 눈사람은</p>
+          <h2 class="p-name" id="res-h">눈덩이 굴리는 중</h2>
+          <p class="p-line" id="res-line"></p>
+        </div>
+        <div class="p-box">
+          <p><b>이번 판</b> <span id="res-stat"></span></p>
+          <p><b>다음 등급</b> <span id="res-next"></span></p>
+        </div>
+      </div>
+      <div class="res-actions">
+        <button class="btn btn-s" id="again" type="button"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-refresh-cw"/></svg>다시 하기</button>
+        <button class="btn btn-2 btn-s" id="share" type="button" data-share><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-share-2"/></svg>결과 공유</button>
+      </div>
+      <p class="note" id="note" aria-live="polite"></p>
+      <div class="more">
+        <h3>다른 놀이</h3>
+        <ul><li><a href="/games/ramen/ko/">라면 물 맞추기</a></li><li><a href="/test/reaction-time/ko/">반응 속도 테스트</a></li><li><a href="/test/click-speed/ko/">클릭 속도 테스트</a></li><li><a href="/games/ko/">게임 모두 보기</a></li></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="p-foot">
+    <div class="wrap">
+      <nav aria-label="사이트 정보"><a href="/about/ko/">소개</a><a href="/privacy/">개인정보처리방침</a><a href="/terms/">이용약관</a><a href="/contact/">문의</a></nav>
+      <p>© 2026 StackFreeks. 이 게임은 브라우저 안에서만 돌아가요.</p>
+    </div>
+  </footer>
+
+  <script src="/shared/play.js"></script>
+  <script src="/shared/game-page.js?v=20261209a"></script>
+  <script>
+  // 게임 규칙 숫자(무대 좌표 600x800 기준)
+  const R = {
+    TIME: 30,          // 한 판 길이(초)
+    W0: 260,           // 처음 눈덩이 폭
+    H: 36,             // 눈덩이 한 단 높이
+    GROUND: 700,       // 땅 높이(y)
+    PERFECT: 8,        // 이만큼 이내로 어긋나면 "딱!"(깎이지 않고 폭이 늘어난다)
+    REGROW: 12,        // "딱!"일 때 늘어나는 폭(W0까지만)
+    SPEED0: 230,       // 처음 속도(좌표/초)
+    SPEED_UP: 12,      // 한 단마다 빨라지는 양
+    SPEED_MAX: 600,
+    MARGIN: 10,        // 눈덩이가 오가는 좌우 끝 여백
+    VIEW_Y: 290,       // 움직이는 눈덩이가 화면에서 머무는 높이
+  };
+  // 등급: 단 수 구간(아래 값 이상). 같은 단 수면 늘 같은 등급
+  const GRADES = [
+    { min: 0,  name: '눈덩이 굴리는 중',   line: '아직 손이 풀리는 중이에요. 한 판 더 하면 금방 올라가요.' },
+    { min: 5,  name: '현관 앞 꼬마 눈사람', line: '문을 열면 반겨 주는 아담한 높이예요.' },
+    { min: 10, name: '마당 눈사람',        line: '동네 아이들이 구경 오는 높이예요.' },
+    { min: 15, name: '텐트보다 큰 눈탑',    line: '옆에 선 텐트가 작아 보이는 높이예요.' },
+    { min: 22, name: '캠프장 전설 눈탑',    line: '내일 아침 사진 찍으러 줄 서겠어요.' },
+  ];
+  const gradeOf = n => { let g = 0; GRADES.forEach((x, i) => { if (n >= x.min) g = i; }); return g; };
+  const URL_KO = 'https://tools.stackfreeks.com/games/snow-stack/ko/';
+  const BEST_KEY = 'sf-snow-stack-best';
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let S;                 // 한 판 상태
+  let raf = 0, last = 0, round = 0;
+
+  const layerY = k => R.GROUND - R.H * (k + 1);   // k=0 받침, 1부터 쌓은 단
+  function fresh() {
+    const base = { x: (600 - R.W0) / 2, w: R.W0, perfect: false };
+    return { phase: 'ready', layers: [base], piece: { x: R.MARGIN, w: R.W0, dir: 1 }, left: R.TIME, cam: 0, perfects: 0, end: '', drops: [] };
+  }
+  const count = () => S.layers.length - 1;
+  const speed = () => Math.min(R.SPEED_MAX, R.SPEED0 + R.SPEED_UP * count());
+
+  function say(title, text) { $('say').innerHTML = '<b></b>'; $('say').firstChild.textContent = title; $('say').append(text); }
+
+  function ball(x, y, w, perfect) {
+    const g = document.createElementNS(NS, 'g');
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', R.H);
+    r.setAttribute('rx', Math.min(R.H / 2, w / 2));
+    r.setAttribute('style', 'fill:var(--camp-ticket);stroke:var(--camp-ink)'); r.setAttribute('stroke-width', '3');
+    g.append(r);
+    if (perfect && w > 20) {  // 딱 맞춘 단에는 단추 하나
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + R.H / 2); c.setAttribute('r', 5);
+      c.setAttribute('style', 'fill:var(--camp-ink)');
+      g.append(c);
+    }
+    return g;
+  }
+
+  function drawPiece() {
+    const p = $('piece');
+    if (S.phase !== 'play' && S.phase !== 'ready') { p.setAttribute('width', 0); return; }
+    p.setAttribute('x', S.piece.x); p.setAttribute('y', layerY(count() + 1));
+    p.setAttribute('width', S.piece.w); p.setAttribute('height', R.H); p.setAttribute('rx', Math.min(R.H / 2, S.piece.w / 2));
+  }
+  function drawHud() {
+    $('chip').textContent = count() + '단';
+    const sec = Math.ceil(S.left);
+    $('clock').textContent = sec + '초';
+    $('clock').classList.toggle('low', S.phase === 'play' && S.left <= 5);
+  }
+
+  // 떨어지는 조각과 "딱!" 글씨
+  function chunk(x, y, w) {
+    const g = ball(x, y, w, false);
+    $('fx').append(g);
+    if (calm.matches) { setTimeout(() => g.remove(), 250); return; }
+    S.drops.push({ g, x, y, vy: 0, t: 0, dir: x < 300 ? -1 : 1 });
+  }
+  function pop(x, y, text) {
+    const t = document.createElementNS(NS, 'text');
+    t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('style', 'fill:var(--camp-brick);stroke:var(--camp-ticket);paint-order:stroke;font-family:var(--font-d)');
+    t.setAttribute('font-size', '48'); t.setAttribute('stroke-width', '8');
+    t.textContent = text;
+    $('fx').append(t);
+    if (calm.matches) { setTimeout(() => t.remove(), 600); return; }
+    S.drops.push({ g: t, x, y, pop: true, t: 0 });
+  }
+  function moveFx(dt) {
+    for (let i = S.drops.length - 1; i >= 0; i--) {
+      const d = S.drops[i]; d.t += dt;
+      if (d.pop) {
+        d.g.setAttribute('transform', `translate(0 ${-50 * d.t})`); d.g.setAttribute('opacity', Math.max(0, 1 - d.t / 0.7));
+        if (d.t > 0.7) { d.g.remove(); S.drops.splice(i, 1); }
+        continue;
+      }
+      d.vy += 1600 * dt; d.y += d.vy * dt;
+      d.g.firstChild.setAttribute('y', d.y.toFixed(1));
+      d.g.setAttribute('transform', `rotate(${(d.dir * d.t * 120).toFixed(1)} ${d.x} ${d.y.toFixed(1)})`);
+      if (d.y > R.GROUND + 900) { d.g.remove(); S.drops.splice(i, 1); }
+    }
+  }
+
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;  // 탭 전환 뒤 한 번에 건너뛰지 않게 자른다
+    if (S.phase === 'play') {
+      const p = S.piece, max = 600 - R.MARGIN - p.w;
+      p.x += p.dir * speed() * dt;
+      if (p.x >= max) { p.x = max; p.dir = -1; }
+      if (p.x <= R.MARGIN) { p.x = R.MARGIN; p.dir = 1; }
+      S.left = Math.max(0, S.left - dt);
+      if (S.left <= 0) end('time');
+    }
+    // 카메라: 움직이는 눈덩이가 화면 위쪽 VIEW_Y 근처에 머물게
+    const want = Math.max(0, R.VIEW_Y - layerY(count() + 1));
+    S.cam = calm.matches ? want : S.cam + (want - S.cam) * Math.min(1, dt * 8);
+    $('world').setAttribute('transform', `translate(0 ${S.cam.toFixed(1)})`);
+    moveFx(dt);
+    drawPiece(); drawHud();
+    if (S.phase !== 'done' || S.drops.length) raf = requestAnimationFrame(tick);
+  }
+
+  function act() {
+    if (!S || S.phase === 'over' || S.phase === 'done') return;
+    if (S.phase === 'ready') {
+      S.phase = 'play';
+      $('drop').textContent = '눌러서 떨어뜨리기';
+      say('출발!', '탑 위에 겹칠 때 눌러요.');
+      return;
+    }
+    drop();
+  }
+
+  function drop() {
+    const top = S.layers[S.layers.length - 1], p = S.piece;
+    const y = layerY(count() + 1);
+    const off = p.x - top.x;
+    let x = p.x, w = p.w, perfect = false;
+    if (Math.abs(off) <= R.PERFECT) {
+      perfect = true;
+      const nw = Math.min(R.W0, top.w + R.REGROW);
+      x = top.x - (nw - top.w) / 2; w = nw;
+      S.perfects++;
+      pop(x + w / 2, y - 14, '딱!');
+      say('딱!', '눈덩이가 조금 커졌어요.');
+    } else {
+      const l = Math.max(p.x, top.x), r = Math.min(p.x + p.w, top.x + top.w);
+      if (r - l <= 0) { chunk(p.x, y, p.w); end('miss'); return; }
+      if (p.x < l) chunk(p.x, y, l - p.x);
+      if (p.x + p.w > r) chunk(r, y, p.x + p.w - r);
+      x = l; w = r - l;
+      say(w < 60 ? '조심조심' : '좋아요', w < 60 ? '눈덩이가 많이 작아졌어요.' : '겹친 만큼 남았어요.');
+    }
+    S.layers.push({ x, w, perfect });
+    $('stack').append(ball(x, y, w, perfect));
+    // 다음 눈덩이: 번갈아 왼쪽·오른쪽에서 나온다
+    const fromLeft = count() % 2 === 0;
+    S.piece = { x: fromLeft ? R.MARGIN : 600 - R.MARGIN - w, w, dir: fromLeft ? 1 : -1 };
+  }
+
+  function end(why) {
+    if (S.phase !== 'play') return;
+    S.phase = 'over'; S.end = why;
+    say(why === 'miss' ? '앗, 빗나갔어요!' : '시간 끝!', `${count()}단까지 쌓았어요.`);
+    $('drop').disabled = true;
+    const r = round;
+    setTimeout(() => { if (r === round) showResult(); }, why === 'miss' ? 900 : 500);
+  }
+
+  // 결과 포스터 그림: 이번 판의 탑을 그대로 작게 그린다
+  function drawArt() {
+    const svg = $('res-art'); svg.innerHTML = '';
+    const L = S.layers, n = L.length;
+    const minX = Math.min(...L.map(l => l.x)), maxX = Math.max(...L.map(l => l.x + l.w));
+    // 그림 칸은 16:10이고 아래쪽은 이름표가 덮는다: 땅을 높이의 74%에, 양동이 위로 여백을 둔다
+    const t = L[n - 1], bw = Math.max(16, Math.min(70, t.w * 0.55)), bx = t.x + t.w / 2, by = layerY(n - 1);
+    const hatTop = by - bw * 0.6;
+    const vh = Math.max((R.GROUND - hatTop) / 0.64, (maxX - minX + 120) * 10 / 16), vw = vh * 16 / 10, cx = (minX + maxX) / 2;
+    svg.setAttribute('viewBox', `${(cx - vw / 2).toFixed(1)} ${(R.GROUND - 0.74 * vh).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+    const ground = document.createElementNS(NS, 'path');
+    ground.setAttribute('d', `M${cx - vw} ${R.GROUND}H${cx + vw}V${R.GROUND + vh}H${cx - vw}Z`);
+    ground.setAttribute('style', 'fill:var(--camp-sand);stroke:var(--camp-ink)'); ground.setAttribute('stroke-width', '3');
+    svg.append(ground);
+    L.forEach((l, k) => svg.append(ball(l.x, layerY(k), l.w, l.perfect)));
+    // 맨 위에 양동이 모자
+    const hat = document.createElementNS(NS, 'path');
+    hat.setAttribute('d', `M${bx - bw / 2} ${by + 4}L${bx - bw * 0.38} ${by - bw * 0.6}H${bx + bw * 0.38}L${bx + bw / 2} ${by + 4}Z`);
+    hat.setAttribute('style', 'fill:var(--camp-mustard);stroke:var(--camp-ink)'); hat.setAttribute('stroke-width', '3'); hat.setAttribute('stroke-linejoin', 'round');
+    svg.append(hat);
+    // 탑이 높아 작게 그려져도 펜 선 굵기는 그대로
+    svg.querySelectorAll('[stroke-width]').forEach(e => { e.setAttribute('vector-effect', 'non-scaling-stroke'); e.setAttribute('stroke-width', '2'); });
+  }
+
+  function readBest() { try { return +localStorage.getItem(BEST_KEY) || 0; } catch (e) { return 0; } }
+  function saveBest(n) { try { localStorage.setItem(BEST_KEY, String(n)); } catch (e) {} }
+
+  function showResult() {
+    if (window.SFCount) SFCount('done');
+    S.phase = 'done';
+    const n = count(), g = gradeOf(n), G = GRADES[g];
+    const prev = readBest(), best = Math.max(prev, n);
+    if (n > prev) saveBest(n);
+    S.out = { n, name: G.name };
+    $('res-count').textContent = n + '단';
+    $('res-h').textContent = G.name;
+    $('res-line').textContent = G.line;
+    $('res-stat').textContent = `딱! ${S.perfects}번 · ${S.end === 'miss' ? '빗나가서 끝' : '30초 다 씀'} · 내 최고 ${best}단`;
+    $('res-next').textContent = g < GRADES.length - 1 ? `${GRADES[g + 1].min - n}단 더 쌓으면 ${GRADES[g + 1].name}` : '가장 높은 등급이에요.';
+    drawArt();
+    $('note').textContent = ''; $('note').className = 'note';
+    $('controls').innerHTML = '<div class="row-2"><button class="btn" id="again2" type="button">한 번 더</button><button class="btn btn-2" id="res-open" type="button">결과 보기</button></div>';
+    $('again2').addEventListener('click', start);
+    $('res-open').addEventListener('click', openResult);
+    openResult();
+  }
+
+  $('share').addEventListener('click', async () => {
+    const o = S.out; if (!o) return;
+    const line = `${o.n}단 ${o.name} — 눈사람 쌓기`;
+    if (navigator.share) { try { await navigator.share({ title: '눈사람 쌓기', text: line, url: URL_KO }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(line + ' ' + URL_KO); $('note').className = 'note ok'; $('note').textContent = '결과 문구를 복사했어요. 붙여 넣어 자랑해 봐요.'; }
+    catch (err) { $('note').className = 'note'; $('note').textContent = line + ' ' + URL_KO; }
+  });
+
+  const sheet = $('resultSheet');
+  function openResult() { if (!sheet.open) sheet.showModal(); }
+  $('res-x').addEventListener('click', () => sheet.close());
+  sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });  // 바깥 어두운 곳을 누르면 닫힌다
+  $('again').addEventListener('click', start);
+
+  // 누르기: 무대(터치·마우스), 버튼, 스페이스 바
+  $('stage').addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); act(); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== ' ' || e.repeat || document.querySelector('dialog[open]')) return;
+    if (e.target.closest && e.target.closest('a, input, textarea, .g-bar, .controls .row-2')) return;
+    e.preventDefault(); act();
+  });
+  function bindDrop() {
+    const b = $('drop');
+    b.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); act(); });
+    b.addEventListener('click', e => { if (e.detail === 0) act(); });  // 키보드 Enter(스페이스는 위에서 받는다)
+    b.addEventListener('keydown', e => { if (e.key === ' ') e.preventDefault(); });
+  }
+
+  function start() {
+    cancelAnimationFrame(raf);
+    round++;
+    const retry = !!S;
+    S = fresh();
+    if (sheet.open) sheet.close();
+    $('stack').innerHTML = ''; $('fx').innerHTML = '';
+    $('stack').append(ball(S.layers[0].x, layerY(0), R.W0, false));
+    $('controls').innerHTML = '<button class="btn drop-btn" id="drop" type="button">' + (retry ? '다시 시작하기' : '시작하기') + '</button><p class="key-hint">무대를 눌러도 되고, 키보드는 스페이스 바예요.</p>';
+    bindDrop();
+    if (retry) $('drop').focus({ preventScroll: true });
+    say(retry ? '다시 해 봐요!' : '준비됐어요?', '눈덩이가 탑 위에 올 때 눌러요.');
+    last = performance.now(); raf = requestAnimationFrame(tick);
+  }
+  start();
+  </script>
+</body>
+</html>
