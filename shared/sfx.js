@@ -38,10 +38,17 @@
       comp.connect(ctx.destination);
     } catch (e) { ctx = null; }
   }
+  // 브라우저가 소리를 허락했는지. 터치의 pointerdown은 허락이 아니라서(pointerup·touchend·click부터)
+  // 그때 만들면 멈춘 채로 시작하고 콘솔 경고가 난다. userActivation이 없는 브라우저는 그냥 시도한다
+  function allowed() {
+    var u = navigator.userActivation;
+    return !u || u.hasBeenActive;
+  }
   function firstInput() {
     ready = true;
+    if (!on || !allowed()) return;
     makeCtx();
-    if (ctx && ctx.state === 'suspended' && on) ctx.resume().catch(function () {});
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(function () {});
   }
 
   function tone(n, t0) {
@@ -61,13 +68,15 @@
     if (!on || !ready) return;
     var notes = (PRESET[kind] || {})[name];
     if (!notes) return;
+    if (!allowed()) return;
     makeCtx();
     if (!ctx) return;
     try {
-      var now = ctx.currentTime;
-      if (last[name] != null && now - last[name] < 0.05) return;  // 50ms 안의 같은 소리는 건너뛴다
-      last[name] = now;
+      var ms = performance.now();  // ctx.currentTime은 멈춘 동안 그대로라 막이 시계로 쓰지 않는다
+      if (last[name] != null && ms - last[name] < 50) return;  // 50ms 안의 같은 소리는 건너뛴다
+      last[name] = ms;
       if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+      var now = ctx.currentTime;
       notes.forEach(function (n) { tone(n, now + 0.005); });
     } catch (e) { /* 소리가 안 나도 판은 돈다 */ }
   }
@@ -99,8 +108,13 @@
 
   function init(opt) {
     kind = (opt && opt.kind) === 'game' ? 'game' : 'test';
-    document.addEventListener('pointerdown', firstInput, { capture: true, once: true });
-    document.addEventListener('keydown', firstInput, { capture: true, once: true });
+    // 첫 입력 전에는 AudioContext를 만들지 않는다. 터치는 손을 뗄 때 허락되니 pointerup·touchend·click도 듣는다
+    ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(function (ev) {
+      document.addEventListener(ev, function () {
+        if (ctx && ctx.state === 'running') return;
+        firstInput();
+      }, { capture: true, passive: true });
+    });
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-sfx-toggle]');
       if (b) set(!on);
