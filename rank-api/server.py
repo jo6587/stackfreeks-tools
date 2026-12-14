@@ -43,6 +43,9 @@ SCORES = {
     "sequence": {"lo": 1, "hi": 80, "low": False, "min_sec": 0.5, "per": 0.8, "max_sec": 3600},  # 레벨, 레벨마다 깜빡임(0.6초+0.63초×레벨)을 다시 본다
     "verbal": {"lo": 1, "hi": 3000, "low": False, "min_sec": 1, "per": 0.3, "max_sec": 3600},  # 점수, 단어 하나에 한 번 누름
     "chimp": {"lo": 1, "hi": 40, "low": False, "min_sec": 1, "per": 1, "max_sec": 3600},  # 라운드, 숫자를 차례로 누름
+    # 눈사람 쌓기(/games/snow-stack/ko/): 30초 판에 쌓은 단 수. 규칙(R: 속도 230+12×단, 상한 600)으로 매번 '딱!'을 맞춰도
+    # 30초에 99단이라 120에서 자른다. 한 단은 눈덩이가 160 넘게 움직여야 해서 속도 상한에서도 0.25초 넘게 걸린다
+    "snow-stack": {"lo": 1, "hi": 120, "low": False, "min_sec": 1, "per": 0.2},
 }
 NICK = re.compile(r"^[가-힣A-Za-z0-9_ ]{1,12}$")
 DEVICE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")

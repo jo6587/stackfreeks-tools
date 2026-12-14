@@ -122,6 +122,22 @@ class T(unittest.TestCase):
         finally:
             server.SCORES["chimp"]["per"] = 1
 
+    def test_snow_stack(self):
+        def run(score):
+            tok = call("/start", {"game": "snow-stack"})[1]["token"]
+            time.sleep(0.35)
+            return call("/submit", {"token": tok, "game": "snow-stack", "nick": nk(), "device": str(uuid.uuid4()), "score": score})[1]
+        self.assertEqual(run(20)["error"], "bad timing")  # 20단을 0.35초에 쌓을 수 없다
+        self.assertEqual(run(0)["error"], "bad score")
+        self.assertEqual(run(121)["error"], "bad score")
+        server.SCORES["snow-stack"]["per"] = 0.001
+        try:
+            self.assertEqual(run(20)["score"], 20)
+        finally:
+            server.SCORES["snow-stack"]["per"] = 0.2
+        rows = call("/top?game=snow-stack")[1]["rows"]
+        self.assertEqual(rows[0]["score"], 20)  # 단 수는 큰 값이 이긴다
+
     def test_events(self):
         for kind in ("start", "start", "done", "share"):
             self.assertEqual(call("/event", {"game": "age-guess", "kind": kind})[0], 204)
