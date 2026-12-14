@@ -172,7 +172,8 @@
       .code-display, .capture { font-size: 13px; padding: 14px; }
       .ready-cover b { font-size: 26px; }
     }
-  </style>
+      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+</style>
   
 
   <script type="application/ld+json">
@@ -280,7 +281,9 @@
         <div class="results-actions">
           <button class="btn btn-primary" id="againBtn" data-i18n="again_btn">Try again (same)</button>
           <button class="btn btn-ghost" id="nextBtn" data-i18n="next_btn">New snippet</button>
+          <button class="btn btn-ghost" id="shareBtn" type="button" data-share data-i18n="share_btn">Share result</button>
         </div>
+        <p class="share-note" id="shareNote" aria-live="polite"></p>
       </div>
     </div>
     <div class="rank-box" id="rankBox"></div>
@@ -461,6 +464,9 @@
 <script>
 window.SF_PAGE_I18N = {
   en: {
+    share_btn: "Share result",
+    share_line: "{n} WPM at {a}% accuracy",
+    share_name: "Typing Speed Test",
         cat_fun: "Fun & Tests",
         more_tools: "More fun & tests",
         all_in_cat: "All Fun & Tests tools",
@@ -484,6 +490,9 @@ window.SF_PAGE_I18N = {
         x_type_the_code_snippet_here: "Type the code snippet here"
       },
   ko: {
+    share_btn: "결과 공유",
+    share_line: "{n} WPM, 정확도 {a}%",
+    share_name: "타이핑 속도 테스트",
         cat_fun: "재미 & 테스트",
         more_tools: "재미 & 테스트 더 보기",
         all_in_cat: "재미 & 테스트 전체",
@@ -509,7 +518,7 @@ window.SF_PAGE_I18N = {
 };
 </script>
 
-<script src="/shared/rank.js?v=20261209e"></script>
+<script src="/shared/rank.js?v=20261214a"></script>
 <script src="/shared/card.js?v=20261209d"></script>
 <script>
 // ── Real code snippets, 2-space indent, no trailing whitespace ──
@@ -901,6 +910,7 @@ function writeBest(v) {
 }
 
 function finish() {
+  if (window.SFCount) SFCount('done');
   finished = true;
   capture.readOnly = true;
   if (timerId) { clearInterval(timerId); timerId = null; }
@@ -926,6 +936,8 @@ function finish() {
                  lang + ' 최고 기록: ' + prevBest + ' WPM');
   }
   document.getElementById('resBest').innerHTML = bestMsg;
+  shareM = m;
+  document.getElementById('shareNote').textContent = '';
   results.hidden = false;
   rank.show(m.wpm);
 }
@@ -977,6 +989,12 @@ langSelect.addEventListener('change', function () { loadSnippet(false); });
 document.getElementById('newBtn').addEventListener('click', function () { loadSnippet(false); });
 document.getElementById('restartBtn').addEventListener('click', function () { reset(); });
 document.getElementById('againBtn').addEventListener('click', function () { reset(); });
+let shareM = null;
+document.getElementById('shareBtn').addEventListener('click', function () {
+  if (!shareM) return;
+  const tr = (function (k) { var L = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && sfLang.current) || 'en'; return (window.SF_PAGE_I18N[L] || window.SF_PAGE_I18N.en)[k]; });
+  SFShare(tr('share_line').replace('{n}', shareM.wpm).replace('{a}', shareM.acc), tr('share_name'), document.getElementById('shareNote'));
+});
 document.getElementById('nextBtn').addEventListener('click', function () { loadSnippet(false); });
 
 // FAQ accordion
@@ -989,7 +1007,7 @@ loadSnippet(false);
 </script>
 
 <!-- i18n -->
-<script src="/shared/game-page.js?v=20261209a"></script>
+<script src="/shared/game-page.js?v=20261214a"></script>
 <script src="/shared/i18n.js?v=20261209a"></script>
 </body>
 </html>

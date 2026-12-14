@@ -52,7 +52,7 @@
 })();
 
 // 게임별 하루 판 수(rank-api /event): 처음 만진 판 start, 끝난 판 done, 공유 버튼 share. 숫자만 보내고 기기·닉네임은 안 보낸다.
-// 게임 id = 주소의 /games/<id>/ 나 /test/<id>/ (catalog.json id와 같다). 끝난 판은 페이지가 SFCount('done')을 부른다.
+// 게임 id = 주소의 /games/<id>/ 나 /test/<id>/ (catalog.json id와 같다). 끝난 판은 페이지가 결과를 여는 함수 첫 줄에서 SFCount('done')을 부른다(점수와 모드 상관없이 한 판에 한 번).
 // 공유 버튼은 data-share만 붙이면 센다.
 (function () {
   var m = location.pathname.match(/^\/(?:games|test)\/([a-z0-9-]+)\//);
@@ -76,3 +76,22 @@
     if (e.target.closest && e.target.closest('[data-share]')) SFCount('share');
   }, true);
 })();
+
+// 결과 공유(2026-12-14): "<점수 한 줄> — <이름>" 글과 한국어 페이지 주소를 공유 창으로 보낸다.
+// 공유 창이 없거나 실패하면 복사하고 note에 알린다. 버튼에 data-share를 붙이면 share 판 수는 위에서 센다.
+window.SFShare = function (line, name, note) {
+  var ko = (document.documentElement.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current)) === 'ko';
+  var m = location.pathname.match(/^\/(games|test|tools)\/([a-z0-9-]+)\//);
+  var url = 'https://tools.stackfreeks.com/' + (m ? m[1] + '/' + m[2] + '/ko/' : 'ko/');
+  var text = line + ' — ' + name;
+  function say(s) { if (note) note.textContent = s; }
+  function copy() {
+    if (!navigator.clipboard) { say(text + ' ' + url); return; }
+    navigator.clipboard.writeText(text + ' ' + url).then(
+      function () { say(ko ? '결과 문구를 복사했어요. 붙여 넣어 공유해요.' : 'Copied the result. Paste it anywhere to share.'); },
+      function () { say(text + ' ' + url); });
+  }
+  if (navigator.share) {
+    navigator.share({ title: name, text: text, url: url }).catch(function (err) { if (!err || err.name !== 'AbortError') copy(); });
+  } else copy();
+};

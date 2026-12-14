@@ -77,7 +77,8 @@
     /* buttons are built by the game script as class="btn" */
     .tool .btn { background: var(--accent-strong); color: var(--accent-fg); }
     .tool .btn:hover { background: var(--accent-hover); }
-  </style>
+      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+</style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Aim Trainer", "description": "Free online aim trainer. Click targets as fast as you can across 10, 30 or 50 spawns to measure your average milliseconds per target, accuracy and total time, and see how your mouse aim compares.", "url": "https://tools.stackfreeks.com/test/aim-trainer/ko/", "applicationCategory": "GameApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Organization", "name": "StackFreeks", "url": "https://tools.stackfreeks.com/test/aim-trainer/ko/"}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "좋은 에임 트레이너 점수는 어느 정도인가요?", "acceptedAnswer": {"@type": "Answer", "text": "타겟 클릭 방식 에임 트레이너에서는 타겟당 평균 시간이 핵심 지표예요. 공식 점수표는 없고 이 페이지의 평균도 따로 재지 않았으니, 같은 타겟 개수로 친 내 기록끼리 비교하세요. 화면 크기, 주사율, 마우스 감도도 숫자를 바꿔요. 속도만이 목표는 아니에요. 놓친 클릭이 많은 빠른 평균보다 깔끔하게 명중한 조금 느린 평균이 나아요."}}, {"@type": "Question", "name": "에임과 마우스 정확도를 어떻게 개선하나요?", "acceptedAnswer": {"@type": "Answer", "text": "한 번에 길게 하기보다 매일 짧게 연습하고, 측정 전 워밍업하세요. 크로스헤어를 크게 움직일 때 마우스패드 대부분을 쓰도록 감도를 낮추세요. 큰 마우스패드와 일관된 책상 세팅을 쓰고, 큰 플릭은 팔꿈치, 작은 보정은 손목으로 하세요. 타겟을 지나쳐 휘두르지 말고 정확히 멈추는 데 집중하며 정확도가 속도를 이끌게 하세요."}}, {"@type": "Question", "name": "DPI나 감도가 에임에 중요한가요?", "acceptedAnswer": {"@type": "Answer", "text": "실효 감도가 중요하며 DPI 자체는 그렇지 않아요. 중요한 것은 360도 회전당 센티미터이며, 이는 DPI에 게임 또는 앱 내 감도를 곱한 값이에요. 감도가 너무 높으면 작은 보정이 예민하고 불안정해지고, 너무 낮으면 마우스패드가 부족해져요. 편안한 실효 감도를 정해 모든 게임과 트레이너에서 동일하게 유지하고, 근육 기억이 자리 잡도록 거의 바꾸지 마세요."}}, {"@type": "Question", "name": "온라인 에임 트레이너가 Aim Lab이나 Kovaak's만큼 좋은가요?", "acceptedAnswer": {"@type": "Answer", "text": "이런 브라우저 에임 트레이너는 빠른 워밍업, 클릭 속도와 정확도라는 단순 지표를 시간에 따라 추적하는 것, 새 마우스나 감도 테스트에 좋아요. Aim Lab이나 Kovaak's 같은 전용 앱은 트래킹, 플리킹, 타겟 전환, 상세 분석을 제공하는데 가벼운 웹 툴에는 없어요. 빠른 매일 반복은 온라인 트레이너를, 체계적인 훈련과 진행 그래프가 필요할 때는 데스크톱 앱을 사용하세요."}}]}</script>
 <!-- Cloudflare Web Analytics --><script data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}' defer src="https://static.cloudflareinsights.com/beacon.min.js"></script><!-- End Cloudflare Web Analytics -->
@@ -224,6 +225,9 @@
 <script>
 window.SF_PAGE_I18N = {
   en: {
+    share_btn: "Share result",
+    share_line: "{n} ms per target ({c} targets)",
+    share_name: "Aim Trainer",
     cat_fun: "Fun & Tests",
     more_tools: "More fun & tests",
     all_in_cat: "All Fun & Tests tools",
@@ -256,6 +260,9 @@ window.SF_PAGE_I18N = {
         x_start: "Start"
       },
   ko: {
+    share_btn: "결과 공유",
+    share_line: "타깃당 {n}ms ({c}개)",
+    share_name: "에임 트레이너",
     cat_fun: "재미 & 테스트",
     more_tools: "재미 & 테스트 더 보기",
     all_in_cat: "재미 & 테스트 전체",
@@ -289,7 +296,7 @@ window.SF_PAGE_I18N = {
       }
 };
 </script>
-<script src="/shared/rank.js?v=20261209e"></script>
+<script src="/shared/rank.js?v=20261214a"></script>
 <script src="/shared/card.js?v=20261209d"></script>
 <script>
   var rank = SFRank.attach(document.getElementById('rankBox'), 'aim', 'ms', ['과녁 10개 모드 기록만 올라가요.', 'Only 10-target runs are ranked.']);
@@ -397,6 +404,7 @@ window.SF_PAGE_I18N = {
   }
 
   function finish() {
+    if (window.SFCount) SFCount('done');
     playing = false;
     var total = Math.round(performance.now() - startT);
     var avg = Math.round(total / count);
@@ -424,11 +432,17 @@ window.SF_PAGE_I18N = {
           '<div class="stat-cell"><div class="stat-label">' + t('stat_misses') + '</div><div class="stat-val">' + misses + '</div></div>' +
           '<div class="stat-cell"><div class="stat-label">' + t('stat_accuracy') + '</div><div class="stat-val">' + accuracy + '%</div></div>' +
         '</div>' +
-        '<button class="btn" id="retryBtn" type="button">' + t('btn_retry') + '</button>' +
+        '<button class="btn" id="retryBtn" type="button">' + t('btn_retry') + '</button> ' +
+        '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
+        '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
         '<div class="yourbest" id="yourBest"></div>' +
       '</div>';
     yourBestEl = document.getElementById('yourBest');
     showBest();
+    document.getElementById('shareBtn').addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      SFShare(t('share_line').replace('{n}', avg).replace('{c}', count), t('share_name'), document.getElementById('shareNote'));
+    });
     document.getElementById('retryBtn').addEventListener('click', function (ev) {
       ev.stopPropagation();
       reset();
@@ -496,7 +510,7 @@ function toggleFaq(btn) {
   btn.closest('.faq-item').classList.toggle('open');
 }
 </script>
-<script src="/shared/game-page.js?v=20261209a"></script>
+<script src="/shared/game-page.js?v=20261214a"></script>
 <script src="/shared/i18n.js?v=20261209a"></script>
 </body>
 </html>
