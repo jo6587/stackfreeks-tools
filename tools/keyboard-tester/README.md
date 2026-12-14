@@ -1,6 +1,6 @@
 # Keyboard Tester
 
-> Live: https://tools.stackfreeks.com/test/keyboard-tester/
+> Live: https://tools.stackfreeks.com/tools/keyboard-tester/
 
 Test every key on your keyboard online. Press keys to light up an on-screen
 layout, track which keys you've tested, and check for a stuck key, chatter, or
