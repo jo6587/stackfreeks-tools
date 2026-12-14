@@ -117,7 +117,9 @@ UI_ICONS = ["search", "chevron-down", "arrow-left", "arrow-right", "arrow-up-rig
             "monitor", "cloud-off", "user-round-x", "circle-check", "sun", "moon",
             # tool controls (copy/upload/download buttons, drop zones, pass/fail marks, score)
             "copy", "upload", "download", "check", "x", "eye", "eye-off",
-            "triangle-alert", "trophy", "heart", "circle-x", "info"]
+            "triangle-alert", "trophy", "heart", "circle-x", "info",
+            # 효과음 켜기/끄기 (shared/sfx.js, 2026-12-14)
+            "volume-2", "volume-x"]
 
 
 def sprite_names():
