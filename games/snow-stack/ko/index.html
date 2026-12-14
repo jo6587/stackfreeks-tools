@@ -83,6 +83,11 @@
     .btn .ico { width: 20px; height: 20px; flex: none; stroke-width: 2; }
     .note { margin-top: 10px; min-height: 1.4em; font-size: 14px; color: var(--ink-2); }
     .note.ok { background: var(--good); color: var(--good-fg); padding: 8px 12px; border-radius: var(--r-s); }
+    .note.no { background: var(--bad); color: var(--bad-fg); padding: 8px 12px; border-radius: var(--r-s); }
+    /* 랭킹에 올리기: 닉네임 칸 + 버튼(회원증 닉네임이 있으면 rank.js가 칸을 숨기고 이름만 보여 준다) */
+    .submit { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .submit input { flex: 1; min-width: 0; min-height: 48px; font: inherit; font-size: 17px; padding: 6px 14px; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
+    .res-actions .wide { grid-column: 1 / -1; }
     .more { margin-top: 18px; padding-top: 12px; border-top: 2px dashed var(--line-2); }
     .more h3 { font-size: 20px; margin-bottom: 6px; }
     .more ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
@@ -177,7 +182,12 @@
       <li>15~21단: 텐트보다 큰 눈탑</li>
       <li>22단 이상: 캠프장 전설 눈탑</li>
     </ol>
-    <p class="note">기록은 이 기기에만 남고, 어디에도 보내지 않아요.</p>
+    <p class="note">내 최고 기록은 이 기기에만 남아요. 랭킹에 올리면 닉네임, 이 기기에만 저장되는 무작위 번호, 단 수가 랭킹 서버에 저장돼요. 판을 시작·끝·공유한 횟수는 개인정보 없이 숫자로만 세요.</p>
+  </section>
+  <section class="rank-box" id="rankBox" aria-labelledby="top-h">
+    <h2 id="top-h">눈사람 쌓기 랭킹</h2>
+    <ol class="rank-list" id="top"><li class="ghost" aria-hidden="true"><span class="rank-no">1</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>단</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">2</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>단</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">3</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>단</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">4</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>단</small></span></li><li class="ghost" aria-hidden="true"><span class="rank-no">5</span><span class="rank-nick">—</span><span class="digits"><b>–</b><b>–</b><b>–</b><small>단</small></span></li><li class="empty">랭킹을 불러오는 중이에요.</li></ol>
+    <p class="note"><a href="/ranking/ko/">전체 랭킹</a></p>
   </section>
 
   <dialog class="sheet" id="resultSheet" aria-labelledby="res-h">
@@ -198,9 +208,15 @@
           <p><b>다음 등급</b> <span id="res-next"></span></p>
         </div>
       </div>
+      <form class="submit" id="submit-form" hidden>
+        <label class="sr-only" for="nick">닉네임</label>
+        <input id="nick" name="nick" maxlength="12" autocomplete="nickname" placeholder="닉네임 (한글·영문·숫자 12자)" required>
+        <button class="btn btn-s" type="submit">랭킹에 올리기</button>
+      </form>
       <div class="res-actions">
         <button class="btn btn-s" id="again" type="button"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-refresh-cw"/></svg>다시 하기</button>
         <button class="btn btn-2 btn-s" id="share" type="button" data-share><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-share-2"/></svg>결과 공유</button>
+        <button class="btn btn-2 btn-s wide" id="to-rank" type="button"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg>랭킹 보기</button>
       </div>
       <p class="note" id="note" aria-live="polite"></p>
       <div class="more">
@@ -213,11 +229,13 @@
   <footer class="p-foot">
     <div class="wrap">
       <nav aria-label="사이트 정보"><a href="/about/ko/">소개</a><a href="/privacy/">개인정보처리방침</a><a href="/terms/">이용약관</a><a href="/contact/">문의</a></nav>
-      <p>© 2026 StackFreeks. 이 게임은 브라우저 안에서만 돌아가요.</p>
+      <p>© 2026 StackFreeks. 랭킹에는 닉네임과 이 기기에만 저장되는 무작위 번호, 단 수만 보내요.</p>
     </div>
   </footer>
 
   <script src="/shared/play.js"></script>
+  <script src="/shared/rank.js?v=20261209e"></script>
+  <script src="/shared/card.js?v=20261209d"></script>
   <script src="/shared/game-page.js?v=20261209a"></script>
   <script>
   // 게임 규칙 숫자(무대 좌표 600x800 기준)
@@ -245,6 +263,7 @@
   const gradeOf = n => { let g = 0; GRADES.forEach((x, i) => { if (n >= x.min) g = i; }); return g; };
   const URL_KO = 'https://tools.stackfreeks.com/games/snow-stack/ko/';
   const BEST_KEY = 'sf-snow-stack-best';
+  const GAME = 'snow-stack';  // 랭킹 서버(rank-api/server.py SCORES)와 같은 이름
   const $ = id => document.getElementById(id);
   const NS = 'http://www.w3.org/2000/svg';
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -255,7 +274,7 @@
   const layerY = k => R.GROUND - R.H * (k + 1);   // k=0 받침, 1부터 쌓은 단
   function fresh() {
     const base = { x: (600 - R.W0) / 2, w: R.W0, perfect: false };
-    return { phase: 'ready', layers: [base], piece: { x: R.MARGIN, w: R.W0, dir: 1 }, left: R.TIME, cam: 0, perfects: 0, end: '', drops: [] };
+    return { phase: 'ready', layers: [base], piece: { x: R.MARGIN, w: R.W0, dir: 1 }, left: R.TIME, cam: 0, perfects: 0, end: '', drops: [], token: null };
   }
   const count = () => S.layers.length - 1;
   const speed = () => Math.min(R.SPEED_MAX, R.SPEED0 + R.SPEED_UP * count());
@@ -346,6 +365,8 @@
     if (!S || S.phase === 'over' || S.phase === 'done') return;
     if (S.phase === 'ready') {
       S.phase = 'play';
+      const r = round;  // 랭킹 일회용 표는 판이 실제로 시작될 때 받는다(서버가 한 판 시간을 잰다)
+      SFRank.start(GAME).then(t => { if (r === round) S.token = t; });
       $('drop').textContent = '눌러서 떨어뜨리기';
       say('출발!', '탑 위에 겹칠 때 눌러요.');
       return;
@@ -430,15 +451,33 @@
     $('res-next').textContent = g < GRADES.length - 1 ? `${GRADES[g + 1].min - n}단 더 쌓으면 ${GRADES[g + 1].name}` : '가장 높은 등급이에요.';
     drawArt();
     $('note').textContent = ''; $('note').className = 'note';
+    // 1단 이상이고 표를 받은 판만 랭킹에 올릴 수 있다
+    $('submit-form').hidden = !(n >= 1 && S.token);
+    if (n >= 1 && !S.token) $('note').textContent = '지금은 랭킹 서버에 닿지 않아 기록은 이 기기에만 남아요.';
+    if (n >= 1) SFRank.useCard($('submit-form'), $('nick'));
     $('controls').innerHTML = '<div class="row-2"><button class="btn" id="again2" type="button">한 번 더</button><button class="btn btn-2" id="res-open" type="button">결과 보기</button></div>';
     $('again2').addEventListener('click', start);
     $('res-open').addEventListener('click', openResult);
     openResult();
   }
 
+  $('submit-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = e.submitter || $('submit-form').querySelector('button'); btn.disabled = true;
+    const r = await SFRank.submit(GAME, S.token, $('nick').value, { score: S.out.n });
+    btn.disabled = false;
+    if (r.ok) {
+      S.token = null; $('submit-form').hidden = true;
+      S.out.pct = r.data.top_percent;
+      const where = r.data.total === 1 ? '첫 기록이에요 · 1등' : `${r.data.total}명 중 ${r.data.rank}등 · 상위 ${r.data.top_percent}%`;
+      $('note').className = 'note ok'; $('note').textContent = where + (r.data.best ? '. 내 최고 기록으로 올라갔어요.' : '. 최고 기록은 그대로예요.');
+      loadTop(true);
+    } else { $('note').className = 'note no'; $('note').textContent = r.message; }
+  });
+
   $('share').addEventListener('click', async () => {
     const o = S.out; if (!o) return;
-    const line = `${o.n}단 ${o.name} — 눈사람 쌓기`;
+    const line = `${o.n}단 ${o.name}${o.pct ? `, 상위 ${o.pct}%` : ''} — 눈사람 쌓기`;
     if (navigator.share) { try { await navigator.share({ title: '눈사람 쌓기', text: line, url: URL_KO }); return; } catch (err) { if (err.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(line + ' ' + URL_KO); $('note').className = 'note ok'; $('note').textContent = '결과 문구를 복사했어요. 붙여 넣어 자랑해 봐요.'; }
     catch (err) { $('note').className = 'note'; $('note').textContent = line + ' ' + URL_KO; }
@@ -449,6 +488,8 @@
   $('res-x').addEventListener('click', () => sheet.close());
   sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });  // 바깥 어두운 곳을 누르면 닫힌다
   $('again').addEventListener('click', start);
+  $('to-rank').addEventListener('click', () => { sheet.close(); SFSheet.open('rankSheet'); });
+  function loadTop(fresh) { SFRank.renderTop(GAME, $('top'), 5, '단', fresh); }
 
   // 누르기: 무대(터치·마우스), 버튼, 스페이스 바
   $('stage').addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); act(); });
@@ -478,7 +519,7 @@
     say(retry ? '다시 해 봐요!' : '준비됐어요?', '눈덩이가 탑 위에 올 때 눌러요.');
     last = performance.now(); raf = requestAnimationFrame(tick);
   }
-  start();
+  start(); loadTop();
   </script>
 </body>
 </html>
