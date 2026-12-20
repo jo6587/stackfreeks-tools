@@ -217,6 +217,51 @@ def glyph_fails(soup) -> list[str]:
     return out
 
 
+# sf-touch-40 (sf.css, design-guide §5-5) gives every button ::before position:absolute + a centring
+# transform on mobile. A page that hangs a visible badge on button::before (quiz option numbers) gets it
+# floated over the label unless that ::before says position:static (qa-log 2026-12-09 dev-type, 2026-12-16 first-sight).
+CSS_RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+BEFORE_SEL = re.compile(r"^(.*?)::?before\s*$")
+EMPTY_CONTENT = re.compile(r"""content\s*:\s*(?:""|''|none|normal)\s*(?:;|$)""")
+
+
+def _uses_on_button(cls: str, html: str, soup) -> bool:
+    """class `cls` sits on a <button>/[role=button] in the markup, a JS-built '<button class=…>' string,
+    or a createElement('button') whose next few statements set it."""
+    if soup.select(f"button.{cls}, [role=button].{cls}"):
+        return True
+    word = rf"(?<![\w-]){re.escape(cls)}(?![\w-])"
+    if re.search(r"<button\b[^>]*\bclass\s*=\s*\\?[\"'][^\"'>]*" + word, html):
+        return True
+    return any(re.search(word, html[m.end():m.end() + 300])
+               for m in re.finditer(r"createElement\(\s*['\"]button['\"]\s*\)", html))
+
+
+def touch_badge_fails(html: str) -> list[str]:
+    """A visible button::before (non-empty content) without position:static — sf-touch-40 moves it."""
+    soup = BeautifulSoup(html, "lxml")
+    css = re.sub(r"/\*.*?\*/", "", "\n".join(st.get_text() for st in soup.find_all("style")), flags=re.S)
+    rules: dict[str, list[str]] = {}
+    for sels, body in CSS_RULE.findall(css):
+        for sel in sels.split(","):
+            m = BEFORE_SEL.match(sel.strip())
+            if m:
+                rules.setdefault(" ".join(m.group(1).split()), []).append(body)
+    out = []
+    for base, bodies in rules.items():
+        shown = any(re.search(r"content\s*:", b) and not EMPTY_CONTENT.search(b) for b in bodies)
+        if not shown or any(re.search(r"position\s*:\s*static", b) for b in bodies):
+            continue
+        last = re.split(r"[\s>+~]+", base)[-1]
+        classes = re.findall(r"\.([\w-]+)", last)
+        on_button = re.match(r"button\b", last) or any(_uses_on_button(c, html, soup) for c in classes)
+        if on_button:
+            out.append(f"{base}::before shows content on a button but has no position:static — sf-touch-40 "
+                       f"(design-guide §5-5) makes button::before absolute + translate(-50%,-50%) on mobile and "
+                       f"floats it over the label; add 'position: static; transform: none;' to {base}::before")
+    return out
+
+
 def check(slug: str) -> tuple[list[str], list[str]]:
     d = ROOT / (slug if "/" in slug else f"tools/{slug}")  # "test/chimp" lives under test/
     page = d / "index.html"
@@ -232,6 +277,11 @@ def check(slug: str) -> tuple[list[str], list[str]]:
             html += f"\n<style>{read_sheet(sheet)}</style>"
     url = f"{BASE}/{d.relative_to(ROOT).as_posix()}/"
     fails, warns = [], []
+    if d.relative_to(ROOT).parts[0] in ("test", "games"):  # EN page and its generated KO copy
+        fails += touch_badge_fails(own)
+        ko_page = d / "ko" / "index.html"
+        if ko_page.exists():
+            fails += [f"ko/: {m}" for m in touch_badge_fails(ko_page.read_text(encoding="utf-8"))]
     if is_new_page(page):
         warns += off_token_warns(own, (ROOT / "shared" / "tokens.css").read_text(encoding="utf-8"))
 
@@ -446,6 +496,8 @@ def check_page(rel: str) -> tuple[list[str], list[str]]:
     fails, warns = [], []
     if is_new_page(page):
         warns += off_token_warns(html, (ROOT / "shared" / "tokens.css").read_text(encoding="utf-8"))
+    if rel.startswith(("test/", "games/")):
+        fails += touch_badge_fails(html)
 
     def need(ok, msg):
         if not ok:
@@ -573,6 +625,15 @@ def selftest():
     assert off_token_warns(fine, tokens) == [], off_token_warns(fine, tokens)
     assert len(off_token_warns('<style>p { color: white; font-size: 1rem }</style>', tokens)) == 2
     assert len(off_token_warns("<b style='border: 1px solid rgb(0 0 0 / .1)'></b><i style=\"font-size:15px\"></i>", tokens)) == 2
+    # sf-touch-40 badge (qa-log 2026-12-09 dev-type, 2026-12-16 first-sight)
+    badge = ("<style>.q-opt { display: flex }\n@media (max-width: 480px) { .q-opt::before { content: attr(data-n); "
+             "width: 28px } }</style><div id=o></div><script>const b = document.createElement('button');"
+             " b.className = 'q-opt'; o.append(b);</script>")
+    assert len(touch_badge_fails(badge)) == 1, touch_badge_fails(badge)
+    assert touch_badge_fails(badge.replace("width: 28px }", "width: 28px } .q-opt::before { position: static; transform: none; }")) == []
+    assert touch_badge_fails("<style>.q-opt::before { content: attr(data-n) }</style><div class='q-opt'></div>") == []  # not a button
+    assert touch_badge_fails("<style>.q-opt::before { content: '' }</style><button class='q-opt'></button>") == []  # nothing shown
+    assert len(touch_badge_fails("<style>.q-opt::before { content: '1' }</style><script>h += `<button class=\"q-opt\">`</script>")) == 1
     print("selftest OK")
     return 0
 

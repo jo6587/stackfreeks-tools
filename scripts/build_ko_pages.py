@@ -305,9 +305,22 @@ def update_sitemap(slugs):
     sm_path = ROOT / "sitemap.xml"
     text = sm_path.read_text(encoding="utf-8")
 
+    # Replace everything from the generated sections to just before </urlset>
+    # (idempotent across re-runs).
+    for marker in ("  <!-- Hand-written pages -->", "  <!-- Homepage KO -->"):
+        if marker in text:
+            start = text.index(marker)
+            break
+    else:
+        start = text.index("  <!-- Tools -->")
+    end = text.index("</urlset>")
+    # URLs already listed in the fixed top part (home, Static pages) are not repeated
+    # in the generated block (2026-12-21: /about/ was listed twice).
+    fixed_locs = set(re.findall(r"<loc>\s*([^<\s]+)\s*</loc>", text[:start]))
+
     lines = ["", "  <!-- Hand-written pages -->"]
     for u in handwritten_urls():
-        if u == f"{BASE}/":  # the EN home keeps its own entry at the top of the file
+        if u == f"{BASE}/" or u in fixed_locs:  # the EN home and Static pages keep their own entries at the top
             continue
         lines += ["  <url>", f"    <loc>{u}</loc>", "    <changefreq>weekly</changefreq>", "    <priority>0.9</priority>", "  </url>"]
     lines += ["", "  <!-- Tool list -->"]
@@ -326,16 +339,6 @@ def update_sitemap(slugs):
         lines.append("    <priority>0.7</priority>")
         lines.append("  </url>")
     block = "\n".join(lines) + "\n\n"
-
-    # Replace everything from the generated sections to just before </urlset>
-    # (idempotent across re-runs).
-    for marker in ("  <!-- Hand-written pages -->", "  <!-- Homepage KO -->"):
-        if marker in text:
-            start = text.index(marker)
-            break
-    else:
-        start = text.index("  <!-- Tools -->")
-    end = text.index("</urlset>")
     new_text = text[:start] + block.lstrip("\n") + text[end:]
     write_page(sm_path, new_text)
 
