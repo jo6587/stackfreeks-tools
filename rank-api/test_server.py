@@ -138,6 +138,25 @@ class T(unittest.TestCase):
         rows = call("/top?game=snow-stack")[1]["rows"]
         self.assertEqual(rows[0]["score"], 20)  # 단 수는 큰 값이 이긴다
 
+    def test_camp_cat(self):
+        def run(score):
+            tok = call("/start", {"game": "camp-cat"})[1]["token"]
+            time.sleep(0.35)
+            return call("/submit", {"token": tok, "game": "camp-cat", "nick": nk(), "device": str(uuid.uuid4()), "score": score})[1]
+        self.assertEqual(run(0)["error"], "bad score")
+        self.assertEqual(run(601)["error"], "bad score")  # 1초 20점 × 30초를 넘을 수 없다
+        self.assertEqual(run(300)["error"], "bad timing")  # 300점을 0.35초에 얻을 수 없다
+        cfg = server.SCORES["camp-cat"]
+        self.assertLess(cfg["min_sec"] + cfg["per"] * 585, 30)  # 가장 잘한 정직한 판(585점, 30초)은 시간 검사에 안 걸린다
+        server.SCORES["camp-cat"] = {**cfg, "per": 0.0001}
+        try:
+            self.assertEqual(run(300)["score"], 300)
+            self.assertEqual(run(585)["rank"], 1)
+        finally:
+            server.SCORES["camp-cat"] = cfg
+        rows = call("/top?game=camp-cat")[1]["rows"]
+        self.assertEqual([r["score"] for r in rows], [585, 300])  # 큰 점수가 이긴다
+
     def test_events(self):
         for kind in ("start", "start", "done", "share"):
             self.assertEqual(call("/event", {"game": "age-guess", "kind": kind})[0], 204)
