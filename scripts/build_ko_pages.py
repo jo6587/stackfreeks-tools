@@ -356,7 +356,8 @@ def write_llms_txt(tool_dirs):
         lines.append(f"- [{name}]({BASE}/{d.parent.name}/{d.name}/): {desc.get('content', '').strip() if desc else ''}")
     lines += ["", "## Games (Korean)", "", f"- [라면 물 맞추기]({BASE}/games/ramen/ko/): 눈대중으로 물 550ml를 붓고 불과 면 넣는 때를 맞추는 가벼운 한 판 게임",
               f"- [라면 물 맞추기 공략]({BASE}/guide/ramen/ko/): 게임 속 숫자(목표 550ml, 점수 계산)를 표와 FAQ로 풀어 쓴 글",
-              f"- [눈사람 쌓기]({BASE}/games/snow-stack/ko/): 좌우로 움직이는 눈덩이를 한 번 눌러 떨어뜨려 30초 동안 눈사람을 높이 쌓는 타이밍 게임"]
+              f"- [눈사람 쌓기]({BASE}/games/snow-stack/ko/): 좌우로 움직이는 눈덩이를 한 번 눌러 떨어뜨려 30초 동안 눈사람을 높이 쌓는 타이밍 게임",
+              f"- [캠프 고양이 쓰다듬기]({BASE}/games/camp-cat/ko/): 캠핑장 고양이의 표정을 보고 좋아하는 곳을 찾아 30초 동안 쓰다듬는 게임"]
     lines += ["", "## Optional", "", f"- [About]({BASE}/about/)", "- [StackFreeks blog](https://stackfreeks.com/)", ""]
     write_page(ROOT / "llms.txt", "\n".join(lines))
 

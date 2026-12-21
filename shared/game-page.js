@@ -80,7 +80,8 @@
 // 결과 공유(2026-12-14): "<점수 한 줄> — <이름>" 글과 한국어 페이지 주소를 공유 창으로 보낸다.
 // 공유 창이 없거나 실패하면 복사하고 note에 알린다. 버튼에 data-share를 붙이면 share 판 수는 위에서 센다.
 window.SFShare = function (line, name, note) {
-  var ko = (document.documentElement.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current)) === 'ko';
+  var root = document.documentElement;  // i18n.js가 없는 한국어 페이지는 <html lang>을 본다
+  var ko = (root.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current) || root.lang) === 'ko';
   var m = location.pathname.match(/^\/(games|test|tools)\/([a-z0-9-]+)\//);
   var url = 'https://tools.stackfreeks.com/' + (m ? m[1] + '/' + m[2] + '/ko/' : 'ko/');
   var text = line + ' — ' + name;

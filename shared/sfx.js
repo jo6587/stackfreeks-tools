@@ -1,6 +1,6 @@
 // /shared/sfx.js — 게임·테스트 효과음 (agents/sfx-artist.md §5). Web Audio로 합성하고 음원 파일은 없다.
 // 페이지: SFX.init({ kind: 'game' | 'test' }) 한 번, 그 뒤 SFX.play('tap') 처럼 부르기만 한다.
-//   game: tap·ok·perfect·miss·result (최대 gain 0.22)   test: pick·next·reveal (sine, 260~1050Hz, 최대 gain 0.10)
+//   game: tap·ok·perfect·miss·purr·result (최대 gain 0.22)   test: pick·next·reveal (sine, 260~1050Hz, 최대 gain 0.10)
 // 첫 pointerdown·keydown 전에는 AudioContext를 만들지 않는다(첫 입력 전 무음).
 // 켜기/끄기는 [data-sfx-toggle] 버튼, 사이트 공통 localStorage 'sf-sound' ('1' 켜짐 · '0' 꺼짐, 없으면 켜짐).
 (function () {
@@ -11,6 +11,8 @@
       ok: [{ f: 523, t: 0.12, g: 0.20 }, { f: 784, t: 0.16, g: 0.20, d: 0.08 }],
       perfect: [{ f: 659, t: 0.10, g: 0.22 }, { f: 880, t: 0.10, g: 0.22, d: 0.07 }, { f: 1175, t: 0.18, g: 0.22, d: 0.14 }],
       miss: [{ f: 330, f2: 180, t: 0.25, g: 0.18, w: 'triangle' }],
+      // 골골: 낮은 음 다섯 번을 60ms마다 떨어 0.3초. 이어서 부르면 계속 골골거린다(camp-cat)
+      purr: [0, 0.06, 0.12, 0.18, 0.24].map(function (d) { return { f: 170, f2: 120, t: 0.06, g: 0.16, d: d, w: 'triangle' }; }),
       result: [{ f: 523, t: 0.15, g: 0.20 }, { f: 659, t: 0.15, g: 0.20, d: 0.10 }, { f: 784, t: 0.35, g: 0.20, d: 0.20 }]
     },
     test: {
