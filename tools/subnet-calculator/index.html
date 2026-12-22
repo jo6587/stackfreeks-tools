@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="/shared/fonts.css?v=003b3f00" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=003b3f00"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
-  <link rel="stylesheet" href="/shared/sf.css?v=20261223b">
+  <link rel="stylesheet" href="/shared/sf.css?v=20261223c">
 
   <style>
     /* IP Subnet Calculator — tool-specific only; the shell lives in /shared/sf.css */
@@ -136,7 +136,7 @@
       <div class="input-row">
         <div class="input-group">
           <label for="ip-input" data-i18n="x_ip_address">IP Address</label>
-          <input type="text" id="ip-input" placeholder="192.168.1.0" maxlength="15" autocomplete="off" spellcheck="false" />
+          <input type="text" id="ip-input" placeholder="192.168.1.0" maxlength="18" autocomplete="off" spellcheck="false" />
         </div>
         <div class="input-group">
           <label for="prefix-input" data-i18n="x_prefix_length">Prefix Length</label>
@@ -389,7 +389,8 @@ window.SF_PAGE_I18N = {
         x_ip_class: "IP Class",
         x_network_binary: "Network Binary",
         x_cidr_notation: "CIDR Notation",
-        x_point_to_point: "point-to-point",
+        x_none_p2p: "None (point-to-point link)",
+        x_none_single: "None (single address)",
         x_multicast: "Multicast",
         x_reserved: "Reserved",
         x_err_no_ip: "Please enter an IP address.",
@@ -431,7 +432,8 @@ window.SF_PAGE_I18N = {
         x_ip_class: "IP 클래스",
         x_network_binary: "네트워크 2진 표기",
         x_cidr_notation: "CIDR 표기",
-        x_point_to_point: "point-to-point",
+        x_none_p2p: "없음 (두 장비를 잇는 링크)",
+        x_none_single: "없음 (주소 하나)",
         x_multicast: "멀티캐스트",
         x_reserved: "예약됨",
         x_err_no_ip: "IP 주소를 입력하세요.",
@@ -515,11 +517,10 @@ window.SF_PAGE_I18N = {
   }
 
   function calcSubnet(ip, prefix) {
+    // Plain decimal octets only: "1..2.3", "0x10.1.1.1" and "010.1.1.1" are not accepted
+    if (!/^(0|[1-9]\d{0,2})(\.(0|[1-9]\d{0,2})){3}$/.test(ip)) return null;
     var parts = ip.split('.').map(Number);
-    if (parts.length !== 4) return null;
-    for (var i = 0; i < 4; i++) {
-      if (isNaN(parts[i]) || parts[i] < 0 || parts[i] > 255) return null;
-    }
+    if (parts.some(function (n) { return n > 255; })) return null;
 
     var ipInt = ((parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]) >>> 0;
     var mask = prefix === 0 ? 0 : ((~0 << (32 - prefix)) >>> 0);
@@ -553,7 +554,10 @@ window.SF_PAGE_I18N = {
   window.calculate = function () {
     clearError();
     var ip = ipInput.value.trim();
-    var prefix = parseInt(prefixInput.value, 10);
+    // A pasted "192.168.1.0/24" fills both boxes
+    var cidr = /^([^\/]+)\/(\d{1,2})$/.exec(ip);
+    if (cidr) { ip = ipInput.value = cidr[1].trim(); prefixInput.value = prefixSlider.value = cidr[2]; }
+    var prefix = /^\d{1,2}$/.test(prefixInput.value) ? +prefixInput.value : NaN;
 
     if (!ip) { showError(T('x_err_no_ip', 'Please enter an IP address.')); return; }
     if (isNaN(prefix) || prefix < 0 || prefix > 32) { showError(T('x_err_prefix_range', 'Prefix length must be between 0 and 32.')); return; }
@@ -565,15 +569,15 @@ window.SF_PAGE_I18N = {
     cidrBadge.textContent = toIP(r.network) + '/' + prefix;
 
     // Results table
-    var p2p = '(' + T('x_point_to_point', 'point-to-point') + ')';
+    var noBroadcast = prefix === 32 ? T('x_none_single', 'None (single address)') : T('x_none_p2p', 'None (point-to-point link)');
     var rows = [
       [T('x_ip_address', 'IP Address'), toIP(r.ipInt), false],
       [T('x_network_address', 'Network Address'), toIP(r.network), false],
-      [T('x_broadcast_address', 'Broadcast Address'), toIP(r.broadcast), false],
+      [T('x_broadcast_address', 'Broadcast Address'), prefix >= 31 ? noBroadcast : toIP(r.broadcast), false],
       [T('x_subnet_mask', 'Subnet Mask'), toIP(r.mask), false],
       [T('x_wildcard_mask', 'Wildcard Mask'), toIP(~r.mask >>> 0), false],
-      [T('x_first_usable_host', 'First Usable Host'), prefix >= 31 ? p2p : toIP(r.firstHost), false],
-      [T('x_last_usable_host', 'Last Usable Host'), prefix >= 31 ? p2p : toIP(r.lastHost), false],
+      [T('x_first_usable_host', 'First Usable Host'), toIP(r.firstHost), false],
+      [T('x_last_usable_host', 'Last Usable Host'), toIP(r.lastHost), false],
       [T('x_usable_hosts', 'Usable Hosts'), formatNumber(r.usableHosts), true],
       [T('x_total_addresses', 'Total Addresses'), formatNumber(r.totalAddresses), false],
       [T('x_ip_class', 'IP Class'), ipClass(r.firstOctet), false],

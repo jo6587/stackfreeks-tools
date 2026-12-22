@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="/shared/fonts.css?v=003b3f00" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=003b3f00"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
-  <link rel="stylesheet" href="/shared/sf.css?v=20261223b">
+  <link rel="stylesheet" href="/shared/sf.css?v=20261223c">
 
   <style>
     /* .htpasswd Generator — tool-specific only; the shell lives in /shared/sf.css */
@@ -312,7 +312,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"Htpasswd Generator","description":"Htpasswd generator for Apache and Nginx basic auth. Create bcrypt, MD5, SHA1 or plain .htpasswd entries. Client-side, free.","url":"https://tools.stackfreeks.com/tools/htpasswd-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is an .htpasswd file?","acceptedAnswer":{"@type":"Answer","text":"An .htpasswd file is a flat text file that stores username and hashed password pairs, one per line. Apache and Nginx use it to enforce HTTP Basic Authentication — prompting visitors for a username and password before serving protected content."}},{"@type":"Question","name":"Which hash format should I use?","acceptedAnswer":{"@type":"Answer","text":"bcrypt is the best choice for new setups. It's slow by design (making brute-force attacks impractical) and is supported by Apache 2.4+ and Nginx via the auth_basic module with a bcrypt-capable PAM backend. MD5-APR ( $apr1$ ) is widely supported but weaker. SHA1 is legacy and should be avoided on new deployments. Plain text is never acceptable in production."}},{"@type":"Question","name":"Is bcrypt safe for .htpasswd?","acceptedAnswer":{"@type":"Answer","text":"Yes. bcrypt at cost factor 10 requires roughly 100ms per hash check, making automated credential-stuffing attacks extremely slow. Apache 2.4+ supports bcrypt natively via AuthType Basic + AuthUserFile . Note: Nginx does not natively verify bcrypt hashes — you need a bcrypt-capable PAM module or a reverse-proxy auth solution."}},{"@type":"Question","name":"How do I use .htpasswd with Nginx?","acceptedAnswer":{"@type":"Answer","text":"Add these directives to your Nginx server or location block: auth_basic \"Protected Area\"; auth_basic_user_file /etc/nginx/.htpasswd; Nginx supports MD5-APR and SHA1 natively. For bcrypt support, install the libnginx-mod-http-auth-pam package and configure PAM."}},{"@type":"Question","name":"Is my password sent to a server?","acceptedAnswer":{"@type":"Answer","text":"No. This tool runs entirely in your browser. All hashing is performed client-side using JavaScript — bcrypt via the bcryptjs library, SHA1 via the Web Crypto API, and MD5-APR via a self-contained pure-JS implementation. No data is transmitted anywhere."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is an .htpasswd file?","acceptedAnswer":{"@type":"Answer","text":"An .htpasswd file is a flat text file that stores username and hashed password pairs, one per line. Apache and Nginx use it to enforce HTTP Basic Authentication — prompting visitors for a username and password before serving protected content."}},{"@type":"Question","name":"Which hash format should I use?","acceptedAnswer":{"@type":"Answer","text":"bcrypt is the best choice for new setups. It's slow by design (making brute-force attacks impractical) and works in Apache 2.4+ and in Nginx on current Linux releases. MD5-APR ( $apr1$ ) is widely supported but weaker. SHA1 is legacy and should be avoided on new deployments. Plain text is never acceptable in production."}},{"@type":"Question","name":"Is bcrypt safe for .htpasswd?","acceptedAnswer":{"@type":"Answer","text":"Yes. bcrypt at cost factor 10 requires roughly 100ms per hash check, making automated credential-stuffing attacks extremely slow. Apache 2.4+ supports bcrypt natively via AuthType Basic + AuthUserFile . Nginx checks bcrypt through the system's crypt() function, so it works on current Linux releases such as Debian 11+, Ubuntu 20.04+ and Alpine."}},{"@type":"Question","name":"How do I use .htpasswd with Nginx?","acceptedAnswer":{"@type":"Answer","text":"Add these directives to your Nginx server or location block: auth_basic \"Protected Area\"; auth_basic_user_file /etc/nginx/.htpasswd; Nginx reads MD5-APR and SHA1 itself. Nginx checks bcrypt through the system's crypt() function, so it works on current Linux releases such as Debian 11+, Ubuntu 20.04+ and Alpine."}},{"@type":"Question","name":"Is my password sent to a server?","acceptedAnswer":{"@type":"Answer","text":"No. This tool runs entirely in your browser. All hashing is performed client-side using JavaScript — bcrypt via the bcryptjs library, SHA1 via the Web Crypto API, and MD5-APR via a self-contained pure-JS implementation. No data is transmitted anywhere."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -445,6 +445,7 @@
               <span class="lang-en">Generate .htpasswd Entry</span>
               <span class="lang-ko">.htpasswd 항목 생성</span>
             </button>
+            <p id="formError" role="alert" style="margin:8px 0 0;font-size:14px;color:var(--danger)"></p>
           </div>
 
         </div>
@@ -554,15 +555,15 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Which hash format should I use?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a"><strong>bcrypt</strong> is the best choice for new setups. It's slow by design (making brute-force attacks impractical) and is supported by Apache 2.4+ and Nginx via the <code>auth_basic</code> module with a bcrypt-capable PAM backend. MD5-APR (<code>$apr1$</code>) is widely supported but weaker. SHA1 is legacy and should be avoided on new deployments. Plain text is never acceptable in production.</div>
+        <div class="faq-a"><strong>bcrypt</strong> is the best choice for new setups. It's slow by design (making brute-force attacks impractical) and works in Apache 2.4+ and in Nginx on current Linux releases. MD5-APR (<code>$apr1$</code>) is widely supported but weaker. SHA1 is legacy and should be avoided on new deployments. Plain text is never acceptable in production.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Is bcrypt safe for .htpasswd?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes. bcrypt at cost factor 10 requires roughly 100ms per hash check, making automated credential-stuffing attacks extremely slow. Apache 2.4+ supports bcrypt natively via <code>AuthType Basic</code> + <code>AuthUserFile</code>. Note: Nginx does <em>not</em> natively verify bcrypt hashes — you need a bcrypt-capable PAM module or a reverse-proxy auth solution.</div>
+        <div class="faq-a">Yes. bcrypt at cost factor 10 requires roughly 100ms per hash check, making automated credential-stuffing attacks extremely slow. Apache 2.4+ supports bcrypt natively via <code>AuthType Basic</code> + <code>AuthUserFile</code>. Nginx checks bcrypt through the system's crypt() function, so it works on current Linux releases such as Debian 11+, Ubuntu 20.04+ and Alpine.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I use .htpasswd with Nginx?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Add these directives to your Nginx <code>server</code> or <code>location</code> block:<br><br><code>auth_basic "Protected Area";<br>auth_basic_user_file /etc/nginx/.htpasswd;</code><br><br>Nginx supports MD5-APR and SHA1 natively. For bcrypt support, install the <code>libnginx-mod-http-auth-pam</code> package and configure PAM.</div>
+        <div class="faq-a">Add these directives to your Nginx <code>server</code> or <code>location</code> block:<br><br><code>auth_basic "Protected Area";<br>auth_basic_user_file /etc/nginx/.htpasswd;</code><br><br>Nginx reads MD5-APR and SHA1 itself. Nginx checks bcrypt through the system's crypt() function, so it works on current Linux releases such as Debian 11+, Ubuntu 20.04+ and Alpine.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Is my password sent to a server?</span><span class="faq-icon">+</span></button>
@@ -577,15 +578,15 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>어떤 해시 형식을 사용해야 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">새 설정에는 <strong>bcrypt</strong>가 가장 좋은 선택입니다. 설계상 느리게 동작해 무차별 대입 공격을 실용적으로 불가능하게 만들며, Apache 2.4+와 Nginx(bcrypt 지원 PAM 백엔드)에서 지원됩니다. MD5-APR(<code>$apr1$</code>)은 광범위하게 지원되지만 보안이 약합니다. SHA1은 레거시 형식으로 새 환경에는 피하세요. 평문은 프로덕션에서 절대 사용하면 안 됩니다.</div>
+        <div class="faq-a">새 설정에는 <strong>bcrypt</strong>가 가장 좋은 선택입니다. 설계상 느리게 동작해 무차별 대입 공격을 실용적으로 불가능하게 만들며, Apache 2.4+와 요즘 리눅스의 Nginx에서 동작합니다. MD5-APR(<code>$apr1$</code>)은 광범위하게 지원되지만 보안이 약합니다. SHA1은 레거시 형식으로 새 환경에는 피하세요. 평문은 프로덕션에서 절대 사용하면 안 됩니다.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>bcrypt는 .htpasswd에 안전한가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네. 비용 인자(cost factor) 10의 bcrypt는 해시 검증에 약 100ms가 소요되어 자동화된 크리덴셜 스터핑 공격을 극도로 느리게 만듭니다. Apache 2.4+는 <code>AuthType Basic</code> + <code>AuthUserFile</code> 조합으로 bcrypt를 기본 지원합니다. 단, Nginx는 기본적으로 bcrypt 해시를 검증하지 않으므로 bcrypt 지원 PAM 모듈이나 리버스 프록시 인증 솔루션이 필요합니다.</div>
+        <div class="faq-a">네. 비용 인자(cost factor) 10의 bcrypt는 해시 검증에 약 100ms가 소요되어 자동화된 크리덴셜 스터핑 공격을 극도로 느리게 만듭니다. Apache 2.4+는 <code>AuthType Basic</code> + <code>AuthUserFile</code> 조합으로 bcrypt를 기본 지원합니다. Nginx는 시스템의 crypt() 함수로 bcrypt를 확인하므로 Debian 11+, Ubuntu 20.04+, Alpine 같은 요즘 리눅스에서 동작합니다.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Nginx에서 .htpasswd를 어떻게 사용하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Nginx <code>server</code> 또는 <code>location</code> 블록에 다음 지시어를 추가하세요:<br><br><code>auth_basic "Protected Area";<br>auth_basic_user_file /etc/nginx/.htpasswd;</code><br><br>Nginx는 MD5-APR과 SHA1을 기본 지원합니다. bcrypt 지원이 필요하면 <code>libnginx-mod-http-auth-pam</code> 패키지를 설치하고 PAM을 설정하세요.</div>
+        <div class="faq-a">Nginx <code>server</code> 또는 <code>location</code> 블록에 다음 지시어를 추가하세요:<br><br><code>auth_basic "Protected Area";<br>auth_basic_user_file /etc/nginx/.htpasswd;</code><br><br>Nginx는 MD5-APR과 SHA1을 직접 읽습니다. Nginx는 시스템의 crypt() 함수로 bcrypt를 확인하므로 Debian 11+, Ubuntu 20.04+, Alpine 같은 요즘 리눅스에서 동작합니다.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>비밀번호가 서버로 전송되나요?</span><span class="faq-icon">+</span></button>
@@ -732,13 +733,13 @@
     const users = [];
     const u0 = document.getElementById('username0').value.trim();
     const p0 = document.getElementById('password0').value;
-    if (u0) users.push({ username: u0, password: p0 });
+    if (u0 || p0) users.push({ username: u0, password: p0 });
 
     document.querySelectorAll('.user-row-block').forEach(block => {
       const idx = block.id.replace('userBlock', '');
       const u = document.getElementById('username' + idx);
       const p = document.getElementById('password' + idx);
-      if (u && u.value.trim()) users.push({ username: u.value.trim(), password: p.value });
+      if (u && (u.value.trim() || p.value)) users.push({ username: u.value.trim(), password: p.value });
     });
     return users;
   }
@@ -756,6 +757,8 @@
   // ── MD5 / APR1 implementation ──
   // Pure-JS APR1-MD5 ($apr1$) — Apache-specific variant of MD5-crypt
   function apr1Md5(password, salt) {
+    // Work on UTF-8 bytes, like openssl and htpasswd do
+    password = String.fromCharCode(...new TextEncoder().encode(password));
     // Underlying MD5 (pure JS)
     function md5(input) {
       function safeAdd(x, y) {
@@ -921,7 +924,8 @@
     switch (format) {
       case 'bcrypt': {
         const bcryptLib = window.dcodeIO ? window.dcodeIO.bcrypt : window.bcrypt;
-        const hash = bcryptLib.hashSync(password, 10);
+        // $2a$ and $2y$ are the same algorithm; Apache's own htpasswd writes $2y$
+        const hash = bcryptLib.hashSync(password, 10).replace(/^\$2[ab]\$/, '$2y$');
         return username + ':' + hash;
       }
       case 'apr1': {
@@ -943,6 +947,8 @@
   // ── Main generate function ──
   async function generate() {
     const users = collectUsers();
+    const alert = msg => { document.getElementById('formError').textContent = msg; };
+    alert('');
     if (users.length === 0) {
       alert(sfT('x_need_username'));
       return;
@@ -952,6 +958,7 @@
       if (!u.username) { alert(sfT('x_fill_usernames')); return; }
       if (!u.password) { alert(sfT('x_fill_passwords')); return; }
       if (u.username.includes(':')) { alert(sfT('x_no_colon')); return; }
+      if (getFormat() === 'bcrypt' && new TextEncoder().encode(u.password).length > 72) { alert(sfT('x_too_long')); return; }
     }
 
     const btn = document.getElementById('generateBtn');
@@ -1071,6 +1078,7 @@ window.SF_PAGE_I18N = {
         x_need_username: "Please enter at least one username.",
         x_no_colon: "Usernames cannot contain a colon (:).",
         x_eg_admin: "e.g. admin",
+        x_too_long: "bcrypt only reads the first 72 bytes. Use a shorter password.",
         x_eg_editor: "e.g. editor",
         x_fmt_bcrypt_desc: "$2y$… · most secure",
         x_fmt_apr1_desc: "$apr1$… · Apache compat",
@@ -1104,6 +1112,7 @@ window.SF_PAGE_I18N = {
         x_need_username: "사용자명을 하나 이상 입력하세요.",
         x_no_colon: "사용자명에는 콜론(:)을 쓸 수 없습니다.",
         x_eg_admin: "예: admin",
+        x_too_long: "bcrypt는 앞의 72바이트만 읽습니다. 더 짧은 비밀번호를 쓰세요.",
         x_eg_editor: "예: editor",
         x_fmt_bcrypt_desc: "$2y$… · 가장 안전",
         x_fmt_apr1_desc: "$apr1$… · Apache 호환",

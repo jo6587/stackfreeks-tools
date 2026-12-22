@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="/shared/fonts.css?v=003b3f00" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=003b3f00"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
-  <link rel="stylesheet" href="/shared/sf.css?v=20261223b">
+  <link rel="stylesheet" href="/shared/sf.css?v=20261223c">
 
   <style>
     /* PM2 Ecosystem Config Generator — tool-specific only; the shell lives in /shared/sf.css */
@@ -440,7 +440,8 @@
         download_btn: 'Download',
         x_cluster_multi_core_load_balancing: "cluster (multi-core load balancing)",
         x_fork_single_process: "fork (single process)",
-        x_need_script: "Script path is required — enter the entry file that starts your app.",
+        x_bad_maxmem: "Write the memory limit as a number with K, M or G, like 500M or 1G.",
+    x_need_script: "Script path is required — enter the entry file that starts your app.",
         x_value: "value",
         x_ph_maxmem: "500M (optional)",
       },
@@ -477,7 +478,8 @@
         download_btn: '다운로드',
         x_cluster_multi_core_load_balancing: "cluster (멀티코어 부하 분산)",
         x_fork_single_process: "fork (단일 프로세스)",
-        x_need_script: "스크립트 경로는 필수입니다 — 앱을 실행하는 진입 파일을 입력하세요.",
+        x_bad_maxmem: "메모리 한도는 500M, 1G처럼 숫자 뒤에 K, M, G를 붙여 쓰세요.",
+    x_need_script: "스크립트 경로는 필수입니다 — 앱을 실행하는 진입 파일을 입력하세요.",
         x_value: "값",
         x_ph_maxmem: "500M (선택)",
       }
@@ -492,7 +494,7 @@
         env: [['NODE_ENV', 'production'], ['PORT', '3000']],
       },
       nextjs: {
-        name: 'nextjs-app', script: 'node_modules/next/dist/bin/next',
+        name: 'nextjs-app', script: 'node_modules/next/dist/bin/next start',
         instances: 1, instancesMax: true, mode: 'cluster',
         watch: false, autorestart: true, maxmem: '500M',
         env: [['NODE_ENV', 'production'], ['PORT', '3000']],
@@ -547,7 +549,10 @@
 
     function generate() {
       const name = document.getElementById('app-name').value.trim() || 'app';
-      const script = document.getElementById('app-script').value.trim();
+      // "server.js --port 3000" -> script + args
+      const scriptLine = document.getElementById('app-script').value.trim();
+      const script = scriptLine.split(/\s+/)[0];
+      const args = scriptLine.slice(script.length).trim();
       const isMax = document.getElementById('app-instances-max').checked;
       const instancesNum = parseInt(document.getElementById('app-instances').value, 10) || 1;
       const mode = document.getElementById('app-mode').value;
@@ -558,6 +563,13 @@
       const outEl = document.getElementById('config-out');
       if (!script) {
         outEl.innerHTML = '<div class="placeholder-msg">' + sfT('x_need_script') + '</div>';
+        outEl._raw = '';
+        document.getElementById('cmd-block').style.display = 'none';
+        return;
+      }
+
+      if (maxmem && !/^\d+[KMG]?$/i.test(maxmem)) {
+        outEl.innerHTML = '<div class="placeholder-msg">' + sfT('x_bad_maxmem') + '</div>';
         outEl._raw = '';
         document.getElementById('cmd-block').style.display = 'none';
         return;
@@ -582,6 +594,7 @@
       lines.push('    {');
       lines.push('      name: ' + JSON.stringify(name) + ',');
       lines.push('      script: ' + JSON.stringify(script) + ',');
+      if (args) lines.push('      args: ' + JSON.stringify(args) + ',');
       lines.push('      instances: ' + instancesVal + ',');
       lines.push('      exec_mode: ' + JSON.stringify(mode) + ',');
       lines.push('      watch: ' + watch + ',');
@@ -591,7 +604,7 @@
         lines.push('      env: {');
         envPairs.forEach(([k, v], i) => {
           const comma = i < envPairs.length - 1 ? ',' : '';
-          lines.push('        ' + k + ': ' + JSON.stringify(v) + comma);
+          lines.push('        ' + (/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)) + ': ' + JSON.stringify(v) + comma);
         });
         lines.push('      }');
       } else {

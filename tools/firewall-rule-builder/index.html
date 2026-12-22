@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="/shared/fonts.css?v=003b3f00" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=003b3f00"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
-  <link rel="stylesheet" href="/shared/sf.css?v=20261223b">
+  <link rel="stylesheet" href="/shared/sf.css?v=20261223c">
 
   <style>
     /* Firewall Rule Builder — tool-specific only; the shell lives in /shared/sf.css */
@@ -215,7 +215,7 @@
             <span class="rule-count" id="rule-count"></span>
           </div>
           <div class="btn-row">
-            <button class="btn btn-success" onclick="copyScript()" data-i18n="btn_copy_script">Copy Script</button>
+            <button class="btn btn-success" onclick="copyScript(this)" data-i18n="btn_copy_script">Copy Script</button>
             <button class="btn btn-danger" onclick="clearScript()" data-i18n="btn_clear">Clear</button>
           </div>
         </div>
@@ -430,7 +430,14 @@ stackfreeks.com에서 Linux 서버 보안 · 방화벽 가이드 보기 →
         x_forward_forward: "Forward (FORWARD)",
         x_inbound_input: "Inbound (INPUT)",
         x_outbound_output: "Outbound (OUTPUT)",
-        x_reject_reject: "Reject (REJECT)"
+        x_reject_reject: "Reject (REJECT)",
+        x_err_port: "Check the port: use 1 to 65535, a list like 80, 443, or a range like 8000:8090.",
+        x_err_ports_many: "One rule takes up to 15 ports, and a range counts as 2. Split the list into two rules.",
+        x_err_src: "Check the source: use one address like 192.168.1.10 or a range like 192.168.1.0/24.",
+        x_err_dst: "Check the destination: use one address like 10.0.0.1 or a range like 10.0.0.0/8.",
+        x_err_mix: "Source and destination must both be IPv4 or both be IPv6.",
+        x_err_iface: "Check the interface name, for example eth0. Run ip link to list yours.",
+        x_err_ufw_icmp: "ufw has no command for ICMP. Ping rules are in /etc/ufw/before.rules, or use the iptables tab."
       },
       ko: {
         cat_devops: "DevOps & 설정 생성기",
@@ -471,7 +478,14 @@ stackfreeks.com에서 Linux 서버 보안 · 방화벽 가이드 보기 →
         x_forward_forward: "포워드 (FORWARD)",
         x_inbound_input: "인바운드 (INPUT)",
         x_outbound_output: "아웃바운드 (OUTPUT)",
-        x_reject_reject: "거부 (REJECT)"
+        x_reject_reject: "거부 (REJECT)",
+        x_err_port: "포트를 확인하세요. 1~65535, 80, 443 같은 목록, 8000:8090 같은 범위를 쓸 수 있습니다.",
+        x_err_ports_many: "규칙 하나에는 포트를 15개까지 넣을 수 있고, 범위는 2개로 셉니다. 규칙을 둘로 나누세요.",
+        x_err_src: "출발지를 확인하세요. 예: 192.168.1.10 또는 192.168.1.0/24.",
+        x_err_dst: "목적지를 확인하세요. 예: 10.0.0.1 또는 10.0.0.0/8.",
+        x_err_mix: "출발지와 목적지는 둘 다 IPv4이거나 둘 다 IPv6이어야 합니다.",
+        x_err_iface: "인터페이스 이름을 확인하세요. 예: eth0. ip link로 목록을 볼 수 있습니다.",
+        x_err_ufw_icmp: "ufw에는 ICMP용 명령이 없습니다. 핑 규칙은 /etc/ufw/before.rules에 있습니다. 또는 iptables 탭을 쓰세요."
       }
     };
   </script>
@@ -527,7 +541,7 @@ stackfreeks.com에서 Linux 서버 보안 · 방화벽 가이드 보기 →
       const lang = document.documentElement.lang === 'ko' ? 'ko' : 'en';
 
       if (!rule || (fwType === 'ufw' && direction === 'fwd')) {
-        el.textContent = el.dataset['placeholder' + (lang === 'ko' ? 'Ko' : 'En')];
+        el.textContent = ruleError ? sfT(ruleError) : el.dataset['placeholder' + (lang === 'ko' ? 'Ko' : 'En')];
         el.classList.add('placeholder');
       } else {
         el.textContent = rule;
@@ -536,7 +550,9 @@ stackfreeks.com에서 Linux 서버 보안 · 방화벽 가이드 보기 →
     }
 
     // ─── Rule generators ──────────────────────────────────
+    let ruleError = '';
     function generateRule() {
+      ruleError = '';
       const direction = document.getElementById('sel-direction').value;
       const action    = document.getElementById('sel-action').value;
       const protocol  = document.getElementById('sel-protocol').value;
@@ -547,80 +563,75 @@ stackfreeks.com에서 Linux 서버 보안 · 방화벽 가이드 보기 →
 
       if (fwType === 'ufw' && direction === 'fwd') return null;
 
+      ruleError = checkInputs(direction, protocol, port, src, dst, iface);
+      if (ruleError) return null;
+
       return fwType === 'iptables'
         ? buildIptables(direction, action, protocol, port, src, dst, iface)
         : buildUfw(direction, action, protocol, port, src, dst);
     }
 
-    function buildIptables(direction, action, protocol, port, src, dst, iface) {
-      const chainMap = { in: 'INPUT', out: 'OUTPUT', fwd: 'FORWARD' };
-      const chain = chainMap[direction];
-
-      let cmd = `iptables -A ${chain}`;
-
-      if (protocol !== 'all') {
-        cmd += ` -p ${protocol}`;
-      }
-
-      if (iface) {
-        if (direction === 'in' || direction === 'fwd') {
-          cmd += ` -i ${iface}`;
-        } else {
-          cmd += ` -o ${iface}`;
-        }
-      }
-
-      if (src && (direction === 'in' || direction === 'fwd')) {
-        cmd += ` -s ${src}`;
-      }
-
-      if (dst && (direction === 'out' || direction === 'fwd')) {
-        cmd += ` -d ${dst}`;
-      }
-
-      if (port && protocol !== 'icmp' && protocol !== 'all') {
-        cmd += ` --dport ${port}`;
-      }
-
-      cmd += ` -j ${action}`;
-      return cmd;
+    // 4 or 6 for a valid address (CIDR allowed), 0 when it is not one
+    function ipKind(s) {
+      const m = /^([^\/]+)(?:\/(\d{1,3}))?$/.exec(s);
+      if (!m) return 0;
+      const v4 = m[1].split('.');
+      if (v4.length === 4 && v4.every(o => /^(0|[1-9]\d{0,2})$/.test(o) && +o < 256)) return m[2] === undefined || +m[2] <= 32 ? 4 : 0;
+      if (!/^[0-9a-f:.]+$/i.test(m[1]) || !m[1].includes(':')) return 0;
+      try { new URL('http://[' + m[1] + ']/'); } catch (e) { return 0; }
+      return m[2] === undefined || +m[2] <= 128 ? 6 : 0;
     }
 
+    // "80, 443" -> ["80", "443"]; null when a port or range is wrong
+    function parsePorts(s) {
+      const list = s.split(/[\s,]+/).filter(Boolean).map(p => p.replace('-', ':'));
+      const ok = p => {
+        const m = /^(\d{1,5})(?::(\d{1,5}))?$/.exec(p);
+        return m && +m[1] >= 1 && +m[1] <= 65535 && (m[2] === undefined || (+m[2] > +m[1] && +m[2] <= 65535));
+      };
+      return list.every(ok) ? list : null;
+    }
+
+    function checkInputs(direction, protocol, port, src, dst, iface) {
+      if (fwType === 'ufw' && protocol === 'icmp') return 'x_err_ufw_icmp';
+      if ((protocol === 'tcp' || protocol === 'udp') && port) {
+        const ports = parsePorts(port);
+        if (!ports) return 'x_err_port';
+        if (ports.reduce((n, p) => n + (p.includes(':') ? 2 : 1), 0) > 15) return 'x_err_ports_many';
+      }
+      if (src && direction !== 'out' && !ipKind(src)) return 'x_err_src';
+      if (dst && direction !== 'in' && !ipKind(dst)) return 'x_err_dst';
+      if (direction === 'fwd' && src && dst && ipKind(src) !== ipKind(dst)) return 'x_err_mix';
+      if (fwType === 'iptables' && iface && !/^[\w.@+-]{1,15}$/.test(iface)) return 'x_err_iface';
+      return '';
+    }
+
+    function buildIptables(direction, action, protocol, port, src, dst, iface) {
+      const chain = { in: 'INPUT', out: 'OUTPUT', fwd: 'FORWARD' }[direction];
+      const useSrc = src && direction !== 'out';
+      const useDst = dst && direction !== 'in';
+      const v6 = (useSrc && ipKind(src) === 6) || (useDst && ipKind(dst) === 6);
+
+      let cmd = `${v6 ? 'ip6tables' : 'iptables'} -A ${chain}`;
+      if (protocol !== 'all') cmd += ` -p ${v6 && protocol === 'icmp' ? 'ipv6-icmp' : protocol}`;
+      if (iface) cmd += ` ${direction === 'out' ? '-o' : '-i'} ${iface}`;
+      if (useSrc) cmd += ` -s ${src}`;
+      if (useDst) cmd += ` -d ${dst}`;
+      if (port && (protocol === 'tcp' || protocol === 'udp')) {
+        const ports = parsePorts(port);
+        cmd += ports.length > 1 ? ` -m multiport --dports ${ports.join(',')}` : ` --dport ${ports[0]}`;
+      }
+      return cmd + ` -j ${action}`;
+    }
+
+    // Full ufw syntax, so every combination is one that ufw accepts:
+    // ufw allow [out] [proto tcp] from SRC to DST [port N]
     function buildUfw(direction, action, protocol, port, src, dst) {
-      // ufw action word
-      const actionWord = action === 'ACCEPT' ? 'allow' : action === 'DROP' ? 'deny' : 'reject';
-      const dirWord    = direction === 'out' ? 'out' : ''; // inbound has no keyword
-
-      let parts = ['ufw', actionWord];
-      if (dirWord) parts.push(dirWord);
-
-      if (src && direction === 'in') {
-        parts.push('from', src);
-      }
-
-      if (dst && direction === 'out') {
-        parts.push('to', dst);
-      }
-
-      if (!dst && direction === 'out') {
-        // no destination means "to any"
-      }
-
-      if (port && protocol !== 'icmp' && protocol !== 'all') {
-        if (direction === 'in') {
-          parts.push('to any port', port);
-        } else {
-          parts.push('port', port);
-        }
-      }
-
-      if (protocol !== 'all' && protocol !== 'icmp') {
-        parts.push('proto', protocol);
-      } else if (protocol === 'icmp') {
-        // ufw handles icmp differently — just specify proto
-        parts.push('proto', 'icmp');
-      }
-
+      const parts = ['ufw', action === 'ACCEPT' ? 'allow' : action === 'DROP' ? 'deny' : 'reject'];
+      if (direction === 'out') parts.push('out');
+      if (protocol !== 'all') parts.push('proto', protocol);
+      parts.push('from', (direction === 'in' && src) || 'any', 'to', (direction === 'out' && dst) || 'any');
+      if (port && protocol !== 'all') parts.push('port', parsePorts(port).join(','));
       return parts.join(' ');
     }
 
@@ -665,11 +676,10 @@ stackfreeks.com에서 Linux 서버 보안 · 방화벽 가이드 보기 →
         : `(${scriptRules.length} rule${scriptRules.length !== 1 ? 's' : ''})`;
     }
 
-    function copyScript() {
+    function copyScript(btn) {
       if (scriptRules.length === 0) return;
       const script = ['#!/bin/bash', '', ...scriptRules, ''].join('\n');
       navigator.clipboard.writeText(script).then(() => {
-        const btn = event.target;
         const orig = btn.textContent;
         btn.textContent = '✓ ' + sfT('x_copied_s');
         setTimeout(() => { btn.textContent = orig; }, 1500);
@@ -690,14 +700,6 @@ stackfreeks.com에서 Linux 서버 보안 · 방화벽 가이드 보기 →
     document.addEventListener('sfLangChanged', () => {
       onFormChange();
       renderScript();
-      // Update placeholder text
-      const el = document.getElementById('output-rule');
-      if (el.classList.contains('placeholder')) {
-        const lang = document.documentElement.lang === 'ko' ? 'ko' : 'en';
-        el.textContent = lang === 'ko'
-          ? '폼을 채우면 규칙이 생성됩니다…'
-          : 'Fill in the form to generate a rule…';
-      }
     });
 
     // ─── Init ─────────────────────────────────────────────

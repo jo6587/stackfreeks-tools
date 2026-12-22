@@ -36,7 +36,7 @@
 <link href="/shared/fonts.css?v=003b3f00" media="print" onload="this.media='all'" rel="stylesheet">
 <noscript><link href="/shared/fonts.css?v=003b3f00" rel="stylesheet"></noscript>
 <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
-<link href="/shared/sf.css?v=20261223b" rel="stylesheet">
+<link href="/shared/sf.css?v=20261223c" rel="stylesheet">
 <style>
     /* Typing Speed Test — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
@@ -65,6 +65,7 @@
       max-height: 380px;
       transition: border-color var(--t), box-shadow var(--t);
     }
+    .typing-wrap { min-height: 280px; }  /* most snippets fit, so the stats below do not jump when one loads */
     .typing-wrap.focused { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft-2); }
     .code-display, .capture {
       margin: 0;
@@ -169,6 +170,7 @@
       .stat-cell:first-child .stat-val { font-size: 28px; }
       .stat-cell { padding: 10px 4px; }
       .code-display, .capture { font-size: 13px; padding: 14px; }
+      .typing-wrap { min-height: 320px; }
       .ready-cover b { font-size: 26px; }
     }
       .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
@@ -208,7 +210,7 @@
 <div class="card-box">
 <div class="ctl-row">
 <div class="control-group">
-<label data-i18n="lang_lbl">Language</label>
+<label data-i18n="lang_lbl" for="langSelect">Language</label>
 <select id="langSelect">
 <option value="javascript">JavaScript</option>
 <option value="python">Python</option>
@@ -227,7 +229,7 @@
 <textarea aria-label="Type the code snippet here" autocapitalize="off" autocomplete="off" autocorrect="off" class="capture" data-i18n-aria="x_type_the_code_snippet_here" id="capture" spellcheck="false"></textarea>
 <div aria-hidden="true" class="ready-cover"><b data-i18n="tool_label">Code Typing Test</b><span data-i18n="cover_sub">Type the code underneath exactly as shown. The clock starts on your first key.</span><em data-i18n="cover_go">Press any key or tap here to start</em></div>
 </div>
-<p class="hint" data-i18n="tool_hint">Click the box and start typing. The timer starts on your first keystroke. Tab inserts a tab character; pasting is disabled.</p>
+<p class="hint" data-i18n="tool_hint">Click the box and start typing. The timer starts on your first keystroke. Tab inserts a tab character. Press Esc to leave the box. Pasting is disabled.</p>
 <div class="stats-grid">
 <div class="stat-cell">
 <div class="stat-label" data-i18n="st_wpm">WPM</div>
@@ -405,7 +407,7 @@ window.SF_PAGE_I18N = {
     lang_lbl: "Language",
     new_btn: "New snippet",
     restart_btn: "Try again (same)",
-    tool_hint: "Click the box and start typing. The timer starts on your first keystroke. Tab inserts a tab character; pasting is disabled.",
+    tool_hint: "Click the box and start typing. The timer starts on your first keystroke. Tab inserts a tab character. Press Esc to leave the box. Pasting is disabled.",
     st_wpm: "WPM", st_raw: "Raw WPM", st_acc: "Accuracy", st_time: "Time", st_err: "Errors",
     res_label: "Result",
     res_wpm_unit: "WPM (net)",
@@ -431,7 +433,7 @@ window.SF_PAGE_I18N = {
     lang_lbl: "언어",
     new_btn: "새 스니펫",
     restart_btn: "다시 시도 (같은 것)",
-    tool_hint: "상자를 클릭하고 입력을 시작하세요. 첫 키 입력 시 타이머가 시작돼요. Tab은 탭 문자를 삽입하며 붙여넣기는 비활성화돼요.",
+    tool_hint: "상자를 클릭하고 입력을 시작하세요. 첫 키 입력 시 타이머가 시작돼요. Tab을 누르면 탭 문자가 들어가고, Esc를 누르면 상자에서 나와요. 붙여넣기는 안 돼요.",
     st_wpm: "WPM", st_raw: "로우 WPM", st_acc: "정확도", st_time: "시간", st_err: "오류",
     res_label: "결과",
     res_wpm_unit: "WPM (순수)",
@@ -883,8 +885,9 @@ capture.addEventListener('input', function () {
   if (typed.length >= target.length) finish();
 });
 
-// Tab inserts a real tab char instead of moving focus.
+// Tab inserts a real tab char instead of moving focus, so Esc leaves the box and the next Tab moves on (no keyboard trap).
 capture.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') { e.preventDefault(); capture.blur(); return; }
   if (finished) return;
   if (e.key === 'Tab') {
     e.preventDefault();
