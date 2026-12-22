@@ -446,7 +446,7 @@ window.SF_PAGE_I18N = {
     sum_chars: "총 문자 수",
     sum_avg: "레벨당 평균",
     restart: "다시 플레이",
-    caveat: "채점은 단순해요: per-level par 도 타이밍도 없이 입력한 패턴의 문자 수만 세요. 정규식은 new RegExp() 로 입력에서 바로 만들어지며 본인 브라우저에서만 실행되지만, 병적인 패턴은 여전히 본인 탭을 멈추게 할 수 있어요 (ReDoS).",
+    caveat: "채점은 단순해요. 레벨별 기준 타수도 시간 제한도 없이 입력한 패턴의 문자 수만 세요. 정규식은 new RegExp() 로 입력에서 바로 만들어지며 본인 브라우저에서만 실행되지만, 병적인 패턴은 여전히 본인 탭을 멈추게 할 수 있어요 (ReDoS).",
         x_must_match: "반드시 일치해야 함",
         x_must_reject: "반드시 제외해야 함",
         x_regular_expression: "정규식"
@@ -690,7 +690,15 @@ window.SF_PAGE_I18N = {
     updateTotals();
   }
 
+  function clearFlags() {
+    flagState = { i: false, m: false, g: false };
+    Array.prototype.forEach.call(document.querySelectorAll('.rg-flag'), function (b) {
+      b.classList.remove('on');
+    });
+  }
+
   function loadLevel(focus) {
+    clearFlags();  // 앞 레벨에서 켠 플래그가 다음 레벨 답에 섞이지 않게
     var lvl = LEVELS[idx];
     rgLevelNum.textContent = fmt(t('level_tpl'), { n: idx + 1, t: LEVELS.length });
     rgDiff.textContent = t('diff_' + lvl.d);
@@ -757,10 +765,6 @@ window.SF_PAGE_I18N = {
   rgRestart.addEventListener('click', function () {
     idx = 0;
     for (var i = 0; i < scores.length; i++) scores[i] = null;
-    flagState = { i: false, m: false, g: false };
-    Array.prototype.forEach.call(document.querySelectorAll('.rg-flag'), function (b) {
-      b.classList.remove('on');
-    });
     rgSummary.hidden = true;
     document.getElementById('shareNote').textContent = '';
     rgGame.hidden = false;

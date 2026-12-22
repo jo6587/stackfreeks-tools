@@ -521,8 +521,13 @@ window.SF_PAGE_I18N = {
     return pool.slice(0, n);
   }
 
+  // 상황 문제에서 둘 다 맞는 답이 되는 짝(RFC 9110 15.4: 307은 302처럼 임시, 308은 301처럼 영구)
+  var ALSO_RIGHT = { 301: 308, 302: 307 };
+
   function makeQuestion(c, type) {
-    var dist = nearbyDistractors(c.code, 3);
+    var dist = nearbyDistractors(c.code, 4).filter(function (code) {
+      return type === 'name' || code !== ALSO_RIGHT[c.code];
+    }).slice(0, 3);
     var choices;
     if (type === 'name') {
       choices = dist.map(function (code) {
