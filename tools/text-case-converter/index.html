@@ -31,110 +31,55 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Text Case Converter — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
+    .panel { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 14px 16px 16px; margin-bottom: 16px; }
+    .panel h2 { font-size: var(--fs-l); margin-bottom: 4px; }
+    .panel > p { font-size: var(--fs-s); }
+    [hidden] { display: none !important; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .top label { font-weight: 600; font-size: var(--fs-s); }
+    .top small { white-space: nowrap; color: var(--text-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+    .tool textarea { display: block; width: 100%; max-height: 220px; field-sizing: content; line-height: 1.5; resize: vertical; }
+    .err { margin-top: 6px; color: var(--danger); font-size: var(--fs-s); line-height: 1.45; }
 
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 18px 18px;
-      margin-bottom: 12px;
-    }
-    .panel-label, .conversions-label, .output-active-label {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-1);
-      margin-bottom: 8px;
-    }
-    .tool textarea {
-      display: block;
-      width: 100%;
-      line-height: 1.6;
-      resize: vertical;
-    }
-    #inputText, #outputText { min-height: 150px; }
-    #outputText { background: var(--surface-2); font-family: var(--font-mono); font-size: 14px; }
+    /* picture: the words the tool found */
+    #words { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 10px 0 4px; font-size: var(--fs-s); }
+    #words b { padding: 1px 8px; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--butter); color: var(--camp-ink); font-weight: 600; overflow-wrap: anywhere; }
+    #words b.num { background: var(--water); }
+    #words span { color: var(--text-2); }
+    #note { margin: 6px 0; color: var(--warning); line-height: 1.5; }
 
-    .count-bar {
-      display: flex;
-      gap: 16px;
-      margin-top: 8px;
-      font-size: 13px;
-      color: var(--text-3);
-    }
-    .count-bar span { font-variant-numeric: tabular-nums; }
+    .rows { list-style: none; margin: 0; padding: 0; }
+    .rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; padding: 7px 0; border-top: 1px solid var(--border); }
+    .rows li:first-child { border-top: 0; }
+    .rows small { color: var(--text-2); font-size: var(--fs-xs); line-height: 1.4; }
+    .rows small b { color: var(--text-1); }
+    .rows .out { max-height: 150px; overflow: auto; font-family: var(--font-mono); font-size: 17px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .rows button { grid-column: 2; grid-row: 1 / span 2; min-width: 72px; padding: 4px 12px; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); font-weight: 600; cursor: pointer; }
+    .rows button:hover { background: var(--surface-2); }
+    .rows li.on .out { font-size: 22px; }
+    .rows li.on button { background: var(--accent-strong); color: var(--accent-fg); }
+    .rows .warn { grid-column: 1 / -1; color: var(--danger); font-size: var(--fs-xs); line-height: 1.45; }
 
-    .btn-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .btn-case {
-      background: var(--surface);
-      border: 1px solid var(--border-2);
-      border-radius: var(--radius-s);
-      color: var(--text-1);
-      font-size: 14px;
-      font-weight: 500;
-      font-family: var(--font);
-      min-height: 44px;
-      padding: 0 12px;
-      cursor: pointer;
-      text-align: left;
-      transition: background-color var(--t), border-color var(--t), color var(--t);
-      overflow-wrap: anywhere;
-    }
-    .btn-case:hover { background: var(--surface-2); border-color: var(--text-3); }
-    .btn-case.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: var(--accent-text);
-      font-weight: 600;
-    }
-
-    .output-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
-    .output-active-label { margin-bottom: 0; }
-    .output-actions { display: flex; gap: 8px; }
-    .btn-sm, .btn-clear {
-      background: var(--surface);
-      border: 1px solid var(--border-2);
-      border-radius: var(--radius-s);
-      color: var(--text-1);
-      font-size: 13px;
-      font-weight: 600;
-      font-family: var(--font);
-      height: 32px;
-      padding: 0 12px;
-      cursor: pointer;
-      transition: background-color var(--t), border-color var(--t), color var(--t);
-    }
-    .btn-sm:hover, .btn-clear:hover { background: var(--surface-2); border-color: var(--text-3); }
-    .btn-sm.btn-copy-success { background: var(--success); border-color: var(--success); color: var(--success-fg); }
+    .opt { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opt label { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); cursor: pointer; font-size: var(--fs-s); line-height: 1.4; }
+    .opt label:has(:checked) { border-color: var(--line); background: var(--accent-soft); }
+    .opt input { flex: none; width: 18px; height: 18px; accent-color: var(--accent-strong); }
+    #in-panel .eg-row { margin: 12px 0 10px; }
+    #all { width: 100%; margin-top: 10px; }
+    #clear { padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
     .related-label { color: var(--text-3); font-size: 13px; font-weight: 500; margin-bottom: 6px; }
-
-    @media (max-width: 768px) {
-      .btn-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
-      .panel { padding: 14px; }
-      #inputText, #outputText { min-height: 120px; }
-    }
-    /* .btn-case sits in an overflow:hidden box, so the invisible hit area is clipped -> real min-height */
-    @media (max-width: 768px), (pointer: coarse) { .btn-case { min-height: 40px; } }
+    @media (max-width: 600px) { .tool-head .badges { display: none; } }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Text Case Converter","description":"Text case converter: switch text between UPPERCASE, lowercase, Title Case, camelCase, snake_case and more. Free and instant.","url":"https://tools.stackfreeks.com/tools/text-case-converter/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is camelCase?","acceptedAnswer":{"@type":"Answer","text":"camelCase is a naming convention where the first word is all lowercase and each subsequent word starts with a capital letter, with no spaces or punctuation — e.g. myVariableName . It is widely used in JavaScript, Java, and many other programming languages for variable and function names."}},{"@type":"Question","name":"What is snake_case used for?","acceptedAnswer":{"@type":"Answer","text":"snake_case separates words with underscores and keeps all letters lowercase — e.g. my_variable_name . It is the conventional style for Python variables and functions, Ruby methods, and SQL column names, as well as file names in many projects."}},{"@type":"Question","name":"What is the difference between Title Case and Sentence case?","acceptedAnswer":{"@type":"Answer","text":"Title Case capitalizes the first letter of every word — e.g. The Quick Brown Fox . Sentence case only capitalizes the very first letter of each sentence (after a period or at the start of the text) — e.g. The quick brown fox . Title Case is common for headings; Sentence case follows normal prose rules."}},{"@type":"Question","name":"Can I convert code variable names?","acceptedAnswer":{"@type":"Answer","text":"Yes. The converter intelligently splits on spaces, underscores, hyphens, and camelCase boundaries, so you can paste an existing variable like myVariableName or my_variable_name and convert it to any other format in one click."}},{"@type":"Question","name":"Is my text sent to a server?","acceptedAnswer":{"@type":"Answer","text":"No. All conversion logic runs entirely in your browser using JavaScript. Your text never leaves your device — no network requests are made, no data is stored or logged anywhere."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is camelCase?","acceptedAnswer":{"@type":"Answer","text":"camelCase is a naming convention where the first word is all lowercase and each subsequent word starts with a capital letter, with no spaces or punctuation — e.g. myVariableName. It is widely used in JavaScript, Java, and many other programming languages for variable and function names."}},{"@type":"Question","name":"What is snake_case used for?","acceptedAnswer":{"@type":"Answer","text":"snake_case separates words with underscores and keeps all letters lowercase — e.g. my_variable_name. It is the conventional style for Python variables and functions, Ruby methods, and SQL column names, as well as file names in many projects."}},{"@type":"Question","name":"What is the difference between Title Case and Sentence case?","acceptedAnswer":{"@type":"Answer","text":"Title Case gives every word a capital: The Lord Of The Rings. Headline Case does the same but keeps short words small: The Lord of the Rings. Sentence case gives a capital only to the first word of each sentence. Words such as NASA or iPhone stay as you typed them unless you turn that off."}},{"@type":"Question","name":"Can I convert code variable names?","acceptedAnswer":{"@type":"Answer","text":"Yes. Paste myVariableName or my_variable_name and every other version appears at once. Put one name on each line to change a whole list. The tool also warns you when a name starts with a number or is a reserved word."}},{"@type":"Question","name":"Is my text sent to a server?","acceptedAnswer":{"@type":"Answer","text":"No. The conversion runs in your browser with JavaScript, and the page does not send or save the text you type."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -164,11 +109,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Text Case Converter</h1>
-        <p>Convert between UPPER, lower, Title, camelCase, snake_case and more — instantly</p>
+        <p>Type once. Get camelCase, snake_case, Title Case and more.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">텍스트 케이스 변환기</div>
-        <p>대문자, 소문자, 제목 형식, camelCase, snake_case 등 즉시 변환</p>
+        <p>한 번 적으면 camelCase, snake_case, Title Case까지 모두 나와요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -179,62 +124,35 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
 
-      <!-- Input panel -->
-      <div class="panel">
-        <p class="panel-label lang-en">Input</p>
-        <p class="panel-label lang-ko">입력</p>
-        <textarea
-          id="inputText"
-          placeholder="Type or paste your text here…"
-          oninput="onInput()"
-          spellcheck="false"
-         data-i18n-placeholder="x_type_or_paste_your_text_here"></textarea>
-        <div class="count-bar">
-          <span><span id="charCount">0</span> <span class="lang-en">characters</span><span class="lang-ko">자</span></span>
-          <span><span id="wordCount">0</span> <span class="lang-en">words</span><span class="lang-ko">단어</span></span>
-        </div>
-        <button class="btn-clear" onclick="clearAll()" style="margin-top:10px;">
-          <span class="lang-en">Clear</span><span class="lang-ko">지우기</span>
-        </button>
+    <div class="panel" id="in-panel">
+      <div class="top"><label for="inp" data-i18n="c_in">Text, or one name per line</label><small id="count"></small></div>
+      <textarea id="inp" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="err note" placeholder="user profile photo"></textarea>
+      <p class="err" id="err" role="alert" hidden></p>
+      <div id="words"></div>
+      <p id="note" hidden></p>
+      <ul class="rows" id="code"></ul>
+      <button class="btn btn-secondary" type="button" id="all" data-i18n="c_all">Copy every version</button>
+      <div class="eg-row" id="eg">
+        <button type="button" data-eg="words" data-i18n="c_eg_words">Words</button>
+        <button type="button" data-eg="code" data-i18n="c_eg_code">Code name</button>
+        <button type="button" data-eg="title" data-i18n="c_eg_title">Headline</button>
+        <button type="button" data-eg="list" data-i18n="c_eg_list">List of names</button>
+        <button type="button" data-eg="accent" data-i18n="c_eg_accent">Accents</button>
+        <button type="button" id="clear" data-i18n="c_clear">Clear</button>
       </div>
-
-      <!-- Conversion buttons -->
-      <p class="conversions-label lang-en">Convert to</p>
-      <p class="conversions-label lang-ko">변환 형식</p>
-      <div class="btn-grid" id="btnGrid">
-        <button class="btn-case" data-fn="toUpperCase">UPPERCASE</button>
-        <button class="btn-case" data-fn="toLowerCase">lowercase</button>
-        <button class="btn-case" data-fn="toTitleCase">Title Case</button>
-        <button class="btn-case" data-fn="toSentenceCase">Sentence case</button>
-        <button class="btn-case" data-fn="toCamelCase">camelCase</button>
-        <button class="btn-case" data-fn="toPascalCase">PascalCase</button>
-        <button class="btn-case" data-fn="toSnakeCase">snake_case</button>
-        <button class="btn-case" data-fn="toKebabCase">kebab-case</button>
-        <button class="btn-case" data-fn="toScreamingSnake">SCREAMING_SNAKE</button>
-        <button class="btn-case" data-fn="toDotCase">dot.case</button>
+      <div class="opt">
+        <label><input type="checkbox" id="plain"><span data-i18n="c_plain">Plain letters in names (é → e)</span></label>
+        <label><input type="checkbox" id="acr"><span data-i18n="c_acr">Keep acronyms in names (userID, not userId)</span></label>
+        <label><input type="checkbox" id="keep" checked><span data-i18n="c_keep">Keep NASA and iPhone as typed in titles and sentences</span></label>
       </div>
+    </div>
 
-      <!-- Output panel -->
-      <div class="panel">
-        <div class="output-header">
-          <p class="output-active-label">
-            <span class="lang-en">Output</span><span class="lang-ko">출력</span>
-            <span id="activeCaseLabel" style="color:var(--accent-text);margin-left:6px;"></span>
-          </p>
-          <div class="output-actions">
-            <button class="btn-sm" id="swapBtn" onclick="swapText()">
-              <span class="lang-en">↕ Swap</span><span class="lang-ko">↕ 교체</span>
-            </button>
-            <button class="btn-sm" id="copyBtn" onclick="copyOutput()">
-              <span class="lang-en">Copy</span><span class="lang-ko">복사</span>
-            </button>
-          </div>
-        </div>
-        <textarea id="outputText" readonly spellcheck="false" placeholder="Output will appear here…" data-i18n-placeholder="x_output_will_appear_here"></textarea>
-      </div>
-
+    <div class="panel">
+      <h2 data-i18n="c_text">For writing</h2>
+      <ul class="rows" id="text"></ul>
+    </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -258,20 +176,20 @@
       <h2 class="guide-title">How to use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Paste your text</h3>
-          <p>Type or paste any text into the input box. The character and word count updates live as you type.</p>
+          <h3>1. Type or paste</h3>
+          <p>A few words, a code name, or a list with one name per line.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Pick a format</h3>
-          <p>Click any conversion button — UPPERCASE, camelCase, snake_case, and 7 more. The active format is highlighted.</p>
+          <h3>2. Check the words</h3>
+          <p>The yellow boxes show how the text was split. Add a space where a word should end.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Review the output</h3>
-          <p>The converted text appears instantly in the output panel. Switch formats anytime without re-pasting.</p>
+          <h3>3. Read the warnings</h3>
+          <p>A red line tells you when a name would not work in code or in a URL.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Copy or swap</h3>
-          <p>Hit Copy to copy the result to your clipboard, or Swap to move the output back into the input for chaining conversions.</p>
+          <h3>4. Copy</h3>
+          <p>Each version has its own button. "Copy every version" takes all of them.</p>
         </div>
       </div>
     </div>
@@ -279,22 +197,63 @@
       <h2 class="guide-title">사용법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 텍스트 붙여넣기</h3>
-          <p>입력창에 텍스트를 입력하거나 붙여넣으세요. 글자 수와 단어 수가 실시간으로 업데이트됩니다.</p>
+          <h3>1. 글 넣기</h3>
+          <p>단어 몇 개, 코드 이름, 또는 한 줄에 하나씩 적은 목록을 넣으세요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 형식 선택</h3>
-          <p>변환 버튼을 클릭하세요 — UPPERCASE, camelCase, snake_case 등 10가지를 지원합니다. 활성 형식은 강조 표시됩니다.</p>
+          <h3>2. 단어 확인하기</h3>
+          <p>노란 칸이 나뉜 단어예요. 더 나눌 곳에는 빈칸을 넣으세요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 출력 확인</h3>
-          <p>변환된 텍스트가 출력창에 즉시 나타납니다. 다시 붙여넣지 않아도 형식을 자유롭게 바꿀 수 있습니다.</p>
+          <h3>3. 경고 읽기</h3>
+          <p>코드나 주소에서 문제가 될 이름이면 빨간 줄로 알려 줘요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 복사 또는 교체</h3>
-          <p>복사 버튼으로 클립보드에 복사하거나, 교체 버튼으로 출력 결과를 입력창으로 옮겨 추가 변환을 이어갈 수 있습니다.</p>
+          <h3>4. 복사하기</h3>
+          <p>형식마다 복사 버튼이 있어요. "모두 복사"는 전부 가져가요.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">The rules it follows</h2>
+      <ul>
+        <li><b>Where a word ends:</b> at spaces and signs, between a small and a big letter (user|Name), and before the last big letter of a run (XML|Http). Apostrophes disappear: don't becomes dont.</li>
+        <li><b>Each line is one name.</b> A list stays a list, so you can paste a whole column.</li>
+        <li><b>Acronyms:</b> userId by default, as in <a href="https://google.github.io/styleguide/jsguide.html" target="_blank" rel="noopener">Google's JavaScript guide</a>. <a href="https://go.dev/wiki/CodeReviewComments" target="_blank" rel="noopener">Go</a> wants userID: tick "Keep acronyms".</li>
+        <li><b>Python:</b> snake_case for functions and variables, capitals with _ for constants (<a href="https://peps.python.org/pep-0008/" target="_blank" rel="noopener">PEP 8</a>).</li>
+        <li><b>URLs:</b> <a href="https://developers.google.com/search/docs/crawling-indexing/url-structure" target="_blank" rel="noopener">Google Search</a> recommends hyphens, not underscores.</li>
+        <li><b>Long SQL names:</b> <a href="https://www.postgresql.org/docs/current/sql-syntax-lexical.html" target="_blank" rel="noopener">PostgreSQL</a> cuts names after 63 bytes.</li>
+        <li><b>Headline Case</b> keeps these words small unless they come first, last or after a colon: a, an, the, and, but, or, nor, for, so, yet, as, at, by, in, of, off, on, per, to, up, via. Style books differ, so check yours.</li>
+      </ul>
+      <h3>What it cannot know</h3>
+      <ul>
+        <li>Names of people and places. Sentence case turns "Paris" into "paris" unless it starts the sentence.</li>
+        <li>Short forms with a dot. After "e.g. " or "Dr. " the next word gets a capital.</li>
+        <li>Brand names inside code: iPhone becomes i_phone. Type "iphone" to keep it whole.</li>
+        <li>Turkish and Azeri i. The browser's general rule is used, so i becomes I, not İ. German ß becomes SS in capitals.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>이 규칙으로 바꿔요</h2>
+      <ul>
+        <li><b>단어를 나누는 곳:</b> 빈칸과 기호, 소문자와 대문자 사이(user|Name), 이어진 대문자의 마지막 글자 앞(XML|Http). 작은따옴표는 없애요. don't는 dont가 돼요.</li>
+        <li><b>한 줄이 이름 하나예요.</b> 목록은 목록 그대로 나오니 한 열을 통째로 붙여 넣어도 돼요.</li>
+        <li><b>약어:</b> 기본은 userId예요. <a href="https://google.github.io/styleguide/jsguide.html" target="_blank" rel="noopener">Google JavaScript 안내서</a>와 같아요. <a href="https://go.dev/wiki/CodeReviewComments" target="_blank" rel="noopener">Go</a>는 userID를 쓰니 "약어 그대로"를 켜세요.</li>
+        <li><b>Python:</b> 함수와 변수는 snake_case, 상수는 대문자와 _를 써요(<a href="https://peps.python.org/pep-0008/" target="_blank" rel="noopener">PEP 8</a>).</li>
+        <li><b>URL:</b> <a href="https://developers.google.com/search/docs/crawling-indexing/url-structure" target="_blank" rel="noopener">Google 검색</a>은 밑줄 말고 하이픈을 권해요.</li>
+        <li><b>긴 SQL 이름:</b> <a href="https://www.postgresql.org/docs/current/sql-syntax-lexical.html" target="_blank" rel="noopener">PostgreSQL</a>은 63바이트 뒤를 잘라요.</li>
+        <li><b>Headline Case</b>는 맨 앞, 맨 뒤, 콜론 뒤가 아니면 이 단어를 작게 둬요: a, an, the, and, but, or, nor, for, so, yet, as, at, by, in, of, off, on, per, to, up, via. 책마다 규칙이 다르니 따르는 규칙을 확인하세요.</li>
+      </ul>
+      <h3>알 수 없는 것</h3>
+      <ul>
+        <li>사람과 장소 이름. Sentence case에서는 문장 처음이 아니면 "Paris"도 "paris"가 돼요.</li>
+        <li>점이 붙는 줄임말. "e.g. "나 "Dr. " 다음 단어는 대문자로 시작해요.</li>
+        <li>코드 속 상표 이름. iPhone은 i_phone이 돼요. 붙여 쓰려면 "iphone"으로 적으세요.</li>
+        <li>터키어와 아제르바이잔어의 i. 브라우저의 일반 규칙이라 i는 İ가 아니라 I가 돼요. 독일어 ß는 대문자에서 SS가 돼요.</li>
+      </ul>
     </div>
   </section>
 
@@ -315,17 +274,17 @@
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is the difference between Title Case and Sentence case?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Title Case capitalizes the first letter of every word — e.g. <em>The Quick Brown Fox</em>. Sentence case only capitalizes the very first letter of each sentence (after a period or at the start of the text) — e.g. <em>The quick brown fox</em>. Title Case is common for headings; Sentence case follows normal prose rules.</div>
+        <div class="faq-a">Title Case gives every word a capital: <em>The Lord Of The Rings</em>. Headline Case does the same but keeps short words small: <em>The Lord of the Rings</em>. Sentence case gives a capital only to the first word of each sentence. Words such as NASA or iPhone stay as you typed them unless you turn that off.</div>
       </div>
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can I convert code variable names?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes. The converter intelligently splits on spaces, underscores, hyphens, and camelCase boundaries, so you can paste an existing variable like <code>myVariableName</code> or <code>my_variable_name</code> and convert it to any other format in one click.</div>
+        <div class="faq-a">Yes. Paste <code>myVariableName</code> or <code>my_variable_name</code> and every other version appears at once. Put one name on each line to change a whole list. The tool also warns you when a name starts with a number or is a reserved word.</div>
       </div>
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Is my text sent to a server?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">No. All conversion logic runs entirely in your browser using JavaScript. Your text never leaves your device — no network requests are made, no data is stored or logged anywhere.</div>
+        <div class="faq-a">No. The conversion runs in your browser with JavaScript, and the page does not send or save the text you type.</div>
       </div>
     </div>
 
@@ -344,17 +303,17 @@
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Title Case와 Sentence case의 차이는 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Title Case는 모든 단어의 첫 글자를 대문자로 씁니다 — 예: <em>The Quick Brown Fox</em>. Sentence case는 문장의 첫 번째 글자만 대문자로 씁니다 — 예: <em>The quick brown fox</em>. Title Case는 제목에, Sentence case는 일반 문장에 사용됩니다.</div>
+        <div class="faq-a">Title Case는 모든 단어를 대문자로 시작해요: <em>The Lord Of The Rings</em>. Headline Case는 같지만 짧은 단어를 작게 둬요: <em>The Lord of the Rings</em>. Sentence case는 문장의 첫 단어만 대문자로 시작해요. NASA나 iPhone 같은 단어는 끄지 않으면 적은 그대로 둬요.</div>
       </div>
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>코드 변수명도 변환할 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네. 변환기는 공백, 언더스코어, 하이픈, camelCase 경계를 자동으로 인식하여 분리합니다. <code>myVariableName</code>이나 <code>my_variable_name</code>을 붙여넣고 원하는 형식으로 한 번에 변환할 수 있습니다.</div>
+        <div class="faq-a">네. <code>myVariableName</code>이나 <code>my_variable_name</code>을 붙여 넣으면 다른 형식이 모두 한꺼번에 나와요. 한 줄에 하나씩 적으면 목록도 통째로 바뀌어요. 숫자로 시작하거나 예약어인 이름은 알려 줘요.</div>
       </div>
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>텍스트가 서버로 전송되나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">아니요. 모든 변환 로직은 브라우저 내 JavaScript로 실행됩니다. 텍스트는 절대 기기 밖으로 나가지 않으며, 네트워크 요청도 발생하지 않고 데이터가 저장되거나 기록되지 않습니다.</div>
+        <div class="faq-a">아니요. 변환은 브라우저 안에서 JavaScript로 해요. 적은 글은 보내지도, 저장하지도 않아요.</div>
       </div>
     </div>
   </section>
@@ -412,180 +371,124 @@
     </div>
   </footer>
 
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
-    // ── Helpers ──────────────────────────────────────────────────────────────
-
-    /**
-     * Split text into an array of words, normalising common separators
-     * and camelCase / PascalCase boundaries.
-     */
-    function splitWords(text) {
-      // camelCase and ABCDef boundaries
-      text = text.replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, '$1 $2');
-      // don't -> dont; everything else that is not a letter or digit separates words
-      text = text.replace(/['’]/g, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ');
-      return text.trim().split(/\s+/).filter(Boolean);
-    }
-
-    // ── Converters ───────────────────────────────────────────────────────────
-
-    function toUpperCase(text) {
-      return text.toUpperCase();
-    }
-
-    function toLowerCase(text) {
-      return text.toLowerCase();
-    }
-
-    function toTitleCase(text) {
-      return text.replace(/\S+/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
-    }
-
-    function toSentenceCase(text) {
-      // Capitalise after sentence-ending punctuation (.!?) or at the start
-      return text.toLowerCase().replace(/(^[^\p{L}\p{N}]*|[.!?]["'”’)\]]*\s+["'“‘(\[]*)(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
-    }
-
-    function toCamelCase(text) {
-      const words = splitWords(text);
-      if (!words.length) return '';
-      return words[0].toLowerCase() +
-        words.slice(1).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('');
-    }
-
-    function toPascalCase(text) {
-      return splitWords(text)
-        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-        .join('');
-    }
-
-    function toSnakeCase(text) {
-      return splitWords(text).map(w => w.toLowerCase()).join('_');
-    }
-
-    function toKebabCase(text) {
-      return splitWords(text).map(w => w.toLowerCase()).join('-');
-    }
-
-    function toScreamingSnake(text) {
-      return splitWords(text).map(w => w.toUpperCase()).join('_');
-    }
-
-    function toDotCase(text) {
-      return splitWords(text).map(w => w.toLowerCase()).join('.');
-    }
-
-    // Map function names to converter functions
-    const converters = {
-      toUpperCase,
-      toLowerCase,
-      toTitleCase,
-      toSentenceCase,
-      toCamelCase,
-      toPascalCase,
-      toSnakeCase,
-      toKebabCase,
-      toScreamingSnake,
-      toDotCase,
+    const $ = id => document.getElementById(id), L = (en, ko) => document.documentElement.lang === 'ko' ? ko : en;
+    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const up = s => s.toUpperCase(), low = s => s.toLowerCase(), cap = w => { const c = [...w]; return up(c[0]) + low(c.slice(1).join('')); };
+    const EG = { words: 'user profile photo', code: 'XMLHttpRequest', title: 'the lord of the rings: the return of the king', list: 'user ID\nfirst-name\ncreatedAt\nIs Active?', accent: 'Café Müller 서울 지점' };
+    const LETTERS = { 'ß': 'ss', 'ẞ': 'SS', 'æ': 'ae', 'Æ': 'AE', 'œ': 'oe', 'Œ': 'OE', 'ø': 'o', 'Ø': 'O', 'đ': 'd', 'Đ': 'D', 'ð': 'd', 'Ð': 'D', 'ł': 'l', 'Ł': 'L', 'þ': 'th', 'Þ': 'Th', 'ı': 'i' };
+    const SMALL = new Set('a an the and but or nor for so yet as at by in of off on per to up via'.split(' '));
+    const RESERVED = {
+      JavaScript: new Set('await break case catch class const continue debugger default delete do else enum export extends false finally for function if import in instanceof new null return super switch this throw true try typeof var void while with yield let static'.split(' ')),
+      Python: new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield'.split(' '))
     };
 
-    // ── State ────────────────────────────────────────────────────────────────
+    // é -> e, but only for Latin letters: Hangul and other scripts stay whole.
+    const plainText = s => s.normalize('NFC').replace(/\p{Script=Latin}\p{M}*/gu, c => [...c.normalize('NFD').replace(/\p{M}/gu, '')].map(x => LETTERS[x] || x).join(''));
 
-    let activeFn = null;
-    let activeBtn = null;
-
-    // ── UI ───────────────────────────────────────────────────────────────────
-
-    function onInput() {
-      const text = document.getElementById('inputText').value;
-      // Live count
-      const chars = text.length;
-      const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
-      document.getElementById('charCount').textContent = chars;
-      document.getElementById('wordCount').textContent = words;
-      // Re-apply active conversion if one is selected
-      if (activeFn) {
-        document.getElementById('outputText').value = converters[activeFn](text);
-      }
+    // One line -> words. Splits at spaces, signs, aB and ABc. "IDs" and "URLs" stay one word.
+    function splitWords(line) {
+      return line.normalize('NFC').replace(/['’ʼ]/g, '')
+        .replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2')
+        .replace(/(\p{Lu}+)(\p{Lu}(?!s(?!\p{Ll}))\p{Ll})/gu, '$1 $2')
+        .split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
     }
+    const isAcr = w => /^\p{Lu}[\p{Lu}\p{N}]+s?$/u.test(w);
+    const cap2 = (w, o) => o.acr && isAcr(w) ? w : cap(w);
+    // The text versions work on every word in place, so spaces, signs and line breaks stay.
+    const WORD = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’][\p{L}\p{M}]+)*/gu;
+    const asTyped = (w, o, all) => o.keep && !all && /^.+\p{Lu}/u.test(w);
+    const shout = s => !/\p{Ll}/u.test(s);
 
-    function applyConversion(fnName, btn) {
-      // Toggle: clicking the same button again deselects
-      if (activeFn === fnName) {
-        activeFn = null;
-        activeBtn = null;
-        btn.classList.remove('active');
-        document.getElementById('outputText').value = '';
-        document.getElementById('activeCaseLabel').textContent = '';
-        return;
-      }
-      // Deselect previous
-      if (activeBtn) activeBtn.classList.remove('active');
-      activeFn = fnName;
-      activeBtn = btn;
-      btn.classList.add('active');
-      document.getElementById('activeCaseLabel').textContent = '— ' + btn.textContent.trim();
-      const input = document.getElementById('inputText').value;
-      document.getElementById('outputText').value = converters[fnName](input);
-    }
-
-    // Wire up buttons
-    document.querySelectorAll('.btn-case').forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        applyConversion(btn.dataset.fn, btn);
+    const title = (s, o, small) => { const all = shout(s); return s.split('\n').map(line => {
+      const n = (line.match(WORD) || []).length; let i = 0, prev = 0;
+      return line.replace(WORD, (w, at) => {
+        i++; const start = i === 1 || i === n || /[:.!?]["'”’)\]]*\s+["'“‘(\[]*$/.test(line.slice(prev, at)); prev = at + w.length;
+        return asTyped(w, o, all) ? w : small && !start && SMALL.has(low(w)) ? low(w) : cap(w);
       });
+    }).join('\n'); };
+    const sentence = (s, o) => { const all = shout(s);
+      return s.replace(WORD, w => asTyped(w, o, all) ? w : low(w))
+        .replace(/((?:^|\n)[^\p{L}\p{N}\n]*|[.!?]["'”’)\]]*\s+["'“‘(\[]*)(\p{L}[\p{L}\p{M}]*)/gu, (m, a, w) => a + (asTyped(w, o, all) ? w : up([...w][0]) + [...w].slice(1).join('')))
+        .replace(/(^|[\s"“‘(])i(?=['’](?:m|ll|ve|d|re)\b|[\s,!?;:]|$)/g, '$1I'); };
+    const lines = f => (s, o) => s.split('\n').map(l => f(splitWords(o.plain ? plainText(l) : l), o)).join('\n');
+    const CODE = [
+      ['camelCase', () => L('JS, Java, JSON keys', 'JS·Java 변수, JSON 키'), lines((w, o) => w.map((x, i) => i ? cap2(x, o) : low(x)).join('')), 'JavaScript'],
+      ['PascalCase', () => L('classes, React', '클래스, React'), lines((w, o) => w.map(x => cap2(x, o)).join('')), 'JavaScript'],
+      ['snake_case', () => L('Python, SQL columns', 'Python, SQL 열'), lines(w => w.map(low).join('_')), 'Python'],
+      ['kebab-case', () => L('URLs, files, CSS', 'URL, 파일, CSS'), lines(w => w.map(low).join('-'))],
+      ['SCREAMING_SNAKE', () => L('env, constants', '환경 변수, 상수'), lines(w => w.map(up).join('_')), 'env'],
+      ['dot.case', () => L('settings keys', '설정 키'), lines(w => w.map(low).join('.'))],
+      ['Train-Case', () => L('HTTP headers', 'HTTP 헤더'), lines((w, o) => w.map(x => cap2(x, o)).join('-'))]
+    ];
+    const TEXT = [
+      ['Title Case', () => L('Every word starts big', '모든 단어의 첫 글자를 크게'), (s, o) => title(s, o, false)],
+      ['Headline Case', () => L('Small words like of and the stay small', 'of, the 같은 짧은 단어는 작게'), (s, o) => title(s, o, true)],
+      ['Sentence case', () => L('Body text, buttons, subtitles', '본문, 버튼, 부제목'), sentence],
+      ['UPPERCASE', () => L('Labels, warnings', '라벨, 경고'), up],
+      ['lowercase', () => L('Tags, search words', '태그, 검색어'), low]
+    ];
+    let out = {}, on = 'camelCase';
+
+    // Would this name break where it is used?
+    function warn(name, kind, result) {
+      const list = result.split('\n').filter(Boolean), w = [];
+      if (kind) {
+        const num = list.find(x => /^\p{N}/u.test(x)); if (num) w.push(L(`"${num}" starts with a number. Code does not allow that; put a word first.`, `"${num}": 숫자로 시작하면 코드에서 이름으로 못 써요. 앞에 단어를 붙이세요.`));
+        const r = RESERVED[kind] && list.find(x => RESERVED[kind].has(x)); if (r) w.push(L(`"${r}" is a reserved word in ${kind}. Add another word.`, `"${r}": ${kind} 예약어예요. 단어를 하나 더 붙이세요.`));
+        if (kind === 'env' && list.some(x => /[^A-Z0-9_]/.test(x))) w.push(L('Shells allow only A-Z, 0-9 and _ in variable names.', '셸 변수 이름에는 A-Z, 0-9, _만 쓸 수 있어요.'));
+      }
+      if (name === 'snake_case' && list.some(x => new TextEncoder().encode(x).length > 63)) w.push(L('Longer than 63 bytes: PostgreSQL cuts it.', '63바이트가 넘어요. PostgreSQL은 뒤를 잘라요.'));
+      if (name === 'kebab-case') {
+        const u = list.find(x => encodeURIComponent(x) !== x); if (u) { const e = encodeURIComponent(u); w.push(L('In a URL it can turn into ', '주소에서는 이렇게 바뀔 수 있어요: ') + (e.length > 60 ? e.slice(0, 60) + '…' : e)); }
+      }
+      return w;
+    }
+    const show = s => s.length > 3000 ? s.slice(0, 3000) + '…' : s;
+    function draw() {
+      const s = $('inp').value.replace(/\r\n?/g, '\n'), o = { plain: $('plain').checked, acr: $('acr').checked, keep: $('keep').checked };
+      const none = !/[\p{L}\p{N}]/u.test(s), e = !s.trim() ? L('Type or paste some text above. Example: user profile photo', '위에 글을 적거나 붙여 넣으세요. 예: user profile photo') : none ? L('There are no letters or numbers to change. Add a word.', '바꿀 글자나 숫자가 없어요. 단어를 넣어 주세요.') : '';
+      $('err').textContent = e; $('err').hidden = !e; $('inp').setAttribute('aria-invalid', !!e);
+      const chars = [...s].length, wc = (s.match(/\S+/g) || []).length;
+      $('count').textContent = L(`${chars.toLocaleString('en-US')} characters, ${wc.toLocaleString('en-US')} words`, `${chars.toLocaleString('en-US')}자, ${wc.toLocaleString('en-US')}단어`);
+      document.querySelectorAll('#eg [data-eg]').forEach(b => b.setAttribute('aria-pressed', EG[b.dataset.eg] === s));
+      // the words found in the first line that has some
+      const ls = s.split('\n').map(l => splitWords(o.plain ? plainText(l) : l)), first = ls.find(l => l.length) || [], full = ls.filter(l => l.length).length;
+      $('words').hidden = none;
+      $('words').innerHTML = first.slice(0, 12).map(w => `<b${/^\p{N}+$/u.test(w) ? ' class="num"' : ''}>${esc(show(w))}</b>`).join('') + `<span>${first.length > 12 ? L(`+ ${first.length - 12} more. `, `외 ${first.length - 12}개. `) : ''}${L(`${first.length} ${first.length === 1 ? 'word' : 'words'}`, `단어 ${first.length}개`)}${full > 1 ? L(` in line 1 of ${full}`, ` (${full}줄 중 첫 줄)`) : ''}</span>`;
+      out = {};
+      const row = ([name, use, f, kind]) => {
+        const r = none ? '' : f(s, o), w = none || !kind && name !== 'kebab-case' && name !== 'snake_case' ? [] : warn(name, kind, r); out[name] = r;
+        return `<li data-n="${name}" class="${name === on ? 'on' : ''}"><div class="out" lang="en"${r.length > 80 || r.includes('\n') ? ' tabindex="0"' : ''}>${none ? '-' : esc(show(r))}</div><small><b>${name}</b> ${use()}</small><button type="button" aria-label="${L('Copy', '복사')} ${name}"${none ? ' disabled' : ''}>${L('Copy', '복사')}</button>${w.map(x => `<p class="warn">${esc(x)}</p>`).join('')}</li>`;
+      };
+      $('code').innerHTML = CODE.map(row).join(''); $('text').innerHTML = TEXT.map(row).join('');
+      const lost = [...new Set(s.match(/[^\p{L}\p{M}\p{N}\s'’ʼ_\-–—.,:;!?/\\"“”‘()\[\]{}]/gu) || [])], nt = [];
+      if (lost.length) nt.push(L('Names leave out: ', '이름에서는 빠지는 기호: ') + lost.slice(0, 12).join(' '));
+      if (!o.plain && plainText(s) !== s.normalize('NFC')) nt.push(L('This text has accents. Tick "Plain letters" for names that work everywhere.', '악센트가 있는 글자가 있어요. 어디서나 되는 이름이 필요하면 "기본 알파벳"을 켜세요.'));
+      if (/[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(s)) nt.push(L('Korean, Chinese and Japanese have no capitals. Only the signs between words change.', '한글, 한자, 가나는 대문자가 없어서 단어 사이 기호만 바뀌어요.'));
+      $('note').innerHTML = nt.map(esc).join('<br>'); $('note').hidden = !nt.length;
+      $('all').disabled = none;
+      bar();
+    }
+    const bar = () => SFTool.set(on, (out[on] || '-').split('\n')[0].slice(0, 200), !!out[on]);
+    const all = () => [...CODE, ...TEXT].map(c => out[c[0]].includes('\n') ? `${c[0]}:\n${out[c[0]]}\n` : `${c[0]}: ${out[c[0]]}`).join('\n') + '\n';
+
+    $('inp').addEventListener('input', draw);
+    document.querySelector('.opt').addEventListener('change', draw);
+    $('eg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('inp').value = b.dataset.eg ? EG[b.dataset.eg] : ''; draw(); if (!b.dataset.eg) $('inp').focus(); });
+    document.querySelectorAll('.rows').forEach(u => u.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      on = b.parentElement.dataset.n; document.querySelectorAll('.rows li').forEach(li => li.classList.toggle('on', li.dataset.n === on)); bar();
+      SFTool.copy(b, out[on]);
+    }));
+    $('all').addEventListener('click', function () { SFTool.copy(this, all()); });
+    document.addEventListener('DOMContentLoaded', () => {
+      $('inp').value = EG.words;
+      SFTool.bar({ watch: '#code', text: L('Copy', '복사'), copy: () => out[on] });
+      draw();
+      document.addEventListener('sfLangChanged', () => { document.querySelector('.ans-bar .btn').textContent = L('Copy', '복사'); draw(); });
     });
-
-    function copyOutput() {
-      const out = document.getElementById('outputText').value;
-      if (!out) return;
-      navigator.clipboard.writeText(out).then(function() {
-        const btn = document.getElementById('copyBtn');
-        btn.classList.add('btn-copy-success');
-        const origHTML = btn.innerHTML;
-        btn.innerHTML = '<span class="lang-en">Copied!</span><span class="lang-ko">복사됨!</span>';
-        // Re-apply i18n visibility after innerHTML change
-        applyLangVisibility();
-        setTimeout(function() {
-          btn.innerHTML = origHTML;
-          btn.classList.remove('btn-copy-success');
-          applyLangVisibility();
-        }, 1800);
-      }).catch(function() {
-        // Fallback for older browsers
-        document.getElementById('outputText').select();
-        document.execCommand('copy');
-      });
-    }
-
-    function swapText() {
-      const input = document.getElementById('inputText');
-      const output = document.getElementById('outputText');
-      if (!output.value) return;
-      input.value = output.value;
-      output.value = '';
-      activeFn = null;
-      if (activeBtn) { activeBtn.classList.remove('active'); activeBtn = null; }
-      document.getElementById('activeCaseLabel').textContent = '';
-      onInput();
-    }
-
-    function clearAll() {
-      document.getElementById('inputText').value = '';
-      document.getElementById('outputText').value = '';
-      activeFn = null;
-      if (activeBtn) { activeBtn.classList.remove('active'); activeBtn = null; }
-      document.getElementById('activeCaseLabel').textContent = '';
-      onInput();
-    }
-
-    // Helper: re-apply lang-en / lang-ko visibility after dynamic innerHTML changes
-    function applyLangVisibility() {
-      if (typeof sfLang === 'undefined') return;
-      const lang = sfLang.current;
-      document.querySelectorAll('.lang-en').forEach(function(el) { el.hidden = lang !== 'en'; });
-      document.querySelectorAll('.lang-ko').forEach(function(el) { el.hidden = lang !== 'ko'; });
-    }
   </script>
 
   <!-- 10. Page-specific i18n keys (overrides / additions) -->
@@ -606,8 +509,18 @@
         vultr_sub: "Get $300 free credit — valid for 30 days",
         vultr_cta: "Claim your credit →",
         footer_copy: "© 2026 StackFreeks",
-        x_output_will_appear_here: "Output will appear here…",
-        x_type_or_paste_your_text_here: "Type or paste your text here…"
+        c_in: "Text, or one name per line",
+        c_all: "Copy every version",
+        c_eg_words: "Words",
+        c_eg_code: "Code name",
+        c_eg_title: "Headline",
+        c_eg_list: "List of names",
+        c_eg_accent: "Accents",
+        c_clear: "Clear",
+        c_plain: "Plain letters in names (é → e)",
+        c_acr: "Keep acronyms in names (userID, not userId)",
+        c_keep: "Keep NASA and iPhone as typed in titles and sentences",
+        c_text: "For writing"
       },
       ko: {
         cat_text_code: "텍스트 & 코드",
@@ -624,8 +537,18 @@
         vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)",
         vultr_cta: "크레딧 받기 →",
         footer_copy: "© 2026 StackFreeks",
-        x_output_will_appear_here: "결과가 여기에 표시됩니다…",
-        x_type_or_paste_your_text_here: "텍스트를 입력하거나 붙여넣으세요…"
+        c_in: "바꿀 글, 또는 한 줄에 이름 하나",
+        c_all: "모두 복사",
+        c_eg_words: "단어",
+        c_eg_code: "코드 이름",
+        c_eg_title: "제목",
+        c_eg_list: "이름 목록",
+        c_eg_accent: "악센트",
+        c_clear: "지우기",
+        c_plain: "이름은 기본 알파벳으로 (é → e)",
+        c_acr: "이름에서 약어 그대로 (userId 말고 userID)",
+        c_keep: "제목과 문장에서 NASA, iPhone은 적은 그대로",
+        c_text: "글에 쓰는 형식"
       }
     };
   </script>
