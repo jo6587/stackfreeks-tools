@@ -30,81 +30,82 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
-    /* Game Server Cost Calculator — tool-specific only; the shell lives in /shared/sf.css */
+    /* Game Server Cost: tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .tool-grid { display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start; }
-    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
-    .panel-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); margin-bottom: 20px; }
-    .field { margin-bottom: 20px; }
-    .field:last-child { margin-bottom: 0; }
-    .slider-row { display: flex; align-items: center; gap: 12px; }
-    input[type="range"] { flex: 1; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: var(--border-2); outline: none; cursor: pointer; }
-    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--accent); }
-    input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); cursor: pointer; border: 2px solid var(--bg); }
-    .slider-value { font-size: 14px; font-weight: 600; color: var(--accent-text); min-width: 36px; text-align: right; }
-    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .toggle-label { font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 0; }
-    .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider-track { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: var(--surface-2); border: 1px solid var(--border-2); border-radius: 22px; transition: background 0.2s; }
-    .slider-track:before { content: ""; position: absolute; width: 16px; height: 16px; left: 2px; top: 2px; background: var(--text-3); border-radius: 50%; transition: transform 0.2s, background 0.2s; }
-    .switch input:checked + .slider-track { background: var(--accent-soft); border-color: var(--accent); }
-    .switch input:checked + .slider-track:before { transform: translateX(18px); background: var(--accent); }
-    #custom-ram-field { display: none; }
-    .spec-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 24px; }
-    .spec-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 14px; text-align: center; }
-    .spec-value { font-size: 22px; font-weight: 700; color: var(--text-1); letter-spacing: -0.02em; line-height: 1; margin-bottom: 4px; }
-    .spec-unit { font-size: 12px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
-    .spec-label { font-size: 12px; color: var(--text-2); margin-top: 6px; }
-    .plans-title { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 12px; }
-    .plan-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .plan-table th { text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); padding: 0 12px 10px; border-bottom: 1px solid var(--border); }
-    .plan-table td { padding: 12px; border-bottom: 1px solid var(--border); color: var(--text-2); vertical-align: middle; }
-    .plan-table tr:last-child td { border-bottom: none; }
-    .plan-table tr.plan-recommended { background: var(--success); }
-    .plan-table tr.plan-recommended td { color: var(--text-1); }
-    .plan-price { font-size: 15px; font-weight: 700; color: var(--text-1); }
-    .plan-price-mo { font-size: 12px; font-weight: 400; color: var(--text-2); }
-    .annual-note { font-size: 12px; color: var(--text-3); margin-top: 10px; text-align: right; }
-    .cta-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); flex-wrap: wrap; }
-    .cta-label { font-size: 13px; color: var(--text-2); }
+    .form-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field[hidden] { display: none; }
+    .field label { font-size: var(--fs-s); font-weight: 600; color: var(--text-2); }
+    .field :is(select, input) { width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-1); }
+    .say { font-size: var(--fs-s); line-height: 1.5; color: var(--text-2); }
+    .err { font-size: var(--fs-s); line-height: 1.5; color: var(--danger); }
+    .err:empty { display: none; }
+    #answer { gap: 12px; margin-bottom: 16px; }
+    #answer .eg-row { margin: 0; }
+    .ans-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; }
+    .ans-label { grid-column: 1 / -1; color: var(--text-2); font-size: var(--fs-s); }
+    .ans-big { min-width: 0; font-family: var(--font-d); font-weight: 400; font-size: 40px; line-height: 1.1; overflow-wrap: anywhere; }
+    .ans-big small { font-size: var(--fs-m); }
+    .ans-sub { grid-column: 1 / -1; font-size: var(--fs-m); line-height: 1.45; overflow-wrap: anywhere; }
+    .ans-src { font-size: var(--fs-s); line-height: 1.5; color: var(--text-2); overflow-wrap: anywhere; }
+    .ans-src a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+    .inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 12px; align-items: start; align-content: start; }
+    .pair, .pic { display: grid; gap: 12px; min-width: 0; align-content: start; }
+    @media (min-width: 800px) { .pair { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; } }
+    .inputs .wide { grid-column: 1 / -1; }
+    /* The picture: one RAM bar per plan and one line for what the game needs */
+    .shelf { display: grid; margin: 0; padding: 0; list-style: none; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .shelf li { display: grid; grid-template-columns: 62px minmax(0, 1fr) 104px; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px; font-size: var(--fs-s); }
+    .shelf .fit { background: var(--butter); color: var(--camp-ink); font-weight: 600; }
+    .shelf .fit .lane { --edge: var(--camp-ink); }
+    .shelf .head { min-height: 34px; color: var(--text-2); font-size: var(--fs-xs); }
+    .lane { --edge: var(--line); position: relative; align-self: stretch; display: flex; align-items: center; }
+    .lane::after { content: ""; position: absolute; inset: 0 auto 0 var(--need); border-left: 3px dashed var(--danger); }
+    .fit .lane::after { border-color: var(--camp-ink); }
+    .head .lane { justify-content: flex-start; }
+    .head .lane::after { display: none; }
+    .bar { display: flex; height: 24px; border: 2px solid var(--edge); border-radius: 4px; overflow: hidden; background: var(--surface); }
+    .small .bar { border-style: dashed; background: none; }
+    .bar i, .key i { background: var(--c); }
+    .bar i + i { border-left: 1px solid var(--camp-ink); }
+    .shelf .price { text-align: right; line-height: 1.25; }
+    .shelf .price small { display: block; font-size: var(--fs-xs); font-weight: 400; }
+    .c-sys { --c: var(--steel); } .c-game { --c: var(--orange); } .c-ppl { --c: var(--water); } .c-mod { --c: #7fb069; /* content-color */ } .c-free { --c: var(--surface); }
+    .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-s); }
+    .key li { display: flex; align-items: center; gap: 6px; }
+    .key i { width: 14px; height: 14px; border: 1px solid var(--line); border-radius: 3px; }
+    .cta-row { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .cta-row .btn-vultr { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 6px 16px; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text-1); font-weight: 600; text-decoration: none; }
     .step-heading { font-size: 13px; font-weight: 600; color: var(--text-1); margin-bottom: 6px; }
-    .step-body { font-size: 12px; color: var(--text-2); line-height: 1.5; }
-    .no-result { text-align: center; padding: 40px 20px; color: var(--text-3); font-size: 13px; }
-    @media (max-width: 768px) {
-      .tool-grid { grid-template-columns: 1fr; }
-      .spec-grid { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-      .spec-value { font-size: 18px; }
-      .cta-row { flex-direction: column; align-items: flex-start; }
-      .plan-table { font-size: 12px; }
-      .plan-table th, .plan-table td { padding: 8px; }
-    }
-    /* form fields fill their column (the old page's generic input rule) */
-    .tool :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { width: 100%; }
-    /* sf.css gives every input 9px 12px padding; a range track must not get it */
-    .tool input[type="range"] { padding: 0; }
-    .badge-rec { display: inline-block; background: var(--success); color: var(--success-fg); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
-    .btn-vultr { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 16px; border-radius: var(--radius-s); background: var(--accent-strong); color: var(--accent-fg); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color var(--t); }
-    .btn-vultr:hover { background: var(--accent-hover); }
+    .step-body { font-size: var(--fs-s); color: var(--text-2); line-height: 1.5; }
     .guides-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .guides-grid .guide-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-1); text-decoration: none; transition: border-color var(--t); }
+    .guides-grid .guide-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-1); text-decoration: none; }
     .guides-grid .guide-card:hover { border-color: var(--border-2); }
     .guides-grid .guide-title { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
     .guide-icon { flex-shrink: 0; }
     .guide-info { flex: 1; min-width: 0; }
     .guide-sub { font-size: 13px; color: var(--text-2); }
-    @media (max-width: 768px) {
-      .guides-grid { grid-template-columns: 1fr; }
-      .btn-vultr { width: 100%; justify-content: center; }
-    }
+    @media (max-width: 768px) { .guides-grid { grid-template-columns: 1fr; } }
+    .btn-copy { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-1); font-family: var(--font); font-size: var(--fs-s); padding: 4px 14px; cursor: pointer; }
+    .btn-copy:disabled { opacity: 0.5; cursor: not-allowed; }
+    .outs { display: flex; flex-direction: column; gap: 16px; margin-bottom: 32px; }
+    .output-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+    .output-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+    .output-title { font-size: var(--fs-s); font-weight: 600; color: var(--text-1); }
+    .output-actions { display: flex; gap: 8px; }
+    .tool.wrap-tool .output-code { margin: 0; padding: 14px 16px; border: 0; border-radius: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.7; color: var(--text-1); white-space: pre; overflow-x: auto; }
+    .output-foot { padding: 10px 16px; border-top: 1px solid var(--border); font-size: var(--fs-s); line-height: 1.5; color: var(--text-2); }
+    @media (max-width: 480px) { #answer, .form-panel { padding: 14px; } 
+      #answer .eg-row button { padding-inline: 10px; } #answer .eg-row { gap: 6px; } .shelf li { grid-template-columns: 48px minmax(0, 1fr) 88px; padding: 0 8px; } }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Game Server Cost Calculator","description":"Game server cost calculator by player count for Minecraft, Valheim, Rust, ARK, CS2 and more. Find the right VPS plan instantly.","url":"https://tools.stackfreeks.com/tools/game-server-cost-calculator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How much RAM does a Minecraft server need?","acceptedAnswer":{"@type":"Answer","text":"A Minecraft Java server typically needs about 512 MB of RAM per 10 players as a baseline, plus 1–2 GB for the JVM itself. For a 20-player server without mods, expect 2–3 GB total. With plugins or mods, plan for at least 4 GB."}},{"@type":"Question","name":"Is Vultr good for game server hosting?","acceptedAnswer":{"@type":"Answer","text":"Yes. Vultr offers high-frequency compute instances with NVMe SSDs and data centers worldwide, making it a solid choice for game servers. The Cloud Compute plans are great for small-to-medium game servers, while High Frequency plans suit demanding games like Rust or ARK."}},{"@type":"Question","name":"Why does Rust need so much RAM?","acceptedAnswer":{"@type":"Answer","text":"Rust has a large open-world map and complex server-side physics simulation. The world state, entity tracking, and procedural terrain data all consume significant RAM. A 50-player Rust server can easily use 12–16 GB of RAM, making it one of the most resource-intensive games to host."}},{"@type":"Question","name":"Do I need dedicated CPU cores for a game server?","acceptedAnswer":{"@type":"Answer","text":"Most game servers are single-threaded for core logic, so raw single-core performance matters more than core count. However, more vCPUs help with background tasks, OS overhead, and multi-threaded mods. The calculator recommends 1 core per 20 players as a practical baseline."}},{"@type":"Question","name":"How accurate are these estimates?","acceptedAnswer":{"@type":"Answer","text":"These are community-based estimates for typical gameplay. Actual RAM usage varies with map size, installed mods, tick rate, and player behavior. We recommend starting with the \"one up\" plan from the recommendation to have headroom, then downsizing if resources allow."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How much RAM does a Minecraft server need?","acceptedAnswer":{"@type":"Answer","text":"Mojang starts its Java server with 4 GB of Java memory. This page adds 1.5 GB for Ubuntu and Java, so 20 players need 5.5 GB and an 8 GB plan. PaperMC recommends at least 6 to 10 GB for a server with plugins. A small Bedrock server needs at least 1 GB."}},{"@type":"Question","name":"Is Vultr good for game server hosting?","acceptedAnswer":{"@type":"Answer","text":"It works for small and medium servers. You pay a fixed monthly price, and you can pick a location near your players. The Cloud Compute plans on this page share their CPU, so a busy Rust or ARK server may need a faster plan type. Other hosts can be cheaper, so compare before you pay."}},{"@type":"Question","name":"Why does Rust need so much RAM?","acceptedAnswer":{"@type":"Answer","text":"The server keeps the whole map and everything players build in memory. Facepunch, the developer, asks for 12 GB of free RAM and says a 6k map uses more. With 1 GB for Ubuntu that is 13 GB, so the smallest plan that fits has 16 GB."}},{"@type":"Question","name":"Do I need dedicated CPU cores for a game server?","acceptedAnswer":{"@type":"Answer","text":"Not for a small group. One fast core matters more than many slow ones, because most game servers do their main work on one core. This page asks for more vCPU only where a source gives a number: 4 for CS2 and Palworld, 2 for ARK. If the server lags while RAM is free, move to a plan with faster or dedicated cores."}},{"@type":"Question","name":"How accurate are these estimates?","acceptedAnswer":{"@type":"Answer","text":"The prices match Vultr's price list on the date shown. The RAM numbers are what developers, wikis and hosting companies recommend, so a quiet server often uses less. Map size, mods and save age can push it higher. Run the step 3 command while people play to see your real number."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -133,11 +134,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Game Server Cost Calculator</h1>
-        <p>Estimate the VPS cost to host your game server based on concurrent players and game type. Get Vultr plan recommendations instantly.</p>
+        <p>See the monthly price for your game and players, why smaller plans fail, and the commands to set it up.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">게임 서버 비용 계산기</div>
-        <p>동접자 수와 게임 종류로 VPS 호스팅 비용을 즉시 추정합니다. 최적의 Vultr 플랜을 바로 확인하세요.</p>
+        <p>게임과 인원에 맞는 월 요금, 더 작은 플랜이 안 되는 이유, 설치 명령까지 한 번에 봅니다.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -147,102 +148,77 @@
     </div>
   </header>
 
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrapper section">
-    <div class="tool-grid">
-
-      <!-- Inputs Panel -->
-      <div class="panel">
-        <p class="panel-title" data-i18n="inputs_title">Configuration</p>
-
-        <div class="field">
-          <label for="game-type" data-i18n="label_game_type">Game Type</label>
-          <select id="game-type" onchange="handleGameChange()">
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <!-- The answer first: monthly price, then the plan bars that prove it -->
+    <div class="form-panel" id="answer">
+      <div class="eg-row" id="presets">
+        <button type="button" data-p="minecraft-java,20">Minecraft</button>
+        <button type="button" data-p="rust,50">Rust</button>
+        <button type="button" data-p="palworld,16">Palworld</button>
+        <button type="button" data-p="valheim,5">Valheim</button>
+      </div>
+      <div class="ans-head">
+        <p class="ans-label" id="ansLabel"></p>
+        <p class="ans-big" id="ansBig" aria-live="polite"></p>
+        <button class="btn btn-primary" type="button" id="copyTop"></button>
+        <p class="ans-sub" id="ansSub"></p>
+      </div>
+      <div class="pair">
+      <div class="inputs" id="form">
+        <div class="field wide"><label for="game-type" data-i18n="label_game_type">Game Type</label>
+          <select id="game-type">
             <option value="minecraft-java">Minecraft (Java)</option>
             <option value="minecraft-bedrock">Minecraft (Bedrock)</option>
             <option value="valheim">Valheim</option>
-            <option value="cs2">CS2 / CS:GO</option>
+            <option value="cs2">CS2</option>
             <option value="rust">Rust</option>
             <option value="ark">ARK: Survival Evolved</option>
             <option value="terraria">Terraria</option>
+            <option value="palworld">Palworld</option>
+            <option value="satisfactory">Satisfactory</option>
             <option value="custom" data-i18n="option_custom">Custom</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label data-i18n="label_players">Concurrent Players</label>
-          <div class="slider-row">
-            <input type="range" id="players-slider" min="1" max="200" value="20" oninput="syncSlider(this.value)" />
-            <span class="slider-value" id="players-display">20</span>
-          </div>
-          <div style="margin-top:8px;">
-            <input type="number" id="players-input" min="1" max="200" value="20" oninput="syncInput(this.value)" onchange="syncSlider(this.value)" style="width:100px;" />
-          </div>
-        </div>
-
-        <div class="field">
-          <div class="toggle-row">
-            <label class="toggle-label" data-i18n="label_mods">Mods / Plugins (+20% RAM)</label>
-            <label class="switch">
-              <input type="checkbox" id="mods-toggle" onchange="calculate()" />
-              <span class="slider-track"></span>
-            </label>
-          </div>
-        </div>
-
-        <div class="field" id="custom-ram-field">
-          <label for="custom-ram" data-i18n="label_custom_ram">RAM per Player (MB)</label>
-          <input type="number" id="custom-ram" min="1" value="512" oninput="calculate()" />
-        </div>
+          </select></div>
+        <div class="field"><label for="players-input" data-i18n="label_players">Players at once</label><input type="text" inputmode="numeric" id="players-input" value="20" autocomplete="off" aria-describedby="e-players" /></div>
+        <div class="field"><label for="extra" data-i18n="g_extra">RAM for mods (GB)</label><input type="text" inputmode="decimal" id="extra" value="0" autocomplete="off" aria-describedby="e-extra" /></div>
+        <div class="field custom"><label for="base" data-i18n="g_base">Empty server (GB)</label><input type="text" inputmode="decimal" id="base" value="2" autocomplete="off" aria-describedby="e-base" /></div>
+        <div class="field custom"><label for="custom-ram" data-i18n="label_custom_ram">RAM per player (MB)</label><input type="text" inputmode="decimal" id="custom-ram" value="100" autocomplete="off" aria-describedby="e-per" /></div>
+        <p class="err wide" id="e-players" role="alert"></p>
+        <p class="err wide" id="e-extra" role="alert"></p>
+        <p class="err wide" id="e-base" role="alert"></p>
+        <p class="err wide" id="e-per" role="alert"></p>
+        <div class="field wide" id="field-opt"><label for="opt" id="optLabel"></label><select id="opt"></select></div>
       </div>
-
-      <!-- Results Panel -->
-      <div class="panel" id="results-panel">
-        <p class="panel-title" data-i18n="results_title">Recommended Specs</p>
-
-        <div class="spec-grid">
-          <div class="spec-card">
-            <div class="spec-value" id="res-ram">—</div>
-            <div class="spec-unit">GB RAM</div>
-            <div class="spec-label" data-i18n="spec_ram">Required</div>
-          </div>
-          <div class="spec-card">
-            <div class="spec-value" id="res-cpu">—</div>
-            <div class="spec-unit">vCPU</div>
-            <div class="spec-label" data-i18n="spec_cpu">Cores</div>
-          </div>
-          <div class="spec-card">
-            <div class="spec-value" id="res-storage">—</div>
-            <div class="spec-unit">GB SSD</div>
-            <div class="spec-label" data-i18n="spec_storage">Storage</div>
-          </div>
-        </div>
-
-        <p class="plans-title" data-i18n="plans_title">Vultr Plan Comparison</p>
-
-        <table class="plan-table" id="plan-table">
-          <thead>
-            <tr>
-              <th data-i18n="th_plan">Plan</th>
-              <th data-i18n="th_specs">Specs</th>
-              <th data-i18n="th_price">Price</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="plan-tbody"></tbody>
-        </table>
-
-        <p class="annual-note" id="annual-note"></p>
-
-        <div class="cta-row">
-          <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
-          <div class="cta-label lang-en">Start your game server on Vultr today</div>
-          <div class="cta-label lang-ko">지금 Vultr에서 게임 서버 시작하기</div>
-          <a href="https://www.vultr.com/?ref=9907834-9J" class="btn-vultr" rel="nofollow sponsored" target="_blank" data-i18n="cta_vultr_plan">Get this plan on Vultr →</a>
-        </div>
+      <div class="pic"><ol class="shelf" id="shelf"></ol>
+      <ul class="key" id="key"></ul></div>
       </div>
-
+      <p class="ans-src" id="ansSrc"></p>
+      <div class="cta-row">
+        <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
+        <a href="https://www.vultr.com/?ref=9907834-9J" class="btn-vultr" rel="nofollow sponsored" target="_blank" data-i18n="cta_vultr_plan">Get this plan on Vultr →</a>
+      </div>
     </div>
-  
+
+    <div class="outs" id="outs">
+      <div class="output-block">
+        <div class="output-header"><span class="output-title" data-i18n="g_o1">1. Install on Ubuntu (paste over SSH)</span>
+          <button class="btn-copy" type="button" data-copy="setup" data-i18n="btn_copy">Copy</button></div>
+        <pre class="output-code" id="o-setup" tabindex="0"></pre>
+        <p class="output-foot" id="f1"></p>
+      </div>
+      <div class="output-block">
+        <div class="output-header"><span class="output-title" data-i18n="g_o2">2. Start the server</span>
+          <button class="btn-copy" type="button" data-copy="start" data-i18n="btn_copy">Copy</button></div>
+        <pre class="output-code" id="o-start" tabindex="0"></pre>
+        <p class="output-foot" id="startFoot"></p>
+      </div>
+      <div class="output-block">
+        <div class="output-header"><span class="output-title" data-i18n="g_o3">3. Check the real RAM while people play</span>
+          <button class="btn-copy" type="button" data-copy="check" data-i18n="btn_copy">Copy</button></div>
+        <pre class="output-code" id="o-check" tabindex="0"></pre>
+        <p class="output-foot" data-i18n="g_f3">RSS is in KB, so 1048576 is 1 GB. If the "available" number of free stays under 500 MB, take the next plan.</p>
+      </div>
+    </div>
+
     <div class="lang-en"><h2 class="section-title">Related Guides</h2></div>
     <div class="lang-ko"><h2 class="section-title">관련 가이드</h2></div>
 
@@ -326,46 +302,95 @@
         <div class="step-num">1</div>
         <div class="lang-en">
           <p class="step-heading">Select your game</p>
-          <p class="step-body">Pick a game from the dropdown. Each game has pre-set RAM requirements per player based on real-world benchmarks.</p>
+          <p class="step-body">Pick a game. The RAM number comes from the developer, the game's wiki or a hosting company, and the page names which one.</p>
         </div>
         <div class="lang-ko">
           <p class="step-heading">게임 선택</p>
-          <p class="step-body">드롭다운에서 게임을 선택하세요. 각 게임은 실제 벤치마크 기반의 플레이어당 RAM 요구량이 설정되어 있습니다.</p>
+          <p class="step-body">게임을 고르세요. RAM 수치는 개발사, 게임 위키, 호스팅 회사 자료이고 어느 것인지 옆에 적혀 있습니다.</p>
         </div>
       </div>
       <div class="step-card">
         <div class="step-num">2</div>
         <div class="lang-en">
           <p class="step-heading">Set player count</p>
-          <p class="step-body">Use the slider or type in the number of concurrent players you expect on your server at peak time.</p>
+          <p class="step-body">Type how many people play at the same time at your busiest hour.</p>
         </div>
         <div class="lang-ko">
           <p class="step-heading">동접자 수 설정</p>
-          <p class="step-body">슬라이더를 조정하거나 피크 타임의 예상 동접자 수를 입력하세요.</p>
+          <p class="step-body">가장 붐빌 때 함께 노는 사람 수를 입력하세요.</p>
         </div>
       </div>
       <div class="step-card">
         <div class="step-num">3</div>
         <div class="lang-en">
-          <p class="step-heading">Toggle mods/plugins</p>
-          <p class="step-body">Running mods or plugins? Enable the toggle to add a 20% RAM overhead for mod management overhead.</p>
+          <p class="step-heading">Add RAM for mods</p>
+          <p class="step-body">If your mod pack page asks for extra RAM, type it in GB. For Minecraft plugins, choose Paper.</p>
         </div>
         <div class="lang-ko">
-          <p class="step-heading">모드/플러그인 설정</p>
-          <p class="step-body">모드나 플러그인을 사용할 경우 토글을 활성화하면 20% RAM 오버헤드가 추가됩니다.</p>
+          <p class="step-heading">모드용 RAM 더하기</p>
+          <p class="step-body">모드팩 안내에 추가 RAM이 적혀 있으면 GB로 넣으세요. 마인크래프트 플러그인은 Paper를 고르세요.</p>
         </div>
       </div>
       <div class="step-card">
         <div class="step-num">4</div>
         <div class="lang-en">
-          <p class="step-heading">Pick your plan</p>
-          <p class="step-body">Review the recommended Vultr plans and click "Get this plan on Vultr" to get started instantly.</p>
+          <p class="step-heading">Set up the server</p>
+          <p class="step-body">Rent an Ubuntu server of that size, then copy the commands in steps 1 to 3.</p>
         </div>
         <div class="lang-ko">
-          <p class="step-heading">플랜 선택</p>
-          <p class="step-body">추천된 Vultr 플랜을 확인하고 "Vultr에서 플랜 시작하기"를 클릭해 바로 시작하세요.</p>
+          <p class="step-heading">서버 설치</p>
+          <p class="step-body">그 크기의 Ubuntu 서버를 빌린 뒤 1~3단계 명령을 차례로 복사하세요.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Where these numbers come from</h2>
+      <p><b>RAM needed = Ubuntu + game + players + mods.</b> Ubuntu counts as 1 GB, its official minimum for a <a href="https://ubuntu.com/server/docs/reference/installation/system-requirements/" target="_blank" rel="noopener">cloud image</a>. Java games count 1.5 GB, because PaperMC says to keep 1 to 1.5 GB outside the Java memory. The price is the smallest Vultr Cloud Compute plan that covers RAM, vCPU and disk (<a href="https://api.vultr.com/v2/plans?type=vc2" target="_blank" rel="noopener">Vultr price list</a>).</p>
+      <div class="tbl"><table><thead><tr><th>Game</th><th>Number used</th><th>Source</th></tr></thead><tbody>
+        <tr><td>Minecraft (Java)</td><td>4 GB, or 6 GB with Paper. 10 GB over 20 players</td><td><a href="https://www.minecraft.net/en-us/download/server" target="_blank" rel="noopener">Mojang</a>, <a href="https://docs.papermc.io/paper/aikars-flags/" target="_blank" rel="noopener">PaperMC</a></td></tr>
+        <tr><td>Minecraft (Bedrock)</td><td>1 GB, up to 10 players</td><td><a href="https://www.minecraft.net/en-us/download/server/bedrock" target="_blank" rel="noopener">Mojang</a></td></tr>
+        <tr><td>Valheim</td><td>4 GB, 5 GB disk</td><td><a href="https://zap-hosting.com/en/advice/valheim" target="_blank" rel="noopener">ZAP-Hosting</a></td></tr>
+        <tr><td>CS2</td><td>8 GB, 4 vCPU, 80 GB disk (whole server)</td><td><a href="https://community.hetzner.com/tutorials/game-server-cs2/" target="_blank" rel="noopener">Hetzner</a></td></tr>
+        <tr><td>Rust</td><td>12 GB free, 15 GB disk</td><td><a href="https://wiki.facepunch.com/rust/Creating-a-server" target="_blank" rel="noopener">Facepunch</a></td></tr>
+        <tr><td>ARK</td><td>4 to 12.5 GB by map, plus 0.15 GB per player, 2 cores, 22 GB disk</td><td><a href="https://ark.wiki.gg/wiki/Dedicated_server_setup" target="_blank" rel="noopener">ARK wiki</a></td></tr>
+        <tr><td>Terraria</td><td>2 GB</td><td><a href="https://zap-hosting.com/en/advice/terraria" target="_blank" rel="noopener">ZAP-Hosting</a></td></tr>
+        <tr><td>Palworld</td><td>16 GB, 4 cores (whole server)</td><td><a href="https://docs.palworldgame.com/getting-started/requirements/" target="_blank" rel="noopener">Pocketpair</a></td></tr>
+        <tr><td>Satisfactory</td><td>8 GB, or 16 GB over 4 players (whole server)</td><td><a href="https://satisfactory.wiki.gg/wiki/Dedicated_servers" target="_blank" rel="noopener">Satisfactory wiki</a></td></tr>
+      </tbody></table></div>
+      <p>We ran the install commands for Minecraft (Java), Rust, Valheim, Terraria, Palworld and Satisfactory on Ubuntu 26.04 on December 23, 2026. With nobody online, new worlds used 1.4 GB in Valheim, 1.0 GB in Palworld and 0.9 GB in Terraria. The rest is room for players and a growing world. For CS2 and ARK we only checked that the download starts. The ARK disk size is from that check, because the wiki number is older and smaller.</p>
+      <h3>When this is not enough</h3>
+      <ul>
+        <li><b>Mods.</b> No source gives one number for all mods. Read the mod pack page and type its RAM in "RAM for mods".</li>
+        <li><b>Big maps and old saves</b> need more RAM than a new world. Take the next plan if step 3 shows little room.</li>
+        <li><b>CPU speed.</b> The vCPU here is shared. A busy Rust or ARK server can lag even with enough RAM.</li>
+        <li><b>Extra costs.</b> Backups, tax and traffic over the plan limit are not included.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>이 숫자의 근거</h2>
+      <p><b>필요한 RAM = Ubuntu + 게임 + 플레이어 + 모드.</b> Ubuntu는 <a href="https://ubuntu.com/server/docs/reference/installation/system-requirements/" target="_blank" rel="noopener">클라우드 이미지</a>의 공식 최소인 1 GB로 셉니다. Java 게임은 1.5 GB입니다. PaperMC가 Java 메모리 밖에 1~1.5 GB를 남기라고 하기 때문입니다. 요금은 RAM, vCPU, 디스크를 모두 채우는 가장 작은 Vultr Cloud Compute 플랜입니다(<a href="https://api.vultr.com/v2/plans?type=vc2" target="_blank" rel="noopener">Vultr 요금표</a>).</p>
+      <div class="tbl"><table><thead><tr><th>게임</th><th>쓴 값</th><th>출처</th></tr></thead><tbody>
+        <tr><td>Minecraft (Java)</td><td>4 GB, Paper는 6 GB. 20명 초과는 10 GB</td><td><a href="https://www.minecraft.net/en-us/download/server" target="_blank" rel="noopener">Mojang</a>, <a href="https://docs.papermc.io/paper/aikars-flags/" target="_blank" rel="noopener">PaperMC</a></td></tr>
+        <tr><td>Minecraft (Bedrock)</td><td>1 GB, 10명까지</td><td><a href="https://www.minecraft.net/en-us/download/server/bedrock" target="_blank" rel="noopener">Mojang</a></td></tr>
+        <tr><td>Valheim</td><td>4 GB, 디스크 5 GB</td><td><a href="https://zap-hosting.com/en/advice/valheim" target="_blank" rel="noopener">ZAP-Hosting</a></td></tr>
+        <tr><td>CS2</td><td>8 GB, vCPU 4개, 디스크 80 GB (서버 전체)</td><td><a href="https://community.hetzner.com/tutorials/game-server-cs2/" target="_blank" rel="noopener">Hetzner</a></td></tr>
+        <tr><td>Rust</td><td>빈 RAM 12 GB, 디스크 15 GB</td><td><a href="https://wiki.facepunch.com/rust/Creating-a-server" target="_blank" rel="noopener">Facepunch</a></td></tr>
+        <tr><td>ARK</td><td>맵마다 4~12.5 GB + 1인당 0.15 GB, 2코어, 디스크 22 GB</td><td><a href="https://ark.wiki.gg/wiki/Dedicated_server_setup" target="_blank" rel="noopener">ARK wiki</a></td></tr>
+        <tr><td>Terraria</td><td>2 GB</td><td><a href="https://zap-hosting.com/en/advice/terraria" target="_blank" rel="noopener">ZAP-Hosting</a></td></tr>
+        <tr><td>Palworld</td><td>16 GB, 4코어 (서버 전체)</td><td><a href="https://docs.palworldgame.com/getting-started/requirements/" target="_blank" rel="noopener">Pocketpair</a></td></tr>
+        <tr><td>Satisfactory</td><td>8 GB, 4명 초과는 16 GB (서버 전체)</td><td><a href="https://satisfactory.wiki.gg/wiki/Dedicated_servers" target="_blank" rel="noopener">Satisfactory wiki</a></td></tr>
+      </tbody></table></div>
+      <p>Minecraft(Java), Rust, Valheim, Terraria, Palworld, Satisfactory의 설치 명령은 2026년 12월 23일 Ubuntu 26.04에서 직접 돌려 봤습니다. 접속자가 없을 때 새 월드는 Valheim 1.4 GB, Palworld 1.0 GB, Terraria 0.9 GB를 썼습니다. 나머지는 플레이어와 커지는 월드를 위한 자리입니다. CS2와 ARK는 내려받기가 시작되는 것까지만 확인했습니다. ARK 디스크 크기는 이때 본 값입니다. 위키 수치는 오래되어 더 작습니다.</p>
+      <h3>이것만으로 모자란 경우</h3>
+      <ul>
+        <li><b>모드.</b> 모든 모드에 맞는 수치는 없습니다. 모드팩 안내에 적힌 RAM을 "모드용 RAM"에 넣으세요.</li>
+        <li><b>큰 맵과 오래된 저장 파일</b>은 새 월드보다 RAM을 더 씁니다. 3단계에서 여유가 적으면 한 단계 큰 플랜으로 가세요.</li>
+        <li><b>CPU 속도.</b> 여기 vCPU는 공유형입니다. 사람이 많은 Rust나 ARK는 RAM이 넉넉해도 렉이 날 수 있습니다.</li>
+        <li><b>추가 비용.</b> 백업, 세금, 플랜 한도를 넘은 트래픽은 빠져 있습니다.</li>
+      </ul>
     </div>
   </section>
 
@@ -375,23 +400,23 @@
       
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>How much RAM does a Minecraft server need?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">A Minecraft Java server typically needs about 512 MB of RAM per 10 players as a baseline, plus 1–2 GB for the JVM itself. For a 20-player server without mods, expect 2–3 GB total. With plugins or mods, plan for at least 4 GB.</div>
+        <div class="faq-a">Mojang starts its Java server with 4 GB of Java memory. This page adds 1.5 GB for Ubuntu and Java, so 20 players need 5.5 GB and an 8 GB plan. PaperMC recommends at least 6 to 10 GB for a server with plugins. A small Bedrock server needs at least 1 GB.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Is Vultr good for game server hosting?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Yes. Vultr offers high-frequency compute instances with NVMe SSDs and data centers worldwide, making it a solid choice for game servers. The Cloud Compute plans are great for small-to-medium game servers, while High Frequency plans suit demanding games like Rust or ARK.</div>
+        <div class="faq-a">It works for small and medium servers. You pay a fixed monthly price, and you can pick a location near your players. The Cloud Compute plans on this page share their CPU, so a busy Rust or ARK server may need a faster plan type. Other hosts can be cheaper, so compare before you pay.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Why does Rust need so much RAM?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Rust has a large open-world map and complex server-side physics simulation. The world state, entity tracking, and procedural terrain data all consume significant RAM. A 50-player Rust server can easily use 12–16 GB of RAM, making it one of the most resource-intensive games to host.</div>
+        <div class="faq-a">The server keeps the whole map and everything players build in memory. Facepunch, the developer, asks for 12 GB of free RAM and says a 6k map uses more. With 1 GB for Ubuntu that is 13 GB, so the smallest plan that fits has 16 GB.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Do I need dedicated CPU cores for a game server?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Most game servers are single-threaded for core logic, so raw single-core performance matters more than core count. However, more vCPUs help with background tasks, OS overhead, and multi-threaded mods. The calculator recommends 1 core per 20 players as a practical baseline.</div>
+        <div class="faq-a">Not for a small group. One fast core matters more than many slow ones, because most game servers do their main work on one core. This page asks for more vCPU only where a source gives a number: 4 for CS2 and Palworld, 2 for ARK. If the server lags while RAM is free, move to a plan with faster or dedicated cores.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>How accurate are these estimates?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">These are community-based estimates for typical gameplay. Actual RAM usage varies with map size, installed mods, tick rate, and player behavior. We recommend starting with the "one up" plan from the recommendation to have headroom, then downsizing if resources allow.</div>
+        <div class="faq-a">The prices match Vultr's price list on the date shown. The RAM numbers are what developers, wikis and hosting companies recommend, so a quiet server often uses less. Map size, mods and save age can push it higher. Run the step 3 command while people play to see your real number.</div>
         </div>
       
     </div>
@@ -401,23 +426,23 @@
       
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>마인크래프트 서버는 RAM이 얼마나 필요한가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">마인크래프트 Java 서버는 기본적으로 플레이어 10명당 약 512MB RAM이 필요하고, JVM 자체에 1~2GB가 추가됩니다. 모드 없이 20명이라면 총 2~3GB, 플러그인/모드가 있다면 최소 4GB를 권장합니다.</div>
+        <div class="faq-a">Mojang의 Java 서버 시작 명령은 Java 메모리 4 GB입니다. Ubuntu와 Java 몫 1.5 GB를 더하면 20명에 5.5 GB라서 8 GB 플랜이 맞습니다. 플러그인을 쓰는 서버에 PaperMC는 최소 6~10 GB를 권합니다. 작은 Bedrock 서버는 최소 1 GB입니다.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Vultr는 게임 서버 호스팅에 적합한가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">네. Vultr는 NVMe SSD와 전세계 데이터센터를 갖춘 고성능 컴퓨트 인스턴스를 제공해 게임 서버에 적합합니다. Cloud Compute 플랜은 소-중규모 게임 서버에, 고주파 플랜은 Rust나 ARK 같은 요구사항이 큰 게임에 적합합니다.</div>
+        <div class="faq-a">작거나 중간 크기 서버에는 쓸 만합니다. 월 요금이 정해져 있고 플레이어와 가까운 지역을 고를 수 있습니다. 이 페이지의 Cloud Compute 플랜은 CPU를 나눠 쓰므로 사람이 많은 Rust나 ARK는 더 빠른 종류가 필요할 수 있습니다. 더 싼 업체도 있으니 비교해 보세요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Rust 서버는 왜 RAM이 그렇게 많이 필요한가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Rust는 광대한 오픈월드 맵과 복잡한 서버 측 물리 시뮬레이션을 사용합니다. 월드 상태, 엔티티 추적, 절차적 지형 데이터가 모두 RAM을 많이 소모합니다. 50명 Rust 서버는 쉽게 12~16GB RAM을 사용하며, 가장 자원 집약적인 게임 중 하나입니다.</div>
+        <div class="faq-a">서버가 맵 전체와 플레이어가 지은 것을 모두 메모리에 올려 두기 때문입니다. 개발사 Facepunch는 비어 있는 RAM 12 GB를 요구하고 6k 맵은 더 쓴다고 합니다. Ubuntu 몫 1 GB를 더하면 13 GB라서 맞는 가장 작은 플랜은 16 GB입니다.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>게임 서버에는 전용 CPU 코어가 필요한가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">대부분의 게임 서버는 핵심 로직이 싱글스레드로 동작하므로 코어 수보다 단일 코어 성능이 중요합니다. 그러나 백그라운드 작업, OS 오버헤드, 멀티스레드 모드에는 더 많은 vCPU가 도움이 됩니다. 이 계산기는 플레이어 20명당 1코어를 실용적 기준으로 권장합니다.</div>
+        <div class="faq-a">적은 인원이면 필요 없습니다. 게임 서버는 주된 일을 코어 하나로 하는 경우가 많아 느린 코어 여러 개보다 빠른 코어 하나가 낫습니다. 이 페이지는 출처에 수치가 있을 때만 vCPU를 더 잡습니다. CS2와 Palworld는 4개, ARK는 2개입니다. RAM이 남는데 렉이 나면 더 빠르거나 전용인 코어로 옮기세요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>이 추정치는 얼마나 정확한가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">이 추정치는 일반적인 게임플레이 기반의 커뮤니티 경험치입니다. 실제 RAM 사용량은 맵 크기, 설치된 모드, 틱레이트, 플레이어 행동에 따라 달라집니다. 여유를 두기 위해 추천 플랜보다 한 단계 높은 플랜으로 시작하고, 여유가 생기면 다운그레이드하는 것을 권장합니다.</div>
+        <div class="faq-a">요금은 표시된 날짜의 Vultr 요금표와 같습니다. RAM은 개발사, 위키, 호스팅 회사가 권하는 값이라 조용한 서버는 덜 쓰는 일이 많습니다. 맵 크기, 모드, 오래된 저장 파일은 더 쓰게 만듭니다. 사람들이 노는 동안 3단계 명령으로 실제 값을 확인하세요.</div>
         </div>
       
     </div>
@@ -480,20 +505,83 @@
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
         nav_all_tools: "All tools",
-        inputs_title: "Configuration",
-        label_game_type: "Game Type",
-        option_custom: "Custom",
-        label_players: "Concurrent Players",
-        label_mods: "Mods / Plugins (+20% RAM)",
-        label_custom_ram: "RAM per Player (MB)",
-        results_title: "Recommended Specs",
-        spec_ram: "Required",
-        spec_cpu: "Cores",
-        spec_storage: "Storage",
-        plans_title: "Vultr Plan Comparison",
-        th_plan: "Plan",
-        th_specs: "Specs",
-        th_price: "Price",
+        btn_copy: "Copy",
+        label_game_type: "Game",
+        option_custom: "Custom (your own numbers)",
+        label_players: "Players at once",
+        label_custom_ram: "RAM per player (MB)",
+        g_extra: "RAM for mods (GB)",
+        g_base: "Empty server (GB)",
+        g_label: "{game}, {n} players",
+        g_month: "${p} / month",
+        g_sub: "{ram} GB RAM, {cpu} vCPU, {disk} GB disk. ${each} per player, ${year} a year.",
+        g_none: "No plan fits",
+        g_none_sub: "This needs {need} GB RAM. The biggest plan here has {max} GB. Split the players across servers.",
+        g_fix: "Fix the marked field to see the price.",
+        g_head: "needs {need} GB",
+        g_need: "Needs {need} GB RAM.",
+        g_plan: "Plan",
+        g_price: "Price",
+        g_small: "too small",
+        g_fits: "smallest fit",
+        g_up: "more room",
+        g_sys: "Ubuntu",
+        g_sysj: "Ubuntu and Java",
+        g_game: "Game",
+        g_machine: "Whole server",
+        g_ppl: "Players",
+        g_mod: "Mods",
+        g_free: "Free",
+        g_copy: "Copy setup",
+        g_copyplan: "Copy this plan",
+        g_bar: "Copy setup",
+        g_o1: "1. Install on Ubuntu (paste over SSH)",
+        g_o2: "2. Start the server",
+        g_o3: "3. Check the real RAM while people play",
+        g_f1: 'Do not run a game server as root. On a new server, run this first: <code>adduser game &amp;&amp; usermod -aG sudo game &amp;&amp; su - game</code>',
+        g_f3: 'RSS is in KB, so 1048576 is 1 GB. If the "available" number of free stays under 500 MB, take the next plan.',
+        g_nocmd: "# Pick a game above to get its commands.",
+        g_e_n: "Type a whole number from 1 to {max}.",
+        g_e_gb: "Type a number from 0 to 96, like 2 or 1.5.",
+        g_e_mb: "Type a number from 0 to 10000, like 100.",
+        g_src: "Based on",
+        g_checked: "Vultr price checked {d}, before tax. São Paulo costs 50% more.",
+        g_opt_java: "Server type",
+        g_opt_map: "Map",
+        g_opt_pal: "Which official number",
+        g_vanilla: "Vanilla",
+        g_paper: "Paper with plugins",
+        g_palmin: "Minimum (16 GB)",
+        g_palrec: "Recommended (over 32 GB)",
+        g_s_java: "Mojang starts its server with 4 GB of Java memory. Paper asks for 6 to 10 GB. Over 20 players, this page uses 10 GB.",
+        g_s_bed: 'Mojang: "At least 1 GB of RAM for small servers". A bigger world needs more.',
+        g_s_val: "A host's advice: 4 GB for 10 players. It measured 3.7 GB with people playing. The developer gives no number.",
+        g_s_cs2: "A host's guide: 8 GB, 4 vCPU and 80 GB disk for 10 to 32 players. Valve gives no number that we could check.",
+        g_s_rust: 'Facepunch (the developer): "12 GB free RAM", more for a 6k map.',
+        g_s_ark: "ARK wiki: an empty map plus 50 to 150 MB per player. This page uses the high end of both.",
+        g_s_ter: "A host's minimum: 2 GB. Our own test of an empty medium world used 0.9 GB.",
+        g_s_pal: "Pocketpair (the developer): 16 GB. It recommends more than 32 GB, and warns that 8 GB can crash.",
+        g_s_sat: "Satisfactory wiki: 8 GB. For more than 4 players or a large save, 16 GB.",
+        g_s_custom: "Your own numbers, plus 1 GB for Ubuntu. Change both to match your game.",
+        g_m_java: "The sources cover up to 100 players. For more, split into several servers behind a proxy such as Velocity.",
+        g_m_bed: "Mojang gives a number only for small servers. For more than 10 players, pick Custom and type your own.",
+        g_m_val: "Valheim allows 10 players at most.",
+        g_m_cs2: "The guide covers up to 32 players.",
+        g_m_rust: "Facepunch does not say how much RAM more than 100 players need. Pick Custom and type your own.",
+        g_m_ark: "The wiki numbers are for normal servers. This page stops at 100 players.",
+        g_m_ter: "This number covers up to 16 players.",
+        g_m_pal: "Palworld allows 32 players at most.",
+        g_m_sat: "The wiki gives no number for more than 16 players.",
+        g_t_java: 'The first start stops and writes eula.txt. Read the <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">EULA</a>. If you agree, set <code>eula=true</code> and start again.',
+        g_t_val: "In the editor, change the server name and set a new password of 5 or more characters.",
+        g_t_cs2: 'Replace YOUR_GSLT_TOKEN with a token from <a href="https://steamcommunity.com/dev/managegameservers" target="_blank" rel="noopener">Steam</a> (app ID 730).',
+        g_t_rust: "In the editor, set the player limit and your server name.",
+        g_t_ark: "Replace both CHANGE_ME passwords before you start.",
+        g_t_ter: "The first start makes a medium world. Type exit to save and stop.",
+        g_t_pal: "Settings are in Pal/Saved/Config/LinuxServer/PalWorldSettings.ini.",
+        g_t_sat: "Open the game, choose Server Manager, add your server IP and set the admin password right away.",
+        g_t_custom: "",
+        g_keep: "To keep it running after you log out, start it inside <code>tmux</code>.",
         cta_vultr_plan: "Get this plan on Vultr →",
         vultr_label: "Sponsor",
         vultr_title: "Get started on Vultr",
@@ -511,20 +599,83 @@
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
         nav_all_tools: "모든 툴",
-        inputs_title: "설정",
-        label_game_type: "게임 종류",
-        option_custom: "커스텀",
-        label_players: "동접자 수",
-        label_mods: "모드 / 플러그인 (+20% RAM)",
+        btn_copy: "복사",
+        label_game_type: "게임",
+        option_custom: "직접 입력",
+        label_players: "동시 접속 인원",
         label_custom_ram: "플레이어당 RAM (MB)",
-        results_title: "추천 사양",
-        spec_ram: "필요량",
-        spec_cpu: "코어",
-        spec_storage: "스토리지",
-        plans_title: "Vultr 플랜 비교",
-        th_plan: "플랜",
-        th_specs: "사양",
-        th_price: "가격",
+        g_extra: "모드용 RAM (GB)",
+        g_base: "빈 서버 RAM (GB)",
+        g_label: "{game}, {n}명",
+        g_month: "월 ${p}",
+        g_sub: "RAM {ram} GB, vCPU {cpu}개, 디스크 {disk} GB. 1인당 ${each}, 1년에 ${year}.",
+        g_none: "맞는 플랜 없음",
+        g_none_sub: "RAM {need} GB가 필요한데 여기서 가장 큰 플랜은 {max} GB입니다. 인원을 여러 서버로 나누세요.",
+        g_fix: "표시된 칸을 고치면 요금이 나옵니다.",
+        g_head: "필요 {need} GB",
+        g_need: "필요한 RAM은 {need} GB입니다.",
+        g_plan: "플랜",
+        g_price: "요금",
+        g_small: "모자람",
+        g_fits: "맞는 최소",
+        g_up: "여유 있음",
+        g_sys: "Ubuntu",
+        g_sysj: "Ubuntu와 Java",
+        g_game: "게임",
+        g_machine: "서버 전체",
+        g_ppl: "플레이어",
+        g_mod: "모드",
+        g_free: "남음",
+        g_copy: "설치 명령 복사",
+        g_copyplan: "이 플랜 복사",
+        g_bar: "명령 복사",
+        g_o1: "1. Ubuntu에 설치 (SSH에 붙여넣기)",
+        g_o2: "2. 서버 켜기",
+        g_o3: "3. 사람들이 노는 동안 실제 RAM 재기",
+        g_f1: '게임 서버를 root로 돌리지 마세요. 새 서버라면 먼저 실행하세요: <code>adduser game &amp;&amp; usermod -aG sudo game &amp;&amp; su - game</code>',
+        g_f3: 'RSS는 KB 단위라 1048576이 1 GB입니다. free의 "available"이 계속 500 MB보다 적으면 한 단계 큰 플랜으로 가세요.',
+        g_nocmd: "# 위에서 게임을 고르면 명령이 나옵니다.",
+        g_e_n: "1부터 {max}까지의 정수를 넣으세요.",
+        g_e_gb: "0부터 96까지의 숫자를 넣으세요. 예: 2, 1.5",
+        g_e_mb: "0부터 10000까지의 숫자를 넣으세요. 예: 100",
+        g_src: "근거",
+        g_checked: "Vultr 요금은 {d} 확인, 세금 전입니다. 상파울루는 50% 비쌉니다.",
+        g_opt_java: "서버 종류",
+        g_opt_map: "맵",
+        g_opt_pal: "어느 공식 수치로 볼까요",
+        g_vanilla: "바닐라",
+        g_paper: "Paper와 플러그인",
+        g_palmin: "최소 (16 GB)",
+        g_palrec: "권장 (32 GB 초과)",
+        g_s_java: "Mojang의 시작 명령은 Java 메모리 4 GB입니다. Paper는 6~10 GB를 권합니다. 20명을 넘으면 10 GB로 계산합니다.",
+        g_s_bed: 'Mojang: "작은 서버는 최소 1 GB". 월드가 커지면 더 필요합니다.',
+        g_s_val: "호스팅 회사 안내: 10명에 4 GB. 사람이 노는 서버에서 잰 값은 3.7 GB였습니다. 개발사 수치는 없습니다.",
+        g_s_cs2: "호스팅 회사 안내: 10~32명에 RAM 8 GB, vCPU 4개, 디스크 80 GB. 확인할 수 있는 Valve 수치는 없습니다.",
+        g_s_rust: 'Facepunch(개발사): "비어 있는 RAM 12 GB". 6k 맵은 더 필요합니다.',
+        g_s_ark: "ARK 위키: 빈 맵에 플레이어당 50~150 MB를 더합니다. 둘 다 높은 쪽 값을 씁니다.",
+        g_s_ter: "호스팅 회사의 최소 사양: 2 GB. 직접 재 보니 빈 중간 월드는 0.9 GB였습니다.",
+        g_s_pal: "Pocketpair(개발사): 16 GB. 32 GB 초과를 권장하고, 8 GB는 서버가 꺼질 수 있다고 합니다.",
+        g_s_sat: "Satisfactory 위키: 8 GB. 4명을 넘거나 저장 파일이 크면 16 GB.",
+        g_s_custom: "직접 넣은 값에 Ubuntu 몫 1 GB를 더합니다. 게임에 맞게 두 값을 바꾸세요.",
+        g_m_java: "근거 자료는 100명까지입니다. 더 많으면 Velocity 같은 프록시 뒤에 서버를 여러 대 두세요.",
+        g_m_bed: "Mojang은 작은 서버의 수치만 줍니다. 10명을 넘으면 '직접 입력'을 골라 값을 넣으세요.",
+        g_m_val: "Valheim은 최대 10명입니다.",
+        g_m_cs2: "안내 자료는 32명까지입니다.",
+        g_m_rust: "Facepunch는 100명을 넘는 서버의 RAM을 밝히지 않았습니다. '직접 입력'을 골라 값을 넣으세요.",
+        g_m_ark: "위키 수치는 보통 서버 기준입니다. 이 페이지는 100명까지 계산합니다.",
+        g_m_ter: "이 수치는 16명까지입니다.",
+        g_m_pal: "Palworld는 최대 32명입니다.",
+        g_m_sat: "위키에 16명을 넘는 서버의 수치가 없습니다.",
+        g_t_java: '처음 켜면 eula.txt를 만들고 멈춥니다. <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener">EULA</a>를 읽고 동의하면 <code>eula=true</code>로 바꿔 다시 켜세요.',
+        g_t_val: "편집기에서 서버 이름을 바꾸고 5자 이상의 새 비밀번호를 넣으세요.",
+        g_t_cs2: 'YOUR_GSLT_TOKEN을 <a href="https://steamcommunity.com/dev/managegameservers" target="_blank" rel="noopener">Steam</a>에서 받은 토큰(앱 ID 730)으로 바꾸세요.',
+        g_t_rust: "편집기에서 인원 제한과 서버 이름을 정하세요.",
+        g_t_ark: "켜기 전에 CHANGE_ME 비밀번호 두 개를 바꾸세요.",
+        g_t_ter: "처음 켜면 중간 크기 월드를 만듭니다. exit를 치면 저장하고 꺼집니다.",
+        g_t_pal: "설정 파일은 Pal/Saved/Config/LinuxServer/PalWorldSettings.ini입니다.",
+        g_t_sat: "게임의 서버 관리자에서 서버 IP를 추가하고 바로 관리자 비밀번호를 정하세요.",
+        g_t_custom: "",
+        g_keep: "로그아웃해도 켜 두려면 <code>tmux</code> 안에서 켜세요.",
         cta_vultr_plan: "Vultr에서 플랜 시작하기 →",
         vultr_label: "스폰서",
         vultr_title: "Vultr에서 시작하기",
@@ -535,139 +686,193 @@
     };
   </script>
 
+  <script src="/shared/i18n.js?v=20261223b"></script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
+
   <script>
-    // Game definitions: ramPer10 = MB per 10 players
+    const $ = id => document.getElementById(id);
+    const T = (k, v) => Object.entries(v || {}).reduce((s, [a, b]) => s.replace('{' + a + '}', () => b), sfT(k));
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const r2 = n => Math.round(n * 100) / 100;
+
+    // ram: GB for the game itself. machine: the source's number is for the whole server, so Ubuntu is already in it.
+    // per: GB per player. disk: GB, only where a source gives it. src: [name, url]
+    const ZAP = ['ZAP-Hosting', 'https://zap-hosting.com/en/advice/valheim'];
     const GAMES = {
-      "minecraft-java":    { ramPer10: 512 },
-      "minecraft-bedrock": { ramPer10: 256 },
-      "valheim":           { ramPer10: 1024 },
-      "cs2":               { ramPer10: 1536 },
-      // Rust needs 12 GB or more at any size: wiki.facepunch.com/rust/Creating-a-server
-      "rust":              { ramPer10: 3072, minGB: 12 },
-      "ark":               { ramPer10: 4096 },
-      "terraria":          { ramPer10: 256 },
-      "custom":            { ramPer10: null }  // uses custom-ram input
+      'minecraft-java': { t: 'java', max: 100, sys: 1.5, opts: ['g_opt_java', [['vanilla', 'g_vanilla', 4], ['paper', 'g_paper', 6]]], ram: (o, n) => n > 20 ? 10 : o, src: [['minecraft.net', 'https://www.minecraft.net/en-us/download/server'], ['PaperMC', 'https://docs.papermc.io/paper/aikars-flags/']] },
+      'minecraft-bedrock': { t: 'bed', max: 10, ram: () => 1, src: [['minecraft.net', 'https://www.minecraft.net/en-us/download/server/bedrock']] },
+      valheim: { t: 'val', max: 10, ram: () => 4, disk: 5, src: [ZAP] },
+      cs2: { t: 'cs2', max: 32, machine: true, ram: () => 8, cpu: 4, disk: 80, src: [['Hetzner', 'https://community.hetzner.com/tutorials/game-server-cs2/']] },
+      rust: { t: 'rust', max: 100, ram: () => 12, disk: 15, src: [['Facepunch', 'https://wiki.facepunch.com/rust/Creating-a-server']] },
+      ark: { t: 'ark', max: 100, cpu: 2, disk: 22, per: 0.15, ram: o => o, src: [['ark.wiki.gg', 'https://ark.wiki.gg/wiki/Dedicated_server_setup']],
+        opts: ['g_opt_map', [['TheIsland', 'The Island', 4.5], ['TheCenter', 'The Center', 4], ['ScorchedEarth_P', 'Scorched Earth', 4], ['Ragnarok', 'Ragnarok', 5], ['Aberration_P', 'Aberration', 4], ['Extinction', 'Extinction', 4], ['Valguero_P', 'Valguero', 4], ['Genesis', 'Genesis: Part 1', 6], ['CrystalIsles', 'Crystal Isles', 6.5], ['Gen2', 'Genesis: Part 2', 12.5], ['LostIsland', 'Lost Island', 7], ['Fjordur', 'Fjordur', 5]]] },
+      terraria: { t: 'ter', max: 16, ram: () => 2, src: [['ZAP-Hosting', 'https://zap-hosting.com/en/advice/terraria']] },
+      palworld: { t: 'pal', max: 32, machine: true, cpu: 4, opts: ['g_opt_pal', [['min', 'g_palmin', 16], ['rec', 'g_palrec', 33]]], ram: o => o, src: [['Pocketpair', 'https://docs.palworldgame.com/getting-started/requirements/']] },
+      satisfactory: { t: 'sat', max: 16, machine: true, disk: 8, ram: (o, n) => n > 4 ? 16 : 8, src: [['satisfactory.wiki.gg', 'https://satisfactory.wiki.gg/wiki/Dedicated_servers']] },
+      custom: { t: 'custom', max: 1000, src: [] },
     };
 
-    const VULTR_PLANS = SF_VULTR.plans;
+    // ─── Setup commands (Ubuntu) ──────────────────────────
+    const steam = (app, dir, ports, pkgs = '') => `sudo apt update
+sudo apt install -y lib32gcc-s1 wget tmux ufw${pkgs}
+${ports.map(p => 'sudo ufw allow ' + p).join('\n')}
+mkdir -p ~/steamcmd && cd ~/steamcmd
+wget -O steamcmd.tar.gz https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
+tar xzf steamcmd.tar.gz
+./steamcmd.sh +force_install_dir ~/${dir} +login anonymous +app_update ${app} validate +quit`;
+    const JAR = `URL=$(curl -fsS https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | python3 -c '
+import json, sys, urllib.request as u
+d = json.load(sys.stdin)
+v = [x["url"] for x in d["versions"] if x["id"] == d["latest"]["release"]][0]
+print(json.load(u.urlopen(v))["downloads"]["server"]["url"])')
+wget -O server.jar "$URL"`;
+    // each returns [install, start]
+    const SETUP = {
+      java: c => [`sudo apt update
+sudo apt install -y openjdk-25-jre-headless curl wget tmux ufw
+sudo ufw allow 25565/tcp
+mkdir -p ~/minecraft && cd ~/minecraft
+${c.opt === 'paper' ? '# Get the newest Paper jar from https://papermc.io/downloads/paper\n# and save it as ~/minecraft/server.jar' : JAR}`,
+        `cd ~/minecraft\n# player limit: max-players=${c.n} in server.properties\njava -Xmx${c.heap}M -Xms${c.heap}M -jar server.jar nogui`],
+      bed: c => [`sudo apt update
+sudo apt install -y unzip tmux ufw
+sudo ufw allow 19132:19133/udp
+mkdir -p ~/bedrock
+# Accept the terms and download the Ubuntu zip from
+# https://www.minecraft.net/en-us/download/server/bedrock
+# Copy it to ~/bedrock/server.zip on this server. Then go to step 2.`,
+        `cd ~/bedrock\n[ -f bedrock_server ] || unzip server.zip\n# player limit: max-players=${c.n} in server.properties\nLD_LIBRARY_PATH=. ./bedrock_server`],
+      val: () => [steam(896660, 'valheim', ['2456:2457/udp'], ' libatomic1 libpulse-dev libpulse0'),
+        `cd ~/valheim\ncp -n start_server.sh my_server.sh\nnano my_server.sh\n./my_server.sh`],
+      cs2: c => [steam(730, 'cs2', ['27015/udp', '27015/tcp']) + `\nmkdir -p ~/.steam/sdk64\nln -sf ~/steamcmd/linux64/steamclient.so ~/.steam/sdk64/steamclient.so`,
+        `cd ~/cs2/game\n./cs2.sh -dedicated -maxplayers ${c.n} -port 27015 +map de_dust2 +sv_setsteamaccount "YOUR_GSLT_TOKEN"`],
+      rust: c => [steam(258550, 'rust', ['28015/udp']) + `\nchmod +x ~/rust/runds.sh`,
+        `cd ~/rust\n# in runds.sh, add after -batchmode: +server.maxplayers ${c.n} +server.hostname "My server"\nnano runds.sh\n./runds.sh`],
+      ark: c => [steam(376030, 'ark', ['7777:7778/udp', '27015/udp']),
+        `cd ~/ark/ShooterGame/Binaries/Linux\nulimit -n 100000\n./ShooterGameServer "${c.opt}?listen?SessionName=MyServer?ServerPassword=CHANGE_ME?ServerAdminPassword=CHANGE_ME?Port=7777?QueryPort=27015?MaxPlayers=${c.n}" -server -log`],
+      ter: c => [`sudo apt update
+sudo apt install -y wget tmux unzip ufw
+sudo ufw allow 7777/tcp
+mkdir -p ~/terraria ~/.local/share/Terraria/Worlds && cd ~/terraria
+wget https://terraria.org/api/download/pc-dedicated-server/terraria-server-1462.zip
+unzip -o terraria-server-1462.zip
+chmod +x 1462/Linux/TerrariaServer.bin.x86*`,
+        `cd ~/terraria/1462/Linux\n./TerrariaServer.bin.x86_64 -port 7777 -players ${c.n} -world ~/.local/share/Terraria/Worlds/world1.wld -autocreate 2 -worldname world1`],
+      pal: c => [steam(2394010, 'palworld', ['8211/udp']), `cd ~/palworld\n./PalServer.sh -port=8211 -players=${c.n}`],
+      sat: c => [steam(1690800, 'satisfactory', ['7777/tcp', '7777/udp', '8888/tcp']),
+        `cd ~/satisfactory\n./FactoryServer.sh${c.n > 4 ? ` "-ini:Game:[/Script/Engine.GameSession]:MaxPlayers=${c.n}"` : ''}`],
+    };
+    const CHECK = 'free -m\nps -eo rss,comm --sort=-rss | head -4';
 
-    function roundUpHalf(n) {
-      // Round up to nearest 0.5
-      return Math.ceil(n * 2) / 2;
+    let out = {};
+    const num = (id, max) => { const s = $(id).value.trim(); return /^\d+(\.\d+)?$/.test(s) && +s <= max ? +s : null; };
+    function fail(input, box, msg) {
+      $(box).textContent = msg;
+      if (msg) $(input).setAttribute('aria-invalid', 'true'); else $(input).removeAttribute('aria-invalid');
+      return !!msg;
     }
 
-    function syncSlider(val) {
-      val = Math.min(200, Math.max(1, parseInt(val) || 1));
-      document.getElementById('players-slider').value = val;
-      document.getElementById('players-input').value = val;
-      document.getElementById('players-display').textContent = val;
-      calculate();
+    function options() {  // the second list belongs to the game
+      const g = GAMES[$('game-type').value], o = $('opt');
+      $('field-opt').hidden = !g.opts;
+      if (!g.opts) { o.replaceChildren(); return; }
+      const old = o.value;
+      $('optLabel').textContent = T(g.opts[0]);
+      o.replaceChildren(...g.opts[1].map(([v, k]) => new Option(k.startsWith('g_') ? T(k) : k, v)));
+      if (g.opts[1].some(x => x[0] === old)) o.value = old;
     }
 
-    function syncInput(val) {
-      val = Math.min(200, Math.max(1, parseInt(val) || 1));
-      document.getElementById('players-slider').value = val;
-      document.getElementById('players-display').textContent = val;
-      calculate();
-    }
+    function render() {
+      options();
+      const id = $('game-type').value, g = GAMES[id], custom = id === 'custom', V = window.SF_VULTR;
+      document.querySelectorAll('.custom').forEach(f => { f.hidden = !custom; });
+      const ps = $('players-input').value.trim(), n = /^\d+$/.test(ps) ? +ps : 0;
+      const extra = num('extra', 96), base = custom ? num('base', 96) : 0, per = custom ? num('custom-ram', 10000) : 0;
+      const bad = [
+        fail('players-input', 'e-players', n < 1 ? T('g_e_n', { max: g.max }) : n > g.max ? (custom ? T('g_e_n', { max: g.max }) : T('g_m_' + g.t)) : ''),
+        fail('extra', 'e-extra', extra === null ? T('g_e_gb') : ''),
+        fail('base', 'e-base', base === null ? T('g_e_gb') : ''),
+        fail('custom-ram', 'e-per', per === null ? T('g_e_mb') : ''),
+      ].some(Boolean);
 
-    function handleGameChange() {
-      const game = document.getElementById('game-type').value;
-      const customField = document.getElementById('custom-ram-field');
-      customField.style.display = (game === 'custom') ? 'block' : 'none';
-      calculate();
-    }
-
-    function calculate() {
-      const game = document.getElementById('game-type').value;
-      const players = Math.min(200, Math.max(1, parseInt(document.getElementById('players-input').value) || 1));
-      const mods = document.getElementById('mods-toggle').checked;
-      const customRam = Math.max(1, parseFloat(document.getElementById('custom-ram').value) || 512);
-
-      let ramPer10;
-      if (game === 'custom') {
-        ramPer10 = customRam * 10; // MB per 10 players (input is per player)
-      } else {
-        ramPer10 = GAMES[game].ramPer10;
+      const name = $('game-type').selectedOptions[0].textContent;
+      out = {};
+      let big = '—', sub = T('g_fix'), label = name;
+      $('shelf').hidden = $('key').hidden = bad;
+      if (!bad) {
+        const row = g.opts && g.opts[1].find(x => x[0] === $('opt').value);
+        const parts = {
+          sys: g.machine ? 0 : g.sys || 1,
+          game: custom ? base : g.ram(row && row[2], n),
+          ppl: Math.ceil(n * (custom ? per / 1024 : g.per || 0) * 100 - 1e-6) / 100,  // round up, never down
+          mod: extra,
+        };
+        const need = r2(parts.sys + parts.game + parts.ppl + parts.mod);
+        // 5 GB of disk for Ubuntu, unless the source already counts the whole server
+        const disk = g.disk ? g.disk + (g.machine ? 0 : 5) : 0;
+        const fit = V.pick(need, g.cpu, disk);
+        label = T('g_label', { game: name, n });
+        big = fit ? T('g_month', { p: fit.price }) : T('g_none');
+        sub = fit ? T('g_sub', { ram: fit.ram, cpu: fit.cpu, disk: fit.storage, each: (fit.price / n).toFixed(2), year: fit.price * 12 })
+          : T('g_none_sub', { need, max: V.plans[V.plans.length - 1].ram });
+        draw(V.plans, fit, need, parts, g);
+        out.plan = `${label}: ${big}. ${sub} ${T('g_need', { need })}\nhttps://tools.stackfreeks.com/tools/game-server-cost-calculator/\n`;
+        if (!custom && fit) {
+          const [a, b] = SETUP[g.t]({ n, opt: $('opt').value, heap: Math.round((parts.game + extra) * 1024) });
+          // ( … ) makes the shell read every line first, so a password prompt cannot swallow the rest
+          out.setup = `# ${name}, ${n} players, ${fit.ram} GB plan\n(set -e\n${a}\n)\n`;
+          out.start = b + '\n';
+        }
+        if (fit) out.check = CHECK + '\n';
       }
-
-      // RAM in MB
-      let ramMB = (ramPer10 / 10) * players;
-      if (mods) ramMB *= 1.2;
-
-      // Add 1GB base OS overhead
-      ramMB += 1024;
-
-      // Convert to GB, round up to 0.5
-      const ramGB = Math.max(roundUpHalf(ramMB / 1024), (GAMES[game] && GAMES[game].minGB) || 0);
-
-      // CPU: 1 core per 20 players, min 1
-      const cpu = Math.max(1, Math.ceil(players / 20));
-
-      // Storage: 20GB base + 1GB per 10 players
-      const storage = 20 + Math.ceil(players / 10);
-
-      // Update spec display
-      document.getElementById('res-ram').textContent = ramGB;
-      document.getElementById('res-cpu').textContent = cpu;
-      document.getElementById('res-storage').textContent = storage;
-
-      // Smallest plan that covers RAM, vCPU and storage. -1 when none does.
-      const bestIdx = VULTR_PLANS.indexOf(SF_VULTR.pick(ramGB, cpu, storage));
-
-      // Show: one below (if exists), best fit, one above (if exists)
-      const last = VULTR_PLANS.length - 1;
-      const showIdxs = bestIdx < 0 ? [last] : [bestIdx - 1, bestIdx, bestIdx + 1].filter(i => i >= 0 && i <= last);
-
-      // Render table
-      const tbody = document.getElementById('plan-tbody');
-      tbody.innerHTML = '';
-
-      const isKo = document.documentElement.lang === 'ko';
-
-      showIdxs.forEach(idx => {
-        const p = VULTR_PLANS[idx];
-        const isRec = (idx === bestIdx);
-        const tr = document.createElement('tr');
-        if (isRec) tr.className = 'plan-recommended';
-
-        const recBadge = isRec
-          ? `<span class="badge-rec">${isKo ? '추천' : 'Recommended'}</span>`
-          : '';
-
-        tr.innerHTML = `
-          <td>
-            <span class="plan-price">$${p.price}<span class="plan-price-mo">/mo</span></span>
-            ${recBadge}
-          </td>
-          <td>${p.cpu} vCPU · ${p.ram} GB RAM · ${p.storage} GB SSD</td>
-          <td style="color:var(--text-1);">$${(p.price * 12).toLocaleString()}/yr</td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      // Annual note for recommended plan
-      const recPlan = VULTR_PLANS[bestIdx];
-      const annualText = !recPlan ? SF_VULTR.label(null) : isKo
-        ? `추천 플랜 연간 비용: $${(recPlan.price * 12).toLocaleString()} (USD, 세금 별도, ${SF_VULTR.checked} 확인)`
-        : `Annual cost for recommended plan: $${(recPlan.price * 12).toLocaleString()} (USD before tax, checked ${SF_VULTR.checked})`;
-      document.getElementById('annual-note').textContent = annualText;
+      $('ansLabel').textContent = label; $('ansBig').innerHTML = big.replace(' / month', '<small> / month</small>'); $('ansSub').textContent = sub;
+      $('ansSrc').innerHTML = `${T('g_s_' + g.t)} ${g.src.length ? `${T('g_src')}: ${g.src.map(([a, u]) => `<a href="${u}" target="_blank" rel="noopener">${a}</a>`).join(', ')}. ` : ''}${esc(T('g_checked', { d: V.checked }))}`;
+      const idle = custom && !bad ? T('g_nocmd') : bad ? T('g_fix') : sub;
+      $('o-setup').textContent = out.setup || idle; $('o-start').textContent = out.start || idle; $('o-check').textContent = out.check || idle;
+      $('f1').innerHTML = T('g_f1');
+      $('startFoot').innerHTML = [T('g_t_' + g.t), T('g_keep')].filter(x => x && x !== 'g_t_custom').join(' ');
+      document.querySelectorAll('[data-copy]').forEach(b => { b.disabled = !out[b.dataset.copy]; });
+      $('copyTop').textContent = T(out.setup || bad ? 'g_copy' : 'g_copyplan');
+      $('copyTop').disabled = bad;
+      SFTool.set(label, big, !bad);
     }
+
+    // One bar per plan, all on the same GB scale; the dashed line is what the game needs
+    function draw(plans, fit, need, parts, g) {
+      const at = fit ? plans.indexOf(fit) : plans.length;
+      const rows = plans.slice(Math.max(0, at - 2), at + 2), top = Math.max(rows[rows.length - 1].ram, need * 1.05);
+      const pc = v => r2(v / top * 100) + '%';
+      const free = fit ? r2(fit.ram - need) : 0;
+      const seg = [['sys', T(g.sys ? 'g_sysj' : 'g_sys')], ['game', T(g.machine ? 'g_machine' : 'g_game')], ['ppl', T('g_ppl')], ['mod', T('g_mod')], ['free', T('g_free')]].map(([k, t]) => [k, t, k === 'free' ? free : parts[k]]).filter(s => s[2] > 0);
+      $('shelf').innerHTML = `<li class="head" style="--need:${pc(need)}"><span>${T('g_plan')}</span><span class="lane">${T('g_head', { need })}</span><span class="price">${T('g_price')}</span></li>` + rows.map(p => {
+        const cls = p === fit ? 'fit' : plans.indexOf(p) < at ? 'small' : 'up';
+        return `<li class="${cls}" style="--need:${pc(need)}"><span>${p.ram} GB</span><span class="lane"><span class="bar" style="width:${pc(p.ram)}">${p === fit ? seg.map(s => `<i class="c-${s[0]}" style="width:${r2(s[2] / p.ram * 100)}%"></i>`).join('') : ''}</span></span><span class="price">$${p.price}<small>${T(cls === 'fit' ? 'g_fits' : cls === 'small' ? 'g_small' : 'g_up')}</small></span></li>`;
+      }).join('');
+      $('key').innerHTML = seg.map(s => `<li><i class="c-${s[0]}"></i>${s[1]} ${s[2]} GB</li>`).join('');
+    }
+
+    const press = b => document.querySelectorAll('#presets button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    function preset(b) {
+      const [id, n] = b.dataset.p.split(',');
+      $('game-type').value = id; $('players-input').value = n; $('extra').value = '0'; $('opt').replaceChildren();
+      press(b);
+    }
+    $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { preset(b); render(); } });
+    $('form').addEventListener('input', () => { press(null); render(); });
+    document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => SFTool.copy(b, out[b.dataset.copy])));
+    const top1 = () => out.setup || out.plan;
+    $('copyTop').addEventListener('click', () => SFTool.copy($('copyTop'), top1()));
 
     function toggleFaq(btn) {
       btn.closest('.faq-item').classList.toggle('open');
     }
 
-    // Re-render table when language changes (badge text)
-    document.addEventListener('sfLangChanged', function() {
-      calculate();
-    });
-
-    // Init
-    handleGameChange();
+    SFTool.bar({ watch: '#copyTop', text: 'Copy', copy: top1 });
+    preset(document.querySelector('#presets button'));
+    render();
+    document.addEventListener('DOMContentLoaded', render);
+    document.addEventListener('sfLangChanged', render);
   </script>
-
-  <script src="/shared/i18n.js?v=20261223b"></script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
 
