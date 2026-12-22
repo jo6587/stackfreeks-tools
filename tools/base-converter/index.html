@@ -31,47 +31,86 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Number Base Converter — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
-    .presets-label { font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; width: 100%; margin-bottom: 2px; }
-    .preset-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); font-size: 12px; font-weight: 500; font-family: var(--font-mono); padding: 5px 12px; border-radius: var(--radius-s); cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s; }
-    .preset-btn:hover { border-color: var(--accent); color: var(--text-1); background: var(--accent-soft); }
-    .base-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; margin-bottom: 20px; }
-    .base-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; transition: border-color 0.15s; }
-    .base-card:focus-within { border-color: var(--accent); }
-    .base-card.error { border-color: var(--danger); }
-    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .card-label { font-size: 13px; font-weight: 500; color: var(--text-2); }
-    .card-badge { font-size: 12px; font-weight: 500; color: var(--text-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px; font-family: var(--font-mono); min-width: 28px; text-align: center; }
-    .card-input-row { display: flex; align-items: center; gap: 8px; }
-    .base-input { flex: 1; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-1); font-family: var(--font-mono); font-size: 16px; padding: 10px 14px; outline: none; transition: border-color 0.15s; width: 0; min-width: 0; }
-    .base-input:focus { border-color: var(--accent); }
-    .base-input.is-error { border-color: var(--danger); color: var(--danger); }
-    .base-input::placeholder { color: var(--text-3); }
-    .copy-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); font-size: 12px; font-weight: 500; font-family: var(--font); padding: 9px 12px; border-radius: var(--radius-s); cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: border-color 0.15s, color 0.15s, background 0.15s; }
-    .copy-btn:hover { border-color: var(--border-2); color: var(--text-1); }
-    .copy-btn.copied { border-color: var(--success); color: var(--success-fg); background: var(--success); }
-    .bit-info { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; display: none; }
-    .bit-info.visible { display: block; }
-    .bit-info-title { font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; }
-    .bit-info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-    .bit-stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 12px 14px; }
-    .bit-stat-val { font-size: 20px; font-weight: 700; color: var(--text-1); font-family: var(--font-mono); margin-bottom: 2px; letter-spacing: -0.02em; }
-    .bit-stat-label { font-size: 12px; color: var(--text-2); }
-    .bit-fit { margin-top: 12px; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .bit-fit-badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-3); }
-    .bit-fit-badge.ok { border-color: var(--success); background: var(--success); color: var(--success-fg); }
-    @media (max-width: 600px) {
-      .base-grid { grid-template-columns: 1fr; }
+    .tool .card { display: block; height: auto; margin-bottom: 16px; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
+    /* the answer: one number in four bases */
+    .rows { display: grid; gap: 8px; }
+    .row { display: grid; grid-template-columns: 146px minmax(0, 1fr) 84px; gap: 4px 10px; align-items: center; }
+    .row label { color: var(--text-2); font-size: var(--fs-s); line-height: 1.2; }
+    .row label b { display: block; color: var(--text-1); font-size: var(--fs-m); }
+    .fld { display: flex; align-items: baseline; min-height: 46px; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); }
+    .fld:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft-2); }
+    .fld.bad { border-color: var(--danger); }
+    .fld i { flex: none; padding-left: 10px; color: var(--text-3); font: 16px var(--font-mono); }
+    .fld i:empty { padding-left: 4px; }
+    .fld:has(.long) { align-items: center; }
+    .tool.ui44 .fld textarea { display: block; flex: 1; width: 100%; min-width: 0; min-height: 44px; max-height: 168px; padding: 5px 8px 5px 6px; border: 0; background: none; box-shadow: none; font-family: var(--font-mono); font-size: var(--input-fs, 32px); font-weight: 600; line-height: 34px; resize: none; overflow: hidden auto; overflow-wrap: anywhere; }
+    .tool.ui44 .fld textarea.long { --input-fs: 16px; min-height: 35px; padding-block: 6px; line-height: 23px; }
+    .tool.ui44 .fld textarea:not(.long) { --input-fs: 32px; }
+    .row .btn { padding: 4px 8px; }
+    .row .error-text { grid-column: 2 / -1; }
+    .row .error-text:empty { display: none; }
+    .opt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin-top: 4px; }
+    .opt label { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-s); font-weight: 400; cursor: pointer; }
+    .opt input { width: 18px; height: 18px; accent-color: var(--accent-strong); }
+    .nt { color: var(--text-2); font-size: var(--fs-s); line-height: 1.55; }
+    /* the bit board */
+    .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; margin-top: 10px; }
+    .board.g3 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .board.gc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grp > p { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; color: var(--text-2); font-size: var(--fs-xs); }
+    .grp > p b { color: var(--text-1); font-family: var(--font-mono); font-size: var(--fs-s); }
+    .cells { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+    .g3 .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cells button { display: grid; place-items: center; align-content: center; padding: 0; border: 1px solid var(--border-2); border-radius: 5px; background: var(--surface-2); color: var(--text-2); font: 600 18px/1.1 var(--font-mono); cursor: pointer; }
+    .cells button small { font-size: 12px; font-weight: 400; }
+    .cells button:hover { border-color: var(--text-1); }
+    .cells button[aria-pressed="true"] { border-color: var(--camp-ink); background: var(--on, var(--butter)); color: var(--camp-ink); }
+    .c0 { --on: #f79a86; } .c1 { --on: #96d08b; } .c2 { --on: var(--water); } /* content-color */
+    .bar2 { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 20px; margin-top: 14px; }
+    .bar2 > div > span { display: block; margin-bottom: 4px; color: var(--text-2); font-size: var(--fs-xs); }
+    .seg { display: flex; }
+    .seg button { padding: 4px 13px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .seg button + button { border-left: 0; }
+    .seg button:first-child { border-radius: var(--radius-s) 0 0 var(--radius-s); }
+    .seg button:last-child { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    .seg button:disabled { opacity: .45; cursor: not-allowed; }
+    .facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .facts dt { color: var(--text-2); font-size: var(--fs-xs); }
+    .facts dd { font-family: var(--font-mono); font-size: var(--fs-m); font-weight: 600; overflow-wrap: anywhere; }
+    /* what it is in real life */
+    .use { display: flex; align-items: center; gap: 14px; margin: 8px 0 12px; }
+    .swatch { flex: none; width: 64px; height: 64px; border: 2px solid var(--line); border-radius: var(--radius); }
+    .use b { display: block; font-family: var(--font-mono); font-size: 20px; overflow-wrap: anywhere; }
+    .code { margin: 0 0 10px; padding: 12px 14px; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); font: 14px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .code:empty { display: none; }
+    .card h2 { font-size: var(--fs-m); }
+    @media (max-width: 700px) {
+      .tool .card { padding: 14px; }
+      .tool .eg-row { gap: 6px; margin-bottom: 10px; }
+      .tool .eg-row button { padding: 4px 9px; }
+      .row { grid-template-columns: 54px minmax(0, 1fr) 62px; gap: 2px 8px; }
+      .row label { font-size: 12px; } .row label b { font-size: var(--fs-s); }
+      .row label span { display: none; }
+      .fld i { padding-left: 8px; } .fld i:empty { padding-left: 2px; }
+      .tool.ui44 .fld textarea:not(.long) { --input-fs: 25px; }
+      .board, .board.gc { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+      .rows { gap: 6px; }
+      .board.g3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
+      .facts { grid-template-columns: 1fr 1fr; }
     }
-  </style>  <script type="application/ld+json">
+  </style>
+  <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Number Base Converter","description":"Convert numbers between Binary, Octal, Decimal, and Hexadecimal. Live four-way conversion with copy buttons and bit-length analysis.","url":"https://tools.stackfreeks.com/tools/base-converter/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What number bases does this tool support?","acceptedAnswer":{"@type":"Answer","text":"Binary (Base 2), Octal (Base 8), Decimal (Base 10), and Hexadecimal (Base 16). These are the four most common bases in computer science and programming."}},{"@type":"Question","name":"Does it support negative numbers?","acceptedAnswer":{"@type":"Answer","text":"No — only non-negative integers are supported. Typing a minus sign ( - ) will trigger an error. For negative numbers, consider two's complement representation."}},{"@type":"Question","name":"What is the maximum number I can convert?","acceptedAnswer":{"@type":"Answer","text":"There is no fixed limit. The tool uses BigInt, so 64-bit, 128-bit and longer whole numbers convert without losing a digit."}},{"@type":"Question","name":"Why is hexadecimal always shown in uppercase?","acceptedAnswer":{"@type":"Answer","text":"Uppercase hex (e.g. 0xFF ) is the dominant convention in programming, debuggers, and hardware documentation. It's easier to distinguish letters from numbers at a glance."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What number bases does this tool support?","acceptedAnswer":{"@type":"Answer","text":"Binary (base 2), octal (base 8), decimal (base 10) and hexadecimal (base 16). These are the four most common bases in programming."}},{"@type":"Question","name":"Does it support negative numbers?","acceptedAnswer":{"@type":"Answer","text":"Yes. Type a minus sign in the decimal box, for example -5. The other boxes show its two's complement bits at the size you pick: 8, 16, 32 or 64 bits. Turn on Signed to read bits such as 0xFF as a negative number."}},{"@type":"Question","name":"What is the maximum number I can convert?","acceptedAnswer":{"@type":"Answer","text":"Up to 10,000 digits. The tool uses BigInt, so 64-bit, 128-bit and longer whole numbers convert without losing a digit. The bit board shows numbers up to 64 bits."}},{"@type":"Question","name":"Can I type 0x, 0b or spaces?","acceptedAnswer":{"@type":"Answer","text":"Yes. A prefix that matches the box (0x or # for hex, 0o for octal, 0b for binary) is fine, and so are spaces and underscores between digits. Copy leaves the spaces out."}},{"@type":"Question","name":"Why is hexadecimal shown in uppercase?","acceptedAnswer":{"@type":"Answer","text":"It makes letters easier to tell from digits. Upper and lower case mean the same number, so you can type either."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -114,129 +153,81 @@
     </div>
   </header>
 
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-body">
-    <!-- Presets -->
-    <div class="presets">
-      <div class="presets-label" data-i18n="x_quick_presets">Quick presets</div>
-      <button class="preset-btn" data-preset="0">0</button>
-      <button class="preset-btn" data-preset="1">1</button>
-      <button class="preset-btn" data-preset="8">8</button>
-      <button class="preset-btn" data-preset="10">10</button>
-      <button class="preset-btn" data-preset="16">16</button>
-      <button class="preset-btn" data-preset="255">255</button>
-      <button class="preset-btn" data-preset="256">256</button>
-      <button class="preset-btn" data-preset="65535">65535</button>
-      <button class="preset-btn" data-preset="1048576">1048576</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <!-- The answer first: one number, four bases, and its bits -->
+    <div class="card tool-section">
+      <div class="eg-row" id="egs">
+        <button type="button" data-eg="color" data-i18n="x_eg_color">Color</button>
+        <button type="button" data-eg="perm" data-i18n="x_eg_perm">chmod</button>
+        <button type="button" data-eg="ip" data-i18n="x_eg_ip">IP</button>
+        <button type="button" data-eg="neg">−1</button>
+        <button type="button" data-eg="max" data-i18n="x_eg_max">64-bit</button>
+      </div>
+      <div class="rows" id="rows">
+        <div class="row">
+          <label for="input-dec"><b>DEC</b><span data-i18n="x_dec">Decimal, base 10</span></label>
+          <div class="fld"><i></i><textarea id="input-dec" rows="1" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="err-dec"></textarea></div>
+          <button type="button" class="btn btn-ghost" data-copy="dec" data-i18n="x_copy">Copy</button>
+          <p class="error-text" id="err-dec" role="alert"></p>
+        </div>
+        <div class="row">
+          <label for="input-hex"><b>HEX</b><span data-i18n="x_hex">Hexadecimal, base 16</span></label>
+          <div class="fld"><i>0x</i><textarea id="input-hex" rows="1" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="err-hex"></textarea></div>
+          <button type="button" class="btn btn-ghost" data-copy="hex" data-i18n="x_copy">Copy</button>
+          <p class="error-text" id="err-hex" role="alert"></p>
+        </div>
+        <div class="row">
+          <label for="input-oct"><b>OCT</b><span data-i18n="x_oct">Octal, base 8</span></label>
+          <div class="fld"><i>0o</i><textarea id="input-oct" rows="1" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="err-oct"></textarea></div>
+          <button type="button" class="btn btn-ghost" data-copy="oct" data-i18n="x_copy">Copy</button>
+          <p class="error-text" id="err-oct" role="alert"></p>
+        </div>
+        <div class="row">
+          <label for="input-bin"><b>BIN</b><span data-i18n="x_bin">Binary, base 2</span></label>
+          <div class="fld"><i>0b</i><textarea id="input-bin" rows="1" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="err-bin"></textarea></div>
+          <button type="button" class="btn btn-ghost" data-copy="bin" data-i18n="x_copy">Copy</button>
+          <p class="error-text" id="err-bin" role="alert"></p>
+        </div>
+      </div>
+      <div class="board" id="board" role="group" data-i18n-aria="x_board" aria-label="Bits. Press one to flip it"></div>
+      <p class="nt" id="boardNote" aria-live="polite" style="margin-top:8px"></p>
+      <div class="opt">
+        <label><input type="checkbox" id="pfx" checked /><span data-i18n="x_pfx">Copy with 0x, 0o, 0b in front</span></label>
+        <label><input type="checkbox" id="signed" /><span data-i18n="x_signed">Signed (two's complement)</span></label>
+      </div>
+      <div class="bar2">
+        <div><span id="lv" data-i18n="x_view">Read the bits as</span>
+          <div class="seg" id="view" role="group" aria-labelledby="lv">
+            <button type="button" data-v="num" data-i18n="x_v_num">Number</button>
+            <button type="button" data-v="color" data-i18n="x_v_color">Color</button>
+            <button type="button" data-v="perm" data-i18n="x_v_perm">chmod</button>
+            <button type="button" data-v="ip">IPv4</button>
+          </div></div>
+        <div><span id="lw" data-i18n="x_width">Size in bits</span>
+          <div class="seg" id="width" role="group" aria-labelledby="lw">
+            <button type="button" data-w="8">8</button><button type="button" data-w="16">16</button><button type="button" data-w="32">32</button><button type="button" data-w="64">64</button>
+          </div></div>
+        <button type="button" class="btn btn-ghost" id="flip" data-i18n="x_flip">Flip all bits</button>
+      </div>
+      <dl class="facts">
+        <div><dt data-i18n="x_f_un">As unsigned</dt><dd id="f-un"></dd></div>
+        <div><dt data-i18n="x_f_si">As signed</dt><dd id="f-si"></dd></div>
+        <div><dt data-i18n="x_f_need">Bits needed</dt><dd id="f-need"></dd></div>
+        <div><dt data-i18n="x_f_ones">Bits set to 1</dt><dd id="f-ones"></dd></div>
+      </dl>
     </div>
 
-    <!-- Base cards -->
-    <div class="base-grid">
-
-      <!-- Binary -->
-      <div class="base-card" id="card-bin">
-        <div class="card-header">
-          <span class="card-label" data-i18n="bin_label">Binary (Base 2)</span>
-          <span class="card-badge" id="badge-bin">0</span>
-        </div>
-        <div class="card-input-row">
-          <input
-            class="base-input"
-            id="input-bin"
-            type="text"
-            inputmode="text"
-            placeholder="0 or 1"
-            data-i18n-placeholder="x_0_or_1"
-            autocomplete="off"
-            spellcheck="false"
-            data-base="2"
-            data-pattern="^[01]+$"
-          />
-          <button class="copy-btn" data-target="input-bin" data-i18n="copy">Copy</button>
+    <div class="card tool-section">
+      <h2 data-i18n="x_use">Ready to paste</h2>
+      <div class="use"><span class="swatch" id="swatch" hidden></span><div><b id="useBig"></b><p class="nt" id="useSay"></p></div></div>
+      <div class="bar2" id="langBox" style="margin:0 0 10px">
+        <div class="seg" id="lang" role="group" data-i18n-aria="x_lang" aria-label="Programming language">
+          <button type="button" data-l="js">JavaScript</button><button type="button" data-l="py">Python</button><button type="button" data-l="c">C</button>
         </div>
       </div>
-
-      <!-- Octal -->
-      <div class="base-card" id="card-oct">
-        <div class="card-header">
-          <span class="card-label" data-i18n="oct_label">Octal (Base 8)</span>
-          <span class="card-badge" id="badge-oct">0</span>
-        </div>
-        <div class="card-input-row">
-          <input
-            class="base-input"
-            id="input-oct"
-            type="text"
-            inputmode="text"
-            placeholder="0–7"
-            autocomplete="off"
-            spellcheck="false"
-            data-base="8"
-            data-pattern="^[0-7]+$"
-          />
-          <button class="copy-btn" data-target="input-oct" data-i18n="copy">Copy</button>
-        </div>
-      </div>
-
-      <!-- Decimal -->
-      <div class="base-card" id="card-dec">
-        <div class="card-header">
-          <span class="card-label" data-i18n="dec_label">Decimal (Base 10)</span>
-          <span class="card-badge" id="badge-dec">0</span>
-        </div>
-        <div class="card-input-row">
-          <input
-            class="base-input"
-            id="input-dec"
-            type="text"
-            inputmode="numeric"
-            placeholder="0–9"
-            autocomplete="off"
-            spellcheck="false"
-            data-base="10"
-            data-pattern="^\d+$"
-          />
-          <button class="copy-btn" data-target="input-dec" data-i18n="copy">Copy</button>
-        </div>
-      </div>
-
-      <!-- Hexadecimal -->
-      <div class="base-card" id="card-hex">
-        <div class="card-header">
-          <span class="card-label" data-i18n="hex_label">Hexadecimal (Base 16)</span>
-          <span class="card-badge" id="badge-hex">0</span>
-        </div>
-        <div class="card-input-row">
-          <input
-            class="base-input"
-            id="input-hex"
-            type="text"
-            inputmode="text"
-            placeholder="0–9, A–F"
-            autocomplete="off"
-            spellcheck="false"
-            data-base="16"
-            data-pattern="^[0-9a-fA-F]+$"
-          />
-          <button class="copy-btn" data-target="input-hex" data-i18n="copy">Copy</button>
-        </div>
-      </div>
-
-    </div><!-- /.base-grid -->
-
-    <!-- Bit-length info -->
-    <div class="bit-info" id="bit-info">
-      <div class="bit-info-title" data-i18n="x_bit_analysis">Bit analysis</div>
-      <div class="bit-info-grid">
-        <div class="bit-stat">
-          <div class="bit-stat-val" id="bit-digits">—</div>
-          <div class="bit-stat-label" data-i18n="x_binary_digits">Binary digits</div>
-        </div>
-        <div class="bit-stat">
-          <div class="bit-stat-val" id="bit-min">—</div>
-          <div class="bit-stat-label" data-i18n="x_min_bits_needed">Min bits needed</div>
-        </div>
-      </div>
-      <div class="bit-fit" id="bit-fit"></div>
+      <pre class="code" id="code"></pre>
+      <p class="nt" id="where" style="margin-bottom:10px"></p>
+      <button type="button" class="btn btn-primary" id="copyCode" data-i18n="x_copy_code">Copy this code</button>
     </div>
   </main>
 
@@ -256,99 +247,129 @@
   </section>
 
   <section class="guide">
-    <h2 class="guide-title"><span class="lang-en">How to use</span><span class="lang-ko">사용 방법</span></h2>
-    <div class="guide-grid">
-
-      <div class="guide-card">
-        <div class="lang-en">
-          <h3>1. Type in any field</h3>
-          <p>Enter a number in Binary, Octal, Decimal, or Hex — the other three fields update instantly.</p>
+    <div class="lang-en">
+      <h2 class="guide-title">How to use</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. Type in any box</h3>
+          <p>Enter a number as decimal, hex, octal or binary. The other three change as you type.</p>
         </div>
-        <div class="lang-ko">
-          <h3>1. 아무 필드에 입력하세요</h3>
-          <p>2진수, 8진수, 10진수, 16진수 중 어느 필드에 숫자를 입력하면 나머지 세 필드가 즉시 업데이트됩니다.</p>
+        <div class="guide-card">
+          <h3>2. Press the bits</h3>
+          <p>Each square is one bit. Press it to switch between 0 and 1 and see the number change.</p>
         </div>
-      </div>
-
-      <div class="guide-card">
-        <div class="lang-en">
-          <h3>2. Hex is case-insensitive</h3>
-          <p>You can type A–F in upper or lower case — the result is always displayed in uppercase.</p>
+        <div class="guide-card">
+          <h3>3. Choose what the bits mean</h3>
+          <p>Read them as a number, a color, a file permission or an IPv4 address.</p>
         </div>
-        <div class="lang-ko">
-          <h3>2. Hex는 대소문자 구분 없음</h3>
-          <p>16진수는 대문자·소문자 모두 입력 가능하며, 결과는 항상 대문자로 표시됩니다.</p>
+        <div class="guide-card">
+          <h3>4. Copy a row or the code</h3>
+          <p>Every row has its own Copy button. Ready to paste gives you a full line of code or a command.</p>
         </div>
       </div>
-
-      <div class="guide-card">
-        <div class="lang-en">
-          <h3>3. Use quick presets</h3>
-          <p>Click a preset button (e.g. 255, 65535) to instantly load a common value and see all conversions.</p>
+    </div>
+    <div class="lang-ko">
+      <h2 class="guide-title">사용 방법</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. 아무 칸에나 입력하기</h3>
+          <p>10진수, 16진수, 8진수, 2진수 중 편한 칸에 넣으세요. 나머지 세 칸이 바로 바뀌어요.</p>
         </div>
-        <div class="lang-ko">
-          <h3>3. 빠른 프리셋 사용</h3>
-          <p>프리셋 버튼(예: 255, 65535)을 클릭하면 자주 쓰는 값을 즉시 불러와 모든 진법 변환 결과를 확인할 수 있습니다.</p>
+        <div class="guide-card">
+          <h3>2. 비트 눌러 보기</h3>
+          <p>네모 하나가 비트 하나예요. 누르면 0과 1이 바뀌고 숫자도 같이 바뀌어요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. 비트의 뜻 고르기</h3>
+          <p>숫자, 색, 파일 권한, IPv4 주소 중에서 골라 읽을 수 있어요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. 줄이나 코드 복사하기</h3>
+          <p>줄마다 복사 버튼이 있어요. 바로 붙여 넣기 칸에는 완성된 코드나 명령이 나와요.</p>
         </div>
       </div>
+    </div>
+  </section>
 
-      <div class="guide-card">
-        <div class="lang-en">
-          <h3>4. Copy any result</h3>
-          <p>Click the Copy button next to any field to copy the value to your clipboard in one click.</p>
-        </div>
-        <div class="lang-ko">
-          <h3>4. 결과 복사</h3>
-          <p>각 필드 옆의 복사 버튼을 클릭하면 해당 값이 클립보드에 즉시 복사됩니다.</p>
-        </div>
-      </div>
-
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How the numbers are worked out</h2>
+      <p>Each digit is worth the base raised to its place, counting from 0 on the right. So <code>0x1ED</code> = 1×256 + 14×16 + 13 = 493, and <code>0o755</code> = 7×64 + 5×8 + 5 = 493.</p>
+      <ul>
+        <li><b>Negative numbers</b> use two's complement: at a size of <i>n</i> bits, −x is stored as 2<sup>n</sup> − x. At 8 bits, −5 is 256 − 5 = 251 = <code>0xFB</code>. C's <a href="https://en.cppreference.com/w/c/types/integer" target="_blank" rel="noopener nofollow">int8_t to int64_t</a> and JavaScript's <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Bitwise_NOT" target="_blank" rel="noopener nofollow">bitwise operators</a> store them this way.</li>
+        <li><b>Prefixes:</b> <code>0x</code>, <code>0o</code> and <code>0b</code> work in <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar" target="_blank" rel="noopener nofollow">JavaScript</a> and <a href="https://docs.python.org/3/reference/lexical_analysis.html" target="_blank" rel="noopener nofollow">Python</a>. <a href="https://en.cppreference.com/w/c/language/integer_constant" target="_blank" rel="noopener nofollow">C</a> writes octal with a plain 0 (<code>0755</code>) and has <code>0b</code> only since C23.</li>
+        <li><b>Color:</b> two hex digits each for red, green and blue (<a href="https://developer.mozilla.org/en-US/docs/Web/CSS/hex-color" target="_blank" rel="noopener nofollow">MDN</a>). <b>File permission:</b> read 4, write 2, run 1 (<a href="https://man7.org/linux/man-pages/man1/chmod.1.html" target="_blank" rel="noopener nofollow">chmod manual</a>). <b>IPv4 as a number:</b> the first part is the highest byte (<a href="https://dev.mysql.com/doc/refman/8.4/en/miscellaneous-functions.html" target="_blank" rel="noopener nofollow">MySQL manual</a>).</li>
+      </ul>
+      <h3>When this does not fit</h3>
+      <ul>
+        <li>Whole numbers only. 12.5 and floating point formats are not covered.</li>
+        <li>The bits are shown with the highest on the left. A file or memory dump on most PCs has the bytes in the opposite order (little-endian).</li>
+        <li>The same bits can be 255 or −1. Only the program that reads them knows which, so check the type there.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>계산하는 방법</h2>
+      <p>각 자리는 오른쪽부터 0, 1, 2…로 세어 진법을 그만큼 거듭제곱한 값이에요. 그래서 <code>0x1ED</code> = 1×256 + 14×16 + 13 = 493이고, <code>0o755</code> = 7×64 + 5×8 + 5 = 493이에요.</p>
+      <ul>
+        <li><b>음수</b>는 2의 보수로 적어요. <i>n</i>비트에서 −x는 2<sup>n</sup> − x로 저장해요. 8비트에서 −5는 256 − 5 = 251 = <code>0xFB</code>예요. C의 <a href="https://en.cppreference.com/w/c/types/integer" target="_blank" rel="noopener nofollow">int8_t~int64_t</a>와 JavaScript의 <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/Bitwise_NOT" target="_blank" rel="noopener nofollow">비트 연산자</a>가 이 방식을 써요.</li>
+        <li><b>앞에 붙는 글자:</b> <code>0x</code>, <code>0o</code>, <code>0b</code>는 <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Lexical_grammar" target="_blank" rel="noopener nofollow">JavaScript</a>와 <a href="https://docs.python.org/3/reference/lexical_analysis.html" target="_blank" rel="noopener nofollow">Python</a>에서 써요. <a href="https://en.cppreference.com/w/c/language/integer_constant" target="_blank" rel="noopener nofollow">C</a>는 8진수 앞에 0만 붙이고(<code>0755</code>), <code>0b</code>는 C23부터 돼요.</li>
+        <li><b>색:</b> 빨강·초록·파랑이 16진수 두 자리씩이에요(<a href="https://developer.mozilla.org/en-US/docs/Web/CSS/hex-color" target="_blank" rel="noopener nofollow">MDN</a>). <b>파일 권한:</b> 읽기 4, 쓰기 2, 실행 1이에요(<a href="https://man7.org/linux/man-pages/man1/chmod.1.html" target="_blank" rel="noopener nofollow">chmod 설명서</a>). <b>숫자로 쓴 IPv4:</b> 맨 앞 칸이 가장 높은 바이트예요(<a href="https://dev.mysql.com/doc/refman/8.4/en/miscellaneous-functions.html" target="_blank" rel="noopener nofollow">MySQL 설명서</a>).</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>정수만 돼요. 12.5 같은 소수와 부동소수점 형식은 다루지 않아요.</li>
+        <li>가장 높은 비트를 왼쪽에 보여 줘요. 대부분의 PC에서 파일이나 메모리를 그대로 뜨면 바이트 순서가 반대예요(리틀 엔디언).</li>
+        <li>같은 비트가 255일 수도 −1일 수도 있어요. 읽는 프로그램의 자료형을 확인하세요.</li>
+      </ul>
     </div>
   </section>
 
   <section class="faq">
     <div class="lang-en">
       <h2 class="faq-title">FAQ</h2>
-      
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>What number bases does this tool support?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Binary (Base 2), Octal (Base 8), Decimal (Base 10), and Hexadecimal (Base 16). These are the four most common bases in computer science and programming.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Does it support negative numbers?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">No — only non-negative integers are supported. Typing a minus sign (<code>-</code>) will trigger an error. For negative numbers, consider two's complement representation.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>What is the maximum number I can convert?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">There is no fixed limit. The tool uses BigInt, so 64-bit, 128-bit and longer whole numbers convert without losing a digit.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Why is hexadecimal always shown in uppercase?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Uppercase hex (e.g. <code>0xFF</code>) is the dominant convention in programming, debuggers, and hardware documentation. It's easier to distinguish letters from numbers at a glance.</div>
-        </div>
-      
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What number bases does this tool support?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Binary (base 2), octal (base 8), decimal (base 10) and hexadecimal (base 16). These are the four most common bases in programming.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Does it support negative numbers?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Yes. Type a minus sign in the decimal box, for example <code>-5</code>. The other boxes show its two's complement bits at the size you pick: 8, 16, 32 or 64 bits. Turn on Signed to read bits such as <code>0xFF</code> as a negative number.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What is the maximum number I can convert?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Up to 10,000 digits. The tool uses BigInt, so 64-bit, 128-bit and longer whole numbers convert without losing a digit. The bit board shows numbers up to 64 bits.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Can I type 0x, 0b or spaces?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Yes. A prefix that matches the box (<code>0x</code> or <code>#</code> for hex, <code>0o</code> for octal, <code>0b</code> for binary) is fine, and so are spaces and underscores between digits. Copy leaves the spaces out.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Why is hexadecimal shown in uppercase?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">It makes letters easier to tell from digits. Upper and lower case mean the same number, so you can type either.</div>
+      </div>
     </div>
-
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
-      
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>어떤 진법을 지원하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">2진수(Base 2), 8진수(Base 8), 10진수(Base 10), 16진수(Base 16)를 지원합니다. 컴퓨터 과학에서 가장 널리 사용되는 네 가지 진법입니다.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>음수는 지원하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">아니요 — 0 이상의 정수만 지원합니다. 마이너스 기호(<code>-</code>)를 입력하면 오류가 표시됩니다. 음수 표현에는 2의 보수 표현 방식을 사용하세요.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>변환할 수 있는 최대 숫자는 얼마인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">정해진 제한은 없습니다. BigInt로 계산하므로 64비트, 128비트보다 긴 정수도 한 자리도 잃지 않고 변환합니다.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>16진수는 왜 항상 대문자로 표시되나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">대문자 16진수(예: <code>0xFF</code>)는 프로그래밍, 디버거, 하드웨어 문서에서 표준 관례입니다. 숫자와 문자를 한눈에 구별하기 쉬워 가독성이 높습니다.</div>
-        </div>
-      
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>어떤 진법을 지원하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">2진수, 8진수, 10진수, 16진수를 지원해요. 프로그래밍에서 가장 많이 쓰는 네 가지예요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>음수는 지원하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">네. 10진수 칸에 <code>-5</code>처럼 빼기 기호를 붙여 넣으세요. 나머지 칸에는 고른 크기(8, 16, 32, 64비트)의 2의 보수 비트가 나와요. <code>0xFF</code> 같은 비트를 음수로 읽으려면 '부호 있음'을 켜세요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>변환할 수 있는 최대 숫자는 얼마인가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">10,000자리까지예요. BigInt로 계산하므로 64비트, 128비트보다 긴 정수도 한 자리도 잃지 않아요. 비트판은 64비트까지 보여 줘요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>0x, 0b나 띄어쓰기를 넣어도 되나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">네. 칸에 맞는 앞 글자(16진수 <code>0x</code>나 <code>#</code>, 8진수 <code>0o</code>, 2진수 <code>0b</code>)와 숫자 사이의 띄어쓰기, 밑줄은 괜찮아요. 복사할 때는 띄어쓰기를 빼요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>16진수는 왜 대문자로 보이나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">글자와 숫자를 구별하기 쉬워서예요. 대문자와 소문자는 같은 수라서 아무렇게나 입력해도 돼요.</div>
+      </div>
     </div>
   </section>
 
@@ -402,19 +423,80 @@
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
         nav_back: "← All Tools",
-        vultr_label: "Sponsor", vultr_title: "Get started on Vultr",
+        vultr_label: "Sponsor",
+        vultr_title: "Get started on Vultr",
         vultr_sub: "Get $300 free credit — valid for 30 days",
         vultr_cta: "Claim your credit →",
         footer_copy: "© 2026 StackFreeks",
-        copy: "Copy", copied: "Copied!",
-        bin_label: "Binary (Base 2)", oct_label: "Octal (Base 8)",
-        dec_label: "Decimal (Base 10)", hex_label: "Hexadecimal (Base 16)",
-        invalid: "Invalid input",
-        x_binary_digits: "Binary digits",
-        x_bit_analysis: "Bit analysis",
-        x_min_bits_needed: "Min bits needed",
-        x_quick_presets: "Quick presets",
-        x_0_or_1: "0 or 1"
+        x_eg_color: "Color",
+        x_eg_perm: "chmod",
+        x_eg_ip: "IP",
+        x_eg_max: "64-bit",
+        x_dec: "Decimal, base 10",
+        x_hex: "Hexadecimal, base 16",
+        x_oct: "Octal, base 8",
+        x_bin: "Binary, base 2",
+        x_copy: "Copy",
+        x_pfx: "Copy with 0x, 0o, 0b in front",
+        x_signed: "Signed (two's complement)",
+        x_view: "Read the bits as",
+        x_v_num: "Number",
+        x_v_color: "Color",
+        x_v_perm: "chmod",
+        x_width: "Size in bits",
+        x_flip: "Flip all bits",
+        x_f_un: "As unsigned",
+        x_f_si: "As signed",
+        x_f_need: "Bits needed",
+        x_f_ones: "Bits set to 1",
+        x_use: "Ready to paste",
+        x_lang: "Programming language",
+        x_copy_code: "Copy this code",
+        x_board: "Bits. Press one to flip it",
+        x_bit: "Bit {b}, worth {v}",
+        x_e_neg: "Bits have no minus sign. Type the negative number in the DEC box, like −5, and its bits show here.",
+        x_e_frac: "Whole numbers only. Take out the point and the digits after it.",
+        x_e_exp: "Write the number in full, without e. For example 1000 instead of 1e3.",
+        x_e_pfx: "{p} means {n}. Type it in the {n} box.",
+        x_e_digit: "\"{c}\" is not a digit in {n}. Use only {r}.",
+        x_e_none: "There are no digits yet. Add some after \"{c}\".",
+        x_e_comma: "The commas are not at every third digit. Take them out.",
+        x_e_long: "That is {k} digits. The limit is 10,000.",
+        x_n_empty: "Type a number in any box, or press an example above.",
+        x_n_fix: "Fix the number in the red box to see the answer.",
+        x_n_press: "Press a bit to flip it.",
+        x_n_grow: "This number needs {n} bits, so smaller sizes are off.",
+        x_n_big: "This number needs {n} bits. The board shows up to 64, but the four boxes above are complete.",
+        x_n_color: "A color has 24 bits. This number needs more, so it is shown as a plain number.",
+        x_n_perm: "A file permission has 12 bits. This number needs more, so it is shown as a plain number.",
+        x_n_ip: "An IPv4 address has 32 bits. This number needs more, so it is shown as a plain number.",
+        x_g_byte: "Bits {a} to {b}",
+        x_g_r: "Red",
+        x_g_g: "Green",
+        x_g_b: "Blue",
+        x_g_sp: "Special",
+        x_g_u: "Owner",
+        x_g_gr: "Group",
+        x_g_o: "Others",
+        x_g_ip: "Part {n}",
+        x_s_num: "{w}-bit {t}",
+        x_s_un: "unsigned number",
+        x_s_si: "signed number",
+        x_s_color: "Red {r}, green {g}, blue {b}",
+        x_s_perm: "Owner: {u}. Group: {g}. Others: {o}.",
+        x_s_r: "read",
+        x_s_w: "write",
+        x_s_x: "run",
+        x_s_no: "nothing",
+        x_s_ip: "IPv4 address stored as {n}",
+        x_s_mask: "Network mask, the same as /{n}",
+        x_w_js: "Put it in a .js file or the browser console.",
+        x_w_py: "Put it in a .py file or the Python prompt.",
+        x_w_c: "Put it in a .c file.",
+        x_w_cbig: "Standard C has no integer type this wide, so this is text for a big-number library.",
+        x_w_color: "Put it in a CSS rule.",
+        x_w_perm: "Run it in a Linux or macOS terminal. Change my-file to your file name.",
+        x_w_ip: "Run it in MySQL or MariaDB to turn the number back into the address."
       },
       ko: {
         cat_converters: "변환 & 인코딩",
@@ -426,206 +508,301 @@
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
         nav_back: "← 전체 툴",
-        vultr_label: "스폰서", vultr_title: "Vultr로 시작하세요",
+        vultr_label: "스폰서",
+        vultr_title: "Vultr로 시작하세요",
         vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)",
         vultr_cta: "크레딧 받기 →",
         footer_copy: "© 2026 StackFreeks",
-        copy: "복사", copied: "복사됨!",
-        bin_label: "2진수 (Base 2)", oct_label: "8진수 (Base 8)",
-        dec_label: "10진수 (Base 10)", hex_label: "16진수 (Base 16)",
-        invalid: "유효하지 않은 입력",
-        x_binary_digits: "2진수 자릿수",
-        x_bit_analysis: "비트 분석",
-        x_min_bits_needed: "필요한 최소 비트",
-        x_quick_presets: "빠른 프리셋",
-        x_0_or_1: "0 또는 1"
+        x_eg_color: "색",
+        x_eg_perm: "권한",
+        x_eg_ip: "IP",
+        x_eg_max: "64비트",
+        x_dec: "10진수",
+        x_hex: "16진수",
+        x_oct: "8진수",
+        x_bin: "2진수",
+        x_copy: "복사",
+        x_pfx: "0x, 0o, 0b를 붙여 복사",
+        x_signed: "부호 있음 (2의 보수)",
+        x_view: "비트를 무엇으로 읽을까요",
+        x_v_num: "숫자",
+        x_v_color: "색",
+        x_v_perm: "권한",
+        x_width: "크기(비트)",
+        x_flip: "비트 모두 뒤집기",
+        x_f_un: "부호 없이 읽으면",
+        x_f_si: "부호 있게 읽으면",
+        x_f_need: "필요한 비트",
+        x_f_ones: "1인 비트 수",
+        x_use: "바로 붙여 넣기",
+        x_lang: "프로그래밍 언어",
+        x_copy_code: "이 코드 복사",
+        x_board: "비트판. 누르면 뒤집혀요",
+        x_bit: "비트 {b}, 값 {v}",
+        x_e_neg: "비트에는 빼기 기호가 없어요. DEC 칸에 −5처럼 10진수로 넣으면 여기에 비트가 나와요.",
+        x_e_frac: "정수만 돼요. 소수점과 그 뒤 숫자를 지워 주세요.",
+        x_e_exp: "e 없이 끝까지 적어 주세요. 1e3 대신 1000처럼요.",
+        x_e_pfx: "{p}: {n} 표시예요. {n} 칸에 넣어 주세요.",
+        x_e_digit: "\"{c}\": {n}에 없는 글자예요. {r}만 쓸 수 있어요.",
+        x_e_none: "아직 숫자가 없어요. \"{c}\" 뒤에 숫자를 넣어 주세요.",
+        x_e_comma: "쉼표가 세 자리마다 있지 않아요. 쉼표를 지워 주세요.",
+        x_e_long: "{k}자리예요. 10,000자리까지 돼요.",
+        x_n_empty: "아무 칸에나 숫자를 넣거나 위의 예시를 눌러 보세요.",
+        x_n_fix: "빨간 칸의 숫자를 고치면 답이 나와요.",
+        x_n_press: "비트를 누르면 뒤집혀요.",
+        x_n_grow: "이 수에는 {n}비트가 필요해서 더 작은 크기는 꺼 두었어요.",
+        x_n_big: "이 수에는 {n}비트가 필요해요. 비트판은 64비트까지지만, 위 네 칸의 값은 끝까지 다 나와요.",
+        x_n_color: "색은 24비트예요. 이 수는 더 커서 숫자로 보여 줘요.",
+        x_n_perm: "파일 권한은 12비트예요. 이 수는 더 커서 숫자로 보여 줘요.",
+        x_n_ip: "IPv4 주소는 32비트예요. 이 수는 더 커서 숫자로 보여 줘요.",
+        x_g_byte: "비트 {a}~{b}",
+        x_g_r: "빨강",
+        x_g_g: "초록",
+        x_g_b: "파랑",
+        x_g_sp: "특수",
+        x_g_u: "소유자",
+        x_g_gr: "그룹",
+        x_g_o: "나머지",
+        x_g_ip: "{n}번째 칸",
+        x_s_num: "{w}비트 {t}",
+        x_s_un: "부호 없는 수",
+        x_s_si: "부호 있는 수",
+        x_s_color: "빨강 {r}, 초록 {g}, 파랑 {b}",
+        x_s_perm: "소유자: {u}. 그룹: {g}. 나머지: {o}.",
+        x_s_r: "읽기",
+        x_s_w: "쓰기",
+        x_s_x: "실행",
+        x_s_no: "없음",
+        x_s_ip: "IPv4 주소. 숫자로는 {n}",
+        x_s_mask: "네트워크 마스크. /{n}과 같아요",
+        x_w_js: ".js 파일이나 브라우저 콘솔에 넣으세요.",
+        x_w_py: ".py 파일이나 Python 프롬프트에 넣으세요.",
+        x_w_c: ".c 파일에 넣으세요.",
+        x_w_cbig: "표준 C에는 이만큼 큰 정수형이 없어서, 큰 수 라이브러리에 넣을 글자로 만들었어요.",
+        x_w_color: "CSS 규칙 안에 넣으세요.",
+        x_w_perm: "Linux나 macOS 터미널에서 실행하세요. my-file은 내 파일 이름으로 바꾸세요.",
+        x_w_ip: "MySQL이나 MariaDB에서 실행하면 숫자가 다시 주소로 나와요."
       }
     };
   </script>
 
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script src="/shared/i18n.js?v=20261223b"></script>
 
   <script>
     (function () {
-      var FIELDS = [
-        { id: 'bin', base: 2,  pattern: /^[01]+$/       },
-        { id: 'oct', base: 8,  pattern: /^[0-7]+$/      },
-        { id: 'dec', base: 10, pattern: /^\d+$/          },
-        { id: 'hex', base: 16, pattern: /^[0-9a-fA-F]+$/ }
-      ];
+      var $ = function (id) { return document.getElementById(id); };
+      var T = function (k, o) { return sfT(k).replace(/\{(\w+)\}/g, function (m, n) { return o && n in o ? o[n] : m; }); };
+      var F = {
+        dec: { base: 10, lit: '', ok: /[0-9]/, range: '0-9', name: 'DEC' },
+        hex: { base: 16, lit: '0x', ok: /[0-9a-f]/i, range: '0-9, A-F', name: 'HEX' },
+        oct: { base: 8, lit: '0o', ok: /[0-7]/, range: '0-7', name: 'OCT' },
+        bin: { base: 2, lit: '0b', ok: /[01]/, range: '0, 1', name: 'BIN' }
+      };
+      var LIMIT = { color: 24, perm: 12, ip: 32 };
+      var EG = {
+        color: { src: 'hex', raw: 'FF8800', w: 32, view: 'color' },
+        perm: { src: 'oct', raw: '755', w: 16, view: 'perm' },
+        ip: { src: 'dec', raw: '3232235521', w: 32, view: 'ip' },
+        neg: { src: 'dec', raw: '-1', w: 32, view: 'num', signed: true },
+        max: { src: 'hex', raw: 'FFFFFFFFFFFFFFFF', w: 64, view: 'num' }
+      };
+      // val: the number (BigInt, may be negative) or null; w: the size the user picked; src/err: the box typed in
+      var st = { val: null, w: 32, signed: false, view: 'color', src: '', err: '', lang: 'js', note: '', eg: '' };
 
-      // Cache DOM refs
-      var inputs = {};
-      var badges = {};
-      var cards  = {};
-      FIELDS.forEach(function (f) {
-        inputs[f.id] = document.getElementById('input-' + f.id);
-        badges[f.id] = document.getElementById('badge-' + f.id);
-        cards[f.id]  = document.getElementById('card-'  + f.id);
-      });
+      function bitlen(n) { return n === 0n ? 1 : n.toString(2).length; }
+      function need(v, signed) { return !signed ? bitlen(v) : v >= 0n ? (v === 0n ? 1 : bitlen(v) + 1) : bitlen(-v - 1n) + (v === -1n ? 0 : 1); }
+      function size(n) { return [8, 16, 32, 64].find(function (x) { return x >= n; }) || Math.ceil(n / 64) * 64; }
+      function width() { return Math.max(st.w, size(need(st.val, st.signed))); }
+      function pattern() { return BigInt.asUintN(width(), st.val); }
 
-      var bitInfo   = document.getElementById('bit-info');
-      var bitDigits = document.getElementById('bit-digits');
-      var bitMin    = document.getElementById('bit-min');
-      var bitFit    = document.getElementById('bit-fit');
-
-      // ── helpers ──────────────────────────────────────────────────────────────
-      function getI18n(key) {
-        try {
-          var lang = (window.sfLang && window.sfLang.current) || 'en';
-          return (window.SF_PAGE_I18N[lang] || {})[key] || key;
-        } catch (e) { return key; }
-      }
-
-      function setInvalid(skipId) {
-        FIELDS.forEach(function (f) {
-          if (f.id === skipId) return;
-          inputs[f.id].value = '';
-          inputs[f.id].placeholder = getI18n('invalid');
-          inputs[f.id].classList.add('is-error');
-          badges[f.id].textContent = '—';
-          cards[f.id].classList.add('error');
-        });
-        bitInfo.classList.remove('visible');
-      }
-
-      function clearError() {
-        FIELDS.forEach(function (f) {
-          inputs[f.id].classList.remove('is-error');
-          cards[f.id].classList.remove('error');
-          // Restore placeholder
-          var placeholders = { bin: getI18n('x_0_or_1'), oct: '0–7', dec: '0–9', hex: '0–9, A–F' };
-          inputs[f.id].placeholder = placeholders[f.id];
-        });
-      }
-
-      function clearAll() {
-        FIELDS.forEach(function (f) {
-          inputs[f.id].value = '';
-          badges[f.id].textContent = '0';
-        });
-        clearError();
-        bitInfo.classList.remove('visible');
-      }
-
-      function updateBitInfo(n) {
-        var bits = n.toString(2).length;
-        bitDigits.textContent = bits;
-        bitMin.textContent    = bits;
-
-        // Fit badges
-        var sizes = [
-          { label: '8-bit',  max: 255n },
-          { label: '16-bit', max: 65535n },
-          { label: '32-bit', max: 4294967295n },
-          { label: '64-bit', max: 18446744073709551615n },
-          { label: '>64-bit', max: null }
-        ];
-        bitFit.innerHTML = '';
-        var fit = sizes.findIndex(function (s) { return s.max === null || n <= s.max; });
-        sizes.forEach(function (s, i) {
-          var span = document.createElement('span');
-          span.className = 'bit-fit-badge' + (i === fit ? ' ok' : '');
-          span.textContent = s.label;
-          bitFit.appendChild(span);
-        });
-
-        bitInfo.classList.add('visible');
-      }
-
-      // ── core conversion ───────────────────────────────────────────────────────
-      function convert(sourceId, rawValue) {
-        if (rawValue === '') { clearAll(); return; }
-
-        var srcField = FIELDS.find(function (f) { return f.id === sourceId; });
-        if (!srcField) return;
-
-        // Validate
-        if (!srcField.pattern.test(rawValue)) {
-          setInvalid(sourceId);
-          return;
+      // Returns { v } (the digits as a BigInt) or { err }
+      function parse(id, raw) {
+        var f = F[id], s = raw.trim(), neg = false;
+        if (/^[-−]/.test(s)) { neg = true; s = s.slice(1).trim(); }
+        if (neg && id !== 'dec') return { err: T('x_e_neg') };
+        var own = { hex: /^(0x|#)/i, oct: /^0o/i, bin: /^0b/i }[id], m = own && s.match(own);
+        if (m) s = s.slice(m[0].length);
+        else {
+          m = s.match(id === 'hex' ? /^0o/i : /^(0[xbo]|#)/i);
+          if (m) return { err: T('x_e_pfx', { p: m[0], n: { '0x': 'HEX', '#': 'HEX', '0b': 'BIN', '0o': 'OCT' }[m[0].toLowerCase()] }) };
         }
-
-        // BigInt keeps every digit, however long the number is
-        var n = BigInt({ 2: '0b', 8: '0o', 10: '', 16: '0x' }[srcField.base] + rawValue);
-
-        clearError();
-
-        // Update all other fields
-        FIELDS.forEach(function (f) {
-          if (f.id === sourceId) {
-            // Update badge for source
-            badges[f.id].textContent = rawValue.replace(/^0+(?!$)/, '').length || rawValue.length;
-            return;
-          }
-          var val = n.toString(f.base).toUpperCase();
-          inputs[f.id].value = val;
-          badges[f.id].textContent = val.length;
-        });
-
-        // Source badge (use display length)
-        var dispVal = sourceId === 'hex' ? rawValue.toUpperCase() : rawValue;
-        badges[sourceId].textContent = dispVal.length;
-        if (sourceId === 'hex') inputs[sourceId].value = dispVal;
-
-        updateBitInfo(n);
+        if (id === 'dec' && s.includes(',')) {
+          if (/^\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, ''); else if (/^[\d,]+$/.test(s)) return { err: T('x_e_comma') };
+        }
+        s = s.replace(/[\s_]/g, '');
+        if (!s) return { err: T('x_e_none', { c: raw.trim().slice(0, 8) }) };
+        if (s.length > 10000) return { err: T('x_e_long', { k: s.length.toLocaleString('en') }) };
+        if (/^\d*\.\d*$/.test(s)) return { err: T('x_e_frac') };
+        if (id === 'dec' && /^\d+(\.\d+)?e[+-]?\d+$/i.test(s)) return { err: T('x_e_exp') };
+        var bad = Array.from(s).find(function (c) { return !f.ok.test(c); });
+        if (bad) return { err: T('x_e_digit', { c: bad, n: f.name, r: f.range }) };
+        var n = BigInt(f.lit + s);
+        return { v: neg ? -n : n };
       }
 
-      // ── event wiring ──────────────────────────────────────────────────────────
-      FIELDS.forEach(function (f) {
-        inputs[f.id].addEventListener('input', function () {
-          convert(f.id, this.value);
+      function typed(id) {
+        var raw = $('input-' + id).value;
+        st.src = id; st.err = ''; st.note = ''; st.eg = '';
+        if (!raw.trim()) { st.val = null; st.src = ''; return render(); }
+        var r = parse(id, raw);
+        if (r.err) { st.val = null; st.err = r.err; return render(); }
+        if (id === 'dec') { st.val = r.v; if (r.v < 0n) st.signed = true; }
+        // the other boxes hold bits: when signed, the top bit of the chosen size is the sign
+        else st.val = st.signed ? BigInt.asIntN(Math.max(st.w, size(bitlen(r.v))), r.v) : r.v;
+        render();
+      }
+
+      function view() { return st.view !== 'num' && pattern() < (1n << BigInt(LIMIT[st.view])) ? st.view : 'num'; }
+      function digits(id) {
+        if (id === 'dec') return st.val.toString();
+        return pattern().toString(F[id].base).toUpperCase();
+      }
+      function shown(id) {
+        var d = digits(id);
+        if (id !== 'bin') return d;
+        return d.padStart(Math.ceil(d.length / 4) * 4, ' ').match(/.{4}/g).join(' ').trim();
+      }
+      function fit(id) {
+        var t = $('input-' + id), ch = innerWidth <= 700 ? (id === 'dec' ? 11 : 9) : 24;
+        t.classList.toggle('long', t.value.length > ch);
+        t.style.height = 'auto'; t.style.height = Math.min(168, t.scrollHeight) + 'px';
+      }
+
+      function render() {
+        var has = st.val !== null;
+        Object.keys(F).forEach(function (id) {
+          var t = $('input-' + id), bad = !!st.err && st.src === id;
+          if (id !== st.src) t.value = has ? shown(id) : '';
+          t.parentNode.classList.toggle('bad', bad); t.setAttribute('aria-invalid', String(bad));
+          $('err-' + id).textContent = bad ? st.err : '';
+          document.querySelector('[data-copy="' + id + '"]').disabled = !has;
+          fit(id);
         });
-      });
+        document.querySelectorAll('#egs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.eg === st.eg)); });
+        $('signed').checked = st.signed;
+        var W = has ? width() : st.w, v = has ? view() : st.view, p = has ? pattern() : 0n, n = has ? need(st.val, st.signed) : 0;
+        document.querySelectorAll('#view button').forEach(function (b) { b.disabled = !has; b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
+        document.querySelectorAll('#width button').forEach(function (b) { b.disabled = !has || +b.dataset.w < n; b.setAttribute('aria-pressed', String(+b.dataset.w === W)); });
+        $('flip').disabled = !has;
+        board(has && W <= 64 ? v : '', W, p);
+        $('boardNote').textContent = st.err ? T('x_n_fix') : !has ? T('x_n_empty') : W > 64 ? T('x_n_big', { n: n })
+          : v !== st.view ? T('x_n_' + st.view) : W > st.w ? T('x_n_grow', { n: n }) : T('x_n_press');
+        $('f-un').textContent = has ? cut(p.toString()) : '–';
+        $('f-si').textContent = has ? cut(BigInt.asIntN(W, p).toString()) : '–';
+        $('f-need').textContent = has ? n : '–';
+        $('f-ones').textContent = has ? p.toString(2).replace(/0/g, '').length : '–';
+        use(has, v, W, p);
+        SFTool.set(has ? 'DEC ' + cut(digits('dec')) : T('x_n_empty'), has ? '0x' + cut(digits('hex')) : '–', has);
+      }
+      function cut(s) { return s.length > 24 ? s.slice(0, 10) + '…' + s.slice(-10) : s; }
 
-      // Copy buttons
-      document.querySelectorAll('.copy-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var targetId = btn.getAttribute('data-target');
-          var inp = document.getElementById(targetId);
-          if (!inp || !inp.value || inp.classList.contains('is-error')) return;
-
-          navigator.clipboard.writeText(inp.value).then(function () {
-            var prev = btn.textContent;
-            btn.textContent = getI18n('copied');
-            btn.classList.add('copied');
-            setTimeout(function () {
-              btn.textContent = getI18n('copy');
-              btn.classList.remove('copied');
-            }, 1500);
-          }).catch(function () {
-            // Fallback for older browsers
-            inp.select();
-            document.execCommand('copy');
-          });
-        });
-      });
-
-      // Presets
-      document.querySelectorAll('.preset-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var val = btn.getAttribute('data-preset');
-          inputs['dec'].value = val;
-          convert('dec', val);
-          inputs['dec'].focus();
-        });
-      });
-
-      // Re-apply i18n on lang change (update copy button text if mid-copied state)
-      document.addEventListener('sfLangChanged', function () {
-        document.querySelectorAll('.copy-btn').forEach(function (btn) {
-          if (!btn.classList.contains('copied')) {
-            btn.textContent = getI18n('copy');
+      function board(v, W, p) {
+        var el = $('board'), bits = LIMIT[v] || W, per = v === 'perm' ? 3 : 8, key = v + bits + sfT('x_g_r');
+        el.hidden = !v; el.style.display = v ? '' : 'none';
+        if (!v) return;
+        if (el.dataset.k !== key) {
+          el.dataset.k = key; el.className = 'board' + (per === 3 ? ' g3' : v === 'color' ? ' gc' : ''); el.textContent = '';
+          for (var g = 0; g < bits / per; g++) {
+            var hi = bits - 1 - g * per, box = document.createElement('div'), h = document.createElement('p'), s = document.createElement('span'), cells = document.createElement('div');
+            box.className = 'grp' + (v === 'color' ? ' c' + g : ''); cells.className = 'cells';
+            s.textContent = v === 'color' ? T(['x_g_r', 'x_g_g', 'x_g_b'][g]) : v === 'perm' ? T(['x_g_sp', 'x_g_u', 'x_g_gr', 'x_g_o'][g])
+              : v === 'ip' ? T('x_g_ip', { n: g + 1 }) : T('x_g_byte', { a: hi, b: hi - per + 1 });
+            h.append(s, document.createElement('b'));
+            for (var b = hi; b > hi - per; b--) {
+              var c = document.createElement('button'), sub = document.createElement('small');
+              c.type = 'button'; c.dataset.b = b; c.append(document.createElement('span'), sub);
+              sub.textContent = v === 'perm' ? (g ? 'xwr'[b % 3] : 'tgu'[b % 3]) : b;
+              c.setAttribute('aria-label', T('x_bit', { b: b, v: (1n << BigInt(b)).toString() }));
+              cells.append(c);
+            }
+            box.append(h, cells); el.append(box);
           }
+        }
+        el.querySelectorAll('.grp').forEach(function (box, g) {
+          var x = Number((p >> BigInt(bits - (g + 1) * per)) & BigInt((1 << per) - 1));
+          box.querySelector('b').textContent = per === 3 ? x : v === 'num' ? '0x' + x.toString(16).toUpperCase().padStart(2, '0') : v === 'ip' ? x : x.toString(16).toUpperCase().padStart(2, '0') + ' = ' + x;
         });
-      });
+        el.querySelectorAll('button').forEach(function (c) {
+          var on = (p >> BigInt(c.dataset.b)) & 1n;
+          c.firstChild.textContent = on; c.setAttribute('aria-pressed', String(on === 1n));
+        });
+      }
 
+      // The same bits as something you can paste
+      function use(has, v, W, p) {
+        var big = '', say = '', code = '', where = '';
+        $('swatch').hidden = !has || v !== 'color'; $('langBox').hidden = !has || v !== 'num'; $('langBox').style.display = has && v === 'num' ? '' : 'none';
+        if (has && v === 'color') {
+          var hex = '#' + p.toString(16).toUpperCase().padStart(6, '0'), n = Number(p), c = [n >> 16, n >> 8 & 255, n & 255];
+          big = hex; $('swatch').style.background = hex; say = T('x_s_color', { r: c[0], g: c[1], b: c[2] });
+          code = 'color: ' + hex + '; /* rgb(' + c.join(', ') + ') */'; where = T('x_w_color');
+        } else if (has && v === 'perm') {
+          var o = p.toString(8).padStart(3, '0'), d = o.slice(-3).split('').map(Number), sp = Number(p >> 9n);
+          big = d.map(function (x, i) {
+            var s = sp >> (2 - i) & 1, e = x & 1;
+            return (x & 4 ? 'r' : '-') + (x & 2 ? 'w' : '-') + (s ? (i === 2 ? (e ? 't' : 'T') : e ? 's' : 'S') : e ? 'x' : '-');
+          }).join('');
+          var words = d.map(function (x) { return [[4, 'x_s_r'], [2, 'x_s_w'], [1, 'x_s_x']].filter(function (y) { return x & y[0]; }).map(function (y) { return T(y[1]); }).join(', ') || T('x_s_no'); });
+          say = T('x_s_perm', { u: words[0], g: words[1], o: words[2] }); code = 'chmod ' + o + ' my-file'; where = T('x_w_perm');
+        } else if (has && v === 'ip') {
+          big = [24n, 16n, 8n, 0n].map(function (s) { return (p >> s) & 255n; }).join('.');
+          var b32 = p.toString(2).padStart(32, '0'), m = /^1+0*$/.test(b32) ? b32.replace(/0/g, '').length : 0;
+          say = m ? T('x_s_mask', { n: m }) : T('x_s_ip', { n: p }); code = 'SELECT INET_NTOA(' + p + ');  -- ' + big; where = T('x_w_ip');
+        } else if (has) {
+          var x = p.toString(16).toUpperCase(), dec = st.val.toString(), neg = st.val < 0n, L = st.lang;
+          big = cut(dec); say = T('x_s_num', { w: W, t: T(st.signed ? 'x_s_si' : 'x_s_un') });
+          if (L === 'js') {
+            var huge = st.val > 9007199254740991n || st.val < -9007199254740991n;
+            code = 'const value = ' + (neg ? dec : '0x' + x) + (huge ? 'n' : '') + '; // ' + (neg ? '0x' + x : cut(dec));
+          } else if (L === 'py') code = 'value = ' + (neg ? dec : '0x' + x) + '  # ' + (neg ? '0x' + x : cut(dec));
+          else if (W > 64) code = 'const char *value = "' + dec + '";';
+          else code = '#include <stdint.h>\n\n' + (st.signed ? '' : 'u') + 'int' + W + '_t value = ' + (st.val === -(1n << 63n) ? 'INT64_MIN' : neg ? dec : '0x' + x) + (W === 64 && st.val !== -(1n << 63n) ? st.signed ? 'LL' : 'ULL' : '') + '; /* ' + (neg ? '0x' + x : dec) + ' */';
+          where = T(L === 'c' && W > 64 ? 'x_w_cbig' : 'x_w_' + L);
+        }
+        $('useBig').textContent = big || '–'; $('useSay').textContent = say; $('code').textContent = code; $('where').textContent = where; $('copyCode').disabled = !code;
+        document.querySelectorAll('#lang button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === st.lang)); });
+      }
+
+      function setBits(p) { st.val = st.signed ? BigInt.asIntN(width(), p) : p; st.src = ''; st.eg = ''; render(); }
+      function example(k) {
+        var e = EG[k];
+        st = { val: null, w: e.w, signed: !!e.signed, view: e.view, src: '', err: '', lang: st.lang, eg: k };
+        st.val = parse(e.src, e.raw).v; render();
+      }
+
+      Object.keys(F).forEach(function (id) {
+        $('input-' + id).addEventListener('input', function () { typed(id); });
+        $('input-' + id).addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+      });
+      document.querySelectorAll('[data-copy]').forEach(function (b) {
+        b.addEventListener('click', function () { var id = b.dataset.copy; SFTool.copy(b, ($('pfx').checked ? F[id].lit : '') + digits(id)); });
+      });
+      $('egs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) example(b.dataset.eg); });
+      $('board').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setBits(pattern() ^ (1n << BigInt(b.dataset.b))); });
+      $('flip').addEventListener('click', function () { setBits(pattern() ^ ((1n << BigInt(LIMIT[view()] || width())) - 1n)); });
+      $('signed').addEventListener('change', function () {  // same bits, other reading
+        if (st.val === null) { st.signed = this.checked; return; }
+        var W = width(), p = pattern(); st.signed = this.checked; st.w = Math.max(st.w, Math.min(W, 64));
+        st.val = st.signed ? BigInt.asIntN(W, p) : p; st.src = ''; st.eg = ''; render();
+      });
+      $('width').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st.w = +b.dataset.w; st.src = ''; st.eg = ''; render(); });
+      $('view').addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        st.view = b.dataset.v; st.eg = ''; render();
+      });
+      $('lang').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { st.lang = b.dataset.l; render(); } });
+      $('copyCode').addEventListener('click', function () { SFTool.copy(this, $('code').textContent); });
+      SFTool.bar({ watch: '#rows', text: sfT('x_copy'), copy: function () { return ($('pfx').checked ? '0x' : '') + digits('hex'); } });
+      addEventListener('resize', function () { Object.keys(F).forEach(fit); });
+      document.addEventListener('sfLangChanged', function () {
+        document.querySelector('.ans-bar .btn').textContent = sfT('x_copy');
+        if (st.err) typed(st.src); else render();
+      });
+      example('color');
     })();
-  
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
-    }
+
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
