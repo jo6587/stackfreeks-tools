@@ -136,9 +136,9 @@
             type="number"
             id="sla-input"
             class="sla-input"
-            min="90"
-            max="99.999"
-            step="0.001"
+            min="0"
+            max="100"
+            step="any"
             value="99.9"
             oninput="onNumberInput()"
             autocomplete="off"
@@ -151,7 +151,7 @@
             id="sla-slider"
             class="sla-slider"
             min="90"
-            max="99.999"
+            max="100"
             step="0.001"
             value="99.9"
             oninput="onSliderInput()"
@@ -213,7 +213,7 @@
       <div class="guide-grid">
         <div class="guide-card">
           <h3>1. Enter your SLA percentage</h3>
-          <p>Type any value between 90% and 99.999% directly into the number field, or drag the slider to adjust it.</p>
+          <p>Type any value between 0% and 100% directly into the number field, or drag the slider to adjust it.</p>
         </div>
         <div class="guide-card">
           <h3>2. Pick a common preset</h3>
@@ -234,7 +234,7 @@
       <div class="guide-grid">
         <div class="guide-card">
           <h3>1. SLA 퍼센트 입력</h3>
-          <p>90%~99.999% 사이의 값을 숫자 입력란에 직접 입력하거나, 슬라이더를 드래그해 조정하세요.</p>
+          <p>0%~100% 사이의 값을 숫자 입력란에 직접 입력하거나, 슬라이더를 드래그해 조정하세요.</p>
         </div>
         <div class="guide-card">
           <h3>2. 프리셋 버튼 활용</h3>
@@ -490,6 +490,8 @@
 
     function formatSeconds(totalSec) {
       totalSec = Math.max(0, totalSec);
+      if (totalSec < 1e-6) return '0s';
+      if (totalSec < 59.95) return (totalSec < 1 ? +totalSec.toPrecision(2) : +totalSec.toFixed(1)) + 's';
       var days    = Math.floor(totalSec / 86400);
       var hours   = Math.floor((totalSec % 86400) / 3600);
       var minutes = Math.floor((totalSec % 3600) / 60);
@@ -519,11 +521,11 @@
 
     function updateResults(sla) {
       // Clamp
-      sla = Math.min(99.999, Math.max(90, sla));
+      sla = Math.min(100, Math.max(0, sla));
 
       // Update big display
       var display = document.getElementById('sla-display');
-      display.textContent = sla.toFixed(3) + '%';
+      display.textContent = (sla.toFixed(3) == sla ? sla.toFixed(3) : +sla.toFixed(7)) + '%';
       display.className = 'sla-number ' + getColorClass(sla);
 
       // Update table
@@ -542,8 +544,13 @@
     function onNumberInput() {
       var input = document.getElementById('sla-input');
       var val = parseFloat(input.value);
-      if (isNaN(val)) return;
-      val = Math.min(99.999, Math.max(90, val));
+      var bad = !(val >= 0 && val <= 100);
+      input.setAttribute('aria-invalid', bad ? 'true' : 'false');
+      if (bad) {
+        document.getElementById('sla-display').textContent = '0–100%';
+        ['res-year', 'res-month', 'res-week', 'res-day'].forEach(function (id) { document.getElementById(id).textContent = '—'; });
+        return;
+      }
       document.getElementById('sla-slider').value = val;
       updateResults(val);
     }
