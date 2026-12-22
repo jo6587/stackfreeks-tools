@@ -143,7 +143,7 @@
           id="base-number"
           class="base-number"
           type="number"
-          min="10" max="32" step="1"
+          min="1" max="200" step="any"
           value="16"
           aria-label="Base font size in px"
          data-i18n-aria="x_base_font_size_in_px"/>
@@ -159,6 +159,7 @@
           <div class="base-range-labels"><span>10px</span><span>32px</span></div>
         </div>
       </div>
+      <div class="error-text" id="inErr" role="alert" style="margin:-8px 0 16px" hidden></div>
 
       <!-- px / rem inputs -->
       <div class="converter-grid">
@@ -170,7 +171,6 @@
               id="px-input"
               class="conv-input"
               type="number"
-              min="0"
               step="any"
               placeholder="0"
               aria-label="Value in px"
@@ -190,7 +190,6 @@
               id="rem-input"
               class="conv-input"
               type="number"
-              min="0"
               step="any"
               placeholder="0"
               aria-label="Value in rem"
@@ -397,6 +396,7 @@
   <script>
     window.SF_PAGE_I18N = {
       en: {
+        x_base_bad: "Enter a root font size from 1 to 200 px.",
         cat_converters: "Converters & Encoders",
         more_tools: "More converters",
         all_in_cat: "All Converters & Encoders tools",
@@ -422,6 +422,7 @@
         x_value_in_rem: "Value in rem"
       },
       ko: {
+        x_base_bad: "루트 글자 크기를 1~200px로 적어 주세요.",
         cat_converters: "변환 & 인코딩",
         more_tools: "변환 툴 더 보기",
         all_in_cat: "변환 & 인코딩 전체",
@@ -462,13 +463,20 @@
       const previewBadge = document.getElementById('preview-badge');
       const copyRemBtn   = document.getElementById('copy-rem-btn');
 
+      let base = 16; // the last valid root size
+
       function getBase() {
-        const v = parseFloat(baseNum.value);
-        return (isNaN(v) || v <= 0) ? 16 : v;
+        return base;
       }
 
       function round(n, d) {
         return parseFloat(n.toFixed(d));
+      }
+
+      // Up to 6 decimals; very small values keep 4 significant digits instead of turning into 0
+      function fmt(n) {
+        const v = Math.abs(n) >= 0.001 || n === 0 ? n.toFixed(6) : n.toFixed(Math.min(20, 3 - Math.floor(Math.log10(Math.abs(n)))));
+        return v.replace(/\.?0+$/, '');
       }
 
       // Converter logic
@@ -476,7 +484,7 @@
         const px = parseFloat(pxInput.value);
         const base = getBase();
         if (!isNaN(px)) {
-          remInput.value = round(px / base, 4);
+          remInput.value = fmt(px / base);
           updatePreview(px);
         } else {
           remInput.value = '';
@@ -488,8 +496,8 @@
         const rem = parseFloat(remInput.value);
         const base = getBase();
         if (!isNaN(rem)) {
-          const px = round(rem * base, 4);
-          pxInput.value = px;
+          const px = rem * base;
+          pxInput.value = fmt(px);
           updatePreview(px);
         } else {
           pxInput.value = '';
@@ -499,17 +507,21 @@
 
       // Base sync
       function onBaseNumChange() {
-        let v = parseInt(baseNum.value, 10);
-        if (isNaN(v)) return;
-        v = Math.min(32, Math.max(10, v));
-        baseNum.value = v;
+        const v = parseFloat(baseNum.value);
+        const ok = v >= 1 && v <= 200;
+        const err = document.getElementById('inErr');
+        err.textContent = ok ? '' : sfT('x_base_bad');
+        err.hidden = ok;
+        baseNum.setAttribute('aria-invalid', String(!ok));
+        if (!ok) return; // keep the last valid size while the box is empty or half typed
+        base = v;
         baseSlider.value = v;
         recalcAll();
       }
 
       function onBaseSliderChange() {
         baseNum.value = baseSlider.value;
-        recalcAll();
+        onBaseNumChange();
       }
 
       function recalcAll() {
@@ -527,7 +539,7 @@
         if (px !== null && !isNaN(px) && px > 0) {
           const clamped = Math.min(Math.max(px, 8), 96);
           previewText.style.fontSize = clamped + 'px';
-          previewBadge.textContent = round(px, 2) + 'px';
+          previewBadge.textContent = round(px, 2) + 'px' + (clamped === px ? '' : ' (' + clamped + 'px)');
         } else {
           previewText.style.fontSize = '16px';
           previewBadge.textContent = '—';
@@ -539,7 +551,7 @@
         const base = getBase();
         tableBody.innerHTML = '';
         TABLE_PX.forEach(function (px) {
-          const rem = round(px / base, 4);
+          const rem = fmt(px / base);
           const tr = document.createElement('tr');
           const tdPx = document.createElement('td');
           const tdRem = document.createElement('td');
@@ -586,7 +598,6 @@
       // Wire events
       pxInput.addEventListener('input', onPxChange);
       remInput.addEventListener('input', onRemChange);
-      baseNum.addEventListener('change', onBaseNumChange);
       baseNum.addEventListener('input', onBaseNumChange);
       baseSlider.addEventListener('input', onBaseSliderChange);
 

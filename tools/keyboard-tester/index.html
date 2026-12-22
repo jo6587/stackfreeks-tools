@@ -575,7 +575,8 @@ function render() {
   const left = document.createElement('div');
   left.className = 'kb-col';
   if (cfg.fn) left.appendChild(makeSection([FN_ROW]));
-  left.appendChild(makeSection(MAIN_ROWS));
+  // 60% and 65% boards have no function row: Esc sits where ` is on bigger boards
+  left.appendChild(makeSection(cfg.fn ? MAIN_ROWS : [[K('Escape', 'Esc')].concat(MAIN_ROWS[0].slice(1))].concat(MAIN_ROWS.slice(1))));
   groups.appendChild(left);
 
   // Middle column: sys row + edit cluster + arrows
@@ -598,7 +599,17 @@ function render() {
 
   kb.appendChild(groups);
   updateCount();
+  fit();
 }
+
+// Shrink the keyboard until it fits the box (60% of full size at most; below that it scrolls)
+function fit() {
+  kb.style.zoom = 1;
+  const cs = getComputedStyle(kbWrap);
+  const room = kbWrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  kb.style.zoom = Math.max(0.6, Math.min(1, Math.floor(room / kb.offsetWidth * 100) / 100));
+}
+window.addEventListener('resize', fit);
 
 function totalKeys() {
   return kb.querySelectorAll('.key[data-code]').length;

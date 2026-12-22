@@ -77,7 +77,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"EXIF Data Remover","description":"Remove EXIF data, GPS location, and camera metadata from photos free online. Works in your browser — no upload to server needed.","url":"https://tools.stackfreeks.com/tools/exif-remover/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is EXIF data and why should I remove it?","acceptedAnswer":{"@type":"Answer","text":"EXIF (Exchangeable Image File Format) data is metadata embedded in photo files by cameras and smartphones. It can include your precise GPS coordinates, the exact date and time a photo was taken, your device model, and even software details. Removing it protects your privacy — especially important before posting photos online, since the GPS data can reveal your home address or daily routines."}},{"@type":"Question","name":"Does removing EXIF data affect image quality?","acceptedAnswer":{"@type":"Answer","text":"For PNG images, there is zero quality loss — the pixel data is unchanged. For JPEG images, this tool re-encodes at 95% quality, which is visually indistinguishable from the original but results in a slightly smaller file. You will not notice any visible degradation."}},{"@type":"Question","name":"How do I remove GPS location from a photo before posting online?","acceptedAnswer":{"@type":"Answer","text":"Simply drag your photo into the drop zone above and click Download. The output file will have no GPS coordinates. This works for photos taken on iPhones, Android phones, and digital cameras. Social media platforms like Instagram partially strip EXIF, but relying on them is risky — remove it yourself first for guaranteed privacy."}},{"@type":"Question","name":"Can I remove EXIF data from multiple photos at once for free?","acceptedAnswer":{"@type":"Answer","text":"Yes — this tool supports batch processing at no cost. Select multiple files using the file picker (Ctrl+click or Cmd+click) or drag a selection of photos into the drop zone. Use the \"Download All\" button that appears when two or more files are processed to save them all in one click."}},{"@type":"Question","name":"Is it safe to share photos with EXIF data on social media?","acceptedAnswer":{"@type":"Answer","text":"It depends on the platform, but it is best practice to strip EXIF before uploading. While Facebook and Instagram do remove most EXIF on upload, some platforms do not. More importantly, GPS metadata embedded in photos shared directly via messaging apps (WhatsApp, email, AirDrop) is preserved and can expose your exact location to anyone who receives the file."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is EXIF data and why should I remove it?","acceptedAnswer":{"@type":"Answer","text":"EXIF (Exchangeable Image File Format) data is metadata embedded in photo files by cameras and smartphones. It can include your precise GPS coordinates, the exact date and time a photo was taken, your device model, and even software details. Removing it protects your privacy — especially important before posting photos online, since the GPS data can reveal your home address or daily routines."}},{"@type":"Question","name":"Does removing EXIF data affect image quality?","acceptedAnswer":{"@type":"Answer","text":"No. The tool cuts the metadata blocks out of the file and copies the picture data byte for byte, so JPG, PNG and WebP keep exactly the same pixels, transparency and colour profile. If a JPG was marked as rotated, one orientation tag is kept so that it is not shown sideways."}},{"@type":"Question","name":"How do I remove GPS location from a photo before posting online?","acceptedAnswer":{"@type":"Answer","text":"Simply drag your photo into the drop zone above and click Download. The output file will have no GPS coordinates. This works for photos taken on iPhones, Android phones, and digital cameras. Social media platforms like Instagram partially strip EXIF, but relying on them is risky — remove it yourself first for guaranteed privacy."}},{"@type":"Question","name":"Can I remove EXIF data from multiple photos at once for free?","acceptedAnswer":{"@type":"Answer","text":"Yes — this tool supports batch processing at no cost. Select multiple files using the file picker (Ctrl+click or Cmd+click) or drag a selection of photos into the drop zone. Use the \"Download All\" button that appears when two or more files are processed to save them all in one click."}},{"@type":"Question","name":"Is it safe to share photos with EXIF data on social media?","acceptedAnswer":{"@type":"Answer","text":"It depends on the platform, but it is best practice to strip EXIF before uploading. While Facebook and Instagram do remove most EXIF on upload, some platforms do not. More importantly, GPS metadata embedded in photos shared directly via messaging apps (WhatsApp, email, AirDrop) is preserved and can expose your exact location to anyone who receives the file."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -144,6 +144,7 @@
       <div class="drop-hint lang-en">Supports JPG, PNG, WebP &mdash; multiple files OK</div>
       <div class="drop-hint lang-ko">JPG, PNG, WebP 지원 — 여러 파일 동시 선택 가능</div>
     </div>
+    <div class="error-text" id="inErr" role="alert" style="margin-top:12px" hidden></div>
 
     <!-- Processing indicator -->
     <div class="processing-indicator" id="processingIndicator">
@@ -187,7 +188,7 @@
         </div>
         <div class="guide-card">
           <h3>2. Metadata is automatically stripped</h3>
-          <p>Each image is drawn onto an HTML5 canvas — a process that inherently discards all EXIF metadata.</p>
+          <p>The EXIF, GPS, XMP and comment blocks are cut out of the file. The picture data itself is copied as it is, without compressing it again.</p>
         </div>
         <div class="guide-card">
           <h3>3. Check the clean preview</h3>
@@ -208,7 +209,7 @@
         </div>
         <div class="guide-card">
           <h3>2. 메타데이터 자동 제거</h3>
-          <p>각 이미지는 HTML5 캔버스에 그려지며, 이 과정에서 모든 EXIF 메타데이터가 자동으로 제거됩니다.</p>
+          <p>파일에서 EXIF·GPS·XMP·주석 조각만 잘라내요. 그림 데이터는 다시 압축하지 않고 그대로 옮겨요.</p>
         </div>
         <div class="guide-card">
           <h3>3. 정리된 미리보기 확인</h3>
@@ -231,7 +232,7 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Does removing EXIF data affect image quality?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">For PNG images, there is zero quality loss — the pixel data is unchanged. For JPEG images, this tool re-encodes at 95% quality, which is visually indistinguishable from the original but results in a slightly smaller file. You will not notice any visible degradation.</div>
+        <div class="faq-a">No. The tool cuts the metadata blocks out of the file and copies the picture data byte for byte, so JPG, PNG and WebP keep exactly the same pixels, transparency and colour profile. If a JPG was marked as rotated, one orientation tag is kept so that it is not shown sideways.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I remove GPS location from a photo before posting online?</span><span class="faq-icon">+</span></button>
@@ -254,7 +255,7 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>EXIF 데이터를 제거하면 이미지 품질에 영향이 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">PNG 이미지는 화질 손실이 전혀 없으며 픽셀 데이터가 그대로 유지됩니다. JPEG 이미지는 95% 품질로 재인코딩되어 원본과 시각적으로 구별할 수 없지만 파일 크기가 약간 줄어들 수 있습니다. 눈에 보이는 화질 저하는 없습니다.</div>
+        <div class="faq-a">영향이 없어요. 파일에서 메타데이터 조각만 잘라내고 그림 데이터는 그대로 옮기기 때문에, JPG·PNG·WebP 모두 픽셀과 투명도, 색 프로필이 원본과 똑같아요. 회전 표시가 있던 JPG는 옆으로 눕지 않도록 방향 표시 하나만 남겨요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>온라인에 게시하기 전에 사진에서 GPS 위치를 제거하는 방법은?</span><span class="faq-icon">+</span></button>
@@ -317,6 +318,9 @@
   <script>
     window.SF_PAGE_I18N = {
       en: {
+        x_done_one: "{n} image cleaned",
+        x_done_many: "{n} images cleaned",
+        x_rotate: "Only the “which way is up” tag is kept, so the photo is not shown sideways.",
         cat_image: "Image Tools",
         more_tools: "More image tools",
         all_in_cat: "All Image Tools tools",
@@ -339,6 +343,9 @@
         x_thumbnail_preview: "Thumbnail Preview"
       },
       ko: {
+        x_done_one: "이미지 {n}개 정리 완료",
+        x_done_many: "이미지 {n}개 정리 완료",
+        x_rotate: "사진이 옆으로 눕지 않도록 방향 표시 하나만 남겼어요.",
         cat_image: "이미지 도구",
         more_tools: "이미지 툴 더 보기",
         all_in_cat: "이미지 도구 전체",
@@ -363,6 +370,7 @@
     };
   </script>
 
+  <script src="/shared/img-kind.js?v=20261223a"></script>
   <script>
     // ── EXIF Remover core logic ──
     (function () {
@@ -399,57 +407,127 @@
       // ── Process file list ──
       function handleFiles(files) {
         if (!files || files.length === 0) return;
-        const imageFiles = Array.from(files).filter(f => /^image\/(jpeg|png|webp)$/i.test(f.type));
-        if (imageFiles.length === 0) return;
-
+        const errBox = document.getElementById('inErr');
+        SF_IMG.list(errBox);
         processingIndicator.classList.add('visible');
-
-        let processed = 0;
-        imageFiles.forEach(function (file) {
-          processFile(file, function (result) {
+        const jobs = Array.from(files).map(function (file) {
+          return processFile(file).then(function (result) {
             items.push(result);
             renderCard(result);
-            processed++;
-            if (processed === imageFiles.length) {
-              processingIndicator.classList.remove('visible');
-              updateResultsUI();
-            }
+            updateResultsUI();
+          }, function (err) {
+            // One bad file never stops the others
+            SF_IMG.list(errBox, file.name, err.why || SF_IMG.broken(err.kind || 'JPG'));
           });
+        });
+        Promise.all(jobs).then(function () {
+          processingIndicator.classList.remove('visible');
+          updateResultsUI();
         });
       }
 
-      // ── Strip EXIF via Canvas ──
-      function processFile(file, callback) {
-        const id = ++idCounter;
-        const originalSize = file.size;
-        const mimeType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-        const ext = mimeType === 'image/png' ? '.png' : '.jpg';
-        const baseName = file.name.replace(/\.[^.]+$/, '') + '-clean' + ext;
+      // ── Cut the metadata out of the file itself: the picture data is copied byte for byte ──
+      function join(parts) {
+        const out = new Uint8Array(parts.reduce(function (n, p) { return n + p.length; }, 0));
+        let at = 0;
+        parts.forEach(function (p) { out.set(p, at); at += p.length; });
+        return out;
+      }
+      const ascii = function (b, a, z) { return String.fromCharCode.apply(null, b.subarray(a, z)); };
 
-        const reader = new FileReader();
-        reader.onload = function (e) {
+      // The orientation tag (1-8) of an EXIF block, 1 if there is none
+      function orientationOf(b, at, end) {
+        const v = new DataView(b.buffer, b.byteOffset + at, end - at);
+        try {
+          const le = v.getUint16(0) === 0x4949;
+          const ifd = v.getUint32(4, le);
+          for (let i = 0, n = v.getUint16(ifd, le); i < n; i++) {
+            const e = ifd + 2 + i * 12;
+            if (v.getUint16(e, le) === 0x0112) { const o = v.getUint16(e + 8, le); return o >= 1 && o <= 8 ? o : 1; }
+          }
+        } catch (e) { /* cut-off EXIF block */ }
+        return 1;
+      }
+
+      function cleanJpg(b) {
+        const parts = [b.subarray(0, 2)];
+        let at = 2, turn = 1, ended = false;
+        while (at < b.length) {
+          if (b[at] !== 0xFF) throw new Error('marker');
+          while (b[at + 1] === 0xFF) at++; // padding
+          const m = b[at + 1];
+          if (m === 0xD9) { parts.push(b.subarray(at, at + 2)); ended = true; break; } // anything after the end (a hidden second photo, a video) is dropped
+          const len = (b[at + 2] << 8) | b[at + 3];
+          let end = at + 2 + len;
+          if (len < 2 || end > b.length) throw new Error('length');
+          if (m === 0xDA) { // picture data: runs until the next real marker
+            while (end < b.length && !(b[end] === 0xFF && b[end + 1] !== 0 && !(b[end + 1] >= 0xD0 && b[end + 1] <= 0xD7))) end++;
+          }
+          const isExif = m === 0xE1 && ascii(b, at + 4, at + 8) === 'Exif';
+          if (isExif) turn = orientationOf(b, at + 10, end);
+          // Kept: JFIF, colour profile, Adobe colour mode and the picture itself. Dropped: every other APPn block and comments
+          const keep = !(m >= 0xE0 && m <= 0xEF) && m !== 0xFE || m === 0xE0 && ascii(b, at + 4, at + 8) === 'JFIF' ||
+            m === 0xE2 && ascii(b, at + 4, at + 15) === 'ICC_PROFILE' || m === 0xEE && ascii(b, at + 4, at + 9) === 'Adobe';
+          if (keep) parts.push(b.subarray(at, end));
+          at = end;
+        }
+        if (!ended) parts.push(new Uint8Array([0xFF, 0xD9]));
+        if (turn > 1) {
+          // A new EXIF block that holds the orientation and nothing else
+          const jfif = parts.length > 1 && parts[1][1] === 0xE0 ? 2 : 1;
+          parts.splice(jfif, 0, new Uint8Array([0xFF, 0xE1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4D, 0x4D, 0, 0x2A, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, turn, 0, 0, 0, 0, 0, 0]));
+        }
+        return { bytes: join(parts), turn: turn };
+      }
+
+      const PNG_KEEP = 'IHDR PLTE IDAT IEND tRNS cHRM gAMA iCCP sBIT sRGB cICP mDCV cLLI bKGD hIST pHYs sPLT acTL fcTL fdAT'.split(' ');
+      function cleanPng(b) {
+        const parts = [b.subarray(0, 8)], v = new DataView(b.buffer, b.byteOffset, b.length);
+        for (let at = 8; at < b.length;) {
+          const end = at + 12 + v.getUint32(at), name = ascii(b, at + 4, at + 8);
+          if (end > b.length) throw new Error('length');
+          if (PNG_KEEP.includes(name)) parts.push(b.subarray(at, end));
+          at = end;
+          if (name === 'IEND') break;
+        }
+        return { bytes: join(parts), turn: 1 };
+      }
+
+      const WEBP_KEEP = ['VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF', 'ICCP'];
+      function cleanWebp(b) {
+        const parts = [b.slice(0, 12)], v = new DataView(b.buffer, b.byteOffset, b.length);
+        for (let at = 12; at + 8 <= b.length;) {
+          const size = v.getUint32(at + 4, true), end = at + 8 + size + (size & 1), name = ascii(b, at, at + 4);
+          if (at + 8 + size > b.length) throw new Error('length');
+          if (WEBP_KEEP.includes(name)) {
+            const part = b.slice(at, end);
+            if (name === 'VP8X') part[8] &= ~0x0C; // the "has EXIF" and "has XMP" flags
+            parts.push(part);
+          }
+          at = end;
+        }
+        const bytes = join(parts);
+        new DataView(bytes.buffer).setUint32(4, bytes.length - 8, true);
+        return { bytes: bytes, turn: 1 };
+      }
+
+      const CLEAN = { JPG: [cleanJpg, 'image/jpeg', '.jpg'], PNG: [cleanPng, 'image/png', '.png'], WebP: [cleanWebp, 'image/webp', '.webp'] };
+
+      async function processFile(file) {
+        const b = new Uint8Array(await file.arrayBuffer());
+        const kind = SF_IMG.kindOf(b), how = CLEAN[kind];
+        if (!how) throw { why: SF_IMG.why(kind, 'JPG, PNG, WebP') };
+        try {
+          const done = how[0](b);
+          const url = URL.createObjectURL(new Blob([done.bytes], { type: how[1] }));
           const img = new Image();
-          img.onload = function () {
-            const canvas = document.createElement('canvas');
-            canvas.width  = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
-
-            const quality = mimeType === 'image/jpeg' ? 0.95 : undefined;
-            const dataUrl = mimeType === 'image/jpeg'
-              ? canvas.toDataURL('image/jpeg', quality)
-              : canvas.toDataURL('image/png');
-
-            // Estimate output size from base64 length
-            const base64Length = dataUrl.split(',')[1].length;
-            const outputSize = Math.round(base64Length * 0.75);
-
-            callback({ id, filename: baseName, originalSize, outputSize, dataUrl, mimeType });
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
+          img.src = url;
+          await img.decode(); // the cleaned file must still open
+          return { id: ++idCounter, filename: file.name.replace(/\.[^.]+$/, '') + '-clean' + how[2],
+            originalSize: file.size, outputSize: done.bytes.length, dataUrl: url, turned: done.turn > 1 };
+        } catch (e) {
+          throw { kind: kind };
+        }
       }
 
       // ── Render a single result card ──
@@ -474,6 +552,7 @@
           <div class="result-info">
             <div class="result-filename" title="${escapeHtml(item.filename)}">${escapeHtml(item.filename)}</div>
             <div class="result-size">${formatBytes(item.originalSize)} → ${formatBytes(item.outputSize)}</div>
+            ${item.turned ? `<div class="result-size" data-i18n="x_rotate">${escapeHtml(sfT('x_rotate'))}</div>` : ''}
             <button class="btn-download">${escapeHtml(downloadLabel)}</button>
           </div>
         `;
@@ -486,6 +565,7 @@
         // Remove card
         card.querySelector('.result-remove').addEventListener('click', function () {
           items = items.filter(function (i) { return i.id !== item.id; });
+          URL.revokeObjectURL(item.dataUrl);
           card.remove();
           updateResultsUI();
           if (items.length === 0) resultsEl.hidden = true;
@@ -497,10 +577,7 @@
       // ── Update count label & Download All button ──
       function updateResultsUI() {
         const n = items.length;
-        const lang = (window.sfLang && window.sfLang.current) || 'en';
-        resultsCount.textContent = lang === 'ko'
-          ? n + '개 이미지 처리 완료'
-          : n + ' image' + (n !== 1 ? 's' : '') + ' processed';
+        resultsCount.textContent = sfT(n === 1 ? 'x_done_one' : 'x_done_many').replace('{n}', n);
 
         downloadAllBtn.hidden = n < 2;
       }
@@ -533,7 +610,9 @@
         const a = document.createElement('a');
         a.href = dataUrl;
         a.download = filename;
+        document.body.appendChild(a);
         a.click();
+        a.remove();
       }
 
       function formatBytes(bytes) {

@@ -516,6 +516,7 @@
   <script>
     window.SF_PAGE_I18N = {
       en: {
+        x_was_jpg: "This file was already a JPG inside, so it was saved unchanged with the right name.",
         cat_image: "Image Tools",
         more_tools: "More image tools",
         all_in_cat: "All Image Tools tools",
@@ -541,6 +542,7 @@
         x_heic_fail: "Conversion failed. Please check this is a valid HEIC file."
       },
       ko: {
+        x_was_jpg: "속이 이미 JPG인 파일이라, 내용은 그대로 두고 이름만 바르게 저장해요.",
         cat_image: "이미지 도구",
         more_tools: "이미지 툴 더 보기",
         all_in_cat: "이미지 도구 전체",
@@ -570,6 +572,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js" integrity="sha384-OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
+  <script src="/shared/img-kind.js?v=20261223a"></script>
   <script>
     (function () {
       const dropZone = document.getElementById('dropZone');
@@ -652,9 +655,12 @@
         try {
           // Read as ArrayBuffer, create Blob for heic2any
           const arrayBuffer = await file.arrayBuffer();
-          const blob = new Blob([arrayBuffer], { type: file.type || 'image/heic' });
+          const kind = SF_IMG.kindOf(new Uint8Array(arrayBuffer));
+          if (kind !== 'HEIC' && kind !== 'JPG') throw { why: SF_IMG.why(kind, 'HEIC, HEIF') };
+          const blob = new Blob([arrayBuffer], { type: kind === 'JPG' ? 'image/jpeg' : 'image/heic' });
 
-          const jpgBlob = await heic2any({
+          // Phones and chat apps sometimes put a plain JPG in a file named .heic
+          const jpgBlob = kind === 'JPG' ? blob : await heic2any({
             blob: blob,
             toType: 'image/jpeg',
             quality: quality
@@ -663,7 +669,7 @@
           // heic2any may return an array for multi-frame HEICs
           const outputBlob = Array.isArray(jpgBlob) ? jpgBlob[0] : jpgBlob;
           const objectUrl = URL.createObjectURL(outputBlob);
-          const baseName = file.name.replace(/\.(heic|heif)$/i, '');
+          const baseName = file.name.replace(/\.[^.]+$/, '');
           const downloadName = baseName + '.jpg';
 
           // Track for Download All
@@ -678,6 +684,13 @@
             updateResultsCount();
             updateDownloadAllBtn();
           });
+          if (kind === 'JPG') {
+            const note = document.createElement('p');
+            note.className = 'result-sizes';
+            note.dataset.i18n = 'x_was_jpg';
+            note.textContent = sfT('x_was_jpg');
+            card.querySelector('.result-sizes').after(note);
+          }
 
           updateDownloadAllBtn();
           updateResultsCount();
@@ -787,7 +800,7 @@
         if (convertingEl) {
           const errEl = document.createElement('p');
           errEl.className = 'result-error';
-          errEl.textContent = sfT('x_heic_fail');
+          errEl.textContent = (err && err.why) || sfT('x_heic_fail');
           body.replaceChild(errEl, convertingEl);
         }
 
