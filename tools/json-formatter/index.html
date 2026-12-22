@@ -31,156 +31,82 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
-    /* JSON Formatter &amp; Validator — tool-specific only; the shell lives in /shared/sf.css */
+    /* JSON Formatter & Validator — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    /* Toolbar */
-    .toolbar {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 0 24px 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+    .tool .card { display: block; height: auto; margin-bottom: 16px; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
+    .two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; }
+    .in { display: flex; flex-direction: column; }
+    .tool.ui44 #json-input { flex: 1; width: 100%; min-height: 330px; padding: 10px 12px; font-family: var(--font-mono); --input-fs: 14px; font-size: 14px; line-height: 1.5; resize: vertical; }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .acts .btn { padding: 4px 12px; }
+    .nt { color: var(--text-2); font-size: var(--fs-s); line-height: 1.55; }
+    /* the answer */
+    .ans { display: flex; align-items: center; min-height: 48px; justify-content: space-between; gap: 12px; }
+    .ans b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 34px; line-height: 1.15; }
+    .ans.bad b { color: var(--danger); }
+    .ans .btn { flex: none; }
+    /* the tree: what is inside, and which part is big */
+    .pane { height: 300px; margin-top: 10px; overflow: auto; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); }
+    .tree { min-width: 100%; }
+    .tool.ui44 .tree button { display: grid; grid-template-columns: minmax(0, 1fr) 168px; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 2px 10px 2px calc(8px + var(--d) * 16px); border: 0; border-bottom: 1px solid var(--border); background: none; color: var(--text-1); font: 14px/1.4 var(--font-mono); text-align: left; cursor: pointer; }
+    .tool.ui44 .tree button:hover { background: var(--surface-2); }
+    .tool.ui44 .tree button[aria-current="true"] { background: var(--accent-soft); }
+    .tree .kv { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree [aria-current="true"] .kv { white-space: normal; overflow-wrap: anywhere; max-height: 9em; overflow: auto; }
+    .tree .tw { display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; transform: rotate(-90deg); }
+    .tree [aria-expanded="true"] .tw { transform: none; }
+    .tree .tw.no { visibility: hidden; }
+    .k { font-weight: 700; } .s { color: var(--good-fg); } .n { color: var(--accent-text); } .l { color: var(--warning); } .p { color: var(--text-2); }
+    .tree em { display: block; margin-left: 18px; color: var(--danger); font: 12px/1.35 var(--font); white-space: normal; }
+    .sz { display: grid; grid-template-columns: 1fr 34px; align-items: center; gap: 6px; font-size: 12px; text-align: right; }
+    .sz i { display: block; height: 10px; border: 1px solid var(--border-2); border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+    .sz u { display: block; height: 100%; background: var(--butter); }
+    .th { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: 8px; padding: 4px 10px; border-bottom: 1px solid var(--border-2); background: var(--surface-2); color: var(--text-2); font-size: 12px; }
+    #out { margin: 0; padding: 12px; border: 0; background: none; color: var(--text-1); font: 14px/1.55 var(--font-mono); white-space: pre; }
+    .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+    .seg { display: flex; }
+    .seg button { padding: 4px 12px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); white-space: nowrap; cursor: pointer; }
+    .seg button + button { border-left: 0; }
+    .seg button:first-child { border-radius: var(--radius-s) 0 0 var(--radius-s); }
+    .seg button:last-child { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    .opts label { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-s); font-weight: 400; cursor: pointer; }
+    .opts input { width: 18px; height: 18px; accent-color: var(--accent-strong); }
+    /* an error, shown where it is */
+    .err { margin-top: 10px; padding: 12px 14px; border: 1px solid var(--danger); border-radius: var(--radius-s); }
+    .err pre { margin: 10px 0; padding: 0; overflow-x: auto; border: 0; background: none; color: var(--text-1); font: 14px/1.6 var(--font-mono); }
+    .err pre i { display: inline-block; width: 5ch; color: var(--text-3); font-style: normal; }
+    .err mark { padding: 1px 2px; border-radius: 3px; background: var(--orange); color: var(--camp-ink); }
+    .card h2 { margin-bottom: 8px; font-size: var(--fs-m); }
+    .path { margin: 8px 0 10px; padding: 10px 12px; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); font: 14px/1.5 var(--font-mono); overflow-wrap: anywhere; white-space: pre-wrap; max-height: 130px; overflow: auto; }
+    .warn { display: grid; gap: 8px; margin-top: 10px; list-style: none; }
+    .warn li { padding-top: 8px; border-top: 1px solid var(--border); font-size: var(--fs-s); line-height: 1.55; overflow-wrap: anywhere; }
+    .warn code { font-family: var(--font-mono); font-weight: 700; }
+    .tool [hidden] { display: none !important; }
+    .tool.drag #json-input { border-color: var(--accent); }
+    @media (max-width: 700px) {
+      .tool .card { padding: 14px; }
+      .tool .eg-row { gap: 6px; margin-bottom: 8px; }
+      .tool .eg-row button { padding: 4px 10px; }
+      .two { display: flex; flex-direction: column; gap: 8px; }
+      .in { display: contents; }
+      .tool.ui44 #json-input { min-height: 92px; height: 92px; flex: none; --input-fs: 16px; }
+      .in .acts { order: 2; margin-top: 4px; }
+      .ans b { font-size: 28px; }
+      .pane { height: 330px; }
+      .tool.ui44 .tree button, .th { grid-template-columns: minmax(0, 1fr) 82px; }
+      .tool.ui44 .tree button { min-height: 38px; }
     }
-
-    .toolbar-btn {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text-2);
-      font-family: var(--font);
-      font-size: 13px;
-      padding: 7px 14px;
-      border-radius: var(--radius);
-      cursor: pointer;
-      transition: background-color var(--t), border-color var(--t), color var(--t);
-    }
-    .toolbar-btn:hover { border-color: var(--border-2); color: var(--text-1); }
-    .toolbar-btn.primary { background: var(--accent-strong); border-color: var(--accent); color: var(--accent-fg); }
-    .toolbar-btn.primary:hover { opacity: 0.88; }
-
-    .indent-group {
-      display: flex;
-      gap: 2px;
-      margin-left: auto;
-      align-items: center;
-    }
-    .indent-label {
-      font-size: 12px;
-      color: var(--text-3);
-      margin-right: 6px;
-    }
-    .indent-btn {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text-3);
-      font-family: var(--font);
-      font-size: 12px;
-      padding: 5px 10px;
-      border-radius: var(--radius);
-      cursor: pointer;
-      transition: background-color var(--t), border-color var(--t), color var(--t);
-    }
-    .indent-btn.active { border-color: var(--accent); color: var(--accent-text); }
-
-    .copy-btn-wrap { margin-left: 8px; }
-
-    /* Validation banner */
-    .validate-banner {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 0 24px 12px;
-    }
-    .validate-msg {
-      padding: 10px 14px;
-      border-radius: var(--radius);
-      font-size: 13px;
-      display: none;
-    }
-    .validate-msg.valid {
-      background: var(--success);
-      border: 1px solid var(--success);
-      color: var(--success-fg);
-      display: block;
-    }
-    .validate-msg.invalid {
-      background: var(--danger-bg);
-      border: 1px solid var(--danger);
-      color: var(--danger);
-      display: block;
-    }
-
-    /* Editor two-pane */
-    .editor-wrap {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 0 24px 32px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-    @media (max-width: 720px) {
-      .editor-wrap { grid-template-columns: 1fr; }
-      .indent-group { margin-left: 0; width: 100%; }
-      .toolbar { row-gap: 8px; }
-    }
-
-    .pane-label {
-      font-size: 12px;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 6px;
-    }
-
-    .json-input {
-      width: 100%;
-      min-height: 320px;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
-      color: var(--text-1);
-      resize: vertical;
-      line-height: 1.6;
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    .json-input:focus { border-color: var(--border-2); }
-
-    .json-output {
-      min-height: 320px;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
-      color: var(--text-1);
-      overflow: auto;
-      white-space: pre;
-      line-height: 1.6;
-    }
-
-    /* Syntax highlight colors */
-    .hl-key   { color: var(--accent-text); }
-    .hl-str   { color: var(--success-fg); }
-    .hl-num   { color: var(--warning); }
-    .hl-bool  { color: var(--danger); }
-    .hl-null  { color: var(--danger); }
-    .hl-punct { color: var(--text-3); }
-
-    
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"JSON Formatter & Validator","description":"Format, beautify, and validate JSON online for free. Instant syntax highlighting, minify support. No account needed, works in your browser.","url":"https://tools.stackfreeks.com/tools/json-formatter/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is JSON formatting and why does it matter?","acceptedAnswer":{"@type":"Answer","text":"JSON (JavaScript Object Notation) formatting adds consistent indentation and line breaks to make data human-readable. Raw or minified JSON is valid but nearly impossible to read or debug. A formatter restructures it visually so you can quickly understand the data hierarchy, spot missing commas, and find mismatched brackets."}},{"@type":"Question","name":"How do I validate JSON online for free?","acceptedAnswer":{"@type":"Answer","text":"Paste your JSON into the input panel above and click Validate . This tool uses the browser's native JSON.parse() to check your data. If valid, you'll see a green confirmation banner with key and depth counts. If invalid, the exact error message and character position are shown so you can pinpoint the issue immediately."}},{"@type":"Question","name":"What is the difference between Format and Minify?","acceptedAnswer":{"@type":"Answer","text":"Format (Beautify) expands your JSON with indentation and newlines, making it easy to read. Minify does the opposite — it strips all whitespace to produce the smallest possible string. Formatted JSON is ideal for debugging and reading; minified JSON is better for API responses and config files where every byte counts."}},{"@type":"Question","name":"How do I fix a JSON syntax error?","acceptedAnswer":{"@type":"Answer","text":"Common JSON errors include: missing or extra commas, unquoted keys (JSON requires double-quoted keys), single-quoted strings (only double quotes are valid), trailing commas after the last item, and using undefined or NaN as values. Click Validate to see the error position, then correct the issue in the input panel."}},{"@type":"Question","name":"Can I use this JSON formatter for large files?","acceptedAnswer":{"@type":"Answer","text":"Yes — everything runs entirely in your browser using JavaScript's built-in JSON parser, so there's no upload limit and your data never leaves your machine. For very large files (over a few MB), syntax highlighting may be slower since the DOM is rebuilt on each format. The output is still correct; you may just notice a brief delay."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is JSON formatting and why does it matter?","acceptedAnswer":{"@type":"Answer","text":"Formatting adds line breaks and spaces so that people can read the data. JSON on one line is valid, but hard to read. With each key on its own line you can see what belongs to what and find a mistake faster. The data stays the same."}},{"@type":"Question","name":"How do I validate JSON online for free?","acceptedAnswer":{"@type":"Answer","text":"Paste it into the box. The check runs in your browser as you type and follows the JSON standard, RFC 8259. If something is wrong, you see the line, the column, the reason and, for most mistakes, a button that fixes it. Nothing is uploaded."}},{"@type":"Question","name":"Why does the tool say my number will change?","acceptedAnswer":{"@type":"Answer","text":"JavaScript keeps whole numbers exact only up to 9,007,199,254,740,991. A longer ID such as 9007199254740993 turns into 9007199254740992 when a program reads it with JSON.parse. This tool keeps your digits, and tells you which values are at risk. Put long IDs in double quotes."}},{"@type":"Question","name":"How do I fix a JSON syntax error?","acceptedAnswer":{"@type":"Answer","text":"Go to the line and column shown. The usual causes are a comma after the last item, a missing comma, single quotes, a key without quotes, a comment, or Python words such as True and None. Press the fix button for one spot, or Fix all I can to repeat it until no known mistake is left. Read the result before you use it."}},{"@type":"Question","name":"Can I use this JSON formatter for large files?","acceptedAnswer":{"@type":"Answer","text":"Yes. Text over 300,000 characters is read in the background, so the page does not freeze. The tree opens part by part, and the Text view shows the first 200,000 characters. Copy and Download always have everything. The limit is your browser's memory."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -225,41 +151,76 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-  <div class="toolbar">
-      <button class="toolbar-btn primary" id="btn-format" data-i18n="format_btn">Format</button>
-      <button class="toolbar-btn" id="btn-minify" data-i18n="minify_btn">Minify</button>
-      <button class="toolbar-btn" id="btn-validate" data-i18n="validate_btn">Validate</button>
-      <button class="toolbar-btn" id="btn-sample" data-i18n="sample_btn">Sample</button>
-      <button class="toolbar-btn" id="btn-clear" data-i18n="clear_btn">Clear</button>
-
-      <div class="indent-group">
-        <span class="indent-label" data-i18n="indent_label">Indent:</span>
-        <button class="indent-btn active" data-indent="2">2</button>
-        <button class="indent-btn" data-indent="4">4</button>
-        <button class="indent-btn" data-indent="tab">Tab</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card tool-section">
+      <div class="eg-row" id="egs">
+        <button type="button" data-eg="order" data-i18n="x_eg_order">Order</button>
+        <button type="button" data-eg="broken" data-i18n="x_eg_broken">Broken</button>
+        <button type="button" data-eg="dup" data-i18n="x_eg_dup">Same key twice</button>
+        <button type="button" data-eg="geo" data-i18n="x_eg_geo">Map</button>
       </div>
-      <div class="copy-btn-wrap">
-        <button class="toolbar-btn" id="btn-copy" data-i18n="copy_btn">Copy Output</button>
+      <div class="two">
+        <div class="in">
+          <label class="sr-only" for="json-input" data-i18n="x_input">Your JSON</label>
+          <textarea id="json-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Paste JSON here, or drop a file" data-i18n-placeholder="x_ph"></textarea>
+          <p class="nt" id="fileNote" hidden></p>
+          <div class="acts">
+            <button type="button" class="btn btn-ghost" id="open" data-i18n="x_open">Open a file</button>
+            <button type="button" class="btn btn-ghost" id="clear" data-i18n="x_clear">Clear</button>
+            <input type="file" id="file" accept=".json,.jsonl,.geojson,.txt,application/json,text/plain" hidden />
+          </div>
+        </div>
+        <div class="res">
+          <div class="ans" id="ans">
+            <b id="head" aria-live="polite"></b>
+            <button type="button" class="btn btn-primary" id="copy" data-i18n="x_copy">Copy JSON</button>
+          </div>
+          <p class="nt" id="sub"></p>
+          <div class="err" id="err" role="alert" hidden>
+            <p id="errMsg"></p>
+            <pre id="errAt"></pre>
+            <div class="acts">
+              <button type="button" class="btn btn-primary" id="fix"></button>
+              <button type="button" class="btn btn-ghost" id="fixAll" data-i18n="x_fix_all">Fix all like this</button>
+              <button type="button" class="btn btn-ghost" id="goto" data-i18n="x_goto">Show it in my text</button>
+            </div>
+          </div>
+          <div id="res">
+            <div class="pane" id="pane" tabindex="0" role="region" data-i18n-aria="x_pane" aria-label="Result">
+              <div id="treeBox"><div class="th"><span data-i18n="x_th_a">Key and value</span><span data-i18n="x_th_b">Share of size</span></div><div class="tree" id="tree"></div></div>
+              <pre id="out" hidden></pre>
+            </div>
+            <div class="opts">
+              <div class="seg" id="view" role="group" data-i18n-aria="x_view" aria-label="Show as">
+                <button type="button" data-v="tree" data-i18n="x_v_tree">Tree</button><button type="button" data-v="text" data-i18n="x_v_text">Text</button>
+              </div>
+              <div class="seg" id="indent" role="group" data-i18n-aria="x_indent" aria-label="Spacing in the copied JSON">
+                <button type="button" data-n="2" data-i18n="x_i2">2 spaces</button><button type="button" data-n="4">4</button><button type="button" data-n="tab">Tab</button><button type="button" data-n="0" data-i18n="x_i0">One line</button>
+              </div>
+              <label><input type="checkbox" id="sort" /><span data-i18n="x_sort">Sort keys A to Z</span></label>
+              <button type="button" class="btn btn-ghost" id="save" data-i18n="x_save">Download .json</button>
+            </div>
+            <p class="nt" id="where" style="margin-top:6px"></p>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- Validation banner -->
-    <div class="validate-banner">
-      <div class="validate-msg" id="validate-msg"></div>
+    <div class="card tool-section" id="warnBox" hidden>
+      <h2 id="warnHead"></h2>
+      <p class="nt" data-i18n="x_warn_say">Your copy keeps the text exactly as you wrote it. The change happens later, in the program that reads it.</p>
+      <ul class="warn" id="warn"></ul>
     </div>
 
-    <!-- Editor two-pane -->
-    <div class="editor-wrap">
-      <div>
-        <div class="pane-label lang-en">Input</div>
-        <div class="pane-label lang-ko">입력</div>
-        <textarea class="json-input" id="json-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder='Paste JSON here…' data-i18n-placeholder="x_paste_json_here"></textarea>
+    <div class="card tool-section" id="pathBox">
+      <h2 data-i18n="x_path">Path to the value you picked</h2>
+      <div class="seg" id="lang" role="group" data-i18n-aria="x_path_as" aria-label="Write the path for">
+        <button type="button" data-l="js">JavaScript</button><button type="button" data-l="py">Python</button><button type="button" data-l="jq">jq</button><button type="button" data-l="ptr">Pointer</button>
       </div>
-      <div>
-        <div class="pane-label lang-en">Formatted Output</div>
-        <div class="pane-label lang-ko">포매팅 결과</div>
-        <pre class="json-output" id="json-output" aria-label="Formatted JSON output" data-i18n-aria="x_formatted_json_output"></pre>
+      <p class="path" id="path"></p>
+      <div class="acts">
+        <button type="button" class="btn btn-ghost" id="copyPath" data-i18n="x_copy_path">Copy path</button>
+        <button type="button" class="btn btn-ghost" id="copyVal" data-i18n="x_copy_val">Copy this value</button>
       </div>
     </div>
   </main>
@@ -284,20 +245,20 @@
       <h2 class="guide-title">How to use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Paste your JSON</h3>
-          <p>Paste raw or minified JSON into the left panel. It will auto-format on paste.</p>
+          <h3>1. Paste or open</h3>
+          <p>Paste JSON into the box, or open a file. The result comes at once, with no button to press.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Click Format</h3>
-          <p>Beautify your JSON with proper indentation. Choose 2 spaces, 4 spaces, or Tabs.</p>
+          <h3>2. Read the structure</h3>
+          <p>Press a row to open or close it. The yellow bar shows how much of the size each part takes.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Check Validation</h3>
-          <p>Errors are highlighted with their exact position so you can fix them fast.</p>
+          <h3>3. Fix what is wrong</h3>
+          <p>An error shows its line and column, the reason and a button that fixes that one spot.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Copy or Minify</h3>
-          <p>Copy the formatted output to clipboard, or Minify it for production use.</p>
+          <h3>4. Copy or download</h3>
+          <p>Pick 2 spaces, 4, Tab or one line, sort the keys if you like, then take the result.</p>
         </div>
       </div>
     </div>
@@ -305,71 +266,108 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. JSON 붙여넣기</h3>
-          <p>왼쪽 패널에 JSON을 붙여넣으세요. 붙여넣으면 자동으로 포매팅됩니다.</p>
+          <h3>1. 붙여 넣거나 파일 열기</h3>
+          <p>상자에 JSON을 붙여 넣거나 파일을 여세요. 버튼을 누르지 않아도 결과가 바로 나와요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Format 클릭</h3>
-          <p>2칸, 4칸 또는 탭 들여쓰기로 JSON을 보기 좋게 포매팅합니다.</p>
+          <h3>2. 구조 보기</h3>
+          <p>줄을 누르면 펼치거나 접을 수 있어요. 노란 막대는 그 부분이 크기를 얼마나 차지하는지 보여 줘요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 유효성 확인</h3>
-          <p>오류가 있으면 정확한 위치가 표시되어 빠르게 수정할 수 있습니다.</p>
+          <h3>3. 틀린 곳 고치기</h3>
+          <p>오류의 줄과 칸, 이유, 그 자리를 고치는 버튼이 나와요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 복사 또는 Minify</h3>
-          <p>포매팅된 결과를 클립보드에 복사하거나, 프로덕션용으로 압축하세요.</p>
+          <h3>4. 복사하거나 내려받기</h3>
+          <p>2칸, 4칸, 탭, 한 줄 중에 고르고, 원하면 키를 정렬한 뒤 가져가세요.</p>
         </div>
       </div>
     </div>
   </section>
 
   <!-- FAQ -->
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">What is checked, and against what</h2>
+      <p>The rules come from the JSON standard, <a href="https://www.rfc-editor.org/rfc/rfc8259" target="_blank" rel="noopener nofollow">RFC 8259</a>. The tool moves only spaces and line breaks, and the key order if you ask. Every value keeps the characters you wrote.</p>
+      <ul>
+        <li><b>Long numbers:</b> JavaScript keeps whole numbers exact only up to 9,007,199,254,740,991 (<a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER" target="_blank" rel="noopener nofollow">MDN</a>). We compare each long number with what <code>Number()</code> gives back. If they differ, send it as text: <code>"9007199254740993"</code>.</li>
+        <li><b>Repeated keys:</b> the standard says names should be unique, and that programs handle repeats in different ways. <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse" target="_blank" rel="noopener nofollow">JSON.parse</a> keeps the last one.</li>
+        <li><b>Paths:</b> Pointer follows <a href="https://www.rfc-editor.org/rfc/rfc6901" target="_blank" rel="noopener nofollow">RFC 6901</a>. jq paths follow the <a href="https://jqlang.org/manual/" target="_blank" rel="noopener nofollow">jq manual</a>.</li>
+        <li><b>Share of size:</b> the characters of that key and value, divided by the characters of the whole text.</li>
+      </ul>
+      <h3>When this is not enough</h3>
+      <ul>
+        <li>It checks the grammar, not the meaning. It cannot tell you that a field is missing or has the wrong type. A JSON Schema checker does that.</li>
+        <li>JSON5 and JSONC files (such as <code>tsconfig.json</code>) may have comments and trailing commas. Here they show as errors.</li>
+        <li>The number warning is for JavaScript. Python keeps long whole numbers exact, but rounds long decimals in the same way.</li>
+        <li>Very large files need several times their size in memory. A phone may run out.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>무엇을 기준으로 검사하나요</h2>
+      <p>JSON 표준인 <a href="https://www.rfc-editor.org/rfc/rfc8259" target="_blank" rel="noopener nofollow">RFC 8259</a>의 규칙을 따라요. 띄어쓰기와 줄바꿈만 바꾸고, 원할 때만 키 순서를 바꿔요. 값은 적은 글자 그대로 남아요.</p>
+      <ul>
+        <li><b>긴 숫자:</b> JavaScript는 9,007,199,254,740,991까지의 정수만 정확히 담아요(<a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/MAX_SAFE_INTEGER" target="_blank" rel="noopener nofollow">MDN</a>). 긴 숫자마다 <code>Number()</code>를 거친 값과 견줘요. 다르면 <code>"9007199254740993"</code>처럼 글자로 보내세요.</li>
+        <li><b>겹친 키:</b> 표준은 이름이 겹치지 않아야 하고, 겹치면 프로그램마다 다르게 다룬다고 설명해요. <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse" target="_blank" rel="noopener nofollow">JSON.parse</a>는 마지막 값만 남겨요.</li>
+        <li><b>경로:</b> Pointer는 <a href="https://www.rfc-editor.org/rfc/rfc6901" target="_blank" rel="noopener nofollow">RFC 6901</a>, jq는 <a href="https://jqlang.org/manual/" target="_blank" rel="noopener nofollow">jq 설명서</a>를 따라요.</li>
+        <li><b>크기 비율:</b> 그 키와 값의 글자 수를 전체 글자 수로 나눈 값이에요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>문법만 검사해요. 빠진 항목이나 잘못된 자료형은 알 수 없어요. 그건 JSON Schema 검사기로 확인하세요.</li>
+        <li><code>tsconfig.json</code> 같은 JSON5, JSONC 파일에는 주석과 끝 쉼표가 있을 수 있어요. 여기서는 오류로 나와요.</li>
+        <li>숫자 경고는 JavaScript 기준이에요. Python은 긴 정수를 그대로 담지만 긴 소수는 똑같이 반올림해요.</li>
+        <li>아주 큰 파일은 크기의 몇 배만큼 메모리가 필요해요. 휴대폰에서는 모자랄 수 있어요.</li>
+      </ul>
+    </div>
+  </section>
+
   <section class="faq">
     <div class="lang-en">
-      <h2 class="faq-title">Frequently Asked Questions</h2>
+      <h2 class="faq-title">FAQ</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is JSON formatting and why does it matter?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">JSON (JavaScript Object Notation) formatting adds consistent indentation and line breaks to make data human-readable. Raw or minified JSON is valid but nearly impossible to read or debug. A formatter restructures it visually so you can quickly understand the data hierarchy, spot missing commas, and find mismatched brackets.</div>
+        <div class="faq-a">Formatting adds line breaks and spaces so that people can read the data. JSON on one line is valid, but hard to read. With each key on its own line you can see what belongs to what and find a mistake faster. The data stays the same.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I validate JSON online for free?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Paste your JSON into the input panel above and click <strong>Validate</strong>. This tool uses the browser's native <code>JSON.parse()</code> to check your data. If valid, you'll see a green confirmation banner with key and depth counts. If invalid, the exact error message and character position are shown so you can pinpoint the issue immediately.</div>
+        <div class="faq-a">Paste it into the box. The check runs in your browser as you type and follows the JSON standard, RFC 8259. If something is wrong, you see the line, the column, the reason and, for most mistakes, a button that fixes it. Nothing is uploaded.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>What is the difference between Format and Minify?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a"><strong>Format (Beautify)</strong> expands your JSON with indentation and newlines, making it easy to read. <strong>Minify</strong> does the opposite — it strips all whitespace to produce the smallest possible string. Formatted JSON is ideal for debugging and reading; minified JSON is better for API responses and config files where every byte counts.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Why does the tool say my number will change?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">JavaScript keeps whole numbers exact only up to 9,007,199,254,740,991. A longer ID such as 9007199254740993 turns into 9007199254740992 when a program reads it with JSON.parse. This tool keeps your digits, and tells you which values are at risk. Put long IDs in double quotes.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I fix a JSON syntax error?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Common JSON errors include: missing or extra commas, unquoted keys (JSON requires double-quoted keys), single-quoted strings (only double quotes are valid), trailing commas after the last item, and using <code>undefined</code> or <code>NaN</code> as values. Click <strong>Validate</strong> to see the error position, then correct the issue in the input panel.</div>
+        <div class="faq-a">Go to the line and column shown. The usual causes are a comma after the last item, a missing comma, single quotes, a key without quotes, a comment, or Python words such as True and None. Press the fix button for one spot, or Fix all I can to repeat it until no known mistake is left. Read the result before you use it.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can I use this JSON formatter for large files?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes — everything runs entirely in your browser using JavaScript's built-in JSON parser, so there's no upload limit and your data never leaves your machine. For very large files (over a few MB), syntax highlighting may be slower since the DOM is rebuilt on each format. The output is still correct; you may just notice a brief delay.</div>
+        <div class="faq-a">Yes. Text over 300,000 characters is read in the background, so the page does not freeze. The tree opens part by part, and the Text view shows the first 200,000 characters. Copy and Download always have everything. The limit is your browser's memory.</div>
       </div>
     </div>
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>JSON 포매팅이란 무엇이며 왜 중요한가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">JSON 포매팅은 들여쓰기와 줄바꿈을 추가해 데이터를 사람이 읽기 쉽게 만드는 작업입니다. 압축된 JSON은 유효하지만 읽기가 매우 어렵습니다. 포매터는 데이터 구조를 시각적으로 정리해 계층을 쉽게 파악하고 오류를 빠르게 발견할 수 있게 해줍니다.</div>
+        <div class="faq-a">사람이 읽기 쉽게 줄바꿈과 띄어쓰기를 넣는 일이에요. 한 줄로 된 JSON도 올바르지만 읽기 어려워요. 키마다 줄을 나누면 무엇이 어디에 속하는지 보이고 실수를 빨리 찾을 수 있어요. 데이터는 그대로예요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>온라인에서 무료로 JSON 유효성을 검사하려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">위의 입력 패널에 JSON을 붙여넣고 <strong>Validate</strong>를 클릭하세요. 이 툴은 브라우저 내장 <code>JSON.parse()</code>를 사용합니다. 유효하면 키 수와 깊이가 포함된 초록색 배너가 표시됩니다. 유효하지 않으면 정확한 오류 메시지와 위치가 표시됩니다.</div>
+        <div class="faq-a">상자에 붙여 넣으세요. 입력하는 동안 브라우저 안에서 JSON 표준 RFC 8259에 맞는지 검사해요. 틀리면 줄, 칸, 이유가 나오고, 대부분의 실수에는 고치는 버튼도 나와요. 어디에도 올리지 않아요.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>Format(포매팅)과 Minify(압축)의 차이는 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a"><strong>Format</strong>은 들여쓰기와 줄바꿈을 추가해 읽기 쉽게 만듭니다. <strong>Minify</strong>는 반대로 모든 공백을 제거해 최소 크기의 문자열을 만듭니다. 포매팅된 JSON은 디버깅에, 압축된 JSON은 API 응답이나 설정 파일에 적합합니다.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>왜 숫자가 바뀐다고 나오나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">JavaScript는 9,007,199,254,740,991까지의 정수만 정확히 담아요. 9007199254740993처럼 더 긴 ID는 JSON.parse로 읽으면 9007199254740992가 돼요. 이 도구는 적은 숫자를 그대로 두고, 위험한 값을 알려 줘요. 긴 ID는 큰따옴표로 감싸세요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>JSON 구문 오류는 어떻게 수정하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">흔한 JSON 오류로는 쉼표 누락 또는 중복, 따옴표 없는 키(JSON은 반드시 큰따옴표 사용), 작은따옴표 문자열(큰따옴표만 허용), 마지막 항목 뒤 쉼표, <code>undefined</code>나 <code>NaN</code> 값 사용 등이 있습니다. <strong>Validate</strong>를 눌러 오류 위치를 확인하고 수정하세요.</div>
+        <div class="faq-a">화면에 나온 줄과 칸으로 가세요. 마지막 항목 뒤 쉼표, 빠진 쉼표, 작은따옴표, 따옴표 없는 키, 주석, True·None 같은 Python 낱말이 흔한 원인이에요. 버튼으로 한 곳씩 고치거나, '고칠 수 있는 것 모두 고치기'로 아는 실수를 한 번에 고칠 수 있어요. 쓰기 전에 결과를 읽어 보세요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>대용량 파일에도 이 JSON 포매터를 사용할 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네, 모든 처리가 브라우저에서 실행되어 업로드 제한이 없고 데이터가 외부로 전송되지 않습니다. 매우 큰 파일(수 MB 이상)의 경우 구문 강조 처리 시 약간의 지연이 있을 수 있지만 결과는 정확합니다.</div>
+        <div class="faq-a">네. 300,000자가 넘는 글은 뒤에서 따로 읽어서 화면이 멈추지 않아요. 구조는 부분마다 펼쳐 보고, 글 보기에는 앞의 200,000자만 나와요. 복사와 내려받기에는 언제나 전부 들어 있어요. 한도는 브라우저의 메모리예요.</div>
       </div>
     </div>
   </section>
@@ -433,25 +431,105 @@
         badge_free: "Free",
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
-        format_btn:   'Format',
-        minify_btn:   'Minify',
-        validate_btn: 'Validate',
-        sample_btn:   'Sample',
-        clear_btn:    'Clear',
-        copy_btn:     'Copy Output',
-        copied_btn:   'Copied!',
-        valid_msg:    'Valid JSON',
-        invalid_msg:  'Invalid JSON',
-        stats_tpl:    ' — {k} top-level keys, {d} nested levels',
-        indent_label: 'Indent:',
-        nav_back:     '← All Tools',
-        vultr_label:  'Sponsor',
-        vultr_title:  'Get started on Vultr',
-        vultr_sub:    'Get $300 free credit — valid for 30 days (limited-time offer)',
-        vultr_cta:    'Claim your credit →',
-        footer_copy:  '© 2026 StackFreeks',
-        x_formatted_json_output: "Formatted JSON output",
-        x_paste_json_here: "Paste JSON here…"
+        nav_back: '← All Tools',
+        vultr_label: 'Sponsor',
+        vultr_title: 'Get started on Vultr',
+        vultr_sub: 'Get $300 free credit — valid for 30 days (limited-time offer)',
+        vultr_cta: 'Claim your credit →',
+        footer_copy: '© 2026 StackFreeks',
+        x_eg_order: "Order",
+        x_eg_broken: "Broken",
+        x_eg_dup: "Same key twice",
+        x_eg_geo: "Map",
+        x_input: "Your JSON",
+        x_ph: "Paste JSON here, or drop a file",
+        x_open: "Open a file",
+        x_clear: "Clear",
+        x_copy: "Copy JSON",
+        x_fix_all: "Fix all I can",
+        x_goto: "Show it in my text",
+        x_pane: "Result",
+        x_th_a: "Key and value",
+        x_th_b: "Share of size",
+        x_view: "Show as",
+        x_v_tree: "Tree",
+        x_v_text: "Text",
+        x_indent: "Spacing in the copied JSON",
+        x_i2: "2 spaces",
+        x_i0: "One line",
+        x_sort: "Sort keys A to Z",
+        x_save: "Download .json",
+        x_path: "Path to the value you picked",
+        x_path_as: "Write the path for",
+        x_copy_path: "Copy path",
+        x_copy_val: "Copy this value",
+        x_ptr_root: "(the whole text: an empty Pointer)",
+        x_warn_say: "Your copy keeps the text exactly as you wrote it. The change happens later, in the program that reads it.",
+        x_busy: "Reading…",
+        x_mem: "Out of memory",
+        x_mem_say: "This file is too big for this browser tab. Try a computer, or split the file.",
+        x_file: "{f} ({s}) is open. It is too long to show here, so the result is made from the file.",
+        x_w_file: "Spaces are for files people read, such as package.json. Save as a .json file.",
+        x_w_line: "One line is for an API request body, a log or an environment variable.",
+        x_none: "No JSON yet",
+        x_none_say: "Paste some text, open a file or press an example.",
+        x_at: "Line {l}, column {c}",
+        x_bad: "Not valid JSON. The first problem is here.",
+        x_ok: "Valid JSON",
+        x_stats: "Keys: {k}, depth: {d}, {a} in, {b} out.",
+        x_and_warn: "Values that may change later: {n}.",
+        x_here: "(here)",
+        x_items: "items: {n}",
+        x_keys: "keys: {n}",
+        x_cut: "… The first {n} characters are shown. Copy and Download have all of it.",
+        x_more: "Show more ({n} left)",
+        x_t_dup: "Same key again. JavaScript keeps only the last one",
+        x_t_num: "JavaScript reads {v}",
+        x_warn_1: "1 value will change when JavaScript reads it",
+        x_warn_n: "{n} values will change when JavaScript reads them",
+        x_line: "line {l}",
+        x_w_dup: "The key \"{k}\" is here a second time, with {v}. JSON.parse drops the earlier one. Rename or delete one of them.",
+        x_w_num: "{a} becomes {b}. If the exact digits matter, as in an ID, put it in double quotes.",
+        x_w_inf: "{a} is too big for a JavaScript number and becomes Infinity. Put it in double quotes to keep it.",
+        x_warn_more: "Not shown: {n} more.",
+        x_enc: "Could not read the file",
+        x_enc_say: "{f} is not UTF-8 text. Save it as UTF-8 in your editor and open it again.",
+        x_e_tc: "There is a comma after the last item. JSON does not allow that.",
+        x_e_mc: "A comma is missing before this.",
+        x_e_colon: "A colon is missing after the key \"{k}\".",
+        x_e_sq: "Text needs double quotes here.",
+        x_e_smart: "These are curly quotes from a word processor. JSON needs straight ones.",
+        x_e_key: "The key {w} needs double quotes.",
+        x_e_cm: "JSON has no comments.",
+        x_e_py: "{w} is not how JSON writes it. It must be {r}.",
+        x_e_nan: "JSON has no {w}. If there is no value, null is the usual choice.",
+        x_e_word: "{w} is text, and text needs double quotes.",
+        x_e_zero: "A number cannot start with 0, as in {w}. If the zero matters, as in a ZIP code, make it text.",
+        x_e_num: "{w} is not a number JSON knows.",
+        x_e_ctl: "There is a raw control character, such as a tab, inside the text. Write it as {r}.",
+        x_e_nl: "This text has no closing quote on its line. Add a double quote at its end. If you want a line break in the text, write \\n.",
+        x_e_open: "The closing quote of this text is missing. Add a double quote where the text ends.",
+        x_e_esc: "\\{c} is not something JSON knows. To write a backslash, use two.",
+        x_e_end: "The text ends too early. The {b} from line {l} is still open.",
+        x_e_val: "A value is missing here. Add one, or null.",
+        x_e_br: "This is {a}, but the {b} from line {l} closes with {c}.",
+        x_e_close: "This {a} closes nothing. There is one too many.",
+        x_e_more: "The JSON is already complete before this. One text can hold only one value.",
+        x_e_bom: "There is an invisible mark (BOM) at the start. Many JSON readers stop at it.",
+        x_e_sp: "There is an invisible character here ({u}). JSON allows only normal spaces.",
+        x_e_chr: "{c} does not belong here.",
+        x_f_comma: "Remove the comma",
+        x_f_addcomma: "Add a comma",
+        x_f_colon: "Put in a colon",
+        x_f_quote: "Use double quotes",
+        x_f_quotes: "Put it in double quotes",
+        x_f_cm: "Remove the comment",
+        x_f_to: "Change to {r}",
+        x_f_esc: "Double the backslash",
+        x_f_add: "Add {r} at the end",
+        x_f_del: "Remove it",
+        x_f_lines: "Join the lines into one list",
+        x_f_sp: "Use a normal space"
       },
       ko: {
         cat_text_code: "텍스트 & 코드",
@@ -462,294 +540,549 @@
         badge_free: "무료",
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
-        format_btn:   '포매팅',
-        minify_btn:   '압축',
-        validate_btn: '유효성 검사',
-        sample_btn:   '샘플',
-        clear_btn:    '초기화',
-        copy_btn:     '결과 복사',
-        copied_btn:   '복사됨!',
-        valid_msg:    '유효한 JSON',
-        invalid_msg:  '유효하지 않은 JSON',
-        stats_tpl:    ' — 최상위 키 {k}개, 중첩 {d}단계',
-        indent_label: '들여쓰기:',
-        nav_back:     '← 전체 툴',
-        vultr_label:  '스폰서',
-        vultr_title:  'Vultr로 시작하세요',
-        vultr_sub:    '$300 무료 크레딧 — 가입 후 30일 유효 (한정 기간)',
-        vultr_cta:    '크레딧 받기 →',
-        footer_copy:  '© 2026 StackFreeks',
-        x_formatted_json_output: "정렬된 JSON 결과",
-        x_paste_json_here: "JSON을 붙여넣으세요…"
+        nav_back: '← 전체 툴',
+        vultr_label: '스폰서',
+        vultr_title: 'Vultr로 시작하세요',
+        vultr_sub: '$300 무료 크레딧 — 가입 후 30일 유효 (한정 기간)',
+        vultr_cta: '크레딧 받기 →',
+        footer_copy: '© 2026 StackFreeks',
+        x_eg_order: "주문",
+        x_eg_broken: "틀린 예",
+        x_eg_dup: "겹친 키",
+        x_eg_geo: "지도",
+        x_input: "내 JSON",
+        x_ph: "JSON을 붙여 넣거나 파일을 끌어다 놓으세요",
+        x_open: "파일 열기",
+        x_clear: "지우기",
+        x_copy: "JSON 복사",
+        x_fix_all: "고칠 수 있는 것 모두 고치기",
+        x_goto: "내 글에서 보기",
+        x_pane: "결과",
+        x_th_a: "키와 값",
+        x_th_b: "크기 비율",
+        x_view: "보는 방법",
+        x_v_tree: "구조",
+        x_v_text: "글",
+        x_indent: "복사할 JSON의 띄어쓰기",
+        x_i2: "2칸",
+        x_i0: "한 줄",
+        x_sort: "키를 A~Z로 정렬",
+        x_save: ".json 내려받기",
+        x_path: "고른 값의 경로",
+        x_path_as: "경로를 쓸 곳",
+        x_copy_path: "경로 복사",
+        x_copy_val: "이 값만 복사",
+        x_ptr_root: "(전체 글: 빈 Pointer)",
+        x_warn_say: "복사한 글에는 적은 그대로 남아요. 나중에 그 글을 읽는 프로그램에서 값이 바뀌어요.",
+        x_busy: "읽는 중…",
+        x_mem: "메모리가 모자라요",
+        x_mem_say: "이 브라우저 탭에서 열기에는 파일이 너무 커요. 컴퓨터에서 열거나 파일을 나눠 보세요.",
+        x_file: "{f} ({s})을 열었어요. 여기에 보여 주기에는 길어서 파일로 바로 결과를 만들었어요.",
+        x_w_file: "칸 띄운 글은 package.json처럼 사람이 읽는 파일에 좋아요. .json 파일로 저장하세요.",
+        x_w_line: "한 줄은 API 요청 본문, 로그, 환경 변수에 넣기 좋아요.",
+        x_none: "아직 JSON이 없어요",
+        x_none_say: "글을 붙여 넣거나 파일을 열거나 예시를 눌러 보세요.",
+        x_at: "{l}번째 줄 {c}번째 칸",
+        x_bad: "올바른 JSON이 아니에요. 첫 번째 문제가 여기 있어요.",
+        x_ok: "올바른 JSON",
+        x_stats: "키 {k}개, 깊이 {d}, 입력 {a}, 결과 {b}.",
+        x_and_warn: "나중에 바뀔 수 있는 값 {n}개.",
+        x_here: "(여기)",
+        x_items: "항목 {n}개",
+        x_keys: "키 {n}개",
+        x_cut: "… 앞의 {n}자만 보여 줘요. 복사와 내려받기에는 전부 들어 있어요.",
+        x_more: "더 보기 ({n}개 남음)",
+        x_t_dup: "겹친 키. JavaScript는 마지막 값만 남겨요",
+        x_t_num: "JavaScript가 읽으면 {v}",
+        x_warn_1: "JavaScript가 읽으면 값 1개가 바뀌어요",
+        x_warn_n: "JavaScript가 읽으면 값 {n}개가 바뀌어요",
+        x_line: "{l}번째 줄",
+        x_w_dup: "\"{k}\" 키가 한 번 더 나와요. 값: {v}. JSON.parse는 앞의 값을 버려요. 하나의 이름을 바꾸거나 지우세요.",
+        x_w_num: "{a} → {b}. ID처럼 숫자가 정확해야 하면 큰따옴표로 감싸세요.",
+        x_w_inf: "{a} → Infinity. JavaScript 숫자에 담기에는 너무 커요. 그대로 두려면 큰따옴표로 감싸세요.",
+        x_warn_more: "보여 주지 않은 것 {n}개.",
+        x_enc: "파일을 읽지 못했어요",
+        x_enc_say: "{f}: UTF-8 글이 아니에요. 편집기에서 UTF-8로 저장한 뒤 다시 열어 주세요.",
+        x_e_tc: "마지막 항목 뒤에 쉼표가 있어요. JSON에서는 안 돼요.",
+        x_e_mc: "이 앞에 쉼표가 빠졌어요.",
+        x_e_colon: "\"{k}\" 키 뒤에 콜론(:)이 빠졌어요.",
+        x_e_sq: "글자는 큰따옴표로 감싸야 해요.",
+        x_e_smart: "문서 편집기에서 온 둥근따옴표예요. JSON에는 곧은 큰따옴표를 써야 해요.",
+        x_e_key: "{w}: 키는 큰따옴표로 감싸야 해요.",
+        x_e_cm: "JSON에는 주석을 쓸 수 없어요.",
+        x_e_py: "{w}: JSON에서는 {r}로 적어요.",
+        x_e_nan: "{w}: JSON에 없는 값이에요. 값이 없으면 보통 null을 써요.",
+        x_e_word: "{w}: 글자라서 큰따옴표가 필요해요.",
+        x_e_zero: "{w}: 숫자는 0으로 시작할 수 없어요. 우편번호처럼 0이 필요하면 글자로 바꾸세요.",
+        x_e_num: "{w}: JSON에서 쓸 수 없는 숫자 모양이에요.",
+        x_e_ctl: "글자 안에 탭 같은 제어 문자가 그대로 있어요. {r}로 적어야 해요.",
+        x_e_nl: "이 줄에 닫는 따옴표가 없어요. 글이 끝나는 곳에 큰따옴표를 넣으세요. 글 안에서 줄을 바꾸려면 \\n으로 적으세요.",
+        x_e_open: "닫는 따옴표가 없어요. 글이 끝나는 곳에 큰따옴표를 넣으세요.",
+        x_e_esc: "\\{c}: JSON에 없는 표시예요. 역슬래시를 쓰려면 두 번 적으세요.",
+        x_e_end: "글이 너무 일찍 끝났어요. {l}번째 줄의 {b} 괄호가 아직 열려 있어요.",
+        x_e_val: "여기에 값이 빠졌어요. 값이나 null을 넣으세요.",
+        x_e_br: "여기는 {a}인데, {l}번째 줄의 {b} 괄호는 {c}로 닫아야 해요.",
+        x_e_close: "{a} 괄호가 하나 더 있어요. 짝이 되는 여는 괄호가 없어요.",
+        x_e_more: "이 앞에서 JSON이 이미 끝났어요. 글 하나에는 값 하나만 들어갈 수 있어요.",
+        x_e_bom: "맨 앞에 보이지 않는 표시(BOM)가 있어요. 여기서 멈추는 프로그램이 많아요.",
+        x_e_sp: "보이지 않는 글자({u})가 있어요. JSON에는 보통 띄어쓰기만 쓸 수 있어요.",
+        x_e_chr: "{c}: 여기에 올 수 없는 글자예요.",
+        x_f_comma: "쉼표 지우기",
+        x_f_addcomma: "쉼표 넣기",
+        x_f_colon: "콜론 넣기",
+        x_f_quote: "큰따옴표로 바꾸기",
+        x_f_quotes: "큰따옴표로 감싸기",
+        x_f_cm: "주석 지우기",
+        x_f_to: "{r} 넣기",
+        x_f_esc: "역슬래시 두 번 쓰기",
+        x_f_add: "끝에 {r} 넣기",
+        x_f_del: "지우기",
+        x_f_lines: "줄을 목록 하나로 묶기",
+        x_f_sp: "보통 띄어쓰기로 바꾸기"
       }
     };
   </script>
 
-  <!-- Tool logic -->
-  <script>
-    (function () {
-      var input   = document.getElementById('json-input');
-      var output  = document.getElementById('json-output');
-      var banner  = document.getElementById('validate-msg');
-      var copyBtn = document.getElementById('btn-copy');
-
-      var indentValue = 2; // 2 | 4 | '\t'
-
-      /* ── Indent toggle ─────────────────────────────────────────── */
-      document.querySelectorAll('.indent-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          document.querySelectorAll('.indent-btn').forEach(function (b) { b.classList.remove('active'); });
-          btn.classList.add('active');
-          var v = btn.dataset.indent;
-          indentValue = (v === 'tab') ? '\t' : parseInt(v, 10);
-          // Re-format if output is not empty
-          if (output.textContent.trim()) { doFormat(); }
-        });
-      });
-
-      /* ── Syntax highlighter ────────────────────────────────────── */
-      function escapeHtml(s) {
-        return s
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
-      }
-
-      // Re-indent the original tokens instead of re-printing parsed values, so long
-      // numbers, 1.0, 1e400 and repeated keys come out exactly as they went in.
-      var TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[\[\]{},:]|[^\s\[\]{},:"]+/g;
-      function reprint(raw, indent) {
-        var pad = typeof indent === 'number' ? ' '.repeat(indent) : indent || '';
-        var tokens = raw.match(TOKEN), out = [], depth = 0;
-        var line = function () { return pad ? '\n' + pad.repeat(depth) : ''; };
-        tokens.forEach(function (tk, i) {
-          if (tk === '{' || tk === '[') {
-            out.push(tk);
-            depth++;
-            if (tokens[i + 1] !== '}' && tokens[i + 1] !== ']') out.push(line());
-          } else if (tk === '}' || tk === ']') {
-            depth--;
-            if (tokens[i - 1] !== '{' && tokens[i - 1] !== '[') out.push(line());
-            out.push(tk);
-          } else if (tk === ',') out.push(tk, line());
-          else if (tk === ':') out.push(pad ? ': ' : ':');
-          else out.push(tk);
-        });
-        return out.join('');
-      }
-
-      function syntaxHighlight(json) {
-        if (json.length > 1e6) return escapeHtml(json); // colouring megabytes freezes the page
-        // Tokenise by regex; wrap each token in a span
-        return json.replace(
-          /("[^"\\]*(?:\\.[^"\\]*)*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|[{}\[\],:])/g,
-          function (match) {
-            var cls = 'hl-num';
-            if (/^"/.test(match)) {
-              if (/:$/.test(match)) {
-                // Object key — strip trailing colon for display but keep it
-                var key = match.slice(0, -1);
-                return '<span class="hl-key">' + escapeHtml(key) + '</span><span class="hl-punct">:</span>';
-              } else {
-                cls = 'hl-str';
-              }
-            } else if (/true|false/.test(match)) {
-              cls = 'hl-bool';
-            } else if (/null/.test(match)) {
-              cls = 'hl-null';
-            } else if (/[{}\[\],]/.test(match)) {
-              cls = 'hl-punct';
-            } else if (/:/.test(match)) {
-              cls = 'hl-punct';
-            }
-            return '<span class="' + cls + '">' + escapeHtml(match) + '</span>';
-          }
-        );
-      }
-
-      /* ── Helpers ───────────────────────────────────────────────── */
-      function showBanner(type, msg) {
-        banner.className = 'validate-msg ' + type;
-        banner.innerHTML = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-'
-          + (type === 'valid' ? 'circle-check' : 'circle-x') + '"/></svg> ' + escapeHtml(msg);
-      }
-      function hideBanner() {
-        banner.className = 'validate-msg';
-        banner.textContent = '';
-      }
-
-      function countDepth(obj, d) {
-        d = d || 0;
-        if (obj !== null && typeof obj === 'object') {
-          var max = d;
-          Object.values(obj).forEach(function (v) {
-            var n = countDepth(v, d + 1);
-            if (n > max) max = n;
-          });
-          return max;
-        }
-        return d;
-      }
-
-      function getLang() {
-        var t = (window.SF_PAGE_I18N || {})[document.documentElement.lang] || {};
-        return t;
-      }
-
-      function statsText(t, keys, depth) {
-        var tpl = t.stats_tpl || ' — {k} top-level keys, {d} nested levels';
-        return tpl.replace('{k}', keys).replace('{d}', depth);
-      }
-
-      /* ── Format ────────────────────────────────────────────────── */
-      function doFormat() {
-        var raw = input.value.trim();
-        if (!raw) { hideBanner(); output.innerHTML = ''; return; }
-        try {
-          var parsed = JSON.parse(raw);
-          var formatted = reprint(raw, indentValue);
-          output.innerHTML = syntaxHighlight(formatted);
-          var keys = (typeof parsed === 'object' && parsed !== null) ? Object.keys(parsed).length : 0;
-          var depth = countDepth(parsed);
-          var t = getLang();
-          var msg = (t.valid_msg || 'Valid JSON') + statsText(t, keys, depth);
-          showBanner('valid', msg);
-        } catch (e) {
-          output.innerHTML = '';
-          var t2 = getLang();
-          showBanner('invalid', (t2.invalid_msg || 'Invalid JSON') + ' — ' + e.message);
-        }
-      }
-
-      /* ── Minify ────────────────────────────────────────────────── */
-      function doMinify() {
-        var raw = input.value.trim();
-        if (!raw) return;
-        try {
-          var parsed = JSON.parse(raw);
-          var minified = reprint(raw, '');
-          output.innerHTML = escapeHtml(minified);
-          hideBanner();
-        } catch (e) {
-          var t = getLang();
-          showBanner('invalid', (t.invalid_msg || 'Invalid JSON') + ' — ' + e.message);
-        }
-      }
-
-      /* ── Validate ──────────────────────────────────────────────── */
-      function doValidate() {
-        var raw = input.value.trim();
-        if (!raw) { hideBanner(); return; }
-        try {
-          var parsed = JSON.parse(raw);
-          var keys = (typeof parsed === 'object' && parsed !== null) ? Object.keys(parsed).length : 0;
-          var depth = countDepth(parsed);
-          var t = getLang();
-          showBanner('valid', (t.valid_msg || 'Valid JSON') + statsText(t, keys, depth));
-        } catch (e) {
-          var t2 = getLang();
-          showBanner('invalid', (t2.invalid_msg || 'Invalid JSON') + ' — ' + e.message);
-        }
-      }
-
-      /* ── Sample ────────────────────────────────────────────────── */
-      var SAMPLE = JSON.stringify({
-        "status": "ok",
-        "timestamp": "2026-06-23T09:00:00Z",
-        "request_id": "req_8f2a1c9d",
-        "data": {
-          "user": {
-            "id": 4821,
-            "name": "Jane Doe",
-            "email": "jane@example.com",
-            "plan": "pro",
-            "active": true,
-            "metadata": null
-          },
-          "servers": [
-            { "id": "srv_001", "region": "us-east", "ram_gb": 4, "vcpus": 2, "price_mo": 24 },
-            { "id": "srv_002", "region": "eu-west", "ram_gb": 8, "vcpus": 4, "price_mo": 48 },
-            { "id": "srv_003", "region": "ap-south", "ram_gb": 16, "vcpus": 8, "price_mo": 96 }
-          ],
-          "pagination": {
-            "page": 1,
-            "per_page": 20,
-            "total": 3,
-            "has_next": false
-          }
-        }
-      });
-
-      function doSample() {
-        input.value = SAMPLE;
-        doFormat();
-      }
-
-      /* ── Clear ─────────────────────────────────────────────────── */
-      function doClear() {
-        input.value = '';
-        output.innerHTML = '';
-        hideBanner();
-      }
-
-      /* ── Copy ──────────────────────────────────────────────────── */
-      function doCopy() {
-        var text = output.textContent;
-        if (!text.trim()) return;
-        var t = getLang();
-        navigator.clipboard.writeText(text).then(function () {
-          copyBtn.textContent = t.copied_btn || 'Copied!';
-          setTimeout(function () {
-            copyBtn.textContent = t.copy_btn || 'Copy Output';
-          }, 1800);
-        }).catch(function () {
-          // Fallback for older browsers
-          var ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          copyBtn.textContent = t.copied_btn || 'Copied!';
-          setTimeout(function () {
-            copyBtn.textContent = t.copy_btn || 'Copy Output';
-          }, 1800);
-        });
-      }
-
-      /* ── Auto-format on paste ──────────────────────────────────── */
-      input.addEventListener('paste', function () {
-        // Let the paste complete, then format
-        setTimeout(doFormat, 0);
-      });
-
-      /* ── Button wiring ─────────────────────────────────────────── */
-      document.getElementById('btn-format').addEventListener('click', doFormat);
-      document.getElementById('btn-minify').addEventListener('click', doMinify);
-      document.getElementById('btn-validate').addEventListener('click', doValidate);
-      document.getElementById('btn-sample').addEventListener('click', doSample);
-      document.getElementById('btn-clear').addEventListener('click', doClear);
-      copyBtn.addEventListener('click', doCopy);
-
-      /* ── Match output height to input ──────────────────────────── */
-      var ro = new ResizeObserver(function () {
-        output.style.minHeight = input.offsetHeight + 'px';
-      });
-      ro.observe(input);
-
-    })();
-  </script>
-
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script src="/shared/i18n.js?v=20261223b"></script>
+
   <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
+    // Reads, checks and prints JSON (RFC 8259). It keeps the original characters of every value, so long numbers
+    // survive. No recursion, so deep files cannot overflow. Big texts run it in a worker, so it uses nothing outside.
+    function jsonCore(t, opt) {
+      var OBJ = 0, ARR = 1, STR = 2, NUM = 3, LIT = 4;
+      var cap = 1024, n = 0, A = {};
+      ['T', 'S', 'E', 'K', 'KE', 'P', 'N', 'F', 'C'].forEach(function (k) { A[k] = new Int32Array(cap); });
+      function grow() { cap *= 2; for (var k in A) { var b = new Int32Array(cap); b.set(A[k]); A[k] = b; } }
+      var i = 0, L = t.length, cur = -1, last = [], ks = -1, ke = -1, want = 'value', depth = 0, maxDepth = 0, keys = 0, lastComma = -1;
+      var warns = [], warnN = 0, err = null;
+      function fail(code, at, end, args, fix, fixKey, fixArgs) {
+        err = { code: code, at: at, end: Math.max(end, at + (at < L ? 1 : 0)), args: args || {}, fix: fix || null, fixKey: fixKey || '', fixArgs: fixArgs || {} };
+        return false;
+      }
+      function lineOf(p) { var c = 1; for (var q = t.indexOf('\n'); q >= 0 && q < p; q = t.indexOf('\n', q + 1)) c++; return c; }
+      function add(type, s, e) {
+        if (n === cap) grow();
+        A.T[n] = type; A.S[n] = s; A.E[n] = e; A.K[n] = ks; A.KE[n] = ke; A.P[n] = cur; A.N[n] = -1; A.F[n] = -1; A.C[n] = 0;
+        if (cur >= 0) { if (A.C[cur]++) A.N[last[depth]] = n; else A.F[cur] = n; last[depth] = n; }
+        ks = ke = -1; return n++;
+      }
+      function quote(s) { return JSON.stringify(s); }
+      function word(p) { var q = p; while (q < L && !/[\s,;:\[\]{}"'“”`]/.test(t[q])) q++; return q; }
+      // end of the string that starts at p, or -1 with err set
+      function str(p) {
+        for (var q = p + 1; q < L; q++) {
+          var c = t.charCodeAt(q);
+          if (c === 34) return q + 1;
+          if (c === 92) {
+            var x = t[q + 1];
+            if (x === 'u') { if (!/^[0-9a-fA-F]{4}$/.test(t.substr(q + 2, 4))) { fail('e_esc', q, q + 2, { c: 'u' }, [q, q + 1, '\\\\'], 'f_esc'); return -1; } q += 5; }
+            else if (x && '"\\/bfnrt'.indexOf(x) >= 0) q++;
+            else if (x === undefined) break;
+            else { fail('e_esc', q, q + 2, { c: x < ' ' ? '' : x }, [q, q + 1, '\\\\'], 'f_esc'); return -1; }
+          } else if (c < 32) {
+            if (c === 10 || c === 13) fail('e_nl', p, q, {}, null);
+            else { var r = c === 9 ? '\\t' : '\\u' + c.toString(16).padStart(4, '0'); fail('e_ctl', q, q + 1, { r: r }, [q, q + 1, r], 'f_to', { r: r }); }
+            return -1;
+          }
+        }
+        fail('e_open', p, L, {}, null); return -1;
+      }
+      // Compare digits, not values: does a double still print the same number?
+      function canon(s) {
+        var m = /^-?(\d*)\.?(\d*)(?:[eE]([+-]?\d+))?$/.exec(s); if (!m) return s;
+        var d = (m[1] + m[2]).replace(/^0+/, ''), e = (+m[3] || 0) - m[2].length, z = d.replace(/0+$/, '');
+        return z ? z + 'e' + (e + d.length - z.length) : '0';
+      }
+      function warn(w) { if (warnN++ < 100) warns.push(w); }
+      function space(p) {
+        for (; p < L; p++) { var c = t.charCodeAt(p); if (c !== 32 && c !== 10 && c !== 13 && c !== 9) break; }
+        return p;
+      }
+      // Something that is not JSON where a key or a value should start
+      function wrong(p, isKey) {
+        var c = t[p], code = t.charCodeAt(p), q, w;
+        if (code === 0xFEFF) return fail('e_bom', p, p + 1, {}, [p, p + 1, ''], 'f_del');
+        if (/\s/.test(c) || code === 0x200B) return fail('e_sp', p, p + 1, { u: 'U+' + code.toString(16).toUpperCase().padStart(4, '0') }, [p, p + 1, ' '], 'f_sp');
+        if (c === '/' && (t[p + 1] === '/' || t[p + 1] === '*')) {
+          q = t[p + 1] === '/' ? t.indexOf('\n', p) : t.indexOf('*/', p + 2); q = q < 0 ? L : t[p + 1] === '/' ? q : q + 2;
+          return fail('e_cm', p, q, {}, [p, q, ''], 'f_cm');
+        }
+        if (c === '#') { q = t.indexOf('\n', p); if (q < 0) q = L; return fail('e_cm', p, q, {}, [p, q, ''], 'f_cm'); }
+        if ("'“”‘’`".indexOf(c) >= 0) {
+          var close = { "'": "'", '`': '`', '“': '”', '”': '”', '‘': '’', '’': '’' }[c], buf = '';
+          for (q = p + 1; q < L && t[q] !== close && !(c !== "'" && c !== '`' && t[q] === '"'); q++) {
+            if (t[q] === '\\' && q + 1 < L) { q++; buf += t[q] === close ? close : '\\' + t[q]; } else buf += t[q] === '"' ? '\\"' : t[q];
+            if (t[q] === '\n') return fail('e_nl', p, q, {}, null);
+          }
+          if (q >= L) return fail('e_open', p, L, {}, null);
+          return fail(c === "'" || c === '`' ? 'e_sq' : 'e_smart', p, q + 1, {}, [p, q + 1, '"' + buf + '"'], 'f_quote');
+        }
+        if (c === ',' ) {
+          var nx = space(p + 1);
+          if (cur < 0) return fail('e_chr', p, p + 1, { c: c }, [p, p + 1, ''], 'f_del');
+          return fail('e_val', p, p + 1, {}, t[nx] === ']' || t[nx] === '}' || A.T[cur] === ARR || isKey ? [p, p + 1, ''] : null, 'f_comma');
+        }
+        if (c === '}' || c === ']') {
+          if (cur < 0) return fail('e_close', p, p + 1, { a: c }, [p, p + 1, ''], 'f_del');
+          var need = A.T[cur] === OBJ ? '}' : ']';
+          if (lastComma >= 0 && (isKey || A.T[cur] === ARR)) return fail('e_tc', lastComma, lastComma + 1, {}, [lastComma, lastComma + 1, ''], 'f_comma');
+          if (c !== need) return bracket(p);
+          return fail('e_val', p, p + 1, {}, null);
+        }
+        q = word(p); w = t.slice(p, q);
+        if (q === p) return fail('e_chr', p, p + 1, { c: c }, null);
+        var show = w.length > 30 ? w.slice(0, 30) + '…' : w;
+        if (isKey) return fail('e_key', p, q, { w: show }, [p, q, quote(w)], 'f_quotes');
+        var py = { True: 'true', False: 'false', None: 'null', TRUE: 'true', FALSE: 'false', NULL: 'null', Null: 'null' }[w];
+        if (py) return fail('e_py', p, q, { w: w, r: py }, [p, q, py], 'f_to', { r: py });
+        if (/^([+-]?(NaN|Infinity)|undefined|nan)$/.test(w)) return fail('e_nan', p, q, { w: w }, [p, q, 'null'], 'f_to', { r: 'null' });
+        if (/^-?0\d+$/.test(w)) return fail('e_zero', p, q, { w: show }, [p, q, quote(w)], 'f_quotes');
+        if (/^[+-]?[\d.]/.test(w)) {
+          var r = '';
+          if (/^0x[0-9a-f]+$/i.test(w)) r = BigInt(w).toString();
+          else {
+            var m = /^\+?(-?)(\d*)\.?(\d*)([eE][+-]?\d+)?$/.exec(w);
+            if (m && (m[2] || m[3]) && !/^0\d/.test(m[2])) r = m[1] + (m[2] || '0') + (m[3] ? '.' + m[3] : '') + (m[4] || '');
+          }
+          return r ? fail('e_num', p, q, { w: show }, [p, q, r], 'f_to', { r: r }) : fail('e_num', p, q, { w: show }, [p, q, quote(w)], 'f_quotes');
+        }
+        return fail('e_word', p, q, { w: show }, [p, q, quote(w)], 'f_quotes');
+      }
+      function bracket(p) {
+        var need = A.T[cur] === OBJ ? '}' : ']', a = t[p], open = A.T[cur] === OBJ ? '{' : '[';
+        return fail('e_br', p, p + 1, { a: a, b: open, l: lineOf(A.S[cur]), c: need }, [p, p + 1, need], 'f_to', { r: need });
+      }
+
+      var seen = new Set();
+      function close(p) {
+        if (A.T[cur] === OBJ && A.C[cur] > 1) {
+          seen.clear();
+          for (var x = A.F[cur]; x >= 0; x = A.N[x]) {
+            var k = t.slice(A.K[x] + 1, A.KE[x] - 1); if (k.indexOf('\\') >= 0) k = JSON.parse('"' + k + '"');
+            if (seen.has(k)) warn({ code: 'w_dup', node: x, at: A.K[x], k: k }); else seen.add(k);
+          }
+        }
+        A.E[cur] = p + 1; cur = A.P[cur]; depth--; want = cur < 0 ? 'done' : 'comma';
+      }
+
+      parse: while (true) {
+        i = space(i);
+        if (i >= L) {
+          if (want === 'done') break;
+          if (n === 0 && cur < 0) { fail('e_empty', 0, 0); break; }
+          var end = L; while (end > 0 && /\s/.test(t[end - 1])) end--;
+          if (cur >= 0) {
+            if (lastComma >= 0) { fail('e_tc', lastComma, lastComma + 1, {}, [lastComma, lastComma + 1, ''], 'f_comma'); break; }
+            var add2 = A.T[cur] === OBJ ? '}' : ']', okEnd = want === 'comma' || want === 'valueOrEnd' || want === 'keyOrEnd';
+            fail('e_end', end, end, { b: A.T[cur] === OBJ ? '{' : '[', l: lineOf(A.S[cur]) }, okEnd ? [end, end, add2] : null, 'f_add', { r: add2 });
+          } else fail('e_val', end, end);
+          break;
+        }
+        var c = t[i], q;
+        if (want === 'value' || want === 'valueOrEnd') {
+          if (c === ']' && want === 'valueOrEnd') { close(i); i++; continue; }
+          lastComma = want === 'value' && cur >= 0 && A.T[cur] === ARR ? lastComma : -1;
+          if (c === '{' || c === '[') {
+            cur = add(c === '{' ? OBJ : ARR, i, i + 1); depth++; if (depth > maxDepth) maxDepth = depth;
+            want = c === '{' ? 'keyOrEnd' : 'valueOrEnd'; lastComma = -1; i++; continue;
+          }
+          if (c === '"') { q = str(i); if (q < 0) break; add(STR, i, q); }
+          else {
+            q = word(i); var w = t.slice(i, q);
+            if (w === 'true' || w === 'false' || w === 'null') add(LIT, i, q);
+            else if (/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(w)) {
+              var id = add(NUM, i, q);
+              if (w.length > 15 || /[eE]/.test(w)) {
+                var js = String(Number(w));
+                if (canon(js.replace('-', '')) !== canon(w.replace('-', ''))) warn({ code: 'w_num', node: id, at: i, js: js });
+              }
+            } else { wrong(i, false); break; }
+          }
+          i = q; lastComma = -1; want = cur < 0 ? 'done' : 'comma';
+        } else if (want === 'key' || want === 'keyOrEnd') {
+          if (c === '}' && want === 'keyOrEnd') { close(i); i++; continue; }
+          if (c !== '"') { wrong(i, true); break; }
+          q = str(i); if (q < 0) break;
+          ks = i; ke = q; keys++; lastComma = -1; i = space(q);
+          if (t[i] !== ':') {
+            if (i < L && (t.charCodeAt(i) > 127 && /\s/.test(t[i]) || t[i] === '/')) { wrong(i, false); break; }
+            fail('e_colon', i < L ? i : q, i + 1, { k: t.slice(ks + 1, Math.min(ke - 1, ks + 31)) }, t[i] === '=' ? [i, i + 1, ':'] : i < L && t[i] !== ',' && t[i] !== '}' ? [q, q, ':'] : null, 'f_colon'); break;
+          }
+          i++; want = 'value';
+        } else if (want === 'comma') {
+          if (c === ',') { lastComma = i; i++; want = A.T[cur] === OBJ ? 'key' : 'value'; continue; }
+          if (c === '}' || c === ']') { if ((c === '}') === (A.T[cur] === OBJ)) { close(i); i++; continue; } bracket(i); break; }
+          if (/["'“{\[\w-]/.test(c)) { var pe = A.E[last[depth]]; fail('e_mc', i, c === '"' ? i + 1 : word(i), {}, [pe, pe, ','], 'f_addcomma'); break; }
+          if (c === ';') { fail('e_chr', i, i + 1, { c: c }, [i, i + 1, ','], 'f_to', { r: ',' }); break; }
+          if (c === ':') { fail('e_chr', i, i + 1, { c: c }, null); break; }
+          wrong(i, true); break;
+        } else {  // done, but there is more
+          if (/[}\]]/.test(c)) { wrong(i, false); break; }
+          if (c === '/' || c === '#' || c === '\uFEFF' || /\s/.test(c)) { wrong(i, false); break; }
+          if (c === ',' || c === ';') { var rest = space(i + 1); fail(rest >= L ? 'e_chr' : 'e_more', i, i + 1, { c: c }, rest >= L ? [i, i + 1, ''] : null, 'f_del'); break; }
+          var lines = L < 5e6 ? t.split(/\r?\n/).filter(function (x) { return x.trim(); }) : [], jl = lines.length > 1;
+          try { lines.forEach(function (x) { JSON.parse(x); }); } catch (e) { jl = false; }
+          fail('e_more', i, i + 1, {}, jl ? [0, L, '[\n' + lines.join(',\n') + '\n]'] : null, 'f_lines'); break;
+        }
+      }
+      if (err) {
+        var ls = t.lastIndexOf('\n', err.at - 1) + 1; err.line = lineOf(err.at); err.col = err.at - ls + 1;
+        for (var h = ls; h < err.at; h++) if ((t.charCodeAt(h) & 0xFC00) === 0xDC00) err.col--;  // an emoji is one column
+        return { err: err };
+      }
+      warns.sort(function (a, b) { return a.at - b.at; });
+      warns.forEach(function (w) { w.line = lineOf(w.at); });
+
+      // Print
+      var pad = opt.indent === 'tab' ? '\t' : ' '.repeat(+opt.indent), out = [], stack = [], pads = ['\n'];
+      function nl(d) { if (!pad) return; while (pads.length <= d) pads.push(pads[pads.length - 1] + pad); out.push(pads[d]); }
+      var it = 0, key = function (x) { var k = t.slice(A.K[x] + 1, A.KE[x] - 1); return k.indexOf('\\') < 0 ? k : JSON.parse('"' + k + '"'); };
+      function put(x) {
+        if (A.K[x] >= 0) out.push(t.slice(A.K[x], A.KE[x]), pad ? ': ' : ':');
+        if (A.T[x] > ARR || !A.C[x]) { out.push(A.T[x] > ARR ? t.slice(A.S[x], A.E[x]) : A.T[x] === OBJ ? '{}' : '[]'); return; }
+        out.push(A.T[x] === OBJ ? '{' : '[');
+        if (opt.sort && A.T[x] === OBJ) {  // relink the children in key order
+          var kids = []; for (var y = A.F[x]; y >= 0; y = A.N[y]) kids.push([key(y), y]);
+          kids.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]; });
+          A.F[x] = kids[0][1]; kids.forEach(function (k, j) { A.N[k[1]] = j + 1 < kids.length ? kids[j + 1][1] : -1; });
+        }
+        stack.push(x, A.F[x]);
+      }
+      put(0);
+      while (stack.length) {
+        var nxt = stack[stack.length - 1], par = stack[stack.length - 2];
+        if (nxt < 0) { stack.length -= 2; nl(stack.length / 2); out.push(A.T[par] === OBJ ? '}' : ']'); continue; }
+        if (nxt !== A.F[par]) out.push(',');
+        nl(stack.length / 2); stack[stack.length - 1] = A.N[nxt]; put(nxt);
+      }
+      for (var z in A) A[z] = A[z].slice(0, n);
+      return { A: A, n: n, out: out.join(''), warns: warns, warnN: warnN, keys: keys, depth: maxDepth };
     }
+
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var T = function (k, o) { return sfT(k).replace(/\{(\w+)\}/g, function (m, x) { return o && x in o ? o[x] : m; }); };
+      var EG = {
+        order: '{"id":9007199254740993,"paid":true,"total":42.50,"buyer":{"name":"Sample Buyer","email":"buyer@example.com"},"items":[{"sku":"MUG-01","qty":2},{"sku":"TEE-07","qty":1}],"note":null}',
+        broken: "{\n  'name': \"demo-app\",\n  \"port\": 08080,\n  \"debug\": True,\n  \"tags\": [\"web\" \"api\",],\n}",
+        dup: '{\n  "host": "db1.example.com",\n  "port": 5432,\n  "pool": { "min": 2, "max": 10 },\n  "port": 6543\n}',
+        geo: '{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"name":"Null Island"},"geometry":{"type":"Point","coordinates":[0.0,0.0]}},{"type":"Feature","properties":{"name":"Equator line"},"geometry":{"type":"LineString","coordinates":[[-10,0],[0,0],[10,0]]}}]}'
+      };
+      var BIG = 3e5, SHOW = 2e5, PAGE = 200;
+      var raw = '', name = '', inFile = false, eg = '', r = null, opt = { indent: '2', sort: false }, view = 'tree', lang = 'js', picked = -1, open = new Set(), more = {}, worker = null, timer = 0;
+      var fmt = function (n) { return n.toLocaleString('en'); };
+      function bytes(n) { return n < 1000 ? n + ' B' : n < 1e6 ? (n / 1000).toFixed(1) + ' kB' : (n / 1e6).toFixed(1) + ' MB'; }
+      function sizeOf(s) { return new Blob([s]).size; }
+      function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+      // ── run ──
+      function run(keep) {
+        if (worker) { worker.terminate(); worker = null; }
+        if (raw.length <= BIG) return done(jsonCore(raw, opt), keep);
+        r = null; $('head').textContent = T('x_busy'); $('sub').textContent = bytes(raw.length); $('ans').classList.remove('bad'); $('err').hidden = true; $('res').hidden = true; $('copy').disabled = true; $('warnBox').hidden = $('pathBox').hidden = true;
+        var url = URL.createObjectURL(new Blob([jsonCore.toString() + ';onmessage=function(e){postMessage(jsonCore(e.data[0],e.data[1]))}'], { type: 'text/javascript' }));
+        worker = new Worker(url); URL.revokeObjectURL(url);
+        worker.onmessage = function (e) { worker.terminate(); worker = null; done(e.data, keep); };
+        worker.onerror = function () { worker = null; $('head').textContent = T('x_mem'); $('sub').textContent = T('x_mem_say'); $('ans').classList.add('bad'); };
+        worker.postMessage([raw, opt]);
+      }
+      function done(res, keep) {
+        r = res; r.in = sizeOf(raw);
+        if (!r.err) {
+          r.size = sizeOf(r.out);
+          if (!keep) {
+            open = new Set([0]); more = {}; picked = r.warns.length ? r.warns[0].node : r.A.F[0] >= 0 ? r.A.F[0] : 0;
+            for (var x = r.warns.length ? r.A.P[picked] : -1; x >= 0; x = r.A.P[x]) open.add(x);
+            var rows = r.A.C[0];  // open small branches until the first screen is full
+            for (var k = 1; k < Math.min(r.n, 200); k++) if (r.A.T[k] < 2 && open.has(r.A.P[k]) && rows + r.A.C[k] <= 24) { open.add(k); rows += r.A.C[k]; }
+          }
+        }
+        render();
+      }
+
+      // ── show ──
+      function render() {
+        document.querySelectorAll('#egs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.eg === eg)); });
+        [['view', 'v', view], ['indent', 'n', opt.indent], ['lang', 'l', lang]].forEach(function (g) {
+          document.querySelectorAll('#' + g[0] + ' button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset[g[1]] === g[2])); });
+        });
+        $('fileNote').hidden = !inFile; if (inFile) $('fileNote').textContent = T('x_file', { f: name, s: bytes(sizeOf(raw)) });
+        $('where').textContent = T(opt.indent === '0' ? 'x_w_line' : 'x_w_file');
+        if (!r) return;
+        var ok = !r.err, none = r.err && r.err.code === 'e_empty';
+        $('ans').classList.toggle('bad', !ok && !none);
+        $('res').hidden = $('pathBox').hidden = !ok; $('copy').disabled = !ok; $('copy').hidden = r.err && !none; $('err').hidden = ok || none; $('warnBox').hidden = !ok || !r.warnN;
+        if (none) { $('head').textContent = T('x_none'); $('sub').textContent = T('x_none_say'); }
+        else if (!ok) { $('head').textContent = T('x_at', { l: fmt(r.err.line), c: fmt(r.err.col) }); $('sub').textContent = T('x_bad'); error(); }
+        else {
+          $('head').textContent = T('x_ok');
+          $('sub').textContent = T('x_stats', { k: fmt(r.keys), d: r.depth, a: bytes(r.in), b: bytes(r.size) }) + (r.warnN ? ' ' + T('x_and_warn', { n: fmt(r.warnN) }) : '');
+          pane(); warnings(); path();
+        }
+        SFTool.set($('sub').textContent, $('head').textContent, ok);
+      }
+
+      function error() {
+        var e = r.err, args = Object.assign({}, e.args);
+        $('errMsg').textContent = T('x_' + e.code, args);
+        var pre = $('errAt'); pre.textContent = '';
+        var ls = raw.lastIndexOf('\n', e.at - 1) + 1, before = ls ? raw.lastIndexOf('\n', ls - 2) + 1 : -1;
+        var le = raw.indexOf('\n', e.at); if (le < 0) le = raw.length;
+        var trim = function (s) { return s.replace(/\r/g, '').replace(/\t/g, '  '); };
+        if (before >= 0) pre.append(el('i', '', e.line - 1), trim(raw.slice(before, Math.min(ls - 1, before + 60))) + '\n');
+        var from = Math.max(ls, e.at - 18), stop = Math.min(e.end, le, e.at + 60);
+        pre.append(el('i', '', e.line), (from > ls ? '…' : '') + trim(raw.slice(from, e.at)), el('mark', '', trim(raw.slice(e.at, stop)) || T('x_here')), trim(raw.slice(stop, Math.min(le, stop + 40))) + (le > stop + 40 ? '…' : ''));
+        $('fix').hidden = $('fixAll').hidden = !e.fix; if (e.fix) $('fix').textContent = T('x_' + e.fixKey, e.fixArgs);
+        $('goto').hidden = inFile;
+      }
+
+      function show(node) {  // one line for a value
+        var A = r.A, ty = A.T[node];
+        if (ty < 2) return el('span', 'p', (ty ? '[ ' : '{ ') + T(ty ? 'x_items' : 'x_keys', { n: fmt(A.C[node]) }) + (ty ? ' ]' : ' }'));
+        return el('span', 'xxsnl'[ty], raw.slice(A.S[node], Math.min(A.E[node], A.S[node] + 200)));
+      }
+      function pane() {
+        $('treeBox').hidden = view !== 'tree'; $('out').hidden = view !== 'text';
+        if (view === 'text') {
+          var o = $('out'), s = r.out; o.textContent = '';
+          if (s.length > SHOW) { o.textContent = s.slice(0, SHOW) + '\n' + T('x_cut', { n: fmt(SHOW) }); return; }
+          var re = /("(?:[^"\\]|\\.)*")(\s*:)?|(-?\d[\d.eE+-]*)|(true|false|null)/g, m, p = 0;
+          while ((m = re.exec(s))) {
+            if (m.index > p) o.append(s.slice(p, m.index));
+            o.append(el('span', m[2] ? 'k' : m[1] ? 's' : m[3] ? 'n' : 'l', m[1] || m[0])); if (m[2]) o.append(m[2]); p = re.lastIndex;
+          }
+          o.append(s.slice(p)); return;
+        }
+        var A = r.A, box = $('tree'), frag = document.createDocumentFragment(), total = A.E[0] - A.S[0], count = 0;
+        var bad = {}; r.warns.forEach(function (w) { bad[w.node] = w; });
+        if (A.T[0] > 1 || !A.C[0]) row(0, 0, -1);
+        else kids(0, 0);
+        box.textContent = ''; box.append(frag);
+        function kids(p, d) {
+          var stack = [[A.F[p], d, 0, p]];
+          while (stack.length) {
+            var f = stack[stack.length - 1], x = f[0];
+            if (x < 0) { stack.pop(); continue; }
+            if (f[2] >= (more[f[3]] || PAGE) || count >= 5000) {
+              var b = el('button', '', T('x_more', { n: fmt(A.C[f[3]] - f[2]) })); b.type = 'button'; b.dataset.more = f[3]; b.style.setProperty('--d', Math.min(f[1], 12)); if (count < 5000) frag.append(b);
+              stack.pop(); continue;
+            }
+            row(x, f[1], A.T[f[3]] ? f[2] : -1); f[0] = A.N[x]; f[2]++;
+            if (open.has(x) && A.C[x]) stack.push([A.F[x], f[1] + 1, 0, x]);
+          }
+        }
+        function row(x, d, idx) {
+          count++;
+          var b = el('button'), kv = el('span', 'kv'), sz = el('span', 'sz'), pct = total ? (A.E[x] - (A.K[x] >= 0 ? A.K[x] : A.S[x])) / total * 100 : 100, bar = el('i'), u = el('u');
+          b.type = 'button'; b.dataset.x = x; b.style.setProperty('--d', Math.min(d, 12)); if (x === picked) b.setAttribute('aria-current', 'true');
+          var tw = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); tw.setAttribute('class', 'ico tw' + (A.C[x] ? '' : ' no')); tw.setAttribute('aria-hidden', 'true');
+          tw.innerHTML = '<use href="/shared/icons.svg#i-chevron-down"/>'; if (A.C[x]) b.setAttribute('aria-expanded', String(open.has(x)));
+          kv.append(tw); if (A.K[x] >= 0) kv.append(el('span', 'k', raw.slice(A.K[x] + 1, Math.min(A.KE[x] - 1, A.K[x] + 80))), ': '); else if (idx >= 0) kv.append(el('span', 'p', idx + ': '));
+          kv.append(show(x));
+          if (bad[x]) kv.append(el('em', '', bad[x].code === 'w_dup' ? T('x_t_dup') : T('x_t_num', { v: bad[x].js })));
+          u.style.width = Math.max(pct, 1) + '%'; bar.append(u); sz.append(bar, el('span', '', pct < 1 ? '<1%' : Math.round(pct) + '%'));
+          b.append(kv, sz); frag.append(b);
+        }
+      }
+
+      function warnings() {
+        if (!r.warnN) return;
+        $('warnHead').textContent = T(r.warnN === 1 ? 'x_warn_1' : 'x_warn_n', { n: fmt(r.warnN) });
+        var ul = $('warn'); ul.textContent = '';
+        r.warns.slice(0, 20).forEach(function (w) {
+          var li = el('li'), A = r.A;
+          li.append(el('code', '', where(w.node, 'js')), ' · ' + T('x_line', { l: fmt(w.line) }), el('br'));
+          var tok = raw.slice(A.S[w.node], Math.min(A.E[w.node], A.S[w.node] + 60));
+          if (w.code === 'w_dup') li.append(T('x_w_dup', { k: w.k.slice(0, 40), v: tok }));
+          else li.append(T(w.js.includes('Infinity') ? 'x_w_inf' : 'x_w_num', { a: tok, b: w.js }));
+          ul.append(li);
+        });
+        if (r.warnN > 20) ul.append(el('li', '', T('x_warn_more', { n: fmt(r.warnN - 20) })));
+      }
+
+      function keyOf(x) { return JSON.parse(raw.slice(r.A.K[x], r.A.KE[x])); }
+      function where(x, l) {
+        var A = r.A, parts = [];
+        for (; A.P[x] >= 0; x = A.P[x]) {
+          if (A.K[x] >= 0) parts.push(keyOf(x));
+          else { var i = 0; for (var y = A.F[A.P[x]]; y !== x; y = A.N[y]) i++; parts.push(i); }
+        }
+        parts.reverse();
+        if (l === 'ptr') return parts.map(function (p) { return '/' + String(p).replace(/~/g, '~0').replace(/\//g, '~1'); }).join('');
+        var s = parts.map(function (p, i) {
+          if (typeof p === 'number') return (l === 'jq' && !i ? '.' : '') + '[' + p + ']';
+          if (l !== 'py' && (l === 'js' ? /^[A-Za-z_$][\w$]*$/ : /^[A-Za-z_]\w*$/).test(p)) return '.' + p;
+          return (l === 'jq' && !i ? '.' : '') + '[' + JSON.stringify(p) + ']';
+        }).join('');
+        return l === 'jq' ? s || '.' : 'data' + s;
+      }
+      function path() { var p = where(picked, lang); $('path').textContent = p || T('x_ptr_root'); $('copyPath').disabled = !p; }
+
+      // ── change ──
+      function setText(s, k, file) {
+        raw = s; eg = k || ''; inFile = !!file; if (!file) name = '';
+        $('json-input').value = inFile ? '' : raw; run();
+      }
+      $('json-input').addEventListener('input', function () {
+        raw = this.value; eg = ''; inFile = false; name = ''; clearTimeout(timer);
+        if (raw.length > 5e4) timer = setTimeout(run, 200); else run();
+      });
+      $('egs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setText(EG[b.dataset.eg], b.dataset.eg); });
+      $('clear').addEventListener('click', function () { setText(''); $('json-input').focus(); });
+      $('open').addEventListener('click', function () { $('file').click(); });
+      $('file').addEventListener('change', function () { if (this.files[0]) load(this.files[0]); this.value = ''; });
+      async function load(f) {
+        var buf = new Uint8Array(await f.arrayBuffer()), enc = buf[0] === 255 && buf[1] === 254 ? 'utf-16le' : buf[0] === 254 && buf[1] === 255 ? 'utf-16be' : 'utf-8', s;
+        try { if (enc !== 'utf-8') throw 0; s = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(buf); }
+        catch (e) {
+          setText(''); $('head').textContent = T('x_enc'); $('sub').textContent = T('x_enc_say', { f: f.name }); $('ans').classList.add('bad'); return;
+        }
+        name = f.name; setText(s, '', s.length > BIG); name = f.name;
+      }
+      var main = $('main');
+      main.addEventListener('dragover', function (e) { e.preventDefault(); main.classList.add('drag'); });
+      main.addEventListener('dragleave', function () { main.classList.remove('drag'); });
+      main.addEventListener('drop', function (e) { main.classList.remove('drag'); if (e.dataTransfer.files[0]) { e.preventDefault(); load(e.dataTransfer.files[0]); } });
+
+      function apply(f) { return raw.slice(0, f[0]) + f[2] + raw.slice(f[1]); }
+      $('fix').addEventListener('click', function () { var n = name; setText(apply(r.err.fix), '', raw.length > BIG); name = n; });
+      $('fixAll').addEventListener('click', function () {
+        var t0 = performance.now(), res = r, n = name;
+        while (res.err && res.err.fix && performance.now() - t0 < 2000) { raw = apply(res.err.fix); res = jsonCore(raw, opt); }
+        setText(raw, '', raw.length > BIG); name = n;
+      });
+      $('goto').addEventListener('click', function () { var i = $('json-input'); i.focus(); i.setSelectionRange(r.err.at, r.err.end); i.scrollTop = (r.err.line - 3) * parseFloat(getComputedStyle(i).lineHeight); });
+
+      function seg(id, fn) { $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) fn(b.dataset); }); }
+      seg('view', function (d) { view = d.v; render(); });
+      seg('indent', function (d) { opt.indent = d.n; if (view === 'tree') view = 'text'; run(true); });
+      seg('lang', function (d) { lang = d.l; render(); });
+      $('sort').addEventListener('change', function () { opt.sort = this.checked; run(true); });
+      $('tree').addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        var top = $('pane').scrollTop, x = +b.dataset.x;
+        if (b.dataset.more) { more[b.dataset.more] = (more[b.dataset.more] || PAGE) + 1000; }
+        else { picked = x; if (r.A.C[x]) { if (open.has(x)) open.delete(x); else open.add(x); } path(); }
+        pane(); $('pane').scrollTop = top;
+        var again = $('tree').querySelector('[data-x="' + x + '"]'); if (again) again.focus({ preventScroll: true });
+      });
+      $('copy').addEventListener('click', function () { SFTool.copy(this, r.out); });
+      $('copyPath').addEventListener('click', function () { SFTool.copy(this, where(picked, lang)); });
+      $('copyVal').addEventListener('click', function () { var k = r.A; SFTool.copy(this, jsonCore(raw.slice(k.S[picked], k.E[picked]), opt).out); });
+      $('save').addEventListener('click', function () {
+        var a = document.createElement('a'), base = (name || 'data').replace(/\.[^.]*$/, '');
+        a.href = URL.createObjectURL(new Blob([r.out], { type: 'application/json' })); a.download = base + (opt.indent === '0' ? '.min' : '.formatted') + '.json'; a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1e4);
+      });
+      SFTool.bar({ watch: '#ans', text: sfT('x_copy'), copy: function () { return r.out; } });
+      document.addEventListener('sfLangChanged', function () { document.querySelector('.ans-bar .btn').textContent = sfT('x_copy'); render(); });
+      setText(EG.order, 'order');
+    })();
+
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
+
   <script src="/shared/card.js?v=20261209d" defer></script>
 </body>
 </html>
