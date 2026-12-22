@@ -95,7 +95,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"Chmod Calculator","description":"Chmod calculator for Linux file permissions. Convert between symbolic (rwxr-xr-x) and octal (755) notation instantly. Free, no signup.","url":"https://tools.stackfreeks.com/tools/chmod-calculator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does chmod 755 mean?","acceptedAnswer":{"@type":"Answer","text":"chmod 755 sets Owner: read+write+execute (7), Group: read+execute (5), Others: read+execute (5). It is the standard permission for executables and directories that should be publicly readable but only writable by the owner."}},{"@type":"Question","name":"What is the difference between 644 and 755?","acceptedAnswer":{"@type":"Answer","text":"644 is for regular files — the owner can read and write, while group and others can only read. 755 adds execute permission, making it suitable for scripts, binaries, and directories (which require execute permission to be traversed)."}},{"@type":"Question","name":"What is the sticky bit?","acceptedAnswer":{"@type":"Answer","text":"The sticky bit (octal 1000, shown as t in the symbolic notation) restricts file deletion inside a directory to the file's owner only. It is commonly used on shared directories like /tmp to prevent users from deleting each other's files."}},{"@type":"Question","name":"How do I apply permissions recursively?","acceptedAnswer":{"@type":"Answer","text":"Enable the Recursive (-R) toggle above the command preview. This adds the -R flag so chmod -R 755 dirname applies the permission to the directory and all its contents. Use with caution — recursive chmod can break files that need different permissions."}},{"@type":"Question","name":"What permissions should SSH keys have?","acceptedAnswer":{"@type":"Answer","text":"Private SSH keys ( ~/.ssh/id_rsa ) must be 600 (owner read+write only). The ~/.ssh/ directory should be 700 . Public keys ( authorized_keys ) should be 644 . SSH will refuse to use a private key that is accessible by group or others."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does chmod 755 mean?","acceptedAnswer":{"@type":"Answer","text":"chmod 755 sets Owner: read+write+execute (7), Group: read+execute (5), Others: read+execute (5). It is the standard permission for executables and directories that should be publicly readable but only writable by the owner."}},{"@type":"Question","name":"What is the difference between 644 and 755?","acceptedAnswer":{"@type":"Answer","text":"644 is for regular files — the owner can read and write, while group and others can only read. 755 adds execute permission, making it suitable for scripts, binaries, and directories (which require execute permission to be traversed)."}},{"@type":"Question","name":"What is the sticky bit?","acceptedAnswer":{"@type":"Answer","text":"The sticky bit (octal 1000, shown as t in the symbolic notation) restricts file deletion inside a directory to the file's owner, the directory's owner and root. It is commonly used on shared directories like /tmp to prevent users from deleting each other's files."}},{"@type":"Question","name":"How do I apply permissions recursively?","acceptedAnswer":{"@type":"Answer","text":"Enable the Recursive (-R) box below the command. This adds the -R flag so chmod -R 755 dirname applies the permission to the directory and all its contents. Use with caution — recursive chmod can break files that need different permissions."}},{"@type":"Question","name":"What permissions should SSH keys have?","acceptedAnswer":{"@type":"Answer","text":"Private SSH keys ( ~/.ssh/id_rsa ) must be 600 (owner read+write only). The ~/.ssh/ directory should be 700 . Public keys ( authorized_keys ) should be 644 . SSH will refuse to use a private key that is accessible by group or others."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -154,6 +154,7 @@
             autocomplete="off"
             aria-label="Octal permission value"
            data-i18n-aria="x_octal_permission_value"/>
+          <p id="octal-error" role="alert" style="margin:4px 0 0;font-size:12px;color:var(--danger)"></p>
         </div>
         <div class="card">
           <div class="card-label" data-i18n="x_symbolic">Symbolic</div>
@@ -371,12 +372,12 @@
 
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What is the sticky bit?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">The sticky bit (octal 1000, shown as <code>t</code> in the symbolic notation) restricts file deletion inside a directory to the file's owner only. It is commonly used on shared directories like <code>/tmp</code> to prevent users from deleting each other's files.</div>
+          <div class="faq-a">The sticky bit (octal 1000, shown as <code>t</code> in the symbolic notation) restricts file deletion inside a directory to the file's owner, the directory's owner and root. It is commonly used on shared directories like <code>/tmp</code> to prevent users from deleting each other's files.</div>
         </div>
 
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>How do I apply permissions recursively?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Enable the <strong>Recursive (-R)</strong> toggle above the command preview. This adds the <code>-R</code> flag so <code>chmod -R 755 dirname</code> applies the permission to the directory and all its contents. Use with caution — recursive chmod can break files that need different permissions.</div>
+          <div class="faq-a">Enable the <strong>Recursive (-R)</strong> box below the command. This adds the <code>-R</code> flag so <code>chmod -R 755 dirname</code> applies the permission to the directory and all its contents. Use with caution — recursive chmod can break files that need different permissions.</div>
         </div>
 
         <div class="faq-item">
@@ -400,12 +401,12 @@
 
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>스티키 비트(Sticky bit)란 무엇인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">스티키 비트(8진수 1000, 심볼릭 <code>t</code>)는 디렉터리 내 파일을 소유자만 삭제할 수 있도록 제한합니다. <code>/tmp</code>처럼 여러 사용자가 공유하는 디렉터리에서 서로의 파일을 삭제하지 못하게 할 때 사용합니다.</div>
+          <div class="faq-a">스티키 비트(8진수 1000, 심볼릭 <code>t</code>)는 디렉터리 안의 파일을 그 파일의 주인, 디렉터리의 주인, root만 지울 수 있게 제한합니다. <code>/tmp</code>처럼 여러 사용자가 공유하는 디렉터리에서 서로의 파일을 삭제하지 못하게 할 때 사용합니다.</div>
         </div>
 
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>권한을 재귀적으로 적용하려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">명령어 미리보기 위의 <strong>Recursive (-R)</strong> 토글을 활성화하면 <code>-R</code> 플래그가 추가됩니다. <code>chmod -R 755 dirname</code>처럼 디렉터리와 모든 하위 파일에 권한이 적용됩니다. 파일별로 다른 권한이 필요한 경우 주의해서 사용하세요.</div>
+          <div class="faq-a">명령어 아래의 <strong>Recursive (-R)</strong> 칸을 켜면 <code>-R</code> 플래그가 추가됩니다. <code>chmod -R 755 dirname</code>처럼 디렉터리와 모든 하위 파일에 권한이 적용됩니다. 파일별로 다른 권한이 필요한 경우 주의해서 사용하세요.</div>
         </div>
 
         <div class="faq-item">
@@ -471,6 +472,7 @@
 
     // ── DOM refs ──
     var octalInput   = document.getElementById('octal-input');
+    var octalError   = document.getElementById('octal-error');
     var symbolicOut  = document.getElementById('symbolic-out');
     var cmdOctal     = document.getElementById('cmd-octal');
     var cmdFname     = document.getElementById('cmd-fname');
@@ -548,17 +550,24 @@
     }
 
     // ── Update all outputs from state ──
-    function updateFromState() {
+    // Quote names the shell would otherwise split or expand
+    function shellName(s) {
+      if (s[0] === '-') s = './' + s;
+      return /^[\w@%+=:,.\/~*?-]+$/.test(s) ? s : "'" + s.replace(/'/g, "'\\''") + "'";
+    }
+
+    function updateFromState(typing) {
+      octalError.textContent = '';
       // Octal
       var octalStr = buildOctal();
-      octalInput.value = octalStr;
+      if (typing !== true) octalInput.value = octalStr;
 
       // Symbolic
       symbolicOut.innerHTML = renderSymbolic(state.owner, state.group, state.other, state.special);
 
       // Command
       var flag = recursiveCb.checked ? ' -R' : '';
-      var fname = filenameInput.value.trim() || 'filename';
+      var fname = shellName(filenameInput.value.trim() || 'filename');
       cmdFname.textContent = fname;
       cmdOctal.textContent = octalStr;
       // Rebuild the cmd-kw span (it's already in DOM, just update sibling text)
@@ -602,16 +611,17 @@
     }
 
     // ── Parse octal string → state ──
-    function parseOctal(val) {
-      val = val.replace(/[^0-7]/g, '');
-      if (val.length === 0) return;
+    function parseOctal(val, typing) {
+      if (!/^[0-7]{3,4}$/.test(val)) {
+        octalError.textContent = val ? sfT('x_err_octal') : '';
+        return;
+      }
       var n = parseInt(val, 8);
-      if (isNaN(n)) return;
       state.other   = n & 7;
       state.group   = (n >> 3) & 7;
       state.owner   = (n >> 6) & 7;
       state.special = (n >> 9) & 7;
-      updateFromState();
+      updateFromState(typing);
     }
 
     // ── Checkbox event handler ──
@@ -630,24 +640,14 @@
 
     // ── Octal input handler ──
     octalInput.addEventListener('input', function() {
-      parseOctal(this.value);
-    });
-    octalInput.addEventListener('keydown', function(e) {
-      // Allow only 0-7, backspace, delete, arrows, tab
-      if (
-        e.key.length === 1 &&
-        !/^[0-7]$/.test(e.key) &&
-        !e.ctrlKey && !e.metaKey
-      ) {
-        e.preventDefault();
-      }
+      parseOctal(this.value.trim(), true);
     });
 
     // ── Filename input ──
-    filenameInput.addEventListener('input', updateFromState);
+    filenameInput.addEventListener('input', function () { updateFromState(); });
 
     // ── Recursive toggle ──
-    recursiveCb.addEventListener('change', updateFromState);
+    recursiveCb.addEventListener('change', function () { updateFromState(); });
 
     // ── Preset ──
     function applyPreset(val) {
@@ -657,7 +657,7 @@
     // ── Copy command ──
     function copyCmd() {
       var flag = recursiveCb.checked ? ' -R' : '';
-      var fname = filenameInput.value.trim() || 'filename';
+      var fname = shellName(filenameInput.value.trim() || 'filename');
       var text = 'chmod' + flag + ' ' + buildOctal() + ' ' + fname;
       navigator.clipboard.writeText(text).then(function() {
         var btn = document.getElementById('copy-btn');
@@ -709,6 +709,7 @@
         vultr_cta:   'Claim your credit →',
         footer_copy: '© 2026 StackFreeks',
         x_command: "Command",
+        x_err_octal: "Use 3 or 4 digits from 0 to 7, for example 755. The command still shows the last valid value.",
         x_common_presets: "Common Presets",
         x_executable_dir: "Executable / dir",
         x_execute_x_1: "Execute (x=1)",
@@ -760,6 +761,7 @@
         vultr_cta:   '크레딧 받기 →',
         footer_copy: '© 2026 StackFreeks',
         x_command: "명령어",
+        x_err_octal: "0부터 7까지의 숫자 3~4자리를 쓰세요. 예: 755. 명령어는 마지막으로 맞게 쓴 값 그대로입니다.",
         x_common_presets: "자주 쓰는 프리셋",
         x_executable_dir: "실행 파일 / 디렉터리",
         x_execute_x_1: "실행 (x=1)",

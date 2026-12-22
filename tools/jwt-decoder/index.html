@@ -381,7 +381,7 @@
               <strong data-i18n="x_your_token_stays_in_your_browser">Your token stays in your browser.</strong>
               <span data-i18n="x_note_local">Nothing is sent to any server. All decoding happens locally in JavaScript.</span>
               <br>
-              <strong data-i18n="x_signature_is_not_verified">Signature is not verified</strong> <span data-i18n="x_note_decode_only">— this tool only decodes the header and payload. Verification requires the secret key.</span>
+              <strong data-i18n="x_signature_is_not_verified">Signature is not verified</strong> <span data-i18n="x_note_decode_only">— this tool only decodes the header and payload. Checking the signature needs the key.</span>
             </div>
           </div>
 
@@ -457,7 +457,7 @@
               <div class="output-card-body">
                 <div class="sig-value" id="sig-output">—</div>
                 <p style="font-size:12px;color:var(--text-3);margin-top:10px;" data-i18n="x_signature_verification_requires_the_secret_k">
-                  Signature verification requires the secret key and must be done server-side.
+                  This page does not check the signature. Checking needs the secret (HS256) or the public key (RS256, ES256).
                 </p>
               </div>
             </div>
@@ -716,7 +716,38 @@
           );
       }
 
+      // Split JSON into tokens so long numbers can be shown exactly as they were sent
+      function jsonTokens(src) { return src.match(/"(?:\\.|[^"\\])*"|[{}\[\],:]|[^\s{}\[\],:"]+/g) || []; }
+
+      function prettyJson(src) {
+        var out = '', depth = 0, toks = jsonTokens(src);
+        var nl = function () { return '\n' + '  '.repeat(depth); };
+        toks.forEach(function (t, i) {
+          if (t === '{' || t === '[') { depth++; out += t + (/[}\]]/.test(toks[i + 1]) && toks[i + 1].length === 1 ? '' : nl()); }
+          else if (t === '}' || t === ']') { depth--; out += (toks[i - 1] === '{' || toks[i - 1] === '[' ? '' : nl()) + t; }
+          else if (t === ',') out += ',' + nl();
+          else if (t === ':') out += ': ';
+          else out += t[0] === '"' ? JSON.stringify(JSON.parse(t)) : t;
+        });
+        return out;
+      }
+
+      // Same data, but integers too long for JavaScript stay as text
+      function parseExact(src) {
+        return JSON.parse(jsonTokens(src).map(function (t) { return /^-?\d{16,}$/.test(t) ? '"' + t + '"' : t; }).join(''));
+      }
+
+      function readPart(part) {
+        var src;
+        try { src = b64urlDecode(part); } catch (e) { throw new Error(sfT('x_err_b64')); }
+        var data;
+        try { data = JSON.parse(src); } catch (e) { throw new Error(sfT('x_err_json')); }
+        if (data === null || typeof data !== 'object' || Array.isArray(data)) throw new Error(sfT('x_err_object'));
+        return { src: src, data: parseExact(src) };
+      }
+
       function formatTimestamp(ts) {
+        if (!isFinite(new Date(ts * 1000).getTime())) return String(ts);
         try {
           return new Intl.DateTimeFormat(undefined, {
             dateStyle: 'medium',
@@ -762,7 +793,7 @@
       }
 
       function decode(token) {
-        token = token.trim();
+        token = token.trim().replace(/^authorization\s*:\s*/i, '').replace(/^bearer\s+/i, '').replace(/^["']|["',;]+$/g, '').replace(/\s+/g, '');
         if (!token) { resetOutputs(); hideError(); return; }
 
         var parts = token.split('.');
@@ -774,14 +805,14 @@
 
         var header, payload;
         try {
-          header = JSON.parse(b64urlDecode(parts[0]));
+          header = readPart(parts[0]);
         } catch (e) {
           resetOutputs();
           showError(sfT('x_err_header') + e.message);
           return;
         }
         try {
-          payload = JSON.parse(b64urlDecode(parts[1]));
+          payload = readPart(parts[1]);
         } catch (e) {
           resetOutputs();
           showError(sfT('x_err_payload') + e.message);
@@ -791,24 +822,38 @@
         hideError();
 
         // Header
-        headerEl.innerHTML = highlightJson(JSON.stringify(header, null, 2));
+        headerEl.innerHTML = highlightJson(prettyJson(header.src));
 
         // Payload
-        payloadEl.innerHTML = highlightJson(JSON.stringify(payload, null, 2));
+        payloadEl.innerHTML = highlightJson(prettyJson(payload.src));
+        payload = payload.data;
 
         // Signature (raw base64url)
         sigEl.textContent = parts[2];
 
         // Expiry
-        if (typeof payload.exp === 'number') {
-          var now = Math.floor(Date.now() / 1000);
-          var expired = payload.exp < now;
+        var now = Date.now() / 1000;
+        var early = typeof payload.nbf === 'number' && payload.nbf > now;
+        var hasExp = typeof payload.exp === 'number';
+        if (hasExp || early) {
+          // 13-digit times are milliseconds; the standard asks for seconds
+          var ms = hasExp && payload.exp > 1e11;
+          var expired = hasExp && payload.exp <= now;
+          var ok = !expired && !early && !ms;
+          var label = ms ? 'x_badge_ms' : expired ? 'x_badge_expired' : early ? 'x_badge_early' : 'x_badge_valid';
           expiryCard.classList.add('visible');
-          expiryBadge.innerHTML = expired
-            ? '<span class="badge-error"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-circle-x"/></svg> ' + sfT('x_badge_expired') + '</span>'
-            : '<span class="badge-success"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg> ' + sfT('x_badge_valid') + '</span>';
-          expiryDatetime.textContent = formatTimestamp(payload.exp);
-          expiryRelative.textContent = relativeTime(payload.exp);
+          expiryBadge.innerHTML = '<span class="' + (ok ? 'badge-success' : 'badge-error') + '"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#' +
+            (ok ? 'i-circle-check' : 'i-circle-x') + '"/></svg> ' + sfT(label) + '</span>';
+          if (ms) {
+            expiryDatetime.textContent = formatTimestamp(payload.exp / 1000);
+            expiryRelative.textContent = sfT('x_ms_note');
+          } else if (early && !expired) {
+            expiryDatetime.textContent = formatTimestamp(payload.nbf);
+            expiryRelative.textContent = sfT('x_early_note');
+          } else {
+            expiryDatetime.textContent = formatTimestamp(payload.exp);
+            expiryRelative.textContent = relativeTime(payload.exp);
+          }
         } else {
           expiryCard.classList.remove('visible');
         }
@@ -825,7 +870,7 @@
             } else if (Array.isArray(raw)) {
               display = raw.join(', ');
             } else {
-              display = String(raw);
+              display = raw && typeof raw === 'object' ? JSON.stringify(raw) : String(raw);
             }
             // Escape HTML
             display = display.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -911,11 +956,11 @@
         x_paste_your_jwt_token: "Paste your JWT token",
         x_payload: "Payload",
         x_signature_is_not_verified: "Signature is not verified",
-        x_signature_verification_requires_the_secret_k: "Signature verification requires the secret key and must be done server-side.",
+        x_signature_verification_requires_the_secret_k: "This page does not check the signature. Checking needs the secret (HS256) or the public key (RS256, ES256).",
         x_well_known_claims: "Well-Known Claims",
         x_your_token_stays_in_your_browser: "Your token stays in your browser.",
         x_note_local: "Nothing is sent to any server. All decoding happens locally in JavaScript.",
-        x_note_decode_only: "— this tool only decodes the header and payload. Verification requires the secret key.",
+        x_note_decode_only: "— this tool only decodes the header and payload. Checking the signature needs the key.",
         x_signature: "Signature",
         x_not_verified: "Not verified",
         x_claim_iss: "Issuer",
@@ -939,7 +984,14 @@
         x_err_header: "Could not decode header: ",
         x_err_payload: "Could not decode payload: ",
         x_badge_expired: "Expired",
-        x_badge_valid: "Valid"
+        x_badge_valid: "Not expired",
+        x_badge_early: "Not valid yet",
+        x_badge_ms: "Time is in milliseconds",
+        x_early_note: "The token starts to work at this time (nbf).",
+        x_ms_note: "exp must be in seconds. Read as seconds, this token would last for thousands of years.",
+        x_err_b64: "this part is not Base64URL text. Check that the whole token was copied.",
+        x_err_json: "this part is not JSON. Check that the whole token was copied.",
+        x_err_object: "this part must be a JSON object."
       }, ko: { cat_converters: "변환 & 인코딩", more_tools: "변환 툴 더 보기", all_in_cat: "변환 & 인코딩 전체", prev_tool: "이전 툴", next_tool: "다음 툴", badge_free: "무료", badge_signup: "가입 없음", badge_browser: "브라우저에서 실행", nav_back: "← 전체 툴", vultr_label: "스폰서", vultr_title: "Vultr로 시작하세요", vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)", vultr_cta: "크레딧 받기 →", footer_copy: "© 2026 StackFreeks" ,
         x_expiry_status: "만료 상태",
         x_header: "헤더",
@@ -948,11 +1000,11 @@
         x_paste_your_jwt_token: "JWT 토큰 붙여넣기",
         x_payload: "페이로드",
         x_signature_is_not_verified: "서명은 검증하지 않습니다",
-        x_signature_verification_requires_the_secret_k: "서명 검증에는 비밀 키가 필요하며 서버에서 수행해야 합니다.",
+        x_signature_verification_requires_the_secret_k: "이 페이지는 서명을 확인하지 않습니다. 확인하려면 비밀 키(HS256)나 공개 키(RS256, ES256)가 필요합니다.",
         x_well_known_claims: "표준 클레임",
         x_your_token_stays_in_your_browser: "토큰은 브라우저 안에만 남습니다.",
         x_note_local: "어떤 서버로도 전송되지 않으며, 모든 디코딩은 브라우저의 JavaScript에서 처리됩니다.",
-        x_note_decode_only: "— 이 툴은 헤더와 페이로드를 디코딩만 합니다. 검증에는 비밀 키가 필요합니다.",
+        x_note_decode_only: "— 이 툴은 헤더와 페이로드를 디코딩만 합니다. 서명을 확인하려면 키가 필요합니다.",
         x_signature: "서명",
         x_not_verified: "검증 안 함",
         x_claim_iss: "발급자",
@@ -976,7 +1028,14 @@
         x_err_header: "헤더를 디코딩할 수 없습니다: ",
         x_err_payload: "페이로드를 디코딩할 수 없습니다: ",
         x_badge_expired: "만료됨",
-        x_badge_valid: "유효함"
+        x_badge_valid: "만료 전",
+        x_badge_early: "아직 유효하지 않음",
+        x_badge_ms: "시간이 밀리초로 적힘",
+        x_early_note: "이 시각부터 쓸 수 있는 토큰입니다 (nbf).",
+        x_ms_note: "exp는 초 단위여야 합니다. 초로 읽으면 수천 년 동안 유효한 토큰이 됩니다.",
+        x_err_b64: "이 부분은 Base64URL이 아닙니다. 토큰을 끝까지 복사했는지 확인하세요.",
+        x_err_json: "이 부분은 JSON이 아닙니다. 토큰을 끝까지 복사했는지 확인하세요.",
+        x_err_object: "이 부분은 JSON 객체여야 합니다."
       } }</script>
   <script src="/shared/i18n.js?v=20261209a"></script>
   <script>
