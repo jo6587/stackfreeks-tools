@@ -7,6 +7,7 @@ window.SF_VULTR = {
   plans: [
     { ram: 1,  cpu: 1,  storage: 25,   price: 5 },
     { ram: 2,  cpu: 1,  storage: 55,   price: 10 },
+    { ram: 2,  cpu: 2,  storage: 65,   price: 15 },
     { ram: 4,  cpu: 2,  storage: 80,   price: 20 },
     { ram: 8,  cpu: 4,  storage: 160,  price: 40 },
     { ram: 16, cpu: 6,  storage: 320,  price: 80 },
