@@ -29,7 +29,7 @@
   <link rel="stylesheet" href="/shared/fonts.css?v=797a014e" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
-  <link rel="stylesheet" href="/shared/sf.css?v=20261223d">
+  <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
 
   <style>
     /* VPS Cost Calculator — tool-specific only; the shell lives in /shared/sf.css */
@@ -43,6 +43,7 @@
     .plan-list { display: flex; flex-direction: column; gap: 8px; }
     .plan-list:empty { min-height: 100vh; }  /* the cards arrive with the script; keep the guide from jumping down */
     .results-header { min-height: 21px; }
+    .more-plans { display: none; }
     .plan-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -96,6 +97,9 @@
       .filter-group select { min-width: 0; width: 100%; }
       .plan-card { padding: 14px; }
       .plan-price { font-size: 20px; }
+      /* 휴대폰에선 싼 것 다섯 개만 먼저, 나머지는 버튼으로 */
+      .plan-list.short .plan-card:nth-child(n + 6) { display: none; }
+      .more-plans:not([hidden]) { display: flex; width: 100%; margin-top: 14px; }
     }
   </style>
   <script type="application/ld+json">
@@ -107,10 +111,11 @@
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 
   <nav class="p-nav" aria-label="Main">
     <div class="p-nav-in">
-      <a class="p-logo" href="/"><img src="/shared/scene/ren.webp" width="32" height="44" alt="">StackFreeks</a>
+      <a class="p-logo" href="/"><img src="/shared/scene/ren.webp" width="32" height="44" alt=""><span><b>StackFreeks</b><small data-i18n="logo_sub">Ren's campfire</small></span></a>
       <div class="p-menu">
         <a href="/" data-i18n="menu_home">Home</a>
         <a href="/games/" data-i18n="menu_games">Games</a>
@@ -146,7 +151,7 @@
   </header>
 
   <!-- Tool body -->
-  <main class="tool wrap-tool">
+  <main id="main" tabindex="-1" class="tool wrap-tool">
     <div class="filters">
       <div class="filter-group">
         <label for="sel-ram" data-i18n="filter_ram">Minimum RAM</label>
@@ -173,7 +178,8 @@
 
     <p class="note" id="note-prices" data-i18n="note_prices">Prices checked on the providers' own pages on 2026-12-23. All prices include one IPv4 address and are per month before tax. Hetzner bills in EUR; its CPX prices are for Helsinki, and its other locations cost more.</p>
     <div id="results-count" class="results-header"></div>
-    <div id="plan-list" class="plan-list"></div>
+    <div id="plan-list" class="plan-list short"></div>
+    <button type="button" class="btn btn-ghost more-plans" id="more-plans" hidden></button>
 
   </main>
 
@@ -337,8 +343,8 @@
       <div class="footer-links">
         <a href="/about/" data-i18n="foot_about">About</a>
         <a href="/privacy/" data-i18n="foot_privacy">Privacy</a>
-        <a href="/contact/" data-i18n="foot_contact">Contact</a>
         <a href="/terms/" data-i18n="foot_terms">Terms</a>
+        <a href="/contact/" data-i18n="foot_contact">Contact</a>
       </div>
       <div class="footer-copy" data-i18n="footer_copy">© 2026 StackFreeks</div>
     </div>
@@ -378,6 +384,7 @@
         opt_cpu_8:    '8 Cores',
         unit_per_mo:  '/mo',
         results_count: (n) => `${n} plan${n !== 1 ? 's' : ''} found`,
+        show_all: (n) => `Show all ${n} plans`,
       },
       ko: {
         cat_vps_server: "VPS & 서버",
@@ -409,10 +416,11 @@
         opt_cpu_8:    '8코어',
         unit_per_mo:  '/월',
         results_count: (n) => `플랜 ${n}개 찾음`,
+        show_all: (n) => `플랜 ${n}개 모두 보기`,
       }
     };
   </script>
-  <script src="/shared/i18n.js?v=20261223a"></script>
+  <script src="/shared/i18n.js?v=20261223b"></script>
 
   <script>
     // Every price below was read on the provider's own page on 2026-12-23.
@@ -475,6 +483,15 @@
 
       const listEl    = document.getElementById('plan-list');
       const countEl   = document.getElementById('results-count');
+      const moreEl    = document.getElementById('more-plans');
+      listEl.classList.add('short');
+      moreEl.hidden = filtered.length <= 5;
+      moreEl.textContent = window.SF_PAGE_I18N[getLang()].show_all(filtered.length);
+      moreEl.onclick = () => {
+        listEl.classList.remove('short');
+        moreEl.hidden = true;
+        listEl.children[5].querySelector('a').focus();
+      };
 
       if (filtered.length === 0) {
         const noResultsKey = t('no_results');
