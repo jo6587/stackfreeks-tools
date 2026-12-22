@@ -81,14 +81,12 @@
       font-size: 14px;
       font-weight: 500;
       font-family: var(--font);
-      height: 38px;
+      min-height: 44px;
       padding: 0 12px;
       cursor: pointer;
       text-align: left;
       transition: background-color var(--t), border-color var(--t), color var(--t);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      overflow-wrap: anywhere;
     }
     .btn-case:hover { background: var(--surface-2); border-color: var(--text-3); }
     .btn-case.active {
@@ -420,12 +418,10 @@
      * and camelCase / PascalCase boundaries.
      */
     function splitWords(text) {
-      // Insert space before uppercase letters that follow lowercase/digits (camelCase split)
-      text = text.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
-      // Insert space before sequences of uppercase letters followed by lowercase (ABCDef → ABC Def)
-      text = text.replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2');
-      // Replace common separators with space
-      text = text.replace(/[-_.\s]+/g, ' ');
+      // camelCase and ABCDef boundaries
+      text = text.replace(/([\p{Ll}\p{N}])(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu}+)(\p{Lu}\p{Ll})/gu, '$1 $2');
+      // don't -> dont; everything else that is not a letter or digit separates words
+      text = text.replace(/['’]/g, '').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ');
       return text.trim().split(/\s+/).filter(Boolean);
     }
 
@@ -445,7 +441,7 @@
 
     function toSentenceCase(text) {
       // Capitalise after sentence-ending punctuation (.!?) or at the start
-      return text.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g, c => c.toUpperCase());
+      return text.toLowerCase().replace(/(^[^\p{L}\p{N}]*|[.!?]["'”’)\]]*\s+["'“‘(\[]*)(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
     }
 
     function toCamelCase(text) {

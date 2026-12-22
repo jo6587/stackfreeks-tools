@@ -71,7 +71,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"Number Base Converter","description":"Convert numbers between Binary, Octal, Decimal, and Hexadecimal. Live four-way conversion with copy buttons and bit-length analysis.","url":"https://tools.stackfreeks.com/tools/base-converter/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What number bases does this tool support?","acceptedAnswer":{"@type":"Answer","text":"Binary (Base 2), Octal (Base 8), Decimal (Base 10), and Hexadecimal (Base 16). These are the four most common bases in computer science and programming."}},{"@type":"Question","name":"Does it support negative numbers?","acceptedAnswer":{"@type":"Answer","text":"No — only non-negative integers are supported. Typing a minus sign ( - ) will trigger an error. For negative numbers, consider two's complement representation."}},{"@type":"Question","name":"What is the maximum number I can convert?","acceptedAnswer":{"@type":"Answer","text":"There is no hard limit enforced by the tool, but JavaScript's number type is accurate up to 2 53 − 1 (9,007,199,254,740,991). Very large numbers beyond this may lose precision."}},{"@type":"Question","name":"Why is hexadecimal always shown in uppercase?","acceptedAnswer":{"@type":"Answer","text":"Uppercase hex (e.g. 0xFF ) is the dominant convention in programming, debuggers, and hardware documentation. It's easier to distinguish letters from numbers at a glance."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What number bases does this tool support?","acceptedAnswer":{"@type":"Answer","text":"Binary (Base 2), Octal (Base 8), Decimal (Base 10), and Hexadecimal (Base 16). These are the four most common bases in computer science and programming."}},{"@type":"Question","name":"Does it support negative numbers?","acceptedAnswer":{"@type":"Answer","text":"No — only non-negative integers are supported. Typing a minus sign ( - ) will trigger an error. For negative numbers, consider two's complement representation."}},{"@type":"Question","name":"What is the maximum number I can convert?","acceptedAnswer":{"@type":"Answer","text":"There is no fixed limit. The tool uses BigInt, so 64-bit, 128-bit and longer whole numbers convert without losing a digit."}},{"@type":"Question","name":"Why is hexadecimal always shown in uppercase?","acceptedAnswer":{"@type":"Answer","text":"Uppercase hex (e.g. 0xFF ) is the dominant convention in programming, debuggers, and hardware documentation. It's easier to distinguish letters from numbers at a glance."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -319,7 +319,7 @@
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What is the maximum number I can convert?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">There is no hard limit enforced by the tool, but JavaScript's number type is accurate up to 2<sup>53</sup> − 1 (9,007,199,254,740,991). Very large numbers beyond this may lose precision.</div>
+          <div class="faq-a">There is no fixed limit. The tool uses BigInt, so 64-bit, 128-bit and longer whole numbers convert without losing a digit.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Why is hexadecimal always shown in uppercase?</span><span class="faq-icon">+</span></button>
@@ -341,7 +341,7 @@
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>변환할 수 있는 최대 숫자는 얼마인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">별도의 제한은 없지만, JavaScript의 숫자 타입은 2<sup>53</sup> − 1 (9,007,199,254,740,991)까지만 정확합니다. 이보다 큰 숫자는 정밀도가 떨어질 수 있습니다.</div>
+          <div class="faq-a">정해진 제한은 없습니다. BigInt로 계산하므로 64비트, 128비트보다 긴 정수도 한 자리도 잃지 않고 변환합니다.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>16진수는 왜 항상 대문자로 표시되나요?</span><span class="faq-icon">+</span></button>
@@ -507,42 +507,26 @@
       }
 
       function updateBitInfo(n) {
-        if (n === 0) {
-          bitDigits.textContent = '1';
-          bitMin.textContent    = '1';
-        } else {
-          var bits = Math.floor(Math.log2(n)) + 1;
-          bitDigits.textContent = n.toString(2).length;
-          bitMin.textContent    = bits;
-        }
+        var bits = n.toString(2).length;
+        bitDigits.textContent = bits;
+        bitMin.textContent    = bits;
 
         // Fit badges
         var sizes = [
-          { label: '8-bit',  max: 255 },
-          { label: '16-bit', max: 65535 },
-          { label: '32-bit', max: 4294967295 },
-          { label: '>32-bit', max: Infinity }
+          { label: '8-bit',  max: 255n },
+          { label: '16-bit', max: 65535n },
+          { label: '32-bit', max: 4294967295n },
+          { label: '64-bit', max: 18446744073709551615n },
+          { label: '>64-bit', max: null }
         ];
         bitFit.innerHTML = '';
-        sizes.forEach(function (s) {
+        var fit = sizes.findIndex(function (s) { return s.max === null || n <= s.max; });
+        sizes.forEach(function (s, i) {
           var span = document.createElement('span');
-          span.className = 'bit-fit-badge' + (n <= s.max ? ' ok' : '');
+          span.className = 'bit-fit-badge' + (i === fit ? ' ok' : '');
           span.textContent = s.label;
           bitFit.appendChild(span);
-          if (n <= s.max) return; // stop colouring after first fit
         });
-        // reset: only highlight the smallest fitting size
-        var badges2 = bitFit.querySelectorAll('.bit-fit-badge');
-        var found = false;
-        badges2.forEach(function (b) {
-          b.classList.remove('ok');
-        });
-        for (var i = 0; i < sizes.length; i++) {
-          if (n <= sizes[i].max) {
-            badges2[i].classList.add('ok');
-            break;
-          }
-        }
 
         bitInfo.classList.add('visible');
       }
@@ -560,8 +544,8 @@
           return;
         }
 
-        var n = parseInt(rawValue, srcField.base);
-        if (isNaN(n) || n < 0) { setInvalid(sourceId); return; }
+        // BigInt keeps every digit, however long the number is
+        var n = BigInt({ 2: '0b', 8: '0o', 10: '', 16: '0x' }[srcField.base] + rawValue);
 
         clearError();
 

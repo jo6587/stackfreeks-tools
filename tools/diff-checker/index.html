@@ -233,8 +233,8 @@
 
   <!-- Line-limit warning -->
   <div class="warning-bar" id="warningBar">
-    <span class="lang-en"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg> Input capped at 2,000 lines per side for performance.</span>
-    <span class="lang-ko"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg> 성능을 위해 각 입력은 최대 2,000줄로 제한됩니다.</span>
+    <span class="lang-en"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg> The changed part is longer than 2,000 lines, so only its first 2,000 lines were compared.</span>
+    <span class="lang-ko"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg> 달라진 부분이 2,000줄을 넘어 앞 2,000줄만 비교했습니다.</span>
   </div>
 
   <!-- Diff output: side-by-side -->
@@ -485,18 +485,15 @@
       if (cur.type === 'equal') {
         rows.push({ type: 'equal', left: cur.text, right: cur.text });
         i++;
-      } else if (cur.type === 'delete') {
-        // Look ahead for a matching insert to pair with
-        if (i + 1 < diff.length && diff[i + 1].type === 'insert') {
-          rows.push({ type: 'change', left: cur.text, right: diff[i + 1].text });
-          i += 2;
-        } else {
-          rows.push({ type: 'delete', left: cur.text, right: null });
-          i++;
+      } else {
+        // Pair the removed and added lines of one changed block, in order
+        const del = [], ins = [];
+        for (; i < diff.length && diff[i].type !== 'equal'; i++) (diff[i].type === 'delete' ? del : ins).push(diff[i].text);
+        for (let k = 0; k < Math.max(del.length, ins.length); k++) {
+          if (k >= ins.length) rows.push({ type: 'delete', left: del[k], right: null });
+          else if (k >= del.length) rows.push({ type: 'insert', left: null, right: ins[k] });
+          else rows.push({ type: 'change', left: del[k], right: ins[k] });
         }
-      } else { // insert
-        rows.push({ type: 'insert', left: null, right: cur.text });
-        i++;
       }
     }
 
@@ -600,6 +597,15 @@
     let linesA = rawA === '' ? [] : rawA.split('\n');
     let linesB = rawB === '' ? [] : rawB.split('\n');
 
+    // Lines that match at the start and end need no comparison, so the limit only counts the changed middle
+    let head = 0, tail = 0;
+    while (head < linesA.length && head < linesB.length && linesA[head] === linesB[head]) head++;
+    while (tail < linesA.length - head && tail < linesB.length - head && linesA[linesA.length - 1 - tail] === linesB[linesB.length - 1 - tail]) tail++;
+    const same = function (text) { return { type: 'equal', text: text }; };
+    const before = linesA.slice(0, head).map(same), after = tail ? linesA.slice(-tail).map(same) : [];
+    linesA = linesA.slice(head, linesA.length - tail);
+    linesB = linesB.slice(head, linesB.length - tail);
+
     let capped = false;
     if (linesA.length > LINE_LIMIT || linesB.length > LINE_LIMIT) {
       capped = true;
@@ -608,7 +614,7 @@
     }
     document.getElementById('warningBar').style.display = capped ? 'block' : 'none';
 
-    currentDiff = lcs(linesA, linesB);
+    currentDiff = before.concat(lcs(linesA, linesB), capped ? [] : after);
 
     // Stats
     let added = 0, removed = 0, equal = 0;
