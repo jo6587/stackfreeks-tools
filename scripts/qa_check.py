@@ -392,6 +392,10 @@ def check(slug: str) -> tuple[list[str], list[str]]:
     for a in vultr:
         need(a["href"] == VULTR_REF, f"Vultr link {a['href']} != {VULTR_REF}")
         need({"nofollow", "sponsored"} <= set(a.get("rel") or []), "Vultr link missing rel=\"nofollow sponsored\"")
+    note = html.find('data-i18n="aff_note"')
+    need(0 < note < html.find('rel="nofollow sponsored'),
+         'no affiliate note before the first sponsored link (<p class="aff-note" data-i18n="aff_note">, copy from another page)')
+    need(len(soup.find_all("h1")) == 1, 'exactly one <h1>: the Korean title is <div class="h1" role="heading" aria-level="1">')
     for key in ("vultr_label", "vultr_title", "vultr_sub", "vultr_cta"):
         need(f'data-i18n="{key}"' in html, f'missing data-i18n="{key}"')
 
