@@ -17,6 +17,7 @@ const SF_I18N = {
     vultr_title: 'Get started on Vultr',
     vultr_sub: 'Get $300 free credit — valid for 30 days (limited-time offer)',
     vultr_cta: 'Claim your credit →',
+    aff_note: 'Affiliate links. We may earn a commission if you sign up, at no extra cost to you.',
     // Cloudways banner
     cw_label: 'Sponsor',
     cw_title: 'Get started on Cloudways',
@@ -48,6 +49,7 @@ const SF_I18N = {
     vultr_title: 'Vultr로 시작하세요',
     vultr_sub: '$300 무료 크레딧 — 가입 후 30일 유효 (한정 기간)',
     vultr_cta: '크레딧 받기 →',
+    aff_note: '제휴 링크예요. 이 링크로 가입하면 저희가 수수료를 받을 수 있고, 따로 더 내는 돈은 없어요.',
     // Cloudways banner
     cw_label: '스폰서',
     cw_title: 'Cloudways로 시작하세요',
@@ -231,6 +233,8 @@ const SF_I18N = {
     // Clone Vultr banner exactly — keep vultr-banner class so page CSS (padding/margin) applies
     var banner = vultrBanner.cloneNode(true);
     banner.className = 'vultr-banner cw-banner';
+    var note = banner.querySelector('.aff-note'); // the note above covers both banners
+    if (note) note.remove();
 
     // Remap data-i18n keys vultr_* → cw_* and update text
     banner.querySelectorAll('[data-i18n]').forEach(function (el) {
