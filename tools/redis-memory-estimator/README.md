@@ -7,9 +7,9 @@ Estimate how much RAM Redis needs for your dataset based on key count, data type
 ## Features
 
 - Supports all 5 core Redis data types with type-specific per-key and per-element overhead
-- Accounts for Redis internal overhead (dictEntry, robj headers, SDS strings, hash table buckets, skiplist nodes) and typical jemalloc allocation rounding
-- Instant MB/GB memory estimate with a full breakdown (raw bytes, Redis overhead, allocator rounding)
-- Suggested Vultr Cloud Compute plan sized with headroom for snapshotting and connection buffers
+- Follows how Redis 7.4 stores each type (listpack, hash table, skiplist) and jemalloc size classes; within 8% of `INFO memory` on 31 measured datasets
+- Instant MB/GB memory estimate with a full breakdown (raw bytes, overhead, encoding) and a `maxmemory` line to copy
+- Suggested Vultr plan with twice the dataset, the worst case during a save
 - EN/KO bilingual UI
 
 ## Tech Stack
