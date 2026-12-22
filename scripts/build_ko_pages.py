@@ -23,6 +23,10 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://tools.stackfreeks.com"
+# False (2027-01-05): tools/<slug>/ko/ is closed. _redirects sends it to the English page with a 302, and this
+# script writes no Korean tool page, sitemap entry, hreflang or language button. Tests, games and /ko/tools/ stay.
+# To reopen: set True, delete the two "/tools/:slug/ko" lines in _redirects, re-run this script.
+TOOLS_KO_OPEN = False
 NOINDEX = '<meta name="robots" content="noindex'
 KO_TITLE_SUFFIX = " — 무료 온라인 도구 | StackFreeks"
 EN_TITLE_SUFFIX = " — Free Online Tool | StackFreeks"
@@ -93,6 +97,10 @@ def replace_hreflang(soup, en_url, ko_url):
 SECTIONS = ("tools", "test")
 
 
+def has_ko(section):
+    return section != "tools" or TOOLS_KO_OPEN
+
+
 def rewrite_internal_links(soup):
     for a in soup.find_all("a", href=True):
         href = a["href"].strip()
@@ -104,8 +112,11 @@ def rewrite_internal_links(soup):
             a["href"] = href + "ko/"
         elif href.startswith("/tools/#") or href == "/tools/":
             a["href"] = "/ko" + href
-        elif re.match(r"^/(tools|test)/[^/]+/$", href) and href != "/test/ko/":
-            a["href"] = href + "ko/"
+        elif (m := re.match(r"^/(tools|test)/[^/]+/$", href)) and href != "/test/ko/":
+            if has_ko(m.group(1)):
+                a["href"] = href + "ko/"
+            else:
+                a["hreflang"] = "en"
 
 
 def set_meta(soup, selector_attr, value):
@@ -261,9 +272,32 @@ def build_ko_page(src_path, en_url, ko_url, slug, out_path):
     return out_path
 
 
-def patch_english_original(src_path, en_url, ko_url):
-    """Targeted text edit: replace ONLY the hreflang alternate block. Nothing else."""
+P_LANG = ('<a class="p-lang" href="{path}" hreflang="ko" lang="ko" aria-label="언어: 한국어"><svg viewBox="0 0 24 24" '
+          'aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>'
+          '</svg><span>한국어</span></a>')
+LANG_TOGGLE = '<button class="lang-toggle" onclick="sfLang.toggle()">한국어</button>'
+FORCE_EN = ' data-force-lang="en"'  # without the p-lang twin, i18n.js would follow the browser language
+
+
+def patch_language_switch(text, ko_url, open_):
+    """Add or remove the two language buttons of an English tool page."""
+    if not open_:
+        text = re.sub(r'[ \t]*<a class="p-lang".*?</a>[ \t]*\n?', "", text, flags=re.S)
+        text = re.sub(r'<button class="lang-toggle"[^>]*>.*?</button>', "", text, flags=re.S)
+        return text if FORCE_EN in text else text.replace('<html lang="en"', '<html lang="en"' + FORCE_EN, 1)
+    text = text.replace(FORCE_EN, "", 1)
+    if 'class="p-lang"' not in text:
+        text = text.replace('<button class="theme-toggle"', P_LANG.format(path=ko_url[len(BASE):]) + '\n      <button class="theme-toggle"', 1)
+    if 'class="lang-toggle"' not in text:
+        text = re.sub(r'(<a [^>]*data-i18n="nav_back"[^>]*>.*?</a>)', lambda m: m.group(1) + LANG_TOGGLE, text, count=1, flags=re.S)
+    return text
+
+
+def patch_english_original(src_path, en_url, ko_url, ko_open=True):
+    """Targeted text edit: the hreflang alternate block and, for tools, the language buttons. Nothing else."""
     text = src_path.read_text(encoding="utf-8")
+    if src_path.parent.parent.name == "tools":
+        text = patch_language_switch(text, ko_url, ko_open)
     triple = (
         f'  <link rel="alternate" hreflang="en" href="{en_url}" />\n'
         f'  <link rel="alternate" hreflang="ko" href="{ko_url}" />\n'
@@ -280,7 +314,8 @@ def patch_english_original(src_path, en_url, ko_url):
     else:
         m = re.search(r'</title>[ \t]*\n', new_text)
         pos = m.end()
-    new_text = new_text[:pos] + triple + new_text[pos:]
+    if ko_open:  # a page with no twin needs no hreflang at all
+        new_text = new_text[:pos] + triple + new_text[pos:]
     write_page(src_path, new_text)
 
 
@@ -333,6 +368,8 @@ def update_sitemap(slugs):
         lines.append("    <changefreq>monthly</changefreq>")
         lines.append("    <priority>0.8</priority>")
         lines.append("  </url>")
+        if not has_ko(s.split("/")[0]):
+            continue
         lines.append("  <url>")
         lines.append(f"    <loc>{BASE}/{s}/ko/</loc>")
         lines.append("    <changefreq>monthly</changefreq>")
@@ -348,7 +385,8 @@ def write_llms_txt(tool_dirs):
     lines = ["# StackFreeks Tools", "",
              "> Free browser-based tools for developers and server admins: VPS and server sizing calculators, "
              "config generators, converters and quick tests. Everything runs in the browser — no account, no upload.",
-             "", "Each tool page is in English with a Korean version at the same URL plus `ko/`.", "", "## Tools", ""]
+             "", "Each tool page is in English with a Korean version at the same URL plus `ko/`." if TOOLS_KO_OPEN else
+             "Tool pages are in English. Tests (`/test/`) also have a Korean version at the same URL plus `ko/`.", "", "## Tools", ""]
     for d in tool_dirs:
         soup = make_soup((d / "index.html").read_text(encoding="utf-8"))
         name = soup.title.get_text().split(" — ")[0].split(" | ")[0].strip()
@@ -381,18 +419,21 @@ def main():
         en_url = f"{BASE}/{d.parent.name}/{slug}/"
         ko_url = f"{BASE}/{d.parent.name}/{slug}/ko/"
         src = d / "index.html"
-        build_ko_page(src, en_url, ko_url, slug, d / "ko" / "index.html")
-        patch_english_original(src, en_url, ko_url)
-        generated += 1
+        ko_open = has_ko(d.parent.name)
+        patch_english_original(src, en_url, ko_url, ko_open)  # first: the Korean copy is made from its language buttons
+        if ko_open:
+            build_ko_page(src, en_url, ko_url, slug, d / "ko" / "index.html")
+            generated += 1
 
     # noindex pages stay live but leave the sitemap (2026-12-05: generic tools pulled while the site recovers indexing)
     indexed = [f"{d.parent.name}/{d.name}" for d in tool_dirs if NOINDEX not in (d / "index.html").read_text(encoding="utf-8")]
     update_sitemap(indexed)
     write_llms_txt(tool_dirs)
 
-    print(f"\nGenerated {generated} KO pages ({len(slugs)} tools + 1 tool list).")
-    print(f"Patched {generated} English originals' hreflang blocks.")
-    print(f"Updated sitemap.xml ({len(indexed)} EN tools + {len(indexed)} KO tools + tool lists + {len(handwritten_urls())} hand-written pages, {len(slugs) - len(indexed)} noindex tools left out).")
+    ko_indexed = sum(has_ko(s.split("/")[0]) for s in indexed)
+    print(f"\nGenerated {generated} KO pages (tool list included; Korean tool pages {'open' if TOOLS_KO_OPEN else 'closed'}).")
+    print(f"Patched {len(slugs) + 1} English originals' hreflang blocks.")
+    print(f"Updated sitemap.xml ({len(indexed)} EN tools + {ko_indexed} KO tools + tool lists + {len(handwritten_urls())} hand-written pages, {len(slugs) - len(indexed)} noindex tools left out).")
     if warnings:
         print(f"\n{len(warnings)} WARNING(s):")
         for w in warnings:
