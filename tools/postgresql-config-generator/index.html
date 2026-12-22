@@ -33,6 +33,7 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* PostgreSQL Config Generator — tool-specific only; the shell lives in /shared/sf.css */
@@ -47,6 +48,28 @@
     .tool input[type="number"] { font-variant-numeric: tabular-nums; }
     .hint { font-size: 13px; color: var(--text-3); margin-top: 4px; line-height: 1.5; }
 
+    #answer { display: block; height: auto; padding: 20px; margin-bottom: 12px; }
+    #answer:hover { transform: none; }
+    .ans-big { font-family: var(--font-d); font-weight: 400; font-size: clamp(25px, 7.6vw, 38px); line-height: 1.15; }
+    .mem { position: relative; display: flex; height: 40px; margin: 12px 0 10px; border: 3px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+    .mem > span { min-width: 2px; border-right: 2px solid var(--line); }
+    .mem .s, .key .s { background: var(--butter); }
+    .mem .c, .key .c { background: var(--orange); }
+    .mem .m, .key .m { background: var(--steel); }
+    .key .f { background: var(--surface-2); }
+    .mem i { position: absolute; top: -8px; bottom: -8px; width: 0; border-left: 4px dashed var(--danger); }
+    .key { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 8px 12px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 13px; line-height: 1.3; }
+    .key li { display: grid; align-content: start; grid-template-columns: 14px minmax(0, 1fr); gap: 0 7px; align-items: center; color: var(--text-2); }
+    .key li::before { content: none; }
+    .key span { width: 14px; height: 14px; border: 2px solid var(--line); border-radius: 3px; }
+    .key b { color: var(--text-1); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .key small { grid-column: 2; font-size: 12px; }
+    .ans-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+    .ans-go p { flex: 1 1 260px; color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .warn { margin: 0 0 12px; padding: 10px 12px; border: 2px dashed var(--danger); border-radius: 6px; font-size: var(--fs-s); line-height: 1.5; }
+    .tool label { color: var(--text-1); }
+    .tool .disclaimer { padding: 10px 12px; }
+    @media (max-width: 480px) { #answer { padding: 14px; } #egs { gap: 6px; margin-bottom: 10px; } #egs button { padding: 6px 10px; } }
     .conf-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
     .conf-head .card-label { font-family: var(--font-mono); }
     .conf-output { margin: 0; padding: 14px 16px; font-size: 13px; line-height: 1.7; color: var(--text-1); white-space: pre; overflow-x: auto; }
@@ -102,11 +125,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>PostgreSQL Config Generator</h1>
-        <p>Enter your RAM, CPU cores and workload, and get a tuned postgresql.conf — a free PGTune alternative that runs in your browser.</p>
+        <p>Enter your RAM, CPU cores and workload. Get a tuned postgresql.conf and see where the memory goes.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">PostgreSQL 설정 생성기</div>
-        <p>RAM, CPU 코어 수, 워크로드를 입력하면 튜닝된 postgresql.conf를 즉시 생성합니다. 브라우저에서 동작하는 무료 PGTune 대안입니다.</p>
+        <p>RAM, CPU 코어 수, 워크로드를 넣으면 튜닝된 postgresql.conf와 메모리가 어디에 쓰이는지 보여 드려요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -117,7 +140,26 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <!-- The answer first: shared_buffers and where the server's RAM goes -->
+    <div class="card" id="answer">
+      <div class="eg-row" id="egs">
+        <button type="button" data-v="2,1,ssd,web" data-i18n="eg_small">Small VPS</button>
+        <button type="button" data-v="4,2,ssd,web" data-i18n="eg_web">Web app</button>
+        <button type="button" data-v="16,8,nvme,oltp" data-i18n="eg_oltp">Busy shop</button>
+        <button type="button" data-v="32,8,nvme,dw" data-i18n="eg_dw">Reports</button>
+        <button type="button" data-v="16,8,nvme,desktop" data-i18n="eg_lap">Laptop</button>
+      </div>
+      <p class="ans-big" id="ansBig" aria-live="polite">—</p>
+      <div class="mem" id="mem" role="img"></div>
+      <ul class="key" id="memKey"></ul>
+      <p class="warn" id="warn" role="status" hidden></p>
+      <div class="ans-go">
+        <button class="btn btn-primary" type="button" id="copyCmd" data-i18n="copy_cmd">Copy setup commands</button>
+        <p id="ansSub"></p>
+      </div>
+    </div>
+
     <div class="tool-grid">
 
       <!-- Input card -->
@@ -125,17 +167,19 @@
         <p class="card-label" data-i18n="tool_input_label">Server &amp; Workload</p>
 
         <div class="form-group">
-          <label data-i18n="tool_ram_lbl">Total RAM (GB)</label>
-          <input type="number" id="ram" value="4" min="0.5" step="0.5" oninput="recalc()" />
+          <label for="ram" data-i18n="tool_ram_lbl">Total RAM (GB)</label>
+          <input type="number" id="ram" value="4" min="0.5" step="any" oninput="recalc()" aria-describedby="err-ram" />
+          <p class="error-text" id="err-ram" role="alert" hidden></p>
         </div>
 
         <div class="form-group">
-          <label data-i18n="tool_cpu_lbl">CPU cores (vCPU)</label>
-          <input type="number" id="cpu" value="2" min="1" step="1" oninput="recalc()" />
+          <label for="cpu" data-i18n="tool_cpu_lbl">CPU cores (vCPU)</label>
+          <input type="number" id="cpu" value="2" min="1" step="1" oninput="recalc()" aria-describedby="err-cpu" />
+          <p class="error-text" id="err-cpu" role="alert" hidden></p>
         </div>
 
         <div class="form-group">
-          <label data-i18n="tool_storage_lbl">Storage type</label>
+          <label for="storage" data-i18n="tool_storage_lbl">Storage type</label>
           <select id="storage" onchange="recalc()">
             <option value="ssd">SSD</option>
             <option value="nvme">NVMe</option>
@@ -145,7 +189,7 @@
         </div>
 
         <div class="form-group">
-          <label data-i18n="tool_version_lbl">PostgreSQL version</label>
+          <label for="pgver" data-i18n="tool_version_lbl">PostgreSQL version</label>
           <select id="pgver" onchange="recalc()">
             <option value="19">19</option>
             <option value="18" selected>18</option>
@@ -157,7 +201,7 @@
         </div>
 
         <div class="form-group">
-          <label data-i18n="tool_workload_lbl">Workload type</label>
+          <label for="workload" data-i18n="tool_workload_lbl">Workload type</label>
           <select id="workload" onchange="onWorkloadChange()">
             <option value="web" data-i18n="x_web_application">Web application</option>
             <option value="oltp" data-i18n="x_oltp_transactional">OLTP (transactional)</option>
@@ -168,21 +212,22 @@
         </div>
 
         <div class="form-group">
-          <label data-i18n="tool_conn_lbl">Max connections</label>
-          <input type="number" id="conn" value="200" min="1" step="1" oninput="connTouched=this.value!=='';recalc()" onblur="recalc()" />
+          <label for="conn" data-i18n="tool_conn_lbl">Max connections</label>
+          <input type="number" id="conn" value="200" min="1" step="1" oninput="connTouched=this.value!==''||this.validity.badInput;recalc()" onblur="recalc()" aria-describedby="err-conn" />
+          <p class="error-text" id="err-conn" role="alert" hidden></p>
           <p class="hint" data-i18n="tool_conn_hint">Leave the workload default unless you know your real peak. Use a pooler like PgBouncer for high counts.</p>
         </div>
-        <p class="error-text" id="inErr" role="alert" hidden></p>
       </div>
 
       <!-- Results card -->
       <div class="card-box">
         <div class="conf-head">
           <p class="card-label" style="margin-bottom:0;" data-i18n="tool_results_label">postgresql.conf</p>
-          <button class="btn btn-secondary btn-copy" id="copyBtn" onclick="copyConf()" data-i18n="tool_copy_btn">Copy</button>
+          <button class="btn btn-secondary btn-copy" id="copyBtn" data-i18n="tool_copy_btn">Copy</button>
         </div>
 
-        <pre class="conf-output" id="confOut">…</pre>
+        <pre class="conf-output" id="confOut" tabindex="0">…</pre>
+        <p class="hint" data-i18n="conf_hint">Paste at the end of postgresql.conf: the last value wins. Find the file with: sudo -u postgres psql -c "SHOW config_file"</p>
 
         <div class="plan-box">
           <div class="plan-box-label" data-i18n="tool_plan_label">Matched Vultr Plan</div>
@@ -222,12 +267,12 @@
     <div class="lang-en">
       <h2 class="guide-title">About this PostgreSQL config generator</h2>
       <p>PostgreSQL ships with conservative defaults that assume a shared machine with very little memory — <code>shared_buffers</code> of 128 MB, <code>work_mem</code> of 4 MB, and planner cost constants tuned for spinning disks. On a modern VPS or dedicated database server those defaults leave most of your RAM unused and force queries to spill sorts and hashes to disk. This tool generates a tuned <code>postgresql.conf</code> snippet from six inputs: total RAM, CPU cores, storage type, PostgreSQL version, workload type, and expected maximum connections.</p>
-      <p>It uses the formulas of <a href="https://github.com/le0pard/pgtune" target="_blank" rel="noopener">PGTune</a>, checked against its source on 2026-12-23 for Linux and a database about as big as RAM: <code>shared_buffers</code> at 25% of RAM (1/16 for desktop use), <code>effective_cache_size</code> at 75% of RAM, <code>work_mem</code> derived from available memory divided by connections plus parallel workers and never below 4 MB, <code>maintenance_work_mem</code> at 1/16 of RAM (1/8 for data warehouses) capped at 8 GB, <code>wal_buffers</code> at 1/32 of shared_buffers capped at 16 MB, workload-specific <code>min_wal_size</code> / <code>max_wal_size</code>, <code>checkpoint_completion_target</code> of 0.9, <code>default_statistics_target</code> of 100 (500 for data warehouses), <code>random_page_cost</code> of 1.1 for SSD/NVMe or 4 for HDD and data warehouses, <code>effective_io_concurrency</code>, and parallel worker settings when you have 4 or more cores. It is useful for developers deploying Postgres to a Vultr VPS, DevOps engineers sizing a managed database, and anyone comparing their current config against a known-good baseline.</p>
+      <p>It uses the formulas of <a href="https://github.com/le0pard/pgtune" target="_blank" rel="noopener">PGTune</a>, checked against its source on 2026-12-23 for Linux and a database about as big as RAM: <code>shared_buffers</code> at 25% of RAM (1/16 for desktop use), <code>effective_cache_size</code> at 75% of RAM (25% for desktop use), <code>work_mem</code> derived from available memory divided by connections plus parallel workers and never below 4 MB, <code>maintenance_work_mem</code> at 1/16 of RAM (1/8 for data warehouses) capped at 8 GB, <code>wal_buffers</code> at 1/32 of shared_buffers capped at 16 MB, workload-specific <code>min_wal_size</code> / <code>max_wal_size</code>, <code>checkpoint_completion_target</code> of 0.9, <code>default_statistics_target</code> of 100 (500 for data warehouses), <code>random_page_cost</code> of 1.1 for SSD/NVMe or 4 for HDD and data warehouses, <code>effective_io_concurrency</code>, and parallel worker settings when you have 4 or more cores. It is useful for developers deploying Postgres to a Vultr VPS, DevOps engineers sizing a managed database, and anyone comparing their current config against a known-good baseline.</p>
     </div>
     <div class="lang-ko">
       <h2 class="guide-title">PostgreSQL 설정 생성기 소개</h2>
       <p>PostgreSQL의 기본 설정은 메모리가 거의 없는 공유 서버를 가정한 보수적인 값입니다 — <code>shared_buffers</code> 128MB, <code>work_mem</code> 4MB, 그리고 HDD 기준의 플래너 비용 상수입니다. 최신 VPS나 전용 DB 서버에서는 이 기본값이 대부분의 RAM을 놀리고, 정렬·해시 연산을 디스크로 넘기게 만듭니다. 이 도구는 총 RAM, CPU 코어 수, 스토리지 타입, PostgreSQL 버전, 워크로드 유형, 예상 최대 커넥션 수 6가지 입력으로 튜닝된 <code>postgresql.conf</code> 스니펫을 생성합니다.</p>
-      <p><a href="https://github.com/le0pard/pgtune" target="_blank" rel="noopener">PGTune</a>의 공식을 씁니다. 2026-12-23에 원본 코드와 견줘 확인했고, Linux와 RAM만 한 크기의 데이터베이스를 기준으로 합니다: <code>shared_buffers</code>는 RAM의 25%(데스크톱은 1/16), <code>effective_cache_size</code>는 RAM의 75%, <code>work_mem</code>은 가용 메모리를 커넥션과 병렬 워커를 더한 수로 나눈 값(최소 4MB), <code>maintenance_work_mem</code>은 RAM의 1/16(데이터 웨어하우스는 1/8, 최대 8GB), <code>wal_buffers</code>는 shared_buffers의 1/32(최대 16MB), 워크로드별 <code>min_wal_size</code> / <code>max_wal_size</code>, <code>checkpoint_completion_target</code> 0.9, <code>default_statistics_target</code> 100(데이터 웨어하우스는 500), SSD/NVMe는 <code>random_page_cost</code> 1.1(HDD와 데이터 웨어하우스는 4), <code>effective_io_concurrency</code>, 그리고 코어가 4개 이상일 때 병렬 워커 설정입니다. Vultr VPS에 Postgres를 배포하는 개발자, 매니지드 데이터베이스 사이징을 하는 DevOps 엔지니어, 현재 설정을 검증하려는 모두에게 유용합니다.</p>
+      <p><a href="https://github.com/le0pard/pgtune" target="_blank" rel="noopener">PGTune</a>의 공식을 씁니다. 2026-12-23에 원본 코드와 견줘 확인했고, Linux와 RAM만 한 크기의 데이터베이스를 기준으로 합니다: <code>shared_buffers</code>는 RAM의 25%(데스크톱은 1/16), <code>effective_cache_size</code>는 RAM의 75%(데스크톱은 25%), <code>work_mem</code>은 가용 메모리를 커넥션과 병렬 워커를 더한 수로 나눈 값(최소 4MB), <code>maintenance_work_mem</code>은 RAM의 1/16(데이터 웨어하우스는 1/8, 최대 8GB), <code>wal_buffers</code>는 shared_buffers의 1/32(최대 16MB), 워크로드별 <code>min_wal_size</code> / <code>max_wal_size</code>, <code>checkpoint_completion_target</code> 0.9, <code>default_statistics_target</code> 100(데이터 웨어하우스는 500), SSD/NVMe는 <code>random_page_cost</code> 1.1(HDD와 데이터 웨어하우스는 4), <code>effective_io_concurrency</code>, 그리고 코어가 4개 이상일 때 병렬 워커 설정입니다. Vultr VPS에 Postgres를 배포하는 개발자, 매니지드 데이터베이스 사이징을 하는 DevOps 엔지니어, 현재 설정을 검증하려는 모두에게 유용합니다.</p>
     </div>
   </section>
 
@@ -249,8 +294,8 @@
           <p>Keep the workload default unless you know your real peak. High counts should go through PgBouncer, not raw Postgres.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Copy the config</h3>
-          <p>Click Copy, paste the values into postgresql.conf (or ALTER SYSTEM), and restart Postgres for shared_buffers to take effect.</p>
+          <h3>4. Copy the commands</h3>
+          <p>Click Copy setup commands and paste them into your server's terminal. They save the values with ALTER SYSTEM, restart PostgreSQL and show the new values.</p>
         </div>
       </div>
     </div>
@@ -271,10 +316,48 @@
           <p>실제 피크를 모른다면 워크로드 기본값을 유지하세요. 높은 커넥션은 raw Postgres가 아니라 PgBouncer로 처리해야 합니다.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 설정 복사</h3>
-          <p>Copy를 눌러 postgresql.conf(또는 ALTER SYSTEM)에 붙여넣고, shared_buffers 적용을 위해 Postgres를 재시작하세요.</p>
+          <h3>4. 명령 복사</h3>
+          <p>"설정 명령 복사"를 눌러 서버 터미널에 붙여 넣으세요. ALTER SYSTEM으로 저장하고, PostgreSQL을 재시작하고, 바뀐 값을 보여 줘요.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Sources -->
+  <section class="src-box">
+    <div class="lang-en">
+      <h2>Where the numbers come from</h2>
+      <ul>
+        <li>The values are the same as <a href="https://github.com/le0pard/pgtune" target="_blank" rel="noopener">PGTune</a>'s, for Linux and a database about as big as RAM. We compared them with its source on 2026-12-23.</li>
+        <li>The <a href="https://www.postgresql.org/docs/current/runtime-config-resource.html" target="_blank" rel="noopener">PostgreSQL manual</a> says 25% of RAM is a reasonable start for shared_buffers on a dedicated server, and that more than 40% rarely works better.</li>
+        <li>The manual also says work_mem is used per sort or hash, so many sessions together can use many times that value. The picture counts one sort for each connection. A complex query can use more.</li>
+        <li><a href="https://www.postgresql.org/docs/current/view-pg-settings.html" target="_blank" rel="noopener">pg_settings</a> tells you which values wait for a restart: look for <code>pending_restart = t</code>. <a href="https://www.postgresql.org/docs/current/sql-altersystem.html" target="_blank" rel="noopener">ALTER SYSTEM</a> saves values in postgresql.auto.conf, and they win over postgresql.conf.</li>
+      </ul>
+      <h3>When it does not fit</h3>
+      <ul>
+        <li>Your app or Redis runs on the same server. Enter only the RAM you can give to PostgreSQL.</li>
+        <li>Managed databases (such as Amazon RDS) do not allow ALTER SYSTEM. Set the values in their control panel.</li>
+        <li>On Red Hat, Rocky or Alma Linux the service has the version in its name, like <code>postgresql-18</code>. Change the restart line.</li>
+      </ul>
+      <h3>Check it on your server</h3>
+      <p>After a normal day, run <code>SELECT datname, temp_files, temp_bytes FROM pg_stat_database;</code>. If temp_bytes grows fast, sorts go to disk and work_mem is too small. To undo one value: <code>ALTER SYSTEM RESET work_mem;</code>. If PostgreSQL does not start, remove the bad line from postgresql.auto.conf in the data folder.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>숫자는 어디서 왔나요</h2>
+      <ul>
+        <li>값은 <a href="https://github.com/le0pard/pgtune" target="_blank" rel="noopener">PGTune</a>과 같아요. Linux, RAM만 한 크기의 데이터베이스 기준이고 2026-12-23에 원본 코드와 견줬어요.</li>
+        <li><a href="https://www.postgresql.org/docs/current/runtime-config-resource.html" target="_blank" rel="noopener">PostgreSQL 설명서</a>는 전용 서버라면 shared_buffers를 RAM의 25%로 시작하고, 40%를 넘겨도 더 좋아지는 일은 드물다고 해요.</li>
+        <li>work_mem은 정렬·해시 하나마다 쓰여서 여러 세션이 모이면 몇 배가 될 수 있어요. 그림은 커넥션마다 정렬 하나로 셌고, 복잡한 쿼리는 더 쓸 수 있어요.</li>
+        <li>재시작을 기다리는 값은 <a href="https://www.postgresql.org/docs/current/view-pg-settings.html" target="_blank" rel="noopener">pg_settings</a>의 <code>pending_restart = t</code>로 알 수 있어요. <a href="https://www.postgresql.org/docs/current/sql-altersystem.html" target="_blank" rel="noopener">ALTER SYSTEM</a>은 postgresql.auto.conf에 저장하고, 이 값이 postgresql.conf보다 우선이에요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>앱이나 Redis가 같은 서버에서 돌 때. PostgreSQL에 줄 수 있는 RAM만 넣으세요.</li>
+        <li>Amazon RDS 같은 매니지드 DB는 ALTER SYSTEM을 막아요. 관리 화면에서 값을 바꾸세요.</li>
+        <li>Red Hat, Rocky, Alma Linux는 서비스 이름에 버전이 붙어요(<code>postgresql-18</code>). 재시작 줄을 바꾸세요.</li>
+      </ul>
+      <h3>내 서버에서 확인하기</h3>
+      <p>하루쯤 쓴 뒤 <code>SELECT datname, temp_files, temp_bytes FROM pg_stat_database;</code>를 실행하세요. temp_bytes가 빨리 늘면 정렬이 디스크로 넘어가는 것이고 work_mem이 작은 거예요. 하나만 되돌리려면 <code>ALTER SYSTEM RESET work_mem;</code>. PostgreSQL이 안 켜지면 데이터 폴더의 postgresql.auto.conf에서 문제가 된 줄을 지우세요.</p>
     </div>
   </section>
 
@@ -424,6 +507,7 @@
 
 <!-- Page-specific i18n -->
   <script src="/shared/vultr-plans.js?v=20261223a"></script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
 <script>
 window.SF_PAGE_I18N = {
   en: {
@@ -449,9 +533,17 @@ window.SF_PAGE_I18N = {
     tool_plan_desc: "Covers the RAM and vCPU you entered — available as a Vultr Cloud Compute VPS or a Vultr Managed Database for PostgreSQL.",
     tool_vultr_cta: "Get this plan on Vultr →",
     tool_disclaimer: "Baseline only. Ported from the published PGTune formulas. Verify against pg_stat_statements, temp file counts and checkpoint frequency under real load, and restart PostgreSQL for settings that require it (shared_buffers, wal_buffers, max_connections).",
-    x_err_ram: "Enter the RAM as 0.5 GB or more.",
-    x_err_cpu: "Enter the CPU cores as a whole number from 1.",
-    x_err_conn: "Enter the connections as a whole number from 1, or clear the box to use the default.",
+    x_err_ram: "Enter the RAM in GB, a number from 0.5 to 24576.",
+    eg_small: "Small VPS", eg_web: "Web app", eg_oltp: "Busy shop", eg_dw: "Reports", eg_lap: "Laptop",
+    copy_cmd: "Copy setup commands",
+    ans_sub: "Paste into the server's terminal (Debian or Ubuntu). {n} values need a restart, {m} do not. The commands restart PostgreSQL once, so open connections drop.",
+    fix_first: "Fix the marked box below to see the settings.",
+    k_shared: "shared_buffers", k_conn: "{n} connections × {w} work_mem", k_maint: "maintenance_work_mem", k_free: "left for Linux and its disk cache", k_over: "over your RAM",
+    mem_aria: "{ram} GB of RAM: {list}",
+    warn_many: "{n} connections are too many for this RAM. If they sort at the same time, the server can run out of memory. ", warn_fit: "About {f} fit. Enter that number, or use PgBouncer.", warn_nofit: "Add RAM or use PgBouncer.",
+    conf_hint: 'Paste at the end of postgresql.conf: the last value wins. Find the file with: sudo -u postgres psql -c "SHOW config_file"',
+    x_err_cpu: "Enter the CPU cores as a whole number from 1 to 1024.",
+    x_err_conn: "Enter the connections as a whole number from 1 to 262143, or clear the box to use the default.",
     x_pg14: "14 (end of life)",
     vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)",
         x_data_warehouse: "Data warehouse",
@@ -485,9 +577,17 @@ window.SF_PAGE_I18N = {
     tool_plan_desc: "입력한 RAM과 vCPU를 채우는 플랜입니다 — Vultr Cloud Compute VPS 또는 PostgreSQL용 Vultr Managed Database로 사용할 수 있습니다.",
     tool_vultr_cta: "Vultr에서 이 플랜 선택 →",
     tool_disclaimer: "기준값일 뿐입니다. 공개된 PGTune 공식을 이식했습니다. 실제 부하에서 pg_stat_statements, 임시 파일 수, 체크포인트 빈도로 검증하고, 재시작이 필요한 설정(shared_buffers, wal_buffers, max_connections)은 PostgreSQL을 재시작하세요.",
-    x_err_ram: "RAM은 0.5GB 이상으로 입력하세요.",
-    x_err_cpu: "CPU 코어는 1 이상의 정수로 입력하세요.",
-    x_err_conn: "커넥션 수는 1 이상의 정수로 입력하세요. 비우면 기본값을 씁니다.",
+    x_err_ram: "RAM은 0.5에서 24576 사이의 숫자(GB)로 입력하세요.",
+    eg_small: "작은 VPS", eg_web: "웹 앱", eg_oltp: "바쁜 쇼핑몰", eg_dw: "보고서", eg_lap: "노트북",
+    copy_cmd: "설정 명령 복사",
+    ans_sub: "서버 터미널에 붙여 넣으세요(Debian·Ubuntu). {n}개 값은 재시작이 필요하고 {m}개는 아니에요. 명령이 PostgreSQL을 한 번 재시작해서 열린 연결이 끊겨요.",
+    fix_first: "아래 표시된 칸을 고치면 설정이 나와요.",
+    k_shared: "shared_buffers", k_conn: "커넥션 {n}개 × work_mem {w}", k_maint: "maintenance_work_mem", k_free: "Linux와 디스크 캐시 몫", k_over: "RAM을 넘는 양",
+    mem_aria: "RAM {ram} GB: {list}",
+    warn_many: "이 RAM에 커넥션 {n}개는 너무 많아요. 한꺼번에 정렬하면 메모리가 바닥날 수 있어요. ", warn_fit: "{f}개쯤이 맞아요. 그 수를 넣거나 PgBouncer를 쓰세요.", warn_nofit: "RAM을 늘리거나 PgBouncer를 쓰세요.",
+    conf_hint: 'postgresql.conf 맨 아래에 붙여 넣으세요. 마지막에 적은 값이 이겨요. 파일 위치: sudo -u postgres psql -c "SHOW config_file"',
+    x_err_cpu: "CPU 코어는 1에서 1024 사이의 정수로 입력하세요.",
+    x_err_conn: "커넥션 수는 1에서 262143 사이의 정수로 입력하세요. 비우면 기본값을 씁니다.",
     x_pg14: "14 (지원 끝남)",
     vultr_sub: "최대 $300 무료 크레딧 — 30일 유효 (기간 한정 혜택)",
         x_data_warehouse: "데이터 웨어하우스",
@@ -521,7 +621,7 @@ const STORAGE = {
 };
 const MIN_WORK_MEM = 4 * MB;
 
-let connTouched = false;
+let connTouched = false, cmds = "";
 const el = function (id) { return document.getElementById(id); };
 const downMb = function (kb) { return Math.floor(kb / MB) * MB; };
 // The first recalc() runs before /shared/i18n.js has loaded.
@@ -566,19 +666,32 @@ function tune(ramGb, cpu, storage, ver, workload, connIn) {
 // Blank, zero, negative or fractional-core input: say so, never swap in another number.
 function readInputs() {
   const ram = parseFloat(el("ram").value), cpu = Number(el("cpu").value), conn = Number(el("conn").value);
-  const bad = !(ram >= 0.5 && ram <= 24576) ? ["ram", "x_err_ram"]
-    : !(cpu >= 1 && cpu <= 1024 && cpu % 1 === 0) ? ["cpu", "x_err_cpu"]
-    : connTouched && !(conn >= 1 && conn <= 262143 && conn % 1 === 0) ? ["conn", "x_err_conn"] : null;
-  ["ram", "cpu", "conn"].forEach(function (id) { el(id).setAttribute("aria-invalid", String(!!bad && bad[0] === id)); });
+  const ok = {
+    ram: ram >= 0.5 && ram <= 24576,
+    cpu: cpu >= 1 && cpu <= 1024 && cpu % 1 === 0,
+    conn: !connTouched || (conn >= 1 && conn <= 262143 && conn % 1 === 0),
+  };
+  let bad = false;
+  for (const id in ok) {
+    bad = bad || !ok[id];
+    el(id).setAttribute("aria-invalid", String(!ok[id]));
+    el("err-" + id).hidden = ok[id];
+    el("err-" + id).textContent = ok[id] ? "" : tx("x_err_" + id);
+  }
   return { ram: ram, cpu: cpu, conn: connTouched ? conn : 0, bad: bad };
 }
 
 function recalc() {
   const i = readInputs();
-  el("inErr").hidden = !i.bad;
-  el("copyBtn").disabled = !!i.bad;
+  el("copyBtn").disabled = el("copyCmd").disabled = i.bad;
+  el("mem").hidden = el("memKey").hidden = i.bad;
   if (i.bad) {
-    el("inErr").textContent = tx(i.bad[1]);
+    cmds = "";
+    el("warn").hidden = true;
+    el("ansBig").textContent = "—";
+    el("ansSub").textContent = tx("fix_first");
+    document.querySelectorAll("#egs button").forEach(function (b) { b.setAttribute("aria-pressed", "false"); });
+    SFTool.set("postgresql.conf", "—", false);
     el("confOut").textContent = "—";
     el("planTitle").textContent = "—";
     return;
@@ -587,13 +700,17 @@ function recalc() {
   const wl = WORKLOADS[wlKey], r = tune(i.ram, i.cpu, storeKey, ver, wlKey, i.conn);
   if (!connTouched && document.activeElement !== el("conn")) el("conn").value = r.conn;
 
-  const lines = [];
-  const set = function (k, v, note) { lines.push((k + " = " + v).padEnd(42) + (note ? "  # " + note : "")); };
+  // A note that starts with "restart" marks a setting PostgreSQL reads only at start (context "postmaster").
+  const lines = [], now = [], boot = [], sql = [];
+  const set = function (k, v, note) {
+    const b = /^restart\b/.test(note || ""), n = (note || "").replace(/^restart(\. )?/, "");
+    (b ? boot : now).push((k + " = " + v).padEnd(34) + (n ? "  # " + n : ""));
+    sql.push("ALTER SYSTEM SET " + k + " = '" + v + "';");
+  };
   lines.push("# postgresql.conf, made with StackFreeks PostgreSQL Config Generator");
   lines.push("# " + i.ram + " GB RAM / " + i.cpu + " vCPU / " + STORAGE[storeKey].label + " / PostgreSQL " + ver + " / " + wlKey + " / " + r.conn + " connections");
   lines.push("# PGTune formulas. Review before using in production.");
   if (r.tooMany) lines.push("# WARNING: " + r.conn + " connections are too many for this RAM. work_mem is held at 4MB,", "# so the server can run out of memory under load. Use fewer, or PgBouncer.");
-  lines.push("");
   set("max_connections", r.conn, "restart");
   set("shared_buffers", pgUnit(r.shared), "restart. RAM / " + wl.sharedDiv);
   set("effective_cache_size", pgUnit(r.cache), Math.round(wl.cacheFrac * 100) + "% of RAM, a planner hint");
@@ -613,57 +730,65 @@ function recalc() {
   if (r.avMem) set("autovacuum_work_mem", pgUnit(r.avMem));
   if (ver === 16) set("vacuum_buffer_usage_limit", "2MB", "the default from version 17");
   if (wlKey === "desktop") { set("wal_level", "minimal", "restart. No replication or point-in-time recovery"); set("max_wal_senders", 0, "restart"); }
-  lines.push("");
   if (r.parallel) {
     set("max_worker_processes", r.workerProcs, "restart");
     set("max_parallel_workers", r.maxParallel);
     set("max_parallel_workers_per_gather", r.gather);
     set("max_parallel_maintenance_workers", r.maintWorkers);
-  } else {
-    lines.push("# Parallel query settings: the defaults are fine below 4 vCPU");
   }
+  lines.push("", "# --- These need a restart ---", ...boot, "", "# --- A reload is enough for these ---", ...now);
+  if (!r.parallel) lines.push("", "# Parallel query settings: the defaults are fine below 4 vCPU");
   if (r.shared >= 2 * GB) lines.push("", "# shared_buffers is 2GB or more: reserve Linux huge pages (vm.nr_hugepages)", "# to save page-table memory. huge_pages = try is already the default.");
   el("confOut").textContent = lines.map(function (l) { return l.trimEnd(); }).join("\n");
+  cmds = lines.slice(1, 2).concat("sudo -u postgres psql <<'SQL'", sql, "SQL",
+    "sudo systemctl restart postgresql",
+    "sudo -u postgres psql -c \"SELECT name, current_setting(name) AS value, pending_restart FROM pg_settings WHERE name IN ('shared_buffers', 'work_mem', 'max_connections')\"").join("\n") + "\n";
+  drawMemory(i, r);
+  el("ansSub").textContent = fill("ans_sub", { n: boot.length, m: now.length });
+  const pick = [i.ram, i.cpu, storeKey, wlKey].join(",");
+  document.querySelectorAll("#egs button").forEach(function (b) { b.setAttribute("aria-pressed", String(!connTouched && b.dataset.v === pick)); });
+  SFTool.set(i.ram + " GB, " + i.cpu + " vCPU", "shared_buffers " + pgUnit(r.shared), true);
 
   const plan = SF_VULTR.pick(i.ram, i.cpu);
   el("planTitle").textContent = SF_VULTR.label(plan) + (plan && plan.ram > i.ram ? " — " + tx("x_next_tier_up_for_headroom") : "");
 }
-document.addEventListener("sfLangChanged", recalc);
 
-function copyConf() {
-  const text = document.getElementById("confOut").textContent;
-  const btn = document.getElementById("copyBtn");
-  const done = function () {
-    const label = btn.textContent;
-    btn.textContent = sfT('x_copied_s') + ' ✓';
-    setTimeout(function () { btn.textContent = label; }, 1500);
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done).catch(function () {
-      fallbackCopy(text); done();
-    });
-  } else {
-    fallbackCopy(text); done();
-  }
-}
-function fallbackCopy(text) {
-  const ta = document.createElement("textarea");
-  ta.value = text;
-  ta.style.position = "fixed";
-  ta.style.opacity = "0";
-  document.body.appendChild(ta);
-  ta.select();
-  try { document.execCommand("copy"); } catch (e) {}
-  document.body.removeChild(ta);
+const fill = function (k, o) { return tx(k).replace(/\{(\w+)\}/g, function (m, x) { return o[x]; }); };
+const size = function (kb) { return kb >= GB ? +(kb / GB).toFixed(1) + " GB" : Math.round(kb / MB) + " MB"; };
+
+// RAM as one bar: shared_buffers, one work_mem per connection, one maintenance job, the rest.
+function drawMemory(i, r) {
+  const ram = i.ram * GB, conns = r.conn * r.work, used = r.shared + conns + r.maint, full = Math.max(ram, used);
+  el("ansBig").textContent = "shared_buffers = " + pgUnit(r.shared);
+  const parts = [["s", r.shared, tx("k_shared")], ["c", conns, fill("k_conn", { n: r.conn, w: pgUnit(r.work) })], ["m", r.maint, tx("k_maint")]];
+  el("mem").innerHTML = parts.map(function (x) { return '<span class="' + x[0] + '" style="width:' + (x[1] / full * 100).toFixed(2) + '%"></span>'; }).join("") +
+    (used > ram ? '<i style="left:' + (ram / full * 100).toFixed(2) + '%"></i>' : "");
+  parts.push(["f", Math.abs(ram - used), tx(used > ram ? "k_over" : "k_free")]);
+  el("memKey").innerHTML = parts.map(function (x) { return '<li><span class="' + x[0] + '"></span><b>' + size(x[1]) + "</b><small>" + x[2] + "</small></li>"; }).join("");
+  el("mem").setAttribute("aria-label", fill("mem_aria", { ram: i.ram, list: parts.map(function (x) { return size(x[1]) + " " + x[2]; }).join(", ") }));
+  const fit = Math.floor((ram - r.shared) / (MIN_WORK_MEM * 3)) - r.maxParallel;
+  el("warn").hidden = !r.tooMany;
+  if (r.tooMany) el("warn").textContent = fill("warn_many", { n: r.conn }) + (fit > 0 ? fill("warn_fit", { f: fit }) : tx("warn_nofit"));
 }
 
-// FAQ accordion
+
 function toggleFaq(btn) {
   btn.closest(".faq-item").classList.toggle("open");
 }
 
 // Re-render the matched-plan line when the language changes
 document.addEventListener("sfLangChanged", recalc);
+
+el("copyCmd").addEventListener("click", function () { SFTool.copy(el("copyCmd"), cmds); });
+el("copyBtn").addEventListener("click", function () { SFTool.copy(el("copyBtn"), el("confOut").textContent); });
+el("egs").addEventListener("click", function (e) {
+  if (!e.target.dataset.v) return;
+  const v = e.target.dataset.v.split(",");
+  ["ram", "cpu", "storage", "workload"].forEach(function (id, n) { el(id).value = v[n]; });
+  connTouched = false;
+  recalc();
+});
+SFTool.bar({ watch: "#ansBig", text: tx("copy_cmd"), copy: function () { return cmds; } });
 
 // Init
 recalc();
