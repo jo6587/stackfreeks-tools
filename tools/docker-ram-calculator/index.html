@@ -16,10 +16,10 @@
   <meta property="og:url" content="https://tools.stackfreeks.com/tools/docker-ram-calculator/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="StackFreeks Tools" />
-  <meta property="og:image" content="https://tools.stackfreeks.com/tools/docker-ram-calculator/og.png" />
+  <meta property="og:image" content="https://tools.stackfreeks.com/shared/og-default.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta name="twitter:image" content="https://tools.stackfreeks.com/tools/docker-ram-calculator/og.png" />
+  <meta name="twitter:image" content="https://tools.stackfreeks.com/shared/og-default.png" />
   <meta name="twitter:card" content="summary_large_image" />
 
 
@@ -30,6 +30,7 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Docker RAM Calculator — tool-specific only; the shell lives in /shared/sf.css */
@@ -40,46 +41,60 @@
     .tool .card + .card { margin-top: 12px; }
     .card-label { font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); margin-bottom: 16px; }
     input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
-    .btn-remove { width: 36px; height: 36px; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-3); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color 0.15s, color 0.15s; flex-shrink: 0; font-family: var(--font); }
+    .btn-remove { width: 44px; height: 44px; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-3); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color 0.15s, color 0.15s; flex-shrink: 0; font-family: var(--font); }
     .btn-remove:hover { border-color: var(--danger); color: var(--danger); }
     .btn-add { background: transparent; border: 1px dashed var(--border-2); border-radius: var(--radius-s); color: var(--text-3); font-size: 13px; font-weight: 500; padding: 9px 16px; cursor: pointer; font-family: var(--font); width: 100%; transition: border-color 0.15s, color 0.15s; letter-spacing: -0.01em; }
     .btn-add:hover { border-color: var(--accent); color: var(--accent-text); }
-    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border-radius: var(--radius-s); overflow: hidden; margin-bottom: 16px; }
-    .summary-cell { background: var(--surface-2); padding: 14px 16px; }
-    .summary-label { font-size: 12px; color: var(--text-3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
-    .summary-val { font-size: 1.1rem; font-weight: 500; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .summary-val.accent { color: var(--accent-text); }
-    .total-row { background: var(--surface-2); border: 1px solid var(--border-2); border-radius: var(--radius); padding: 20px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-    .total-label { font-size: 12px; color: var(--text-2); margin-bottom: 4px; }
-    .total-val { font-size: 2rem; font-weight: 500; letter-spacing: -0.04em; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .total-unit { font-size: 14px; color: var(--text-3); margin-left: 4px; }
+    .total-label { font-size: 13px; color: var(--text-2); margin-bottom: 4px; }
+    .total-val { font-size: 2rem; color: var(--text-1); font-variant-numeric: tabular-nums; }
+    .total-unit { color: var(--text-2); }
+    #answer { padding: 20px; }
+    .ans-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 4px 20px; margin-bottom: 10px; }
+    .ans-head .total-val { font-family: var(--font-d); font-weight: 400; font-size: 44px; line-height: 1; }
+    .ans-head .total-unit { font-size: 20px; }
+    .ans-plan { color: var(--text-2); font-size: var(--fs-s); }
+    .srv { display: flex; gap: 3px; height: 92px; padding: 6px; border: 3px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+    .srv > i { display: grid; place-items: center; min-width: 4px; overflow: hidden; border: 2px solid var(--camp-ink); border-radius: 4px; color: var(--camp-ink); font-style: normal; font-size: 13px; font-weight: 600; white-space: nowrap;
+      background: repeating-linear-gradient(90deg, transparent 0 10px, rgb(59 36 24 / .12) 10px 12px), var(--c); }
+    .srv > i.sys { background: var(--steel); color: var(--camp-ink); }
+    .srv > i.buf { border-style: dashed; background: transparent; border-color: var(--line-2); color: var(--text-2); }
+    .srv > i.free { border-color: transparent; background: transparent; color: var(--text-2); font-weight: 400; }
+    .srv-key { margin-top: 8px; color: var(--text-2); font-size: var(--fs-s); }
+    .sum-table { width: 100%; border-collapse: collapse; font-size: var(--fs-m); }
+    .sum-table td { padding: 8px 0; border-bottom: 1px solid var(--border); color: var(--text-2); }
+    .sum-table td + td { color: var(--text-1); text-align: right; font-variant-numeric: tabular-nums; }
+    .sum-table .sum-all td { border-bottom: 0; color: var(--text-1); font-weight: 700; }
+    .yaml { max-height: 320px; margin: 10px 0 12px; padding: 14px; overflow: auto; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
+    .srv-key span { display: inline-flex; align-items: center; gap: 6px; margin: 0 14px 4px 0; color: var(--text-1); }
+    .srv-key span i { width: 14px; height: 14px; border: 2px solid var(--camp-ink); border-radius: 3px; background: var(--c); }
     .vps-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .vps-table th { text-align: left; font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; padding: 0 12px 10px; border-bottom: 1px solid var(--border); }
     .vps-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); color: var(--text-2); vertical-align: middle; }
     .vps-table tr:last-child td { border-bottom: none; }
     .vps-table td:first-child, .vps-table th:first-child { padding-left: 0; }
+    .vps-table td { white-space: nowrap; }
+    @media (max-width: 480px) { .vps-table td, .vps-table th { padding-inline: 0 8px; } }
     .vps-table td.val { color: var(--text-1); font-variant-numeric: tabular-nums; font-weight: 500; }
     .vps-row-recommended td { background: var(--success); }
     .vps-row-recommended td:first-child { position: relative; }
-    @media (max-width: 640px) {
-      .summary-grid { grid-template-columns: 1fr; }
-      .total-row { flex-direction: column; align-items: flex-start; gap: 8px; }
-    }
     /* form fields fill their column (the old page's generic input rule) */
     .tool :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { width: 100%; }
     /* sf.css gives every input 9px 12px padding; a range track must not get it */
     .tool input[type="range"] { padding: 0; }
     .container-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
-    .container-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 80px 36px; gap: 8px; align-items: end; }
-    .container-row.has-custom { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 90px 80px 36px; }
+    .container-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 80px 44px; gap: 8px; align-items: end; }
+    .container-row.has-custom { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 90px 80px 44px; }
+    .row-err { grid-column: 1 / -1; order: 2; color: var(--danger); font-size: var(--fs-s); }
+    .row-err:empty { display: none; }
     .container-row label { display: block; font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 4px; }
     .badge-rec { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--success-fg); background: var(--success); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
-    .btn-vultr-plan { display: inline-flex; align-items: center; height: 38px; margin-top: 16px; padding: 0 16px; border-radius: var(--radius-s); background: var(--accent-strong); color: var(--accent-fg); font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color var(--t); }
+    .btn-vultr-plan { display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; padding: 0 16px; border-radius: var(--radius-s); background: var(--accent-strong); color: var(--accent-fg); font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color var(--t); }
     .btn-vultr-plan:hover { background: var(--accent-hover); }
     @media (max-width: 640px) {
-      .container-row, .container-row.has-custom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .container-row .field-replicas { grid-column: 1; }
-      .container-row .field-remove { grid-column: 2; justify-self: end; align-self: end; }
+      .container-row, .container-row.has-custom { grid-template-columns: minmax(0, 1fr) 76px 44px; }
+      .container-row.has-custom { grid-template-columns: minmax(0, 1fr) 84px 76px 44px; }
+      .container-row .field-image { grid-column: 1 / -1; order: 1; }
+      .container-row { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
     }
   </style>
   <script type="application/ld+json">
@@ -129,69 +144,62 @@
     </div>
   </header>
 
-  <main id="main" tabindex="-1" class="tool wrap-tool">
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <!-- The answer first: a server drawn to scale, with the containers in it -->
+    <div class="card tool-section" id="answer">
+      <div class="eg-row" id="stacks">
+        <button type="button" data-stack="web" data-i18n="x_st_web">Nginx + Postgres</button>
+        <button type="button" data-stack="wp">WordPress + MySQL</button>
+        <button type="button" data-stack="node">Node.js + Redis</button>
+        <button type="button" data-stack="es">Elasticsearch</button>
+      </div>
+      <div class="ans-head">
+        <div>
+          <div class="total-label" data-i18n="tool_total_label">Recommended RAM</div>
+          <div><span class="total-val" id="totalRam">1</span> <span class="total-unit">GB</span></div>
+        </div>
+        <p class="ans-plan" id="ansPlan"></p>
+      </div>
+      <div class="srv" id="srv" role="img"></div>
+      <p class="srv-key" id="srvKey"></p>
+      <p class="error-text" id="planNote" role="alert"></p>
+    </div>
+
     <!-- Container input card -->
     <div class="card tool-section">
       <p class="card-label" data-i18n="tool_containers_label">Containers</p>
-
       <div class="container-list" id="containerList"></div>
-
-      <button class="btn-add" onclick="addRow()" data-i18n="tool_add_btn">+ Add Container</button>
+      <button class="btn-add" type="button" onclick="addRow()" data-i18n="tool_add_btn">+ Add Container</button>
     </div>
 
     <!-- Results card -->
     <div class="card tool-section" id="resultsCard">
       <p class="card-label" data-i18n="tool_results_label">RAM Estimate</p>
+      <table class="sum-table">
+        <tr><td data-i18n="tool_breakdown_containers">Container RAM</td><td id="sumContainers">0 MB</td></tr>
+        <tr><td data-i18n="tool_breakdown_os">OS Overhead</td><td>512 MB</td></tr>
+        <tr><td data-i18n="tool_breakdown_docker">Docker Overhead</td><td>256 MB</td></tr>
+        <tr><td data-i18n="tool_breakdown_buffer">Buffer (20%)</td><td id="sumBuffer">0 MB</td></tr>
+        <tr class="sum-all"><td data-i18n="tool_raw_label">Raw total</td><td id="rawTotal">0 MB</td></tr>
+      </table>
 
-      <!-- Breakdown grid -->
-      <div class="summary-grid">
-        <div class="summary-cell">
-          <div class="summary-label" data-i18n="tool_breakdown_containers">Container RAM</div>
-          <div class="summary-val" id="sumContainers">0 MB</div>
-        </div>
-        <div class="summary-cell">
-          <div class="summary-label" data-i18n="tool_breakdown_os">OS Overhead</div>
-          <div class="summary-val">512 MB</div>
-        </div>
-        <div class="summary-cell">
-          <div class="summary-label" data-i18n="tool_breakdown_docker">Docker Overhead</div>
-          <div class="summary-val">256 MB</div>
-        </div>
-        <div class="summary-cell">
-          <div class="summary-label" data-i18n="tool_breakdown_buffer">Buffer (20%)</div>
-          <div class="summary-val" id="sumBuffer">0 MB</div>
-        </div>
-      </div>
+      <p class="card-label" data-i18n="x_compose_label" style="margin-top:24px">Memory limits for Docker Compose</p>
+      <p class="hint" data-i18n="x_compose_hint">Save as compose.override.yaml next to your compose.yaml. The service names must match yours. The limit is twice the estimate, so a busy hour does not kill the container.</p>
+      <pre class="yaml" id="yaml" tabindex="0"></pre>
+      <button class="btn btn-primary" type="button" id="copyYaml" data-i18n="x_copy_yaml">Copy limits</button>
 
-      <!-- Total -->
-      <div class="total-row">
-        <div>
-          <div class="total-label" data-i18n="tool_total_label">Recommended RAM</div>
-          <div>
-            <span class="total-val" id="totalRam">1</span>
-            <span class="total-unit">GB</span>
-          </div>
-        </div>
-        <div style="text-align:right;">
-          <div class="summary-label" data-i18n="tool_raw_label">Raw total</div>
-          <div class="summary-val accent" id="rawTotal">0 MB</div>
-        </div>
-      </div>
-
-      <!-- VPS recommendation table -->
-      <p class="card-label" data-i18n="tool_plans_label">Vultr Plans</p>
+      <p class="card-label" data-i18n="tool_plans_label" style="margin-top:28px">Vultr Plans</p>
       <table class="vps-table" id="vpsTable">
         <thead>
           <tr>
-            <th data-i18n="tool_th_plan">Plan</th>
             <th data-i18n="tool_th_ram">RAM</th>
             <th data-i18n="tool_th_cpu">vCPU</th>
             <th data-i18n="tool_th_price">Price</th>
+            <th><span class="sr-only" data-i18n="x_recommended">Recommended</span></th>
           </tr>
         </thead>
         <tbody id="vpsTableBody"></tbody>
       </table>
-      <p class="hint" id="planNote" role="status"></p>
       <p class="hint" data-i18n="tool_price_note">Prices in USD per month before tax, checked 2026-12-23.</p>
 
       <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
@@ -264,6 +272,59 @@
           <p>권장 Vultr 플랜이 초록색으로 강조 표시됩니다. CTA 버튼을 클릭하면 바로 서버를 프로비저닝할 수 있습니다.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Where the numbers come from</h2>
+      <p>Server RAM = (your containers + 512 MB for Linux + 256 MB for Docker) + 20% spare, then the next server size up. The memory per image is our own starting value, not an official figure. To check it, we started each official image once, empty and with default settings, and read <code>docker stats</code> after about a minute (2026-12-23, Docker Desktop).</p>
+      <div class="tbl"><table>
+        <tr><th>Image</th><th>Measured, empty</th><th>We count</th></tr>
+        <tr><td>nginx <small>(1.31)</small></td><td>19 MB</td><td>50 MB</td></tr>
+        <tr><td>Apache <small>(2.4)</small></td><td>6 MB</td><td>100 MB</td></tr>
+        <tr><td>MySQL <small>(26.10)</small></td><td>431 MB</td><td>500 MB</td></tr>
+        <tr><td>PostgreSQL <small>(19)</small></td><td>47 MB</td><td>200 MB</td></tr>
+        <tr><td>Redis <small>(8.12)</small></td><td>6 MB</td><td>50 MB</td></tr>
+        <tr><td>MongoDB <small>(9.0)</small></td><td>95 MB</td><td>300 MB</td></tr>
+        <tr><td>Node.js app <small>(26)</small></td><td>12 MB</td><td>150 MB</td></tr>
+        <tr><td>Python app <small>(3.15)</small></td><td>18 MB</td><td>120 MB</td></tr>
+        <tr><td>WordPress <small>(PHP 8.3)</small></td><td>33 MB</td><td>200 MB</td></tr>
+        <tr><td>Elasticsearch <small>(9.0, 512 MB heap)</small></td><td>989 MB</td><td>1000 MB</td></tr>
+      </table></div>
+      <p>A new empty container uses little, so most of our values leave room for real work. MySQL already takes about 430 MB with nothing in it, so for a busy database choose Custom and type a bigger number.</p>
+      <h3>Get your own numbers</h3>
+      <ul>
+        <li>Run <a href="https://docs.docker.com/reference/cli/docker/container/stats/" target="_blank" rel="noopener"><code>docker stats</code></a> on a server that is already working, at its busiest hour. Then choose Custom above and type that number.</li>
+        <li>A container that goes over its <a href="https://docs.docker.com/engine/containers/resource_constraints/" target="_blank" rel="noopener">memory limit</a> is killed by Linux. That is why the copied limit is twice the estimate.</li>
+        <li>The copied file uses <a href="https://docs.docker.com/reference/compose-file/deploy/" target="_blank" rel="noopener">deploy.resources</a>, and Compose <a href="https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/" target="_blank" rel="noopener">merges it</a> with your own file.</li>
+        <li>Java, databases and caches grow with their settings. If you set a heap or a cache size, count that size plus some more.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>숫자의 근거</h2>
+      <p>서버 RAM = (컨테이너 합계 + Linux 512 MB + Docker 256 MB) + 여유 20%, 그다음 한 단계 큰 서버예요. 이미지별 메모리는 공식 값이 아니라 저희가 정한 시작값이에요. 공식 이미지를 기본 설정으로 비운 채 한 번씩 띄우고 1분쯤 뒤 <code>docker stats</code>로 재 봤어요(2026-12-23, Docker Desktop).</p>
+      <div class="tbl"><table>
+        <tr><th>이미지</th><th>빈 상태에서 잰 값</th><th>계산에 쓰는 값</th></tr>
+        <tr><td>nginx <small>(1.31)</small></td><td>19 MB</td><td>50 MB</td></tr>
+        <tr><td>Apache <small>(2.4)</small></td><td>6 MB</td><td>100 MB</td></tr>
+        <tr><td>MySQL <small>(26.10)</small></td><td>431 MB</td><td>500 MB</td></tr>
+        <tr><td>PostgreSQL <small>(19)</small></td><td>47 MB</td><td>200 MB</td></tr>
+        <tr><td>Redis <small>(8.12)</small></td><td>6 MB</td><td>50 MB</td></tr>
+        <tr><td>MongoDB <small>(9.0)</small></td><td>95 MB</td><td>300 MB</td></tr>
+        <tr><td>Node.js app <small>(26)</small></td><td>12 MB</td><td>150 MB</td></tr>
+        <tr><td>Python app <small>(3.15)</small></td><td>18 MB</td><td>120 MB</td></tr>
+        <tr><td>WordPress <small>(PHP 8.3)</small></td><td>33 MB</td><td>200 MB</td></tr>
+        <tr><td>Elasticsearch <small>(9.0, 512 MB heap)</small></td><td>989 MB</td><td>1000 MB</td></tr>
+      </table></div>
+      <p>빈 컨테이너는 조금만 써서, 대부분의 값에는 실제로 일할 여유를 두었어요. MySQL은 비어 있어도 430 MB쯤 써요. 데이터베이스가 바쁘면 직접 입력에 더 큰 값을 넣으세요.</p>
+      <h3>내 서버 값 재기</h3>
+      <ul>
+        <li>이미 돌고 있는 서버에서 가장 바쁜 시간에 <a href="https://docs.docker.com/reference/cli/docker/container/stats/" target="_blank" rel="noopener"><code>docker stats</code></a>를 실행하고, 그 값을 위의 직접 입력에 넣으세요.</li>
+        <li><a href="https://docs.docker.com/engine/containers/resource_constraints/" target="_blank" rel="noopener">메모리 한도</a>를 넘은 컨테이너는 Linux가 꺼요. 그래서 복사되는 한도는 예상값의 두 배예요.</li>
+        <li>복사한 파일은 <a href="https://docs.docker.com/reference/compose-file/deploy/" target="_blank" rel="noopener">deploy.resources</a>를 쓰고, Compose가 원래 파일과 <a href="https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/" target="_blank" rel="noopener">합쳐요</a>.</li>
+        <li>Java, 데이터베이스, 캐시는 설정에 따라 커져요. 힙이나 캐시 크기를 정했다면 그 크기에 조금 더해서 계산하세요.</li>
+      </ul>
     </div>
   </section>
 
@@ -418,9 +479,19 @@ Server Spec Recommender
   </footer>
 
   <script src="/shared/vultr-plans.js?v=20261223a"></script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
 window.SF_PAGE_I18N = {
   en: {
+        x_st_web: "Nginx + Postgres",
+        x_compose_label: "Memory limits for Docker Compose",
+        x_compose_hint: "Save as compose.override.yaml next to your compose.yaml. The service names must match yours. The limit is twice the estimate, so a busy hour does not kill the container.",
+        x_copy_yaml: "Copy limits",
+        x_seg_sys: "OS + Docker",
+        x_seg_buf: "spare",
+        x_seg_free: "free",
+        x_srv_say: "{u} of {c} used: your containers {a}, OS and Docker {b}, 20% spare {d}.",
+        x_no_rows: "Add a container first.",
     x_err_mb: "Enter the MB of the custom container as a number above 0.",
     x_err_rep: "Enter the replicas as a whole number from 1.",
     cat_vps_server: "VPS & Server",
@@ -441,7 +512,6 @@ window.SF_PAGE_I18N = {
     tool_total_label: "Recommended RAM",
     tool_raw_label: "Raw total",
     tool_plans_label: "Vultr Plans",
-    tool_th_plan: "Plan",
     tool_price_note: "Prices in USD per month before tax, checked 2026-12-23.",
     tool_th_ram: "RAM",
     tool_th_cpu: "vCPU",
@@ -459,6 +529,15 @@ window.SF_PAGE_I18N = {
     vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)"
   },
   ko: {
+        x_st_web: "Nginx + Postgres",
+        x_compose_label: "Docker Compose 메모리 한도",
+        x_compose_hint: "compose.yaml 옆에 compose.override.yaml로 저장하세요. 서비스 이름이 같아야 합니다. 바쁠 때 컨테이너가 꺼지지 않게 한도는 예상값의 두 배입니다.",
+        x_copy_yaml: "한도 복사",
+        x_seg_sys: "OS + Docker",
+        x_seg_buf: "여유",
+        x_seg_free: "빈 자리",
+        x_srv_say: "{c} 중 {u} 사용: 컨테이너 {a}, OS와 Docker {b}, 여유 20% {d}.",
+        x_no_rows: "컨테이너를 먼저 추가하세요.",
     x_err_mb: "직접 입력한 컨테이너의 MB를 0보다 큰 수로 입력하세요.",
     x_err_rep: "복제 수는 1 이상의 정수로 입력하세요.",
     cat_vps_server: "VPS & 서버",
@@ -479,7 +558,6 @@ window.SF_PAGE_I18N = {
     tool_total_label: "권장 RAM",
     tool_raw_label: "원시 합계",
     tool_plans_label: "Vultr 플랜",
-    tool_th_plan: "플랜",
     tool_price_note: "월 요금, USD, 세금 별도, 2026-12-23 확인.",
     tool_th_ram: "RAM",
     tool_th_cpu: "vCPU",
@@ -504,7 +582,7 @@ window.SF_PAGE_I18N = {
 const IMAGES = [
   { label: 'nginx',           mb: 50   },
   { label: 'Apache',          mb: 100  },
-  { label: 'MySQL',           mb: 400  },
+  { label: 'MySQL',           mb: 500  },
   { label: 'PostgreSQL',      mb: 200  },
   { label: 'Redis',           mb: 50   },
   { label: 'MongoDB',         mb: 300  },
@@ -540,6 +618,59 @@ function imgOptions(selectedLabel) {
   ).join('');
 }
 
+// Ready-made stacks: one tap shows a whole answer
+const STACKS = {
+  web:  [['nginx', 'nginx', 1], ['postgres', 'PostgreSQL', 1]],
+  wp:   [['wordpress', 'WordPress', 1], ['mysql', 'MySQL', 1]],
+  node: [['app', 'Node.js app', 3], ['redis', 'Redis', 1], ['proxy', 'nginx', 1]],
+  es:   [['elasticsearch', 'Elasticsearch', 1], ['app', 'Node.js app', 2]]
+};
+function loadStack(key) {
+  document.getElementById('containerList').innerHTML = '';
+  STACKS[key].forEach(r => addRow(r[0], r[1], r[2]));
+  document.querySelectorAll('#stacks button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stack === key)));
+}
+document.getElementById('stacks').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b) loadStack(b.dataset.stack);
+});
+document.getElementById('containerList').addEventListener('input', () => {
+  document.querySelectorAll('#stacks button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+});
+
+// Service names a Compose file accepts; a repeated name gets a number
+function serviceNames(rows) {
+  const used = {};
+  return rows.map(r => {
+    const base = (r.name || r.image).toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^[-._]+|[-._]+$/g, '') || 'app';
+    used[base] = (used[base] || 0) + 1;
+    return used[base] > 1 ? base + '-' + used[base] : base;
+  });
+}
+function composeYaml(rows) {
+  const names = serviceNames(rows);
+  return 'services:\n' + rows.map((r, i) =>
+    `  ${names[i]}:\n    deploy:\n      replicas: ${r.rep}\n      resources:\n        reservations:\n          memory: ${Math.ceil(r.mb)}M\n        limits:\n          memory: ${Math.ceil(r.mb * 2)}M`).join('\n') + '\n';
+}
+
+const CRATE = ['var(--camp-mustard)', 'var(--water)', 'var(--orange)', 'var(--good)', 'var(--camp-kraft)', 'var(--ren-core)'];
+function drawServer(rows, bufferMb, rawMb, plan) {
+  const cap = plan ? plan.ram * 1024 : rawMb, box = document.getElementById('srv');
+  const seg = (mb, cls, text, c) => `<i class="${cls}" style="flex:${mb} 0 0;${c ? '--c:' + c : ''}">${mb / cap > 0.13 ? escHtml(text) : ''}</i>`;
+  let h = '';
+  rows.forEach((r, i) => {
+    const each = r.rep <= 12;  // more copies than that share one crate
+    for (let k = 0; k < (each ? r.rep : 1); k++) h += seg(each ? r.mb : r.mb * r.rep, '', r.name || r.image, CRATE[i % CRATE.length]);
+  });
+  h += seg(OS_OVERHEAD_MB + DOCKER_OVERHEAD_MB, 'sys', T('x_seg_sys', 'OS + Docker')) + seg(bufferMb, 'buf', T('x_seg_buf', 'spare'));
+  if (cap > rawMb) h += seg(cap - rawMb, 'free', T('x_seg_free', 'free'));
+  box.innerHTML = h;
+  const say = T('x_srv_say', '{u} of {c} used: your containers {a}, OS and Docker {b}, 20% spare {d}.')
+    .replace('{u}', fmtMb(rawMb)).replace('{c}', fmtMb(cap)).replace('{a}', fmtMb(rawMb - bufferMb - OS_OVERHEAD_MB - DOCKER_OVERHEAD_MB)).replace('{b}', fmtMb(OS_OVERHEAD_MB + DOCKER_OVERHEAD_MB)).replace('{d}', fmtMb(bufferMb));
+  box.setAttribute('aria-label', say);
+  document.getElementById('srvKey').innerHTML = rows.map((r, i) => `<span><i style="--c:${CRATE[i % CRATE.length]}"></i>${escHtml(r.name || r.image)}${r.rep > 1 ? ' ×' + r.rep : ''} ${fmtMb(r.mb * r.rep)}</span>`).join('') + '<br>' + escHtml(say);
+}
+
+let yamlText = '';
 document.addEventListener('sfLangChanged', function () {
   document.querySelectorAll('.container-row select[id^="img-"]').forEach(function (sel) {
     IMAGES.forEach(function (img, i) { if (sel.options[i]) sel.options[i].textContent = imgText(img); });
@@ -567,7 +698,7 @@ function buildRowHTML(id, name, image, replicas, customMb) {
       <input type="text" value="${escHtml(name)}" placeholder="${T('tool_name_ph', 'e.g. nginx')}" data-i18n-placeholder="tool_name_ph"
              oninput="recalc()" id="name-${id}" />
     </div>
-    <div>
+    <div class="field-image">
       <label data-i18n="tool_image_lbl">Image</label>
       <select id="img-${id}" onchange="onImageChange(${id})">${imgOptions(image)}</select>
     </div>
@@ -582,6 +713,7 @@ function buildRowHTML(id, name, image, replicas, customMb) {
       <label data-i18n="tool_replicas_lbl">Replicas</label>
       <input type="number" id="rep-${id}" value="${replicas}" min="1" oninput="recalc()" />
     </div>
+    <p class="row-err" id="err-${id}" role="alert"></p>
     <div class="field-remove" style="display:flex;align-items:flex-end;">
       <button class="btn-remove" onclick="removeRow(${id})" title="${T('x_remove', 'Remove')}">×</button>
     </div>
@@ -637,22 +769,31 @@ function fmtMb(mb) {
 
 function recalc() {
   // Gather all row IDs currently in DOM
-  const rows = [...document.querySelectorAll('#containerList .container-row')];
-  const ids  = rows.map(r => parseInt(r.id.replace('row-', ''), 10));
+  const els = [...document.querySelectorAll('#containerList .container-row')];
+  const ids  = els.map(r => parseInt(r.id.replace('row-', ''), 10));
 
   let containerMb = 0;
   let bad = '';
+  const rows = [];
   ids.forEach(id => {
     const mb = getRowMb(id), rep = getRowReplicas(id);
+    const why = mb === null ? 'x_err_mb' : rep === null ? 'x_err_rep' : '';
+    document.getElementById('err-' + id).textContent = why ? T(why, SF_PAGE_I18N.en[why]) : '';
     if (mb === null) bad = bad || 'x_err_mb';
     else if (rep === null) bad = bad || 'x_err_rep';
-    else containerMb += mb * rep;
+    else {
+      containerMb += mb * rep;
+      rows.push({ mb, rep, name: document.getElementById('name-' + id).value.trim(), image: document.getElementById('img-' + id).value });
+    }
   });
   // A blank or impossible number has no answer: say which box, do not guess.
   if (bad) {
     ['sumContainers', 'sumBuffer', 'rawTotal', 'totalRam'].forEach(k => { document.getElementById(k).textContent = '—'; });
     document.getElementById('planNote').textContent = T(bad, SF_PAGE_I18N.en[bad]);
-    document.getElementById('vpsTableBody').innerHTML = '';
+    ['vpsTableBody', 'srv', 'srvKey', 'ansPlan'].forEach(k => { document.getElementById(k).innerHTML = ''; });
+    yamlText = document.getElementById('yaml').textContent = '';
+    document.getElementById('copyYaml').disabled = true;
+    SFTool.set(document.getElementById('planNote').textContent, '—', false);
     return;
   }
 
@@ -666,6 +807,12 @@ function recalc() {
   document.getElementById('rawTotal').textContent      = fmtMb(rawMb);
   document.getElementById('totalRam').textContent      = recPlan ? recPlan.ram : Math.ceil(rawMb / 1024);
   document.getElementById('planNote').textContent = recPlan ? '' : SF_VULTR.label(null);
+  document.getElementById('ansPlan').textContent = recPlan ? SF_VULTR.label(recPlan) : '';
+  drawServer(rows, bufferMb, rawMb, recPlan);
+  yamlText = rows.length ? composeYaml(rows) : '';
+  document.getElementById('yaml').textContent = yamlText || T('x_no_rows', 'Add a container first.');
+  document.getElementById('copyYaml').disabled = !yamlText;
+  SFTool.set(T('tool_total_label', 'Recommended RAM'), (recPlan ? recPlan.ram : Math.ceil(rawMb / 1024)) + ' GB', !!yamlText);
 
   // Update VPS table
   const tbody = document.getElementById('vpsTableBody');
@@ -675,10 +822,10 @@ function recalc() {
     const tr = document.createElement('tr');
     if (isRec) tr.className = 'vps-row-recommended';
     tr.innerHTML = `
-      <td>Cloud Compute${isRec ? ' <span class="badge-rec"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg> <span data-i18n="x_recommended">Recommended</span></span>' : ''}</td>
       <td class="val">${plan.ram} GB</td>
       <td class="val">${plan.cpu}</td>
       <td class="val">$${plan.price}/mo</td>
+      <td>${isRec ? '<span class="badge-rec"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg> ' + T('x_recommended', 'Recommended') + '</span>' : ''}</td>
     `;
     tbody.appendChild(tr);
   });
@@ -691,9 +838,9 @@ function toggleFaq(btn) {
   btn.querySelector('.faq-icon').textContent = item.classList.contains('open') ? '−' : '+';
 }
 
-// Init with 2 default rows
-addRow('nginx',    'nginx',      1);
-addRow('postgres', 'PostgreSQL', 1);
+SFTool.bar({ watch: '#totalRam', text: 'Copy limits', copy: () => yamlText });
+document.getElementById('copyYaml').addEventListener('click', function () { SFTool.copy(this, yamlText); });
+loadStack('web');
 </script>
 
   <script src="/shared/i18n.js?v=20261223b"></script>
