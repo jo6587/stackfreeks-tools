@@ -29,56 +29,63 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* SVG to PNG Converter — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 16px; }
-    .control-group { display: flex; align-items: center; gap: 10px; }
-    .control-label { font-size: 13px; font-weight: 600; color: var(--text-1); white-space: nowrap; }
-    .btn-group { display: flex; gap: 4px; padding: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); }
-    .btn-group button { background: transparent; border: 1px solid transparent; color: var(--text-2); font-family: var(--font); font-size: 13px; font-weight: 500; padding: 5px 12px; border-radius: 6px; cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .btn-group button:hover { color: var(--text-1); }
-    .btn-group button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
-
-    .drop-zone { border: 2px dashed var(--border-2); border-radius: var(--radius); background: var(--surface); padding: 40px 24px; text-align: center; cursor: pointer; transition: border-color var(--t), background-color var(--t); margin-bottom: 20px; }
+    .tool .card { display: block; height: auto; padding: 18px; }
+    .tool .card:hover { transform: none; }
+    .tool .card + .card { margin-top: 14px; }
+    .tool .card h2 { margin-bottom: 8px; font-size: var(--fs-l); }
+    .drop-zone { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; margin-bottom: 14px; padding: 8px 14px; border: 2px dashed var(--border-2); border-radius: var(--radius); }
     .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: var(--accent-soft); }
-    .drop-icon { display: inline-flex; margin-bottom: 12px; }
-    .drop-title { font-size: 16px; font-weight: 600; color: var(--text-1); margin-bottom: 4px; }
-    .drop-sub { font-size: 13px; color: var(--text-3); }
-    #file-input { display: none; }
-
-    #results-section { display: none; }
-    #results-section.visible { display: block; }
-    .results-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
-    .results-count { font-size: 14px; color: var(--text-2); font-variant-numeric: tabular-nums; }
-    .results-actions { display: flex; gap: 8px; }
-    .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-
-    .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
-    /* transparency checkerboard (functional preview, tokens only) */
-    .thumb-wrap { background: repeating-conic-gradient(var(--border) 0 25%, var(--surface-2) 0 50%) 0 0 / 12px 12px; border-bottom: 1px solid var(--border); overflow: hidden; height: 160px; display: flex; align-items: center; justify-content: center; }
-    .thumb-wrap.bg-white-on { background: #ffffff; } /* preview of the exported white canvas background (§7-3 exception) */
-    .thumb-wrap img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-    .card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
-    .card-filename { font-size: 14px; font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .card-dims { font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-    .card-actions { display: flex; gap: 8px; margin-top: 4px; }
-    .btn-download { flex: 1; height: 34px; font-family: var(--font); font-size: 13px; font-weight: 600; padding: 0 12px; background: var(--accent-strong); border: none; border-radius: var(--radius-s); color: var(--accent-fg); cursor: pointer; text-align: center; transition: background-color var(--t); }
-    .btn-download:hover { background: var(--accent-hover); }
-    .btn-remove { width: 34px; height: 34px; font-family: var(--font); font-size: 13px; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-3); cursor: pointer; transition: border-color var(--t), color var(--t); line-height: 1; }
-    .btn-remove:hover { border-color: var(--danger); color: var(--danger); }
-
-    @media (max-width: 768px) {
-      .controls { gap: 12px; }
-      .results-grid { grid-template-columns: 1fr; }
-    }
+    .drop-zone:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .tool.ui44 .drop-zone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .drop-zone > .ico { flex: none; width: 28px; height: 28px; color: var(--accent-text); }
+    .drop-title { color: var(--text-1); font-weight: 600; }
+    .drop-sub { color: var(--text-2); font-size: var(--fs-s); }
+    .big { display: block; font-family: var(--font-d); font-weight: 400; font-size: 34px; line-height: 1.15; }
+    .big-sub { overflow-wrap: anywhere; color: var(--text-2); font-size: var(--fs-s); }
+    /* every PNG drawn to one scale, on the usual "transparent" checkerboard */
+    .stage { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 8px; margin: 10px 0 12px; padding: 10px; border: 2px solid var(--line); border-radius: 10px; background: repeating-conic-gradient(var(--border) 0 25%, var(--surface-2) 0 50%) 0 0 / 16px 16px; }
+    .tool.ui44 .stage button { display: grid; justify-items: center; gap: 6px; min-width: 60px; padding: 4px; border: 2px solid transparent; border-radius: 8px; background: none; cursor: pointer; font: inherit; }
+    .tool.ui44 .stage button[aria-pressed="true"] { border-color: var(--accent); }
+    .stage img { display: block; }
+    .stage span { padding: 1px 7px; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text-1); font-size: 13px; white-space: nowrap; }
+    .stage button[aria-pressed="true"] span { background: var(--butter); color: var(--camp-ink); }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .acts .btn { flex: 1 1 auto; }
+    .notes { margin: 12px 0 0; padding: 0; list-style: none; color: var(--text-1); font-size: var(--fs-s); line-height: 1.55; }
+    .notes li { display: flex; gap: 8px; margin-top: 6px; overflow-wrap: anywhere; }
+    .notes .ico { flex: none; width: 18px; height: 18px; margin-top: 2px; color: var(--accent-text); }
+    .ctl { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .ctl fieldset { min-width: 0; margin: 0 0 12px; padding: 0; border: 0; }
+    .ctl legend, .ctl .lbl { display: block; margin-bottom: 6px; color: var(--text-1); font-size: var(--fs-s); font-weight: 600; }
+    .ctl .set { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tool.ui44 .ctl .set button { min-width: 52px; padding: 4px 12px; border: 2px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .tool.ui44 .ctl .set button[aria-pressed="true"] { border-color: var(--line); background: var(--butter); color: var(--camp-ink); }
+    .ctl input[type="color"] { width: 64px; height: 44px; padding: 4px; }
+    #width { width: 100%; max-width: 220px; }
+    .files { margin: 0; padding: 0; list-style: none; }
+    .files li { display: grid; grid-template-columns: 56px minmax(0, 1fr) 44px; gap: 6px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .tool.ui44 .files .pick { display: grid; place-items: center; width: 56px; height: 56px; padding: 3px; border: 2px solid var(--line-2); border-radius: 8px; background: repeating-conic-gradient(var(--border) 0 25%, var(--surface-2) 0 50%) 0 0 / 12px 12px; cursor: pointer; }
+    .tool.ui44 .files .pick[aria-pressed="true"] { border-color: var(--accent); }
+    .files .pick img { max-width: 100%; max-height: 100%; }
+    .files b { display: block; overflow-wrap: anywhere; font-weight: 600; }
+    .files small { color: var(--text-2); font-size: var(--fs-s); }
+    .tool.ui44 .files .rm { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 2px solid var(--line-2); border-radius: 8px; background: var(--surface); color: var(--text-1); cursor: pointer; }
+    #code { width: 100%; min-height: 150px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; }
+    .snip { max-height: 300px; margin: 8px 0 12px; padding: 12px; overflow: auto; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .tool .card h2 label { margin: 0; color: inherit; font: inherit; }
+    @media (max-width: 480px) { .big { font-size: 30px; } .stage { margin-top: 6px; padding: 6px; } .drop-zone { min-height: 52px; margin-bottom: 8px; padding: 4px 10px; } }
+    .error-text:empty { display: none; }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"SVG to PNG Converter","description":"Convert SVG to PNG at 1x, 2x, or 4x resolution. Export with transparent or white background. Free, no account, works in your browser.","url":"https://tools.stackfreeks.com/tools/svg-to-png/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I convert an SVG to PNG without losing quality?","acceptedAnswer":{"@type":"Answer","text":"SVG is a vector format, so it scales losslessly at any size. This tool renders your SVG onto an HTML5 Canvas at your chosen resolution — using 2x or 4x scale ensures the exported PNG looks sharp even on high-density displays. The conversion happens entirely in your browser using the Canvas API, preserving all colors, gradients, and shapes exactly."}},{"@type":"Question","name":"What resolution should I use when converting SVG to PNG?","acceptedAnswer":{"@type":"Answer","text":"For standard web use, 1x is the size written in the SVG: its width and height (mm, cm, in and pt are converted at 96 px per inch), or its viewBox when the width and height are missing or relative. For retina and HiDPI screens (most modern phones and laptops), choose 2x — it doubles each dimension, giving 4× more pixels. For high-quality print or marketing materials, use 4x. For example, a 100×100 SVG exported at 4x becomes a 400×400 PNG — more than enough for most print contexts at 150 DPI."}},{"@type":"Question","name":"Can I convert SVG to transparent PNG?","acceptedAnswer":{"@type":"Answer","text":"Yes — Transparent is the default background option. The Canvas is not filled with any color, so all areas outside your SVG artwork remain fully transparent (alpha = 0). This is ideal for icons you plan to place over colored backgrounds in apps, websites, or design tools like Figma. Toggle to White background if you need an opaque export for email or document use."}},{"@type":"Question","name":"Why does my SVG look blurry when exported as PNG?","acceptedAnswer":{"@type":"Answer","text":"Blurriness usually happens when the SVG is exported at too small a resolution and then displayed at a larger size. Try increasing the scale to 2x or 4x before downloading. Another cause is an SVG with no width, height or viewBox at all — this tool draws it at 512×512 in that case, but you can edit the SVG file to add explicit dimensions for better results."}},{"@type":"Question","name":"What's the difference between SVG and PNG? When should I use each?","acceptedAnswer":{"@type":"Answer","text":"SVG (Scalable Vector Graphics) is resolution-independent — it's defined by math, not pixels, so it looks crisp at any size. Use SVG for logos, icons, and illustrations in web and UI contexts where you control the environment. PNG (Portable Network Graphics) is a raster format — fixed pixels with lossless compression and transparency support. Use PNG when you need broad compatibility: app stores (Apple, Google Play), email clients, Microsoft Office documents, or any platform that doesn't support SVG."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I convert an SVG to PNG without losing quality?","acceptedAnswer":{"@type":"Answer","text":"SVG is a vector format, so it scales losslessly at any size. This tool draws your SVG again at each size you pick, so a 4x PNG is as sharp as a 1x PNG. Shapes, colors and gradients stay the same. Text can change if its font is not on your computer, and pictures or CSS from other addresses are not drawn. The page tells you under the result when your file has one of these."}},{"@type":"Question","name":"What resolution should I use when converting SVG to PNG?","acceptedAnswer":{"@type":"Answer","text":"For standard web use, 1x is the size written in the SVG: its width and height (mm, cm, in and pt are converted at 96 px per inch), or its viewBox when the width and height are missing or relative. For phones and laptops with sharp screens, make 1x, 2x and 3x together and let the browser choose with srcset. The page writes that HTML for you. For print, divide the pixels by 300: a 100×100 SVG at 4x is a 400×400 PNG, which prints about 1.3 inches wide at 300 DPI. For a bigger print, type your own width."}},{"@type":"Question","name":"Can I convert SVG to transparent PNG?","acceptedAnswer":{"@type":"Answer","text":"Yes — Transparent is the default background option. The Canvas is not filled with any color, so all areas outside your SVG artwork remain fully transparent (alpha = 0). This is ideal for icons you plan to place over colored backgrounds in apps, websites, or design tools like Figma. Pick White or Color if you need a solid background, for example for an Apple app icon."}},{"@type":"Question","name":"Why does my SVG look blurry when exported as PNG?","acceptedAnswer":{"@type":"Answer","text":"Blurriness usually happens when the SVG is exported at too small a resolution and then displayed at a larger size. Pick a bigger scale, or type the width you need. Another cause is a photo inside the SVG: a photo has a fixed number of pixels and does not get sharper. An SVG with no width, height or viewBox is drawn at 512×512."}},{"@type":"Question","name":"What's the difference between SVG and PNG? When should I use each?","acceptedAnswer":{"@type":"Answer","text":"SVG (Scalable Vector Graphics) is resolution-independent — it's defined by math, not pixels, so it looks crisp at any size. Use SVG for logos, icons, and illustrations in web and UI contexts where you control the environment. PNG (Portable Network Graphics) is a raster format — fixed pixels with lossless compression and transparency support. Use PNG when you need broad compatibility: app stores (Apple, Google Play), email clients, Microsoft Office documents, or any platform that doesn't support SVG."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -123,46 +130,82 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-
-    <!-- Controls row -->
-    <div class="controls">
-      <div class="control-group">
-        <span class="control-label" data-i18n="scale_label">Scale</span>
-        <div class="btn-group" id="scale-group">
-          <button class="active" data-scale="1">1x</button>
-          <button data-scale="2">2x</button>
-          <button data-scale="4">4x</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card tool-section" id="answer">
+      <div class="drop-zone" id="drop-zone">
+        <input type="file" id="file-input" accept=".svg,.svgz,image/svg+xml" multiple aria-label="Choose SVG files" data-i18n-aria="drop_label" />
+        <svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-image"/></svg>
+        <div>
+          <div class="drop-title" data-i18n="drop_label">Drop SVG files or tap</div>
+          <div class="drop-sub" data-i18n="x_supports_multiple_files_svg_converted_locall">Files stay on your device.</div>
         </div>
       </div>
-      <div class="control-group">
-        <span class="control-label" data-i18n="x_background">Background</span>
-        <div class="btn-group" id="bg-group">
-          <button class="active" data-bg="transparent" data-i18n="bg_transparent">Transparent</button>
-          <button data-bg="white" data-i18n="bg_white">White</button>
+      <div class="error-text" id="inErr" role="alert" style="margin-bottom:12px" hidden></div>
+
+      <div aria-live="polite">
+        <strong class="big" id="big">…</strong>
+        <span class="big-sub" id="bigSub"></span>
+      </div>
+      <div class="stage" id="stage" role="group" aria-label="PNG files by size" data-i18n-aria="s_stage"></div>
+      <div class="acts" id="acts">
+        <button type="button" class="btn btn-primary" id="dlAll" disabled></button>
+        <button type="button" class="btn btn-secondary" id="dlOne" disabled></button>
+        <button type="button" class="btn btn-secondary" id="copyImg" disabled data-i18n="s_copy">Copy image</button>
+      </div>
+      <div class="eg-row" id="sets" style="margin:14px 0 0">
+        <span data-i18n="s_make">Make</span>
+        <button type="button" data-set="x1,x2,x3" aria-pressed="true" data-i18n="s_web">Web 1x 2x 3x</button>
+        <button type="button" data-set="p16,p32,p48,p180,p192,p512" aria-pressed="false" data-i18n="s_fav">Favicon set</button>
+        <button type="button" data-set="p512,p1024" aria-pressed="false" data-i18n="s_app">App icon</button>
+        <button type="button" data-set="x4" aria-pressed="false" data-i18n="s_big">One big PNG</button>
+      </div>
+      <ul class="notes" id="notes" aria-live="polite"></ul>
+
+      <div class="ctl" id="ctl">
+        <fieldset><legend data-i18n="scale_label">Scale</legend>
+          <div class="set" id="scale-group"><button type="button" data-k="x1">1x</button><button type="button" data-k="x2">2x</button><button type="button" data-k="x3">3x</button><button type="button" data-k="x4">4x</button></div>
+        </fieldset>
+        <fieldset><legend data-i18n="s_square">Square icon (px)</legend>
+          <div class="set" id="px-group"><button type="button" data-k="p16">16</button><button type="button" data-k="p32">32</button><button type="button" data-k="p48">48</button><button type="button" data-k="p180">180</button><button type="button" data-k="p192">192</button><button type="button" data-k="p512">512</button><button type="button" data-k="p1024">1024</button></div>
+        </fieldset>
+        <div style="margin-bottom:12px">
+          <label class="lbl" for="width" data-i18n="s_width">Your own width (px)</label>
+          <input type="text" inputmode="numeric" id="width" placeholder="800" autocomplete="off" aria-describedby="widthErr" />
+          <div class="error-text" id="widthErr" role="alert"></div>
+        </div>
+        <fieldset><legend data-i18n="x_background">Background</legend>
+          <div class="set" id="bg-group">
+            <button type="button" data-bg="transparent" aria-pressed="true" data-i18n="bg_transparent">Transparent</button>
+            <button type="button" data-bg="white" aria-pressed="false" data-i18n="bg_white">White</button>
+            <button type="button" data-bg="color" aria-pressed="false" data-i18n="bg_color">Color</button>
+            <input type="color" id="bgColor" value="#f7c548" aria-label="Background color" data-i18n-aria="s_bgcolor" />
+          </div>
+        </fieldset>
+        <div id="inkBox" hidden>
+          <label class="lbl" for="ink" data-i18n="s_ink">Icon color (this SVG has no color of its own)</label>
+          <input type="color" id="ink" value="#000000" />
         </div>
       </div>
     </div>
 
-    <!-- Drag & drop zone -->
-    <div class="drop-zone" id="drop-zone">
-      <div class="drop-icon"><span class="tile tile-lg"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-image"/></svg></span></div>
-      <div class="drop-title" data-i18n="drop_label">Click or drag & drop SVG files here</div>
-      <div class="drop-sub" data-i18n="x_supports_multiple_files_svg_converted_locall">Supports multiple files · .svg · Converted locally in your browser</div>
-      <input type="file" id="file-input" accept=".svg,image/svg+xml" multiple />
+    <div class="card tool-section" id="results-section" hidden>
+      <h2 id="results-count"></h2>
+      <ul class="files" id="files"></ul>
+      <button class="btn btn-secondary" type="button" id="btn-clear" data-i18n="clear_btn" style="margin-top:12px">Clear all</button>
     </div>
-    <div class="error-text" id="inErr" role="alert" style="margin-top:12px" hidden></div>
 
-    <!-- Results -->
-    <div id="results-section">
-      <div class="results-header">
-        <span class="results-count" id="results-count"></span>
-        <div class="results-actions">
-          <button class="btn btn-ghost btn-clear" id="btn-clear" data-i18n="clear_btn">Clear all</button>
-          <button class="btn btn-primary btn-download-all" id="btn-download-all" data-i18n="download_all_btn" style="display:none">Download All</button>
-        </div>
-      </div>
-      <div class="results-grid" id="results-grid"></div>
+    <div class="card tool-section">
+      <h2 data-i18n="s_html">HTML for these files</h2>
+      <p class="drop-sub" id="snipHint"></p>
+      <pre class="snip" id="snip" tabindex="0"></pre>
+      <button class="btn btn-secondary" type="button" id="copyHtml" data-i18n="s_copyhtml">Copy HTML</button>
+    </div>
+
+    <div class="card tool-section">
+      <h2><label for="code" data-i18n="s_code">SVG code</label></h2>
+      <p class="drop-sub" data-i18n="s_codehint">Paste or change the code. The PNGs follow.</p>
+      <textarea id="code" spellcheck="false" autocomplete="off" aria-describedby="codeErr"></textarea>
+      <div class="error-text" id="codeErr" role="alert"></div>
     </div>
   </main>
 
@@ -187,19 +230,19 @@
       <div class="guide-grid">
         <div class="guide-card">
           <h3>1. Upload your SVG</h3>
-          <p>Click the drop zone or drag your SVG files directly. Batch processing supported — add multiple files at once.</p>
+          <p>Click the box or drop your SVG files on it. You can add many files at once, or paste SVG code.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Choose export scale</h3>
-          <p>2x is ideal for retina/HiDPI displays. Use 4x for print materials or very large previews. 1x for pixel-perfect web exports.</p>
+          <h3>2. Choose the sizes</h3>
+          <p>Tap a set such as Favicon set, or pick any scales and pixel sizes. You can also type your own width.</p>
         </div>
         <div class="guide-card">
           <h3>3. Set background</h3>
-          <p>Transparent keeps your icon clean for overlays. White background is best for documents, email templates, or JPG-only exports.</p>
+          <p>Transparent lets the page show through. White or Color fills the whole picture.</p>
         </div>
         <div class="guide-card">
           <h3>4. Download PNG</h3>
-          <p>Hit Download PNG for individual files, or use Download All to grab everything as separate PNGs — perfect for app stores and Figma exports.</p>
+          <p>One button saves every size in a ZIP file. "This size only" saves the size you tapped in the picture. You can also copy the image or the HTML.</p>
         </div>
       </div>
     </div>
@@ -208,21 +251,66 @@
       <div class="guide-grid">
         <div class="guide-card">
           <h3>1. SVG 업로드</h3>
-          <p>드롭 존을 클릭하거나 SVG 파일을 직접 드래그하세요. 여러 파일을 동시에 업로드할 수 있습니다.</p>
+          <p>칸을 누르거나 SVG 파일을 끌어다 놓으세요. 여러 파일을 한 번에 넣거나 SVG 코드를 붙여 넣어도 됩니다.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 내보내기 배율 선택</h3>
-          <p>레티나/HiDPI 디스플레이에는 2x가 적합합니다. 인쇄물이나 대형 미리보기에는 4x를 사용하세요. 웹 픽셀 정확도가 필요하면 1x.</p>
+          <h3>2. 크기 고르기</h3>
+          <p>파비콘 한 벌 같은 묶음을 누르거나, 배율과 픽셀 크기를 골라 담으세요. 원하는 너비를 직접 넣어도 됩니다.</p>
         </div>
         <div class="guide-card">
           <h3>3. 배경 설정</h3>
-          <p>투명 배경은 아이콘 오버레이에 적합합니다. 흰색 배경은 문서, 이메일 템플릿, JPG 전용 내보내기에 좋습니다.</p>
+          <p>투명은 뒤의 화면이 비쳐 보입니다. 흰색이나 색 고르기는 그림 전체를 채웁니다.</p>
         </div>
         <div class="guide-card">
           <h3>4. PNG 다운로드</h3>
-          <p>개별 파일은 Download PNG 버튼을, 전체는 Download All 버튼을 사용하세요. 앱스토어 제출, Figma 내보내기에 완벽합니다.</p>
+          <p>버튼 하나로 모든 크기를 ZIP으로 받습니다. "이 크기만"은 그림에서 누른 크기만 받습니다. 그림이나 HTML을 복사할 수도 있습니다.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How the size is worked out, and what can go wrong</h2>
+      <p><b>PNG size = SVG size × scale.</b> The SVG size is its width and height. With units, <a href="https://www.w3.org/TR/css-values-4/#absolute-lengths" target="_blank" rel="noopener">1 in = 96 px, 1 mm = 96 ÷ 25.4 px, 1 pt = 96 ÷ 72 px</a>. If they are missing, or in % or em, we use the viewBox. With no size at all, 1x is 512 × 512.</p>
+      <p>A square icon keeps the shape of your drawing and centers it, so a wide logo gets empty space above and below.</p>
+      <h3>When the PNG looks different</h3>
+      <ul>
+        <li>A browser draws an SVG file <a href="https://developer.mozilla.org/en-US/docs/Web/SVG/Guides/SVG_as_an_image" target="_blank" rel="noopener">as a closed image</a>: scripts do not run, and pictures, fonts and CSS from other addresses are not loaded. Put them inside the file as <code>data:</code> addresses.</li>
+        <li>Text needs its font on your computer. To be safe, turn text into paths in your drawing app before you export.</li>
+        <li>An animated SVG becomes one still picture.</li>
+        <li>The browser limit here is 16,384 px on a side.</li>
+      </ul>
+      <h3>Icon sizes</h3>
+      <div class="tbl"><table>
+        <tr><th>Use</th><th>Size</th><th>Source</th></tr>
+        <tr><td>Google Search favicon</td><td>square, larger than 48 px advised</td><td><a href="https://developers.google.com/search/docs/appearance/favicon-in-search" target="_blank" rel="noopener">Google</a></td></tr>
+        <tr><td>Installable web app</td><td>192 and 512 px</td><td><a href="https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable" target="_blank" rel="noopener">MDN</a></td></tr>
+        <tr><td>Google Play</td><td>512 px PNG, up to 1024 KB</td><td><a href="https://support.google.com/googleplay/android-developer/answer/9866151" target="_blank" rel="noopener">Google Play</a></td></tr>
+        <tr><td>iPhone, iPad, Mac app</td><td>1024 px</td><td><a href="https://developer.apple.com/design/human-interface-guidelines/app-icons" target="_blank" rel="noopener">Apple</a></td></tr>
+      </table></div>
+      <p>16 and 32 px are for browser tabs, and 180 px is the usual home screen icon on an iPhone. We did not find a current official page that lists those three.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>크기 계산법과 달라질 수 있는 점</h2>
+      <p><b>PNG 크기 = SVG 크기 × 배율</b>이에요. SVG 크기는 width와 height예요. 단위가 있으면 <a href="https://www.w3.org/TR/css-values-4/#absolute-lengths" target="_blank" rel="noopener">1 in = 96 px, 1 mm = 96 ÷ 25.4 px, 1 pt = 96 ÷ 72 px</a>로 바꿔요. 값이 없거나 %·em이면 viewBox를 써요. 크기가 아예 없으면 1x가 512 × 512예요.</p>
+      <p>정사각형 아이콘은 그림 비율을 지키고 가운데에 놓아요. 그래서 넓은 로고는 위아래가 비어요.</p>
+      <h3>PNG가 다르게 보일 때</h3>
+      <ul>
+        <li>브라우저는 SVG 파일을 <a href="https://developer.mozilla.org/en-US/docs/Web/SVG/Guides/SVG_as_an_image" target="_blank" rel="noopener">닫힌 그림</a>으로 그려요. 스크립트는 실행되지 않고, 다른 주소의 그림·글꼴·CSS는 불러오지 않아요. <code>data:</code> 주소로 파일 안에 넣으세요.</li>
+        <li>글자는 그 글꼴이 내 컴퓨터에 있어야 해요. 그리기 앱에서 글자를 패스로 바꿔 내보내면 안전해요.</li>
+        <li>움직이는 SVG는 멈춘 그림 한 장이 돼요.</li>
+        <li>한 변은 16,384 px까지 만들 수 있어요.</li>
+      </ul>
+      <h3>아이콘 크기</h3>
+      <div class="tbl"><table>
+        <tr><th>쓰는 곳</th><th>크기</th><th>출처</th></tr>
+        <tr><td>Google 검색 파비콘</td><td>정사각형, 48 px보다 크게 권장</td><td><a href="https://developers.google.com/search/docs/appearance/favicon-in-search" target="_blank" rel="noopener">Google</a></td></tr>
+        <tr><td>설치할 수 있는 웹 앱</td><td>192, 512 px</td><td><a href="https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable" target="_blank" rel="noopener">MDN</a></td></tr>
+        <tr><td>Google Play</td><td>512 px PNG, 1024 KB까지</td><td><a href="https://support.google.com/googleplay/android-developer/answer/9866151" target="_blank" rel="noopener">Google Play</a></td></tr>
+        <tr><td>iPhone·iPad·Mac 앱</td><td>1024 px</td><td><a href="https://developer.apple.com/design/human-interface-guidelines/app-icons" target="_blank" rel="noopener">Apple</a></td></tr>
+      </table></div>
+      <p>16·32 px은 브라우저 탭용이고, 180 px은 흔히 쓰는 iPhone 홈 화면 아이콘 크기예요. 이 세 크기를 적은 지금의 공식 문서는 찾지 못했어요.</p>
     </div>
   </section>
 
@@ -232,22 +320,22 @@
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I convert an SVG to PNG without losing quality?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">SVG is a vector format, so it scales losslessly at any size. This tool renders your SVG onto an HTML5 Canvas at your chosen resolution — using 2x or 4x scale ensures the exported PNG looks sharp even on high-density displays. The conversion happens entirely in your browser using the Canvas API, preserving all colors, gradients, and shapes exactly.</div>
+        <div class="faq-a">SVG is a vector format, so it scales losslessly at any size. This tool draws your SVG again at each size you pick, so a 4x PNG is as sharp as a 1x PNG. Shapes, colors and gradients stay the same. Text can change if its font is not on your computer, and pictures or CSS from other addresses are not drawn. The page tells you under the result when your file has one of these.</div>
       </div>
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What resolution should I use when converting SVG to PNG?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">For standard web use, 1x is the size written in the SVG: its width and height (mm, cm, in and pt are converted at 96 px per inch), or its viewBox when the width and height are missing or relative. For retina and HiDPI screens (most modern phones and laptops), choose 2x — it doubles each dimension, giving 4× more pixels. For high-quality print or marketing materials, use 4x. For example, a 100×100 SVG exported at 4x becomes a 400×400 PNG — more than enough for most print contexts at 150 DPI.</div>
+        <div class="faq-a">For standard web use, 1x is the size written in the SVG: its width and height (mm, cm, in and pt are converted at 96 px per inch), or its viewBox when the width and height are missing or relative. For phones and laptops with sharp screens, make 1x, 2x and 3x together and let the browser choose with srcset. The page writes that HTML for you. For print, divide the pixels by 300: a 100×100 SVG at 4x is a 400×400 PNG, which prints about 1.3 inches wide at 300 DPI. For a bigger print, type your own width.</div>
       </div>
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can I convert SVG to transparent PNG?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes — Transparent is the default background option. The Canvas is not filled with any color, so all areas outside your SVG artwork remain fully transparent (alpha = 0). This is ideal for icons you plan to place over colored backgrounds in apps, websites, or design tools like Figma. Toggle to White background if you need an opaque export for email or document use.</div>
+        <div class="faq-a">Yes — Transparent is the default background option. The Canvas is not filled with any color, so all areas outside your SVG artwork remain fully transparent (alpha = 0). This is ideal for icons you plan to place over colored backgrounds in apps, websites, or design tools like Figma. Pick White or Color if you need a solid background, for example for an Apple app icon.</div>
       </div>
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Why does my SVG look blurry when exported as PNG?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Blurriness usually happens when the SVG is exported at too small a resolution and then displayed at a larger size. Try increasing the scale to 2x or 4x before downloading. Another cause is an SVG with no width, height or viewBox at all — this tool draws it at 512×512 in that case, but you can edit the SVG file to add explicit dimensions for better results.</div>
+        <div class="faq-a">Blurriness usually happens when the SVG is exported at too small a resolution and then displayed at a larger size. Pick a bigger scale, or type the width you need. Another cause is a photo inside the SVG: a photo has a fixed number of pixels and does not get sharper. An SVG with no width, height or viewBox is drawn at 512×512.</div>
       </div>
 
       <div class="faq-item">
@@ -261,22 +349,22 @@
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>화질 손상 없이 SVG를 PNG로 변환하려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">SVG는 벡터 형식이기 때문에 어떤 크기에서도 손실 없이 확대됩니다. 이 도구는 HTML5 Canvas를 사용해 선택한 해상도로 SVG를 렌더링합니다. 2x 또는 4x 배율을 사용하면 고밀도 디스플레이에서도 선명한 PNG를 얻을 수 있습니다. 변환은 Canvas API를 통해 브라우저에서 완전히 처리됩니다.</div>
+        <div class="faq-a">SVG는 벡터 형식이기 때문에 어떤 크기에서도 손실 없이 확대됩니다. 이 도구는 HTML5 Canvas를 사용해 선택한 해상도로 SVG를 렌더링합니다. 고른 크기마다 새로 그리기 때문에 4x도 1x만큼 선명합니다. 도형, 색, 그라디언트는 그대로입니다. 글자는 글꼴이 내 컴퓨터에 없으면 달라질 수 있고, 다른 주소의 그림이나 CSS는 그려지지 않습니다. 넣은 파일에 이런 것이 있으면 결과 아래에 알려 줍니다.</div>
       </div>
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>SVG를 PNG로 변환할 때 어떤 해상도를 사용해야 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">일반 웹 사용에는 1x가 적합합니다. 1x는 SVG에 적힌 width·height 크기이고(mm·cm·in·pt는 1인치 96px로 바꿔요), 그 값이 없거나 %·em이면 viewBox 크기예요. 레티나 및 HiDPI 화면(대부분의 최신 폰/노트북)에는 2x를 선택하세요. 고품질 인쇄물이나 마케팅 자료에는 4x를 사용합니다. 예를 들어 100×100 SVG를 4x로 내보내면 400×400 PNG가 됩니다.</div>
+        <div class="faq-a">일반 웹 사용에는 1x가 적합합니다. 1x는 SVG에 적힌 width·height 크기이고(mm·cm·in·pt는 1인치 96px로 바꿔요), 그 값이 없거나 %·em이면 viewBox 크기예요. 화면이 선명한 폰과 노트북에는 1x·2x·3x를 함께 만들고 srcset으로 브라우저가 고르게 하세요. 그 HTML도 만들어 줍니다. 인쇄할 때는 픽셀을 300으로 나눠 보세요. 100×100 SVG의 4x는 400×400 PNG이고, 300 DPI로 약 3.4 cm 너비입니다. 더 크게 인쇄하려면 원하는 너비를 직접 넣으세요.</div>
       </div>
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>SVG를 투명 PNG로 변환할 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네 — 기본 배경 옵션이 투명입니다. Canvas가 색으로 채워지지 않아 SVG 아트워크 밖의 영역이 완전히 투명(알파=0)하게 유지됩니다. 앱, 웹사이트, Figma 등에서 색상 배경 위에 아이콘을 배치할 때 이상적입니다. 이메일이나 문서용이라면 흰색 배경으로 전환하세요.</div>
+        <div class="faq-a">네 — 기본 배경 옵션이 투명입니다. Canvas가 색으로 채워지지 않아 SVG 아트워크 밖의 영역이 완전히 투명(알파=0)하게 유지됩니다. 앱, 웹사이트, Figma 등에서 색상 배경 위에 아이콘을 배치할 때 이상적입니다. Apple 앱 아이콘처럼 불투명한 배경이 필요하면 흰색이나 색 고르기를 누르세요.</div>
       </div>
 
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>SVG를 PNG로 내보냈는데 흐릿하게 보이는 이유는 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">대부분 SVG를 너무 작은 해상도로 내보낸 후 더 크게 표시하기 때문입니다. 배율을 2x 또는 4x로 올려 다시 다운로드해 보세요. 또 다른 원인은 SVG 소스에 width·height·viewBox가 모두 없는 경우입니다. 이 경우 기본값 512×512로 처리되며, SVG 파일에 명시적 크기를 추가하면 더 나은 결과를 얻을 수 있습니다.</div>
+        <div class="faq-a">대부분 SVG를 너무 작은 해상도로 내보낸 후 더 크게 표시하기 때문입니다. 배율을 올리거나 필요한 너비를 직접 넣으세요. SVG 안에 사진이 든 경우도 있습니다. 사진은 픽셀 수가 정해져 있어 키워도 선명해지지 않습니다. width·height·viewBox가 모두 없는 SVG는 512×512로 그립니다.</div>
       </div>
 
       <div class="faq-item">
@@ -336,9 +424,53 @@
   <script>
     window.SF_PAGE_I18N = {
       en: {
+        download_btn_s: "Download",
+        s_make: "Make",
+        s_web: "Web 1x 2x 3x",
+        s_fav: "Favicon set",
+        s_app: "App icon",
+        s_big: "One big PNG",
+        s_stage: "PNG files by size",
+        s_copy: "Copy image",
+        s_copied: "Copied",
+        s_nocopy: "Copy failed. Download it.",
+        s_only: "This size only",
+        s_square: "Square icon (px)",
+        s_width: "Your own width (px)",
+        s_werr: "Type a whole number from 1 to 16384.",
+        bg_color: "Color",
+        s_bgcolor: "Background color",
+        s_ink: "Icon color (this SVG has no color of its own)",
+        s_html: "HTML for these files",
+        s_copyhtml: "Copy HTML",
+        s_code: "SVG code",
+        s_codehint: "Paste or change the code. The PNGs follow.",
+        s_nocode: "Paste code that has an <svg> tag.",
+        s_cannot: "Cannot make this size",
+        s_pick: "Pick at least one size below.",
+        s_fixcode: "Fix the SVG code first.",
+        s_show: "Show",
+        s_notes: "{n} to check",
+        x_bad_line: "The SVG code has an error on line {n}, so it cannot be drawn. A tag or a quote may not be closed there.",
+        n_ok: "No missing fonts, outside pictures or page CSS found in this SVG.",
+        n_out: "Not drawn, because it is outside the file: {u}. Put it inside the SVG as a data: address.",
+        n_font: "This computer does not have the font {f}, so another font is drawn. Turn the text into paths in your drawing app.",
+        n_fontok: "The text uses the font {f} from this computer. On another computer the PNG could look different.",
+        n_nofont: "The text names no font, so the browser default is used.",
+        n_css: "Some colors seem to come from a web page. That CSS is not in this file, so parts may turn black.",
+        n_script: "The script in this SVG is not run.",
+        n_anim: "This SVG moves. The PNG is one still picture.",
+        n_scheme: "This SVG changes with dark mode. The PNG uses the mode your device is in now.",
+        n_size: "No size is written in this SVG, so 1x is {w} × {w} px.",
+        n_apple: "Apple app icons need a full, solid background. Pick White or Color below.",
+        n_pad: "This drawing is not square, so the icon has empty space on two sides.",
+        h_img: "Put this where the picture goes. Phones with sharp screens take the bigger file.",
+        h_fav: "Put the files in your site root, and the links inside <head>.",
+        h_icon: "Put the files in your site root, and the links inside <head>.",
+        h_store: "No HTML needed. Upload the 512 px file to Google Play, and add the 1024 px file to your app in Xcode.",
         x_not_svg: "this is not an SVG file.",
         x_bad_svg: "the SVG code has an error, so it cannot be drawn.",
-        x_too_big: "Too large for the browser at this scale. Pick a smaller scale.",
+        x_too_big: "Too large for the browser (over 16,384 px). Pick a smaller size.",
         x_files_one: "{n} file",
         x_files_many: "{n} files",
         cat_image: "Image Tools",
@@ -350,12 +482,12 @@
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
         nav_back: '← All Tools',
-        drop_label: 'Click or drag & drop SVG files here',
+        drop_label: "Drop SVG files or tap",
         scale_label: 'Scale',
         bg_transparent: 'Transparent',
         bg_white: 'White',
-        download_btn: 'Download PNG',
-        download_all_btn: 'Download All',
+        download_btn: "Download PNG",
+        download_all_btn: "Download {n} PNGs (ZIP)",
         clear_btn: 'Clear all',
         vultr_label: 'Sponsor',
         vultr_title: 'Get started on Vultr',
@@ -363,12 +495,56 @@
         vultr_cta: 'Claim your credit →',
         footer_copy: '© 2026 StackFreeks',
         x_background: "Background",
-        x_supports_multiple_files_svg_converted_locall: "Supports multiple files · .svg · Converted locally in your browser"
+        x_supports_multiple_files_svg_converted_locall: "Files stay on your device."
       },
       ko: {
+        download_btn_s: "다운로드",
+        s_make: "만들기",
+        s_web: "웹 1x 2x 3x",
+        s_fav: "파비콘 한 벌",
+        s_app: "앱 아이콘",
+        s_big: "큰 PNG 하나",
+        s_stage: "크기별 PNG 파일",
+        s_copy: "그림 복사",
+        s_copied: "복사했어요",
+        s_nocopy: "복사하지 못했어요. 내려받으세요",
+        s_only: "이 크기만",
+        s_square: "정사각형 아이콘 (px)",
+        s_width: "원하는 너비 (px)",
+        s_werr: "1부터 16384까지의 정수를 넣어 주세요.",
+        bg_color: "색 고르기",
+        s_bgcolor: "배경색",
+        s_ink: "아이콘 색 (이 SVG에는 정해진 색이 없어요)",
+        s_html: "이 파일들을 쓰는 HTML",
+        s_copyhtml: "HTML 복사",
+        s_code: "SVG 코드",
+        s_codehint: "코드를 붙여 넣거나 고치면 PNG가 바로 바뀌어요.",
+        s_nocode: "<svg> 태그가 있는 코드를 붙여 넣어 주세요.",
+        s_cannot: "이 크기는 만들 수 없어요",
+        s_pick: "아래에서 크기를 하나 이상 고르세요.",
+        s_fixcode: "SVG 코드를 먼저 고쳐 주세요.",
+        s_show: "보기",
+        s_notes: "확인할 점 {n}개",
+        x_bad_line: "SVG 코드 {n}번째 줄에 오류가 있어서 그릴 수 없어요. 태그나 따옴표가 닫혔는지 보세요.",
+        n_ok: "이 SVG에는 없는 글꼴, 외부 그림, 페이지 CSS가 없어요.",
+        n_out: "파일 밖에 있어서 안 그려져요: {u}. data: 주소로 SVG 안에 넣으세요.",
+        n_font: "이 컴퓨터에 {f} 글꼴이 없어서 다른 글꼴로 그려요. 그리기 앱에서 글자를 패스로 바꾸세요.",
+        n_fontok: "글자는 이 컴퓨터의 {f} 글꼴로 그려요. 다른 컴퓨터에서 만들면 달라질 수 있어요.",
+        n_nofont: "글자에 글꼴이 적혀 있지 않아서 브라우저 기본 글꼴로 그려요.",
+        n_css: "일부 색이 웹 페이지 CSS에서 오는 것 같아요. 이 파일에는 없어서 검게 나올 수 있어요.",
+        n_script: "이 SVG 안의 스크립트는 실행하지 않아요.",
+        n_anim: "움직이는 SVG예요. PNG는 멈춘 그림 한 장이에요.",
+        n_scheme: "다크 모드에 따라 바뀌는 SVG예요. PNG는 지금 기기의 모드로 그려요.",
+        n_size: "SVG에 크기가 없어서 1x를 {w} × {w} px로 했어요.",
+        n_apple: "Apple 앱 아이콘은 꽉 찬 불투명 배경이 필요해요. 아래에서 흰색이나 색을 고르세요.",
+        n_pad: "정사각형 그림이 아니라서 아이콘의 두 쪽이 비어요.",
+        h_img: "그림이 들어갈 자리에 붙여 넣으세요. 선명한 화면은 큰 파일을 골라 써요.",
+        h_fav: "파일은 사이트 맨 위 폴더에, 링크는 <head> 안에 넣으세요.",
+        h_icon: "파일은 사이트 맨 위 폴더에, 링크는 <head> 안에 넣으세요.",
+        h_store: "HTML은 필요 없어요. 512 px은 Google Play에 올리고, 1024 px은 Xcode의 앱 아이콘에 넣으세요.",
         x_not_svg: "SVG 파일이 아니에요.",
         x_bad_svg: "SVG 코드에 오류가 있어서 그릴 수 없어요.",
-        x_too_big: "이 배율은 브라우저가 만들기에 너무 커요. 배율을 낮춰 주세요.",
+        x_too_big: "브라우저가 만들기에 너무 커요(16,384 px 초과). 더 작은 크기를 고르세요.",
         x_files_one: "파일 {n}개",
         x_files_many: "파일 {n}개",
         cat_image: "이미지 도구",
@@ -380,12 +556,12 @@
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
         nav_back: '← 전체 툴',
-        drop_label: 'SVG 파일을 클릭하거나 드래그해서 올리세요',
+        drop_label: "SVG 파일 놓기 또는 누르기",
         scale_label: '배율',
         bg_transparent: '투명',
         bg_white: '흰색',
-        download_btn: 'PNG 다운로드',
-        download_all_btn: '전체 다운로드',
+        download_btn: "PNG 다운로드",
+        download_all_btn: "PNG {n}개 다운로드 (ZIP)",
         clear_btn: '전체 삭제',
         vultr_label: '스폰서',
         vultr_title: 'Vultr로 시작하세요',
@@ -393,89 +569,27 @@
         vultr_cta: '크레딧 받기 →',
         footer_copy: '© 2026 StackFreeks',
         x_background: "배경",
-        x_supports_multiple_files_svg_converted_locall: "여러 파일 지원 · .svg · 브라우저에서 변환"
+        x_supports_multiple_files_svg_converted_locall: "여러 개도 돼요. 기기 밖으로 안 나가요."
       }
     };
   </script>
 
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script src="/shared/img-kind.js?v=20261223a"></script>
   <!-- Tool logic -->
   <script>
     (function () {
-      var currentScale = 1;
-      var currentBg = 'transparent';
-      var items = []; // { file, svgText, blobUrl, origW, origH }
-
-      // --- Scale toggle ---
-      var scaleGroup = document.getElementById('scale-group');
-      scaleGroup.querySelectorAll('button').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          currentScale = parseInt(btn.dataset.scale, 10);
-          scaleGroup.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
-          btn.classList.add('active');
-          renderAll();
-        });
-      });
-
-      // --- Background toggle ---
-      var bgGroup = document.getElementById('bg-group');
-      bgGroup.querySelectorAll('button').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          currentBg = btn.dataset.bg;
-          bgGroup.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
-          btn.classList.add('active');
-          // Update thumb backgrounds
-          document.querySelectorAll('.thumb-wrap').forEach(function (tw) {
-            tw.classList.toggle('bg-white-on', currentBg === 'white');
-          });
-          // Re-render canvases (needed for white fill)
-          renderAll();
-        });
-      });
-
-      // --- Drop zone ---
-      var dropZone = document.getElementById('drop-zone');
-      var fileInput = document.getElementById('file-input');
-
-      dropZone.addEventListener('click', function () { fileInput.click(); });
-      fileInput.addEventListener('change', function () { handleFiles(fileInput.files); fileInput.value = ''; });
-
-      dropZone.addEventListener('dragover', function (e) {
-        e.preventDefault();
-        dropZone.classList.add('drag-over');
-      });
-      dropZone.addEventListener('dragleave', function () { dropZone.classList.remove('drag-over'); });
-      dropZone.addEventListener('drop', function (e) {
-        e.preventDefault();
-        dropZone.classList.remove('drag-over');
-        handleFiles(e.dataTransfer.files);
-      });
-
-      // --- File handling ---
-      function handleFiles(files) {
-        var errBox = document.getElementById('inErr');
-        SF_IMG.list(errBox);
-        var reads = Array.from(files).map(function (file) {
-          if (file.type !== 'image/svg+xml' && !file.name.toLowerCase().endsWith('.svg')) {
-            SF_IMG.list(errBox, file.name, sfT('x_not_svg'));
-            return;
-          }
-          return file.text().then(function (code) {
-            var svg = readSvg(code);
-            if (!svg) { SF_IMG.list(errBox, file.name, sfT('x_bad_svg')); return; }
-            var svgText = svg.text, dims = svg;
-            var blob = new Blob([svgText], { type: 'image/svg+xml' });
-            var blobUrl = URL.createObjectURL(blob);
-            var item = { file: file, svgText: svgText, blobUrl: blobUrl, origW: dims.w, origH: dims.h };
-            return item;
-          });
-        });
-        // Draw once, in the order the files were given
-        Promise.all(reads).then(function (list) {
-          items = items.concat(list.filter(Boolean));
-          renderAll();
-        });
-      }
+      var $ = function (id) { return document.getElementById(id); };
+      var items = [], nextId = 1, shown = 0, sel = '', job = 0;
+      var keys = ['x1', 'x2', 'x3'], bg = 'transparent', ink = null;
+      var CAN = 16384, CAN_ALL = 268435456; // Chrome's canvas limits: a side, and pixels in all
+      var SAMPLE = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">\n' + /* content-color */
+        '  <path fill="#d9472b" d="M24 3c2 8 13 12 13 23a13 13 0 0 1-26 0c0-6 4-9 6-13 1 4 3 5 4 6 2-5 4-9 3-16z"/>\n' + /* content-color */
+        '  <path fill="#ffcf5c" d="M24 19c1 5 6 7 6 13a6 6 0 0 1-12 0c0-5 5-7 6-13z"/>\n' + /* content-color */
+        '  <path stroke="#7a4a2b" stroke-width="5" stroke-linecap="round" d="M8 44l32-7M8 37l32 7"/>\n</svg>'; /* content-color */
+      function T(k, v) { return sfT(k).replace(/\{(\w+)\}/g, function (m, n) { return v && n in v ? v[n] : m; }); }
+      function kb(n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB'; }
+      function num(n) { return String(+n.toFixed(2)); }
 
       // --- Read the SVG: size in px, and code the browser can draw as an image ---
       var UNIT = { '': 1, px: 1, 'in': 96, cm: 96 / 2.54, mm: 96 / 25.4, q: 96 / 101.6, pt: 96 / 72, pc: 16 };
@@ -484,193 +598,329 @@
         var u = m && UNIT[m[2].toLowerCase()];
         return u ? parseFloat(m[1]) * u : 0; // 0 for %, em and other sizes that depend on the page
       }
-      function parse(text) {
-        var doc = new DOMParser().parseFromString(text, 'image/svg+xml');
-        var root = doc.documentElement;
-        return doc.querySelector('parsererror') || root.localName !== 'svg' ? null : root;
-      }
       function readSvg(text) {
         // Code copied from a web page often lacks the namespaces an SVG file needs
         var tag = (/<svg\b[^>]*>/i.exec(text) || [''])[0], add = '';
+        if (!tag) return { err: T('x_not_svg') };
         if (!/\sxmlns\s*=/.test(tag)) add += ' xmlns="http://www.w3.org/2000/svg"';
         if (/xlink:/.test(text) && !/xmlns:xlink\s*=/.test(text)) add += ' xmlns:xlink="http://www.w3.org/1999/xlink"';
-        var svg = parse(text.replace(/<svg\b/i, '<svg' + add).replace(/^\s+/, ''));
-        if (!svg) return null;
-        var w = toPx(svg.getAttribute('width')), h = toPx(svg.getAttribute('height'));
+        // Parsed in a separate document and only ever drawn through <img>, so nothing in it can run
+        var doc = new DOMParser().parseFromString(text.replace(/<svg\b/i, '<svg' + add).replace(/^\s+/, ''), 'image/svg+xml');
+        var bad = doc.querySelector('parsererror'), svg = doc.documentElement;
+        if (bad || svg.localName !== 'svg') {
+          var at = bad && /line (\d+)/i.exec(bad.textContent);
+          return { err: T(at ? 'x_bad_line' : 'x_bad_svg', { n: at && at[1] }) };
+        }
+        var css = svg.style, rawW = css.width || svg.getAttribute('width') || '', w = toPx(rawW), h = toPx(css.height || svg.getAttribute('height'));
         var vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
-        var hasBox = vb.length === 4 && vb[2] > 0 && vb[3] > 0;
+        var hasBox = vb.length === 4 && vb[2] > 0 && vb[3] > 0, guess = false;
         if (hasBox) {
           if (w && !h) h = w * vb[3] / vb[2];
           else if (h && !w) w = h * vb[2] / vb[3];
           else if (!w) { w = vb[2]; h = vb[3]; }
         }
         // No size anywhere: 1em means 16px, anything else gets a 512px square
-        if (!w || !h) w = h = /^\s*[\d.]+r?em\s*$/.test(svg.getAttribute('width') || '') ? 16 * parseFloat(svg.getAttribute('width')) : 512;
+        if (!w || !h) { w = h = /^\s*[\d.]+r?em\s*$/.test(rawW) ? 16 * parseFloat(rawW) : 512; guess = true; }
+        ['width', 'height', 'max-width', 'max-height'].forEach(function (p) { css.removeProperty(p); });
         svg.setAttribute('width', w);
         svg.setAttribute('height', h);
-        return { text: new XMLSerializer().serializeToString(svg), w: w, h: h };
+        var out = { svg: svg, w: w, h: h, noInk: /currentcolor/i.test(text) && !css.color && !svg.getAttribute('color') };
+        out.notes = check(svg, text, guess);
+        return out;
       }
 
-      // --- Render all items ---
-      function renderAll() {
-        var grid = document.getElementById('results-grid');
-        grid.innerHTML = '';
-        if (!items.length) {
-          document.getElementById('results-section').classList.remove('visible');
-          return;
-        }
-        document.getElementById('results-section').classList.add('visible');
-
-        items.forEach(function (item, idx) {
-          var outW = Math.max(1, Math.round(item.origW * currentScale));
-          var outH = Math.max(1, Math.round(item.origH * currentScale));
-          var card = createCard(item, idx, outW, outH);
-          grid.appendChild(card);
-
-          // Draw canvas async after img load
-          var canvas = card.querySelector('canvas');
-          var fail = function (key) {
-            var d = card.querySelector('.card-dims');
-            d.textContent = sfT(key);
-            d.classList.add('error-text');
-            card.querySelector('.btn-download').disabled = true;
-            canvas.width = canvas.height = 0;
-          };
-          // Chrome's limits: 16,384px a side and 268 million pixels in all
-          if (outW > 16384 || outH > 16384 || outW * outH > 268435456) { fail('x_too_big'); return; }
-          canvas.width = outW;
-          canvas.height = outH;
-          var img = new window.Image();
-          img.onerror = function () { fail('x_bad_svg'); };
-          img.onload = function () {
-            var ctx = canvas.getContext('2d');
-            if (!ctx) { fail('x_too_big'); return; }
-            ctx.fillRect(0, 0, 1, 1); // a canvas over the browser's limit stays empty
-            if (!ctx.getImageData(0, 0, 1, 1).data[3]) { fail('x_too_big'); return; }
-            ctx.clearRect(0, 0, outW, outH);
-            if (currentBg === 'white') {
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, outW, outH);
-            }
-            ctx.drawImage(img, 0, 0, outW, outH);
-            card.querySelector('.btn-download').disabled = false; // only once the picture is really there
-          };
-          img.src = item.blobUrl;
+      // --- What will not look the same once the browser draws this file as a closed image ---
+      var pen = document.createElement('canvas').getContext('2d');
+      function hasFont(name) {
+        // This page's own web fonts are not available inside an SVG image
+        if (Array.from(document.fonts).some(function (f) { return f.family.replace(/["']/g, '') === name; })) return false;
+        var q = '"' + name.replace(/["\\]/g, '') + '"';
+        return ['monospace', 'serif'].some(function (g) {
+          pen.font = '72px ' + g; var a = pen.measureText('mmmwwwlli10QRg').width;
+          pen.font = '72px ' + q + ',' + g; return pen.measureText('mmmwwwlli10QRg').width !== a;
         });
-
-        // Update count and Download All visibility
-        var countEl = document.getElementById('results-count');
-        countEl.textContent = sfT(items.length === 1 ? 'x_files_one' : 'x_files_many').replace('{n}', items.length);
-        var dlAll = document.getElementById('btn-download-all');
-        dlAll.style.display = items.length >= 2 ? 'inline-block' : 'none';
       }
-
-      // --- Create result card ---
-      function createCard(item, idx, outW, outH) {
-        var card = document.createElement('div');
-        card.className = 'result-card';
-
-        var thumbWrap = document.createElement('div');
-        thumbWrap.className = 'thumb-wrap' + (currentBg === 'white' ? ' bg-white-on' : '');
-
-        var previewImg = document.createElement('img');
-        previewImg.className = 'preview-img';
-        previewImg.alt = item.file.name;
-        previewImg.style.maxHeight = '140px';
-        previewImg.src = item.blobUrl;
-        thumbWrap.appendChild(previewImg);
-        card.appendChild(thumbWrap);
-
-        // Hidden canvas for rendering
-        var canvas = document.createElement('canvas');
-        canvas.style.display = 'none';
-        card.appendChild(canvas);
-
-        var body = document.createElement('div');
-        body.className = 'card-body';
-
-        var nameEl = document.createElement('div');
-        nameEl.className = 'card-filename';
-        nameEl.textContent = item.file.name;
-        nameEl.title = item.file.name;
-
-        var dimsEl = document.createElement('div');
-        dimsEl.className = 'card-dims';
-        dimsEl.textContent = +item.origW.toFixed(2) + '×' + +item.origH.toFixed(2) + ' → ' + outW + '×' + outH + ' px';
-
-        var actionsEl = document.createElement('div');
-        actionsEl.className = 'card-actions';
-
-        var dlBtn = document.createElement('button');
-        dlBtn.className = 'btn-download';
-        dlBtn.setAttribute('data-i18n', 'download_btn');
-        dlBtn.textContent = sfT('download_btn');
-        dlBtn.disabled = true;
-        dlBtn.addEventListener('click', function () { downloadCard(canvas, item.file.name); });
-
-        var removeBtn = document.createElement('button');
-        removeBtn.className = 'btn-remove';
-        removeBtn.innerHTML = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg>';
-        removeBtn.title = sfT('x_remove');
-        removeBtn.addEventListener('click', function () {
-          URL.revokeObjectURL(item.blobUrl);
-          items.splice(idx, 1);
-          renderAll();
-        });
-
-        actionsEl.appendChild(dlBtn);
-        actionsEl.appendChild(removeBtn);
-
-        body.appendChild(nameEl);
-        body.appendChild(dimsEl);
-        body.appendChild(actionsEl);
-        card.appendChild(body);
-
-        return card;
-      }
-
-      // --- Download single ---
-      function downloadCard(canvas, filename) {
-        var name = filename.replace(/\.svg$/i, '') + '_' + currentScale + 'x.png';
-        canvas.toBlob(function (blob) {
-          if (!blob) return;
-          var a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = name;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
-        }, 'image/png');
-      }
-
-      // --- Download All ---
-      document.getElementById('btn-download-all').addEventListener('click', function () {
-        document.querySelectorAll('.result-card').forEach(function (card, idx) {
-          var canvas = card.querySelector('canvas');
-          var item = items[idx];
-          if (canvas && item && !card.querySelector('.btn-download').disabled) {
-            setTimeout(function () { downloadCard(canvas, item.file.name); }, idx * 120);
+      function check(svg, text, guess) {
+        var list = [], all = [svg].concat(Array.from(svg.querySelectorAll('*'))), css = '';
+        var outside = [];
+        all.forEach(function (el) {
+          if (el.localName === 'style') css += el.textContent + ';';
+          css += (el.getAttribute('style') || '') + ';';
+          if (/^(image|use|feImage|img)$/.test(el.localName)) {
+            var u = el.getAttribute('href') || el.getAttribute('xlink:href') || el.getAttribute('src') || '';
+            if (u && !/^\s*(#|data:)/i.test(u)) outside.push(u.trim());
           }
         });
-      });
+        (css.match(/@import[^;]+|url\(\s*["']?(?!["']?\s*(#|data:))[^)]+\)/gi) || []).forEach(function (u) { outside.push(u.replace(/^(url\(|@import)\s*/i, '').replace(/["')]/g, '').trim()); });
+        if (/<\?xml-stylesheet/i.test(text)) outside.push('xml-stylesheet');
+        if (outside.length) list.push(T('n_out', { u: outside[0].slice(0, 60) + (outside.length > 1 ? ' (+' + (outside.length - 1) + ')' : '') }));
+        if (svg.querySelector('text, foreignObject')) {
+          var inside = /@font-face[^}]*url\(\s*["']?data:/i.test(css), names = {}, any = false;
+          (css.match(/font-family\s*:[^;}]+/gi) || []).concat(all.map(function (e) { return e.getAttribute('font-family') || ''; })).forEach(function (f) {
+            var first = f.replace(/^font-family\s*:/i, '').split(',')[0].replace(/["']|!important/g, '').trim();
+            if (!first) return;
+            any = true;
+            if (!/^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-.*|inherit)$/i.test(first)) names[first] = 1;
+          });
+          var miss = inside ? [] : Object.keys(names).filter(function (n) { return !hasFont(n); });
+          if (miss.length) list.push(T('n_font', { f: miss.slice(0, 3).join(', ') }));
+          else if (!inside && Object.keys(names).length) list.push(T('n_fontok', { f: Object.keys(names).slice(0, 3).join(', ') }));
+          else if (!any) list.push(T('n_nofont'));
+        }
+        if (/var\(\s*--/.test(text) && !/--[\w-]+\s*:/.test(text) || svg.querySelector('[class]') && !/<style/i.test(text) && !/(fill|stroke)\s*[=:]/.test(text)) list.push(T('n_css'));
+        if (svg.querySelector('script') || /\son\w+\s*=/.test(text)) list.push(T('n_script'));
+        if (svg.querySelector('animate, animateTransform, animateMotion, set') || /@keyframes/.test(css)) list.push(T('n_anim'));
+        if (/prefers-color-scheme/.test(css)) list.push(T('n_scheme'));
+        if (guess) list.push(T('n_size', { w: num(+svg.getAttribute('width')) }));
+        return list;
+      }
 
-      // --- Clear all ---
-      document.getElementById('btn-clear').addEventListener('click', function () {
-        items.forEach(function (item) { URL.revokeObjectURL(item.blobUrl); });
-        items = [];
-        renderAll();
-      });
-
-      // --- Re-apply i18n to dynamic buttons after lang change ---
-      document.addEventListener('sfLangChanged', function (e) {
-        var lang = e.detail.lang;
-        var t = Object.assign({}, (window.SF_PAGE_I18N || {})[lang]);
-        document.querySelectorAll('[data-i18n]').forEach(function (el) {
-          if (t[el.dataset.i18n] != null) el.textContent = t[el.dataset.i18n];
+      // --- One PNG ---
+      function plan(item, k) {
+        var n = +k.slice(1), base = item.name.replace(/\.svgz?$/i, '').replace(/[<>:"/\\|?*]/g, '_') || 'image';
+        if (k[0] === 'x') return { w: Math.max(1, Math.round(item.r.w * n)), h: Math.max(1, Math.round(item.r.h * n)), tag: n + 'x', name: base + '_' + n + 'x.png' };
+        if (k[0] === 'p') return { w: n, h: n, tag: n + '', name: base + '-' + n + 'x' + n + '.png' };
+        return { w: n, h: Math.max(1, Math.round(n * item.r.h / item.r.w)), tag: n + 'w', name: base + '-' + n + 'w.png' };
+      }
+      function look() { return bg === 'transparent' ? '' : bg === 'white' ? '#ffffff' : $('bgColor').value; } /* content-color */
+      function picture(item) {
+        if (item.r.noInk && ink) item.r.svg.style.color = ink;
+        var code = new XMLSerializer().serializeToString(item.r.svg);
+        // Older Chrome and Safari lock a canvas that drew HTML from a blob: address, but not from data:
+        var url = /foreignObject/.test(code) ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(code) : URL.createObjectURL(new Blob([code], { type: 'image/svg+xml' }));
+        return new Promise(function (ok, no) {
+          var img = new window.Image();
+          img.onload = function () { ok(img); };
+          img.onerror = function () { no(new Error('x_bad_svg')); };
+          img.src = url;
         });
-      });
+      }
+      function draw(img, item, p) {
+        if (p.w > CAN || p.h > CAN || p.w * p.h > CAN_ALL) throw new Error('x_too_big');
+        var c = document.createElement('canvas'); c.width = p.w; c.height = p.h;
+        var x = c.getContext('2d');
+        if (!x) throw new Error('x_too_big');
+        x.fillRect(0, 0, 1, 1); // a canvas over the browser's limit stays empty
+        if (!x.getImageData(0, 0, 1, 1).data[3]) throw new Error('x_too_big');
+        x.clearRect(0, 0, p.w, p.h);
+        if (look()) { x.fillStyle = look(); x.fillRect(0, 0, p.w, p.h); }
+        var s = Math.min(p.w / item.r.w, p.h / item.r.h), square = p.name.indexOf('x' + p.h + '.png') > 0;
+        var w = square ? item.r.w * s : p.w, h = square ? item.r.h * s : p.h;
+        x.drawImage(img, (p.w - w) / 2, (p.h - h) / 2, w, h);
+        return new Promise(function (ok, no) { c.toBlob(function (b) { c.width = c.height = 0; b ? ok(b) : no(new Error('x_too_big')); }, 'image/png'); });
+      }
 
+      // --- Make every PNG that is missing, then show them ---
+      async function build() {
+        var run = ++job, state = look() + '|' + ink;
+        paint();
+        for (var item of items.slice()) {
+          if (!item.r) continue;
+          var img = null;
+          if (item.state !== state) { drop(item); item.state = state; }
+          Object.keys(item.png).forEach(function (k) { if (keys.indexOf(k) < 0) { free(item.png[k]); delete item.png[k]; } });
+          for (var k of keys) {
+            if (item.png[k]) continue;
+            var p = plan(item, k);
+            try {
+              img = img || await picture(item);
+              var b = await draw(img, item, p);
+              if (run !== job) return;
+              p.blob = b; p.url = URL.createObjectURL(b);
+            } catch (e) { if (run !== job) return; p.err = /^x_/.test(e.message) ? e.message : 'x_bad_svg'; }
+            item.png[k] = p;
+          }
+        }
+        if (run === job) paint();
+      }
+      function free(p) { if (p.url) URL.revokeObjectURL(p.url); }
+      function drop(item) { Object.values(item.png).forEach(free); item.png = {}; }
+
+      function cur() { return items.find(function (i) { return i.id === shown; }) || items[0]; }
+      function good() { return items.reduce(function (a, i) { return a.concat(keys.map(function (k) { return i.png[k]; }).filter(function (p) { return p && p.blob; })); }, []); }
+      var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+      function paint() {
+        var item = cur(), wErr = $('widthErr').textContent, stop = !keys.length || wErr || !item || !item.r;
+        document.querySelectorAll('#scale-group button, #px-group button').forEach(function (b) { b.setAttribute('aria-pressed', String(keys.indexOf(b.dataset.k) >= 0)); });
+        document.querySelectorAll('#sets button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.set === keys.join())); });
+        document.querySelectorAll('#bg-group button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.bg === bg)); });
+        $('inkBox').hidden = !items.some(function (i) { return i.r && i.r.noInk; });
+        var list = stop ? [] : keys.map(function (k) { return Object.assign({ k: k }, item.png[k] || plan(item, k)); });
+        if (!list.some(function (p) { return p.k === sel; })) sel = list.length ? list[list.length - 1].k : '';
+        var p = list.find(function (q) { return q.k === sel; }), done = stop ? [] : good(), ready = p && p.blob;
+        $('big').textContent = !p ? '—' : p.err ? T('s_cannot') : p.w + ' × ' + p.h + ' px';
+        $('bigSub').textContent = !p ? (wErr || (keys.length ? T('s_fixcode') : T('s_pick'))) : p.err ? T(p.err)
+          : item.name + ' (' + num(item.r.w) + ' × ' + num(item.r.h) + ')' + (p.blob ? ' → PNG ' + kb(p.blob.size) : '');
+        // One scale for all, so the difference in size can be seen
+        var big = Math.max.apply(null, list.map(function (q) { return Math.max(q.h, 1); }).concat(1)), wide = list.reduce(function (n, q) { return n + q.w; }, 0) || 1;
+        var room = Math.max(120, $('stage').clientWidth - 24 - list.length * 20), tall = room < 420 ? 84 : 132, f = Math.min(1, tall / big, Math.max(room / wide, 64 / big));
+        $('stage').innerHTML = list.map(function (q) {
+          var g = Math.max(f, Math.min(1, 18 / Math.max(q.w, q.h))), w = Math.max(1, Math.round(q.w * g)), h = Math.max(1, Math.round(q.h * g)); // never smaller than an eye can see
+          if (w > room) { h = Math.max(6, Math.round(h * room / w)); w = room; }
+          return '<button type="button" data-k="' + q.k + '" aria-pressed="' + (q.k === sel) + '" aria-label="' + q.w + ' × ' + q.h + ' px">' +
+            (q.url ? '<img src="' + q.url + '" alt="" width="' + w + '" height="' + h + '">' : '<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-' + (q.err ? 'triangle-alert' : 'timer') + '"/></svg>') +
+            '<span>' + q.tag + '</span></button>';
+        }).join('');
+        $('dlAll').hidden = done.length < 2; $('dlAll').disabled = !done.length;
+        $('dlAll').textContent = T('download_all_btn', { n: done.length });
+        $('dlOne').textContent = done.length < 2 ? T('download_btn') : T('s_only');
+        $('dlOne').className = 'btn ' + (done.length < 2 ? 'btn-primary' : 'btn-secondary');
+        $('dlOne').disabled = $('copyImg').disabled = !ready;
+        var notes = item && item.r ? item.r.notes.slice() : [], clean = !notes.length;
+        if (!stop && keys.indexOf('p1024') >= 0 && bg === 'transparent') notes.push(T('n_apple'));
+        var small = items.some(function (i) { return i.r && Math.abs(i.r.w - i.r.h) > 0.5; }) && keys.some(function (k) { return k[0] === 'p'; });
+        if (!stop && small) notes.push(T('n_pad'));
+        $('notes').innerHTML = !item || !item.r ? '' : notes.map(function (n) { return '<li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg><span>' + esc(n) + '</span></li>'; }).join('') +
+          (clean ? '<li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span>' + esc(T('n_ok')) + '</span></li>' : '');
+        var many = items.filter(function (i) { return !i.sample; });
+        $('results-section').hidden = !many.length;
+        $('results-count').textContent = T(many.length === 1 ? 'x_files_one' : 'x_files_many', { n: many.length });
+        $('files').innerHTML = many.map(function (i) {
+          var a = keys.map(function (k) { return i.png[k]; }).filter(Boolean), bad = a.find(function (q) { return q.err; }), pic = a.filter(function (q) { return q.url; }).pop();
+          return '<li><button type="button" class="pick" data-id="' + i.id + '" aria-pressed="' + (i === item) + '" aria-label="' + esc(T('s_show') + ': ' + i.name) + '">' + (pic ? '<img src="' + pic.url + '" alt="">' : '') + '</button><div><b>' + esc(i.name) + '</b><small>' +
+            (!i.r ? esc(T('s_fixcode')) : num(i.r.w) + ' × ' + num(i.r.h) + ' → ' + keys.map(function (k) { var q = plan(i, k); return q.w + '×' + q.h; }).join(', ')) + '</small>' +
+            (bad ? '<div class="error-text">' + esc(T(bad.err)) + '</div>' : i.r && i.r.notes.length ? '<small> · ' + esc(T('s_notes', { n: i.r.notes.length })) + '</small>' : '') +
+            '</div><button type="button" class="rm" data-id="' + i.id + '" aria-label="' + esc(T('x_remove') + ': ' + i.name) + '"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg></button></li>';
+        }).join('');
+        var html = stop ? '' : snippet(list);
+        $('snip').textContent = html; $('snip').hidden = $('copyHtml').hidden = !html;
+        $('snipHint').textContent = html ? T(/manifest/.test(html) ? 'h_fav' : /rel="/.test(html) ? 'h_icon' : 'h_img') : stop ? '' : T('h_store');
+        SFTool.set(item ? item.name : '', $('big').textContent, !!done.length);
+      }
+
+      // --- The HTML that uses these exact files ---
+      function snippet(list) {
+        var out = [], enc = function (n) { return esc(encodeURIComponent(n)); }, x = list.filter(function (p) { return p.k[0] !== 'p'; });
+        if (x.length) {
+          var one = x[0], srcset = x.map(function (p) { return enc(p.name) + ' ' + (p.k[0] === 'x' ? +(p.w / one.w).toFixed(3) + 'x' : p.w + 'w'); }), mix = new Set(x.map(function (p) { return p.k[0]; })).size > 1;
+          if (mix) srcset = x.map(function (p) { return enc(p.name) + ' ' + p.w + 'w'; });
+          out.push('<img src="' + enc(one.name) + '"' + (x.length > 1 ? '\n     srcset="' + srcset.join(',\n             ') + '"' + (mix ? '\n     sizes="' + one.w + 'px"' : '') : '') + '\n     width="' + one.w + '" height="' + one.h + '" alt="">');
+        }
+        var links = list.filter(function (p) { return /^p(16|32|48)$/.test(p.k); }).map(function (p) { return '<link rel="icon" type="image/png" sizes="' + p.w + 'x' + p.w + '" href="/' + enc(p.name) + '">'; });
+        list.forEach(function (p) { if (p.k === 'p180') links.push('<link rel="apple-touch-icon" href="/' + enc(p.name) + '">'); });
+        var app = list.filter(function (p) { return p.k === 'p192' || p.k === 'p512'; });
+        if (app.length === 2) links.push('<link rel="manifest" href="/site.webmanifest">\n\n<!-- save as site.webmanifest:\n{ "name": "My site", "start_url": "/", "display": "standalone", "icons": [\n' +
+          app.map(function (p) { return '  { "src": "/' + enc(p.name) + '", "sizes": "' + p.w + 'x' + p.w + '", "type": "image/png" }'; }).join(',\n') + '\n] }\n-->');
+        if (links.length) out.push(links.join('\n'));
+        return out.join('\n\n');
+      }
+
+      // --- Save ---
+      function save(blob, name) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+      }
+      // A ZIP without compression (PNG is already compressed)
+      var CRC = Array.from({ length: 256 }, function (_, n) { for (var k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+      async function zip(files) {
+        var parts = [], dir = [], at = 0, used = {}, d = new Date();
+        var time = d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1, day = d.getFullYear() - 1980 << 9 | d.getMonth() + 1 << 5 | d.getDate();
+        for (var f of files) {
+          var name = f.name, n = 1;
+          while (used[name.toLowerCase()]) name = f.name.replace(/\.png$/, '') + ' (' + ++n + ').png';
+          used[name.toLowerCase()] = 1;
+          var data = new Uint8Array(await f.blob.arrayBuffer()), label = new TextEncoder().encode(name), c = -1;
+          for (var i = 0; i < data.length; i++) c = CRC[(c ^ data[i]) & 255] ^ (c >>> 8);
+          var h = new DataView(new ArrayBuffer(46));
+          h.setUint32(0, 0x02014b50, true); h.setUint16(4, 20, true); h.setUint16(6, 20, true); h.setUint16(8, 0x800, true); // 0x800: names are UTF-8
+          h.setUint16(12, time, true); h.setUint16(14, day, true); h.setUint32(16, (c ^ -1) >>> 0, true);
+          h.setUint32(20, data.length, true); h.setUint32(24, data.length, true); h.setUint16(28, label.length, true); h.setUint32(42, at, true);
+          var local = new Uint8Array(30); local.set([0x50, 0x4b, 3, 4]); local.set(new Uint8Array(h.buffer, 6, 24), 4); local.set([label.length & 255, label.length >> 8, 0, 0], 26);
+          parts.push(local, label, data); dir.push(new Uint8Array(h.buffer), label);
+          at += 30 + label.length + data.length;
+        }
+        var size = dir.reduce(function (s, b) { return s + b.length; }, 0), e = new DataView(new ArrayBuffer(22));
+        e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, at, true);
+        return new Blob(parts.concat(dir, new Uint8Array(e.buffer)), { type: 'application/zip' });
+      }
+      function saveAll() {
+        var f = good();
+        if (f.length === 1) save(f[0].blob, f[0].name);
+        else if (f.length) zip(f).then(function (b) { save(b, items.length === 1 ? items[0].name.replace(/\.svgz?$/i, '') + '-png.zip' : 'svg-to-png.zip'); });
+      }
+
+      // --- Files in ---
+      async function textOf(file) {
+        var head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+        return head[0] === 0x1f && head[1] === 0x8b ? new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).text() : file.text();
+      }
+      async function handleFiles(files) {
+        var box = $('inErr'), added = [];
+        SF_IMG.list(box);
+        for (var file of Array.from(files)) {
+          var code = await textOf(file).catch(function () { return ''; }), r = readSvg(code);
+          if (r.err) { SF_IMG.list(box, file.name, r.err); continue; }
+          added.push({ id: nextId++, name: file.name, text: code, r: r, png: {} });
+        }
+        if (!added.length) return;
+        items = items.filter(function (i) { if (i.sample) drop(i); return !i.sample; }).concat(added);
+        pick(added[0].id); build();
+      }
+      function pick(id) { shown = id; showCode(); }
+      function showCode() {
+        var i = cur(); $('codeErr').textContent = i && i.err || '';
+        $('code').value = i ? i.text : '';
+        $('code').setAttribute('aria-invalid', String(!!(i && i.err)));
+      }
+      function sample() { items = [{ id: nextId++, name: 'campfire.svg', text: SAMPLE, r: readSvg(SAMPLE), png: {}, sample: true }]; pick(items[0].id); }
+
+      function start() {
+        var zone = $('drop-zone');
+        $('file-input').addEventListener('change', function () { handleFiles(this.files); this.value = ''; });
+        zone.addEventListener('dragover', function (e) { e.preventDefault(); zone.classList.add('drag-over'); });
+        zone.addEventListener('dragleave', function () { zone.classList.remove('drag-over'); });
+        zone.addEventListener('drop', function (e) { e.preventDefault(); zone.classList.remove('drag-over'); handleFiles(e.dataTransfer.files); });
+        $('sets').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { keys = b.dataset.set.split(','); $('width').value = ''; $('widthErr').textContent = ''; sel = ''; build(); } });
+        ['scale-group', 'px-group'].forEach(function (g) {
+          $(g).addEventListener('click', function (e) {
+            var b = e.target.closest('button'), k = b && b.dataset.k; if (!b) return;
+            if (keys.indexOf(k) >= 0) keys = keys.filter(function (x) { return x !== k; }); else { keys = keys.concat(k); sel = k; }
+            order(); build();
+          });
+        });
+        function order() { keys.sort(function (a, b) { return 'xpw'.indexOf(a[0]) - 'xpw'.indexOf(b[0]) || a.slice(1) - b.slice(1); }); }
+        $('width').addEventListener('input', function () {
+          var v = this.value.trim(), ok = /^\d+$/.test(v) && +v >= 1 && +v <= CAN;
+          $('widthErr').textContent = v && !ok ? T('s_werr') : '';
+          this.setAttribute('aria-invalid', String(!!v && !ok));
+          keys = keys.filter(function (k) { return k[0] !== 'w'; });
+          if (v && ok) { keys.push('w' + +v); sel = 'w' + +v; }
+          build();
+        });
+        $('bg-group').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { bg = b.dataset.bg; build(); } });
+        $('bgColor').addEventListener('input', function () { bg = 'color'; build(); });
+        $('ink').addEventListener('input', function () { ink = this.value; build(); });
+        $('code').addEventListener('input', function () {
+          var i = cur(), r = readSvg(this.value);
+          drop(i); i.text = this.value; i.r = r.err ? null : r; i.err = !r.err ? '' : /<svg/i.test(this.value) ? r.err : T('s_nocode');
+          if (i.sample && !r.err) { i.sample = false; i.name = 'pasted.svg'; }
+          $('codeErr').textContent = i.err; this.setAttribute('aria-invalid', String(!!i.err));
+          build();
+        });
+        $('stage').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { sel = b.dataset.k; paint(); $('stage').querySelector('[data-k="' + sel + '"]').focus(); } });
+        $('files').addEventListener('click', function (e) {
+          var b = e.target.closest('button'); if (!b) return;
+          var id = +b.dataset.id;
+          if (b.className === 'pick') { pick(id); paint(); return; }
+          items = items.filter(function (i) { if (i.id === id) drop(i); return i.id !== id; });
+          if (!items.length) sample(); else if (shown === id) pick(items[0].id);
+          build();
+        });
+        $('btn-clear').addEventListener('click', function () { items.forEach(drop); SF_IMG.list($('inErr')); sample(); build(); });
+        $('dlAll').addEventListener('click', saveAll);
+        $('dlOne').addEventListener('click', function () { var p = cur().png[sel]; if (p && p.blob) save(p.blob, p.name); });
+        $('copyImg').addEventListener('click', function () {
+          var b = this, p = cur().png[sel], say = function (k) { b.textContent = T(k); setTimeout(function () { b.textContent = T('s_copy'); }, 1600); };
+          try { navigator.clipboard.write([new ClipboardItem({ 'image/png': p.blob })]).then(function () { say('s_copied'); }, function () { say('s_nocopy'); }); } catch (e) { say('s_nocopy'); }
+        });
+        $('copyHtml').addEventListener('click', function () { SFTool.copy(this, $('snip').textContent); });
+        document.addEventListener('sfLangChanged', function () { items.forEach(function (i) { if (i.r) i.r.notes = readSvg(i.text).notes; }); paint(); });
+        SFTool.bar({ watch: '#acts', text: T('download_btn_s'), click: saveAll });
+        sample(); build();
+      }
+      if (window.sfT) start(); else document.addEventListener('DOMContentLoaded', start);
     })();
   </script>
 
