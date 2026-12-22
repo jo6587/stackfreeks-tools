@@ -625,8 +625,9 @@ function num(id) {
   var el = document.getElementById(id);
   var v = parseFloat(el.value), max = parseFloat(el.max), min = parseFloat(el.min);
   if (!isFinite(v)) return null;
-  if (v > max) { el.value = max; v = max; }
-  if (v < min) { el.value = min; v = min; }
+  var typing = document.activeElement === el; // never rewrite a number while it is being typed
+  if (v > max) { if (!typing) el.value = max; v = max; }
+  if (v < min) { if (!typing) el.value = min; v = min; }
   return v;
 }
 function fmt(n) { return (Math.round(n * 100) / 100).toLocaleString('en-US'); }
@@ -793,6 +794,7 @@ function toggleFaq(btn) {
 
 ['ramGib', 'poolTib', 'reserveGib'].forEach(function (id) {
   document.getElementById(id).addEventListener('input', calculate);
+  document.getElementById(id).addEventListener('blur', calculate);
 });
 document.getElementById('convGib').addEventListener('input', function () { renderConv('gib'); });
 document.getElementById('convBytes').addEventListener('input', function () { renderConv('bytes'); });

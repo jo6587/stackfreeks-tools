@@ -421,6 +421,8 @@ Server Spec Recommender
   <script>
 window.SF_PAGE_I18N = {
   en: {
+    x_err_mb: "Enter the MB of the custom container as a number above 0.",
+    x_err_rep: "Enter the replicas as a whole number from 1.",
     cat_vps_server: "VPS & Server",
     more_tools: "More server tools",
     all_in_cat: "All VPS & Server tools",
@@ -457,6 +459,8 @@ window.SF_PAGE_I18N = {
     vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)"
   },
   ko: {
+    x_err_mb: "직접 입력한 컨테이너의 MB를 0보다 큰 수로 입력하세요.",
+    x_err_rep: "복제 수는 1 이상의 정수로 입력하세요.",
     cat_vps_server: "VPS & 서버",
     more_tools: "서버 툴 더 보기",
     all_in_cat: "VPS & 서버 전체",
@@ -607,10 +611,13 @@ function removeRow(id) {
 function getRowMb(id) {
   const sel = document.getElementById('img-' + id);
   if (!sel) return 0;
+  const box = document.getElementById('custom-' + id);
   if (sel.value === 'Custom') {
-    const v = parseFloat(document.getElementById('custom-' + id).value);
-    return isNaN(v) || v < 0 ? 0 : v;
+    const v = parseFloat(box.value), ok = v > 0;
+    box.setAttribute('aria-invalid', String(!ok));
+    return ok ? v : null;
   }
+  box.setAttribute('aria-invalid', 'false');
   const preset = IMAGES.find(i => i.label === sel.value);
   return preset ? preset.mb : 0;
 }
@@ -618,8 +625,9 @@ function getRowMb(id) {
 function getRowReplicas(id) {
   const el = document.getElementById('rep-' + id);
   if (!el) return 1;
-  const v = parseInt(el.value, 10);
-  return isNaN(v) || v < 1 ? 1 : v;
+  const v = Number(el.value), ok = v >= 1 && v % 1 === 0;
+  el.setAttribute('aria-invalid', String(!ok));
+  return ok ? v : null;
 }
 
 function fmtMb(mb) {
@@ -633,9 +641,20 @@ function recalc() {
   const ids  = rows.map(r => parseInt(r.id.replace('row-', ''), 10));
 
   let containerMb = 0;
+  let bad = '';
   ids.forEach(id => {
-    containerMb += getRowMb(id) * getRowReplicas(id);
+    const mb = getRowMb(id), rep = getRowReplicas(id);
+    if (mb === null) bad = bad || 'x_err_mb';
+    else if (rep === null) bad = bad || 'x_err_rep';
+    else containerMb += mb * rep;
   });
+  // A blank or impossible number has no answer: say which box, do not guess.
+  if (bad) {
+    ['sumContainers', 'sumBuffer', 'rawTotal', 'totalRam'].forEach(k => { document.getElementById(k).textContent = '—'; });
+    document.getElementById('planNote').textContent = T(bad, SF_PAGE_I18N.en[bad]);
+    document.getElementById('vpsTableBody').innerHTML = '';
+    return;
+  }
 
   const bufferMb = Math.round((containerMb + OS_OVERHEAD_MB + DOCKER_OVERHEAD_MB) * BUFFER_FACTOR);
   const rawMb    = containerMb + OS_OVERHEAD_MB + DOCKER_OVERHEAD_MB + bufferMb;
