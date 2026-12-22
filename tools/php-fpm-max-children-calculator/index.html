@@ -668,7 +668,7 @@ function readInputs() {
   // so the input and the printed formula always show the same number.
   var bufEl = document.getElementById('bufferPct');
   var bufRaw = parseFloat(bufEl.value);
-  if (isFinite(bufRaw) && (bufRaw > 90 || bufRaw < 0)) bufEl.value = bufRaw > 90 ? 90 : 0;
+  if (isFinite(bufRaw) && (bufRaw > 90 || bufRaw < 0) && document.activeElement !== bufEl) bufEl.value = bufRaw > 90 ? 90 : 0;
   var buffer = Math.min(num('bufferPct', 0), 90) / 100;
   var proc = num('procMb', 0);
   return { ramGb: ramGb, ramMb: ramGb * 1024, reserved: reserved, buffer: buffer, proc: proc };
@@ -678,7 +678,7 @@ function readInputs() {
 function maxChildren(p) {
   if (p.proc <= 0) return 0;
   var usable = (p.ramMb - p.reserved) * (1 - p.buffer);
-  return usable > 0 ? Math.floor(usable / p.proc) : 0;
+  return usable > 0 ? Math.floor(usable / p.proc + 1e-9) : 0;
 }
 
 // Spare-server rule of thumb: start = min_spare = 25% of max_children, max_spare = 75%.
@@ -830,6 +830,7 @@ function toggleFaq(btn) {
 
 ['ramGb', 'resOs', 'resDb', 'resRedis', 'resOther', 'bufferPct', 'procMb', 'targetChildren'].forEach(function (id) {
   document.getElementById(id).addEventListener('input', calculate);
+  document.getElementById(id).addEventListener('blur', calculate);
 });
 document.addEventListener('sfLangChanged', calculate);
 calculate();

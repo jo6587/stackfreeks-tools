@@ -202,7 +202,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"Linux Swap Size Calculator","description":"Calculate the recommended Linux swap size for a VPS or server. Results based on RAM, use case and hibernation — with ready-to-run commands.","url":"https://tools.stackfreeks.com/tools/linux-swap-calculator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How much swap does a 2GB VPS need?","acceptedAnswer":{"@type":"Answer","text":"For a 2 GB RAM VPS running a general server workload, 2 GB of swap is the standard recommendation. This equals 1x RAM, which follows the modern guideline for servers with 2–8 GB RAM. If you run memory-intensive applications or want hibernation support, increase to 4 GB."}},{"@type":"Question","name":"Do I need swap if I have enough RAM?","acceptedAnswer":{"@type":"Answer","text":"Yes — even with plenty of RAM, a small swap (1–2 GB minimum) is recommended on Linux servers. The kernel uses swap to move idle memory pages out, freeing RAM for active processes. Without swap, the OOM killer will terminate processes when RAM runs out instead of gracefully swapping."}},{"@type":"Question","name":"Swap file vs swap partition — which is better?","acceptedAnswer":{"@type":"Answer","text":"Swap files are more flexible: you can resize or delete them without repartitioning. Swap partitions are marginally faster on traditional HDDs, but on modern SSDs and cloud VPS storage the difference is negligible. For most cloud VPS users, a swap file is the better choice."}},{"@type":"Question","name":"What is swappiness and what value should I use?","acceptedAnswer":{"@type":"Answer","text":"Swappiness (0–100) controls how aggressively the kernel moves memory pages to swap. A value of 60 is the Linux default, good for desktops. For servers, 10 reduces unnecessary swapping and keeps data in RAM longer — improving responsiveness under normal load. Database servers often use 1–5 to minimise swap use entirely."}},{"@type":"Question","name":"Does swap slow down my VPS?","acceptedAnswer":{"@type":"Answer","text":"Swap is much slower than RAM — especially on HDDs. On cloud VPS storage (NVMe/SSD) it's faster but still a significant bottleneck. Swap is a safety net, not a performance feature. If your server is hitting swap regularly, it's a signal to upgrade your VPS plan to one with more RAM."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How much swap does a 2GB VPS need?","acceptedAnswer":{"@type":"Answer","text":"For a 2 GB RAM VPS running a general server workload, 2 GB of swap is the standard recommendation. This equals 1x RAM, which is what the RHEL 9 table gives for servers with 2–8 GB RAM. If you run memory-intensive applications or want hibernation support, increase to 4 GB."}},{"@type":"Question","name":"Do I need swap if I have enough RAM?","acceptedAnswer":{"@type":"Answer","text":"Yes — even with plenty of RAM, a small swap is recommended on Linux servers (the RHEL 9 table asks for at least 4 GB above 8 GB of RAM). The kernel uses swap to move idle memory pages out, freeing RAM for active processes. Without swap, the OOM killer will terminate processes when RAM runs out instead of gracefully swapping."}},{"@type":"Question","name":"Swap file vs swap partition — which is better?","acceptedAnswer":{"@type":"Answer","text":"Swap files are more flexible: you can resize or delete them without repartitioning. Swap partitions are marginally faster on traditional HDDs, but on modern SSDs and cloud VPS storage the difference is negligible. For most cloud VPS users, a swap file is the better choice."}},{"@type":"Question","name":"What is swappiness and what value should I use?","acceptedAnswer":{"@type":"Answer","text":"Swappiness (0–100) controls how aggressively the kernel moves memory pages to swap. A value of 60 is the Linux default, good for desktops. For servers, 10 reduces unnecessary swapping and keeps data in RAM longer — improving responsiveness under normal load. Database servers often use 1–5 to minimise swap use entirely."}},{"@type":"Question","name":"Does swap slow down my VPS?","acceptedAnswer":{"@type":"Answer","text":"Swap is much slower than RAM — especially on HDDs. On cloud VPS storage (NVMe/SSD) it's faster but still a significant bottleneck. Swap is a safety net, not a performance feature. If your server is hitting swap regularly, it's a signal to upgrade your VPS plan to one with more RAM."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -412,7 +412,7 @@
     <div class="guide-grid">
       <div class="guide-card">
         <h3>The formula</h3>
-        <p>Without hibernation, the tool uses RAM tiers: up to 2 GB RAM gets 2&times; RAM, 2&ndash;8 GB gets 1&times; RAM, 8&ndash;64 GB gets the larger of 4 GB and 0.5&times; RAM, and above 64 GB gets 4 GB. Database servers get at least 4 GB. With hibernation on, the result is RAM + &radic;RAM rounded up to a whole GB. Otherwise the raw value is rounded down to a step (0.5, 1, 2, 4, 8 or 16 GB); 32 GB and above rounds up to a multiple of 4 GB. The tiers follow the <a href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_storage_devices/getting-started-with-swap_managing-storage-devices" target="_blank" rel="noopener">RHEL 9 recommended swap table</a>, which lists 2&times; RAM below 2 GiB, equal to RAM for 2&ndash;8 GB, and at least 4 GB above 8 GB.</p>
+        <p>Without hibernation, the tool uses RAM tiers: below 2 GB RAM gets 2&times; RAM, 2&ndash;8 GB gets the same as the RAM, and above 8 GB gets 4 GB. Database servers get at least 4 GB. With hibernation on, the result is RAM + &radic;RAM rounded up to a whole GB. The tiers follow the <a href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_storage_devices/getting-started-with-swap_managing-storage-devices" target="_blank" rel="noopener">RHEL 9 recommended swap table</a>, which lists 2&times; RAM below 2 GiB, equal to RAM for 2&ndash;8 GB, and at least 4 GB above 8 GB.</p>
       </div>
       <div class="guide-card">
         <h3>Swappiness values</h3>
@@ -423,7 +423,7 @@
         <ul>
           <li><strong>1 GB VPS running WordPress</strong> (general): 1 &times; 2 = 2 &rarr; 2 GB swap, swappiness 10.</li>
           <li><strong>8 GB database server</strong>: 8 &times; 1 = 8, above the 4 GB database floor &rarr; 8 GB swap, swappiness 1.</li>
-          <li><strong>32 GB application server</strong> (general): max(4, 32 &times; 0.5) = 16 &rarr; 16 GB swap, swappiness 10.</li>
+          <li><strong>32 GB application server</strong> (general): above 8 GB &rarr; 4 GB swap, swappiness 10.</li>
         </ul>
       </div>
       <div class="guide-card">
@@ -442,7 +442,7 @@
     <div class="guide-grid">
       <div class="guide-card">
         <h3>계산식</h3>
-        <p>절전(hibernation)을 끄면 RAM 구간별로 계산합니다. RAM 2GB 이하는 RAM의 2배, 2~8GB는 RAM과 같게, 8~64GB는 4GB와 RAM의 0.5배 중 큰 값, 64GB 초과는 4GB입니다. 데이터베이스 서버는 최소 4GB를 보장합니다. 절전을 켜면 RAM + &radic;RAM을 GB 단위로 올림한 값입니다. 절전을 끈 경우에는 계산값을 단계(0.5, 1, 2, 4, 8, 16GB)로 내림하고, 32GB 이상은 4GB 배수로 올림합니다. 구간은 <a href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_storage_devices/getting-started-with-swap_managing-storage-devices" target="_blank" rel="noopener">RHEL 9 권장 스왑 표</a>를 따릅니다. 이 표는 2GiB 미만은 RAM의 2배, 2~8GB는 RAM과 같게, 8GB 초과는 최소 4GB를 권장합니다.</p>
+        <p>절전(hibernation)을 끄면 RAM 구간별로 계산합니다. RAM 2GB 미만은 RAM의 2배, 2~8GB는 RAM과 같게, 8GB 초과는 4GB입니다. 데이터베이스 서버는 최소 4GB를 보장합니다. 절전을 켜면 RAM + &radic;RAM을 GB 단위로 올림한 값입니다. 구간은 <a href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_storage_devices/getting-started-with-swap_managing-storage-devices" target="_blank" rel="noopener">RHEL 9 권장 스왑 표</a>를 따릅니다. 이 표는 2GiB 미만은 RAM의 2배, 2~8GB는 RAM과 같게, 8GB 초과는 최소 4GB를 권장합니다.</p>
       </div>
       <div class="guide-card">
         <h3>swappiness 값</h3>
@@ -453,7 +453,7 @@
         <ul>
           <li><strong>WordPress를 돌리는 1GB VPS</strong>(일반): 1 &times; 2 = 2 &rarr; 스왑 2GB, swappiness 10.</li>
           <li><strong>8GB 데이터베이스 서버</strong>: 8 &times; 1 = 8, DB 최소값 4GB보다 큼 &rarr; 스왑 8GB, swappiness 1.</li>
-          <li><strong>32GB 애플리케이션 서버</strong>(일반): max(4, 32 &times; 0.5) = 16 &rarr; 스왑 16GB, swappiness 10.</li>
+          <li><strong>32GB 애플리케이션 서버</strong>(일반): 8GB 초과 &rarr; 스왑 4GB, swappiness 10.</li>
         </ul>
       </div>
       <div class="guide-card">
@@ -475,11 +475,11 @@
     <h2 class="faq-title">Frequently Asked Questions</h2>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>How much swap does a 2GB VPS need?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">For a 2 GB RAM VPS running a general server workload, 2 GB of swap is the standard recommendation. This equals 1x RAM, which follows the modern guideline for servers with 2–8 GB RAM. If you run memory-intensive applications or want hibernation support, increase to 4 GB.</div>
+      <div class="faq-a">For a 2 GB RAM VPS running a general server workload, 2 GB of swap is the standard recommendation. This equals 1x RAM, which is what the RHEL 9 table gives for servers with 2–8 GB RAM. If you run memory-intensive applications or want hibernation support, increase to 4 GB.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>Do I need swap if I have enough RAM?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Yes — even with plenty of RAM, a small swap (1–2 GB minimum) is recommended on Linux servers. The kernel uses swap to move idle memory pages out, freeing RAM for active processes. Without swap, the OOM killer will terminate processes when RAM runs out instead of gracefully swapping.</div>
+      <div class="faq-a">Yes — even with plenty of RAM, a small swap is recommended on Linux servers (the RHEL 9 table asks for at least 4 GB above 8 GB of RAM). The kernel uses swap to move idle memory pages out, freeing RAM for active processes. Without swap, the OOM killer will terminate processes when RAM runs out instead of gracefully swapping.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>Swap file vs swap partition — which is better?</span><span class="faq-icon">+</span></button>
@@ -502,7 +502,7 @@
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>RAM이 충분하면 스왑이 필요 없나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">RAM이 충분해도 최소 1~2GB 스왑을 권장합니다. 커널은 유휴 메모리 페이지를 스왑으로 옮겨 활성 프로세스에 RAM을 확보합니다. 스왑 없이 RAM이 가득 차면 OOM killer가 프로세스를 강제 종료합니다.</div>
+      <div class="faq-a">RAM이 충분해도 작은 스왑을 권장합니다(RHEL 9 표는 RAM 8GB 초과에서 최소 4GB). 커널은 유휴 메모리 페이지를 스왑으로 옮겨 활성 프로세스에 RAM을 확보합니다. 스왑 없이 RAM이 가득 차면 OOM killer가 프로세스를 강제 종료합니다.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>스왑 파일과 스왑 파티션, 어떤 게 더 좋나요?</span><span class="faq-icon">+</span></button>
@@ -672,29 +672,17 @@ function calcSwapGB(ramGB, usecase, hibernate) {
     // hibernation: swap >= RAM + sqrt(RAM), round up to nearest GB
     swap = ramGB + Math.sqrt(ramGB);
     return Math.ceil(swap);  // rounding down would leave less than RAM + sqrt(RAM)
-  } else if (ramGB <= 2) {
+  } else if (ramGB < 2) {      // RHEL 9 table, minimum values
     swap = ramGB * 2;
   } else if (ramGB <= 8) {
     swap = ramGB;
-  } else if (ramGB <= 64) {
-    swap = Math.max(4, ramGB * 0.5);
   } else {
     swap = 4;
   }
 
-  // DB servers benefit from less swapping; nudge up slightly
-  if (usecase === 'database' && !hibernate) {
-    swap = Math.max(swap, 4);
-  }
-
-  // Round to sensible values
-  if (swap < 1) return 0.5;
-  if (swap < 2) return 1;
-  if (swap < 4) return 2;
-  if (swap < 8) return 4;
-  if (swap < 16) return 8;
-  if (swap < 32) return 16;
-  return Math.ceil(swap / 4) * 4;
+  // DB servers: never less than 4 GB, so a memory spike does not kill the database
+  if (usecase === 'database') swap = Math.max(swap, 4);
+  return swap;
 }
 
 function swappinessFor(usecase) {
@@ -748,19 +736,16 @@ function genCmds(swapGB, useSwapfile, swappiness) {
 function noteFor(ramGB, swapGB, usecase, hibernate) {
   const isKo = document.documentElement.lang === 'ko' ||
                localStorage.getItem('sf-lang') === 'ko';
-  const { val, unit } = formatSize(swapGB);
   if (isKo) {
     if (hibernate) return `절전 모드를 위해 스왑은 RAM(${ramGB >= 1 ? ramGB + 'GB' : ramGB*1024+'MB'}) 이상이어야 합니다.`;
-    if (ramGB <= 2) return `RAM이 적을수록 더 많은 스왑이 필요합니다. 소규모 VPS의 표준 권장값은 ${val}${unit}입니다.`;
-    if (ramGB >= 64) return `대용량 RAM 서버에서 스왑은 안전망 역할만 합니다. 4GB면 충분합니다.`;
     if (usecase === 'database') return `DB 서버에는 최소 4GB 스왑을 권장합니다. swappiness를 낮게 유지하세요.`;
-    return `${ramGB}GB RAM 기준 표준 권장 스왑 크기입니다.`;
+    if (ramGB > 8) return `RHEL 9 표는 RAM 8GB가 넘으면 최소 4GB를 권장합니다. 메모리를 많이 쓰는 작업이면 늘리세요.`;
+    return `RHEL 9 표 기준: RAM 2GB 미만은 RAM의 2배, 2~8GB는 RAM과 같게 잡습니다.`;
   }
   if (hibernate) return `Hibernation requires swap ≥ RAM (${ramGB >= 1 ? ramGB + 'GB' : ramGB*1024+'MB'}). This covers the full memory dump.`;
-  if (ramGB <= 2) return `Low-RAM servers need proportionally more swap. ${val} ${unit} is the standard for small VPS plans.`;
-  if (ramGB >= 64) return `With large RAM, swap is just a safety net. 4 GB is sufficient for emergency OOM relief.`;
   if (usecase === 'database') return `Database servers benefit from at least 4 GB swap with low swappiness to keep data in RAM.`;
-  return `Standard recommended swap for ${ramGB} GB RAM servers.`;
+  if (ramGB > 8) return `The RHEL 9 table asks for at least 4 GB above 8 GB of RAM. Raise it if your workload is memory-heavy.`;
+  return `From the RHEL 9 table: twice the RAM below 2 GB, the same as the RAM from 2 to 8 GB.`;
 }
 
 function calculate() {

@@ -71,7 +71,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"PostgreSQL Config Generator","description":"Generate a tuned postgresql.conf from your RAM, CPU cores, storage type, PostgreSQL version and workload. A free PGTune alternative that runs in your browser.","url":"https://tools.stackfreeks.com/tools/postgresql-config-generator/","applicationCategory":"DeveloperApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I tune postgresql.conf?","acceptedAnswer":{"@type":"Answer","text":"Start from your hardware: set shared_buffers to about 25% of RAM, effective_cache_size to about 75% of RAM, and derive work_mem from (RAM minus shared_buffers) divided by (max_connections times 3) and a parallelism factor. Then adjust for your workload type and storage, restart PostgreSQL for the settings that need it, and re-check pg_stat_statements and temp file counts under real load. This generator ports the well-known PGTune formulas so you get a sensible baseline in one step."}},{"@type":"Question","name":"What should shared_buffers be?","acceptedAnswer":{"@type":"Answer","text":"For web, OLTP, mixed and data-warehouse workloads, shared_buffers is set to roughly 25% of total RAM. On a desktop or development machine it is much smaller, around 1/16 of RAM. Going far above 25% rarely helps because PostgreSQL also relies on the operating system page cache, which effective_cache_size describes to the planner. On a 4 GB server that means about 1 GB of shared_buffers."}},{"@type":"Question","name":"Is there a free PGTune alternative?","acceptedAnswer":{"@type":"Answer","text":"Yes. This PostgreSQL Config Generator is a free, browser-based PGTune alternative. It implements the same published formulas for shared_buffers, effective_cache_size, work_mem, maintenance_work_mem, WAL sizing, checkpoint_completion_target, planner cost constants and parallel worker settings, and it also suggests a matching Vultr plan for the RAM you entered. Nothing is uploaded and no signup is required."}},{"@type":"Question","name":"How much work_mem should I set?","acceptedAnswer":{"@type":"Answer","text":"work_mem is per sort or hash operation per connection, so it is derived from available memory and connection count: (RAM minus shared_buffers) divided by (max_connections times 3), then divided by the parallel workers per gather and a workload divisor (1 for web and OLTP, 2 for mixed and data warehouse, 6 for desktop). Setting it too high can exhaust RAM when many connections sort at once, so keep max_connections realistic and use a connection pooler."}},{"@type":"Question","name":"What are the best PostgreSQL settings for a VPS?","acceptedAnswer":{"@type":"Answer","text":"On a small VPS the priorities are: shared_buffers near 25% of RAM, effective_cache_size near 75%, a modest work_mem so concurrent queries do not exhaust memory, random_page_cost of 1.1 because VPS storage is SSD or NVMe, effective_io_concurrency around 200, and checkpoint_completion_target of 0.9 to smooth write spikes. Keep max_connections low and run PgBouncer. Enter your VPS specs above to generate the exact values."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I tune postgresql.conf?","acceptedAnswer":{"@type":"Answer","text":"Start from your hardware: set shared_buffers to about 25% of RAM, effective_cache_size to about 75% of RAM, and derive work_mem from (RAM minus shared_buffers) divided by ((max_connections plus max_parallel_workers) times 3). Then adjust for your workload type and storage, restart PostgreSQL for the settings that need it, and re-check pg_stat_statements and temp file counts under real load. This generator ports the well-known PGTune formulas so you get a sensible baseline in one step."}},{"@type":"Question","name":"What should shared_buffers be?","acceptedAnswer":{"@type":"Answer","text":"For web, OLTP, mixed and data-warehouse workloads, shared_buffers is set to roughly 25% of total RAM. On a desktop or development machine it is much smaller, around 1/16 of RAM. Going far above 25% rarely helps because PostgreSQL also relies on the operating system page cache, which effective_cache_size describes to the planner. On a 4 GB server that means about 1 GB of shared_buffers."}},{"@type":"Question","name":"Is there a free PGTune alternative?","acceptedAnswer":{"@type":"Answer","text":"Yes. This PostgreSQL Config Generator is a free, browser-based PGTune alternative. It implements the same published formulas for shared_buffers, effective_cache_size, work_mem, maintenance_work_mem, WAL sizing, checkpoint_completion_target, planner cost constants and parallel worker settings, and it also suggests a matching Vultr plan for the RAM you entered. Nothing is uploaded and no signup is required."}},{"@type":"Question","name":"How much work_mem should I set?","acceptedAnswer":{"@type":"Answer","text":"work_mem is per sort or hash operation per connection, so it is derived from available memory and connection count: (RAM minus shared_buffers) divided by ((max_connections plus max_parallel_workers) times 3), then divided by a workload divisor (1 for web and OLTP, 2 for mixed and data warehouse, 6 for desktop). Setting it too high can exhaust RAM when many connections sort at once, so keep max_connections realistic and use a connection pooler."}},{"@type":"Question","name":"What are the best PostgreSQL settings for a VPS?","acceptedAnswer":{"@type":"Answer","text":"On a small VPS the priorities are: shared_buffers near 25% of RAM, effective_cache_size near 75%, a modest work_mem so concurrent queries do not exhaust memory, random_page_cost of 1.1 because VPS storage is SSD or NVMe, effective_io_concurrency around 200, and checkpoint_completion_target of 0.9 to smooth write spikes. Keep max_connections low and run PgBouncer. Enter your VPS specs above to generate the exact values."}}]}
   </script>
 
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
@@ -137,7 +137,8 @@
         <div class="form-group">
           <label data-i18n="tool_storage_lbl">Storage type</label>
           <select id="storage" onchange="recalc()">
-            <option value="ssd">SSD / NVMe</option>
+            <option value="ssd">SSD</option>
+            <option value="nvme">NVMe</option>
             <option value="hdd">HDD</option>
             <option value="san" data-i18n="x_network_san">Network / SAN</option>
           </select>
@@ -146,10 +147,12 @@
         <div class="form-group">
           <label data-i18n="tool_version_lbl">PostgreSQL version</label>
           <select id="pgver" onchange="recalc()">
+            <option value="19">19</option>
+            <option value="18" selected>18</option>
             <option value="17">17</option>
-            <option value="16" selected>16</option>
+            <option value="16">16</option>
             <option value="15">15</option>
-            <option value="14">14</option>
+            <option value="14" data-i18n="x_pg14">14 (end of life)</option>
           </select>
         </div>
 
@@ -166,9 +169,10 @@
 
         <div class="form-group">
           <label data-i18n="tool_conn_lbl">Max connections</label>
-          <input type="number" id="conn" value="200" min="10" step="10" oninput="connTouched=true;recalc()" />
+          <input type="number" id="conn" value="200" min="1" step="1" oninput="connTouched=this.value!=='';recalc()" onblur="recalc()" />
           <p class="hint" data-i18n="tool_conn_hint">Leave the workload default unless you know your real peak. Use a pooler like PgBouncer for high counts.</p>
         </div>
+        <p class="error-text" id="inErr" role="alert" hidden></p>
       </div>
 
       <!-- Results card -->
@@ -183,7 +187,7 @@
         <div class="plan-box">
           <div class="plan-box-label" data-i18n="tool_plan_label">Matched Vultr Plan</div>
           <div class="plan-box-title" id="planTitle">—</div>
-          <div class="plan-box-desc" id="planDesc" data-i18n="tool_plan_desc">Matches the RAM you entered — available as a Vultr Cloud Compute VPS or a Vultr Managed Database for PostgreSQL.</div>
+          <div class="plan-box-desc" id="planDesc" data-i18n="tool_plan_desc">Covers the RAM and vCPU you entered — available as a Vultr Cloud Compute VPS or a Vultr Managed Database for PostgreSQL.</div>
           <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
           <a href="https://www.vultr.com/?ref=9907834-9J"
              class="btn btn-primary btn-vultr-plan"
@@ -218,12 +222,12 @@
     <div class="lang-en">
       <h2 class="guide-title">About this PostgreSQL config generator</h2>
       <p>PostgreSQL ships with conservative defaults that assume a shared machine with very little memory — <code>shared_buffers</code> of 128 MB, <code>work_mem</code> of 4 MB, and planner cost constants tuned for spinning disks. On a modern VPS or dedicated database server those defaults leave most of your RAM unused and force queries to spill sorts and hashes to disk. This tool generates a tuned <code>postgresql.conf</code> snippet from six inputs: total RAM, CPU cores, storage type, PostgreSQL version, workload type, and expected maximum connections.</p>
-      <p>It ports the well-known PGTune formulas: <code>shared_buffers</code> at 25% of RAM (1/16 for desktop use), <code>effective_cache_size</code> at 75% of RAM, <code>work_mem</code> derived from available memory divided by connection count and a parallelism factor, <code>maintenance_work_mem</code> at 1/16 of RAM capped at 2 GB, <code>wal_buffers</code> at 3% of shared_buffers capped at 16 MB, workload-specific <code>min_wal_size</code> / <code>max_wal_size</code>, <code>checkpoint_completion_target</code> of 0.9, <code>default_statistics_target</code> of 100 (500 for data warehouses), <code>random_page_cost</code> of 1.1 for SSD/NVMe or 4 for HDD, <code>effective_io_concurrency</code>, and parallel worker settings when you have 4 or more cores. It is useful for developers deploying Postgres to a Vultr VPS, DevOps engineers sizing a managed database, and anyone comparing their current config against a known-good baseline.</p>
+      <p>It uses the formulas of <a href="https://github.com/le0pard/pgtune" target="_blank" rel="noopener">PGTune</a>, checked against its source on 2026-12-23 for Linux and a database about as big as RAM: <code>shared_buffers</code> at 25% of RAM (1/16 for desktop use), <code>effective_cache_size</code> at 75% of RAM, <code>work_mem</code> derived from available memory divided by connections plus parallel workers and never below 4 MB, <code>maintenance_work_mem</code> at 1/16 of RAM (1/8 for data warehouses) capped at 8 GB, <code>wal_buffers</code> at 1/32 of shared_buffers capped at 16 MB, workload-specific <code>min_wal_size</code> / <code>max_wal_size</code>, <code>checkpoint_completion_target</code> of 0.9, <code>default_statistics_target</code> of 100 (500 for data warehouses), <code>random_page_cost</code> of 1.1 for SSD/NVMe or 4 for HDD and data warehouses, <code>effective_io_concurrency</code>, and parallel worker settings when you have 4 or more cores. It is useful for developers deploying Postgres to a Vultr VPS, DevOps engineers sizing a managed database, and anyone comparing their current config against a known-good baseline.</p>
     </div>
     <div class="lang-ko">
       <h2 class="guide-title">PostgreSQL 설정 생성기 소개</h2>
       <p>PostgreSQL의 기본 설정은 메모리가 거의 없는 공유 서버를 가정한 보수적인 값입니다 — <code>shared_buffers</code> 128MB, <code>work_mem</code> 4MB, 그리고 HDD 기준의 플래너 비용 상수입니다. 최신 VPS나 전용 DB 서버에서는 이 기본값이 대부분의 RAM을 놀리고, 정렬·해시 연산을 디스크로 넘기게 만듭니다. 이 도구는 총 RAM, CPU 코어 수, 스토리지 타입, PostgreSQL 버전, 워크로드 유형, 예상 최대 커넥션 수 6가지 입력으로 튜닝된 <code>postgresql.conf</code> 스니펫을 생성합니다.</p>
-      <p>잘 알려진 PGTune 공식을 그대로 이식했습니다: <code>shared_buffers</code>는 RAM의 25%(데스크톱은 1/16), <code>effective_cache_size</code>는 RAM의 75%, <code>work_mem</code>은 가용 메모리를 커넥션 수와 병렬도 계수로 나눈 값, <code>maintenance_work_mem</code>은 RAM의 1/16(최대 2GB), <code>wal_buffers</code>는 shared_buffers의 3%(최대 16MB), 워크로드별 <code>min_wal_size</code> / <code>max_wal_size</code>, <code>checkpoint_completion_target</code> 0.9, <code>default_statistics_target</code> 100(데이터 웨어하우스는 500), SSD/NVMe는 <code>random_page_cost</code> 1.1(HDD는 4), <code>effective_io_concurrency</code>, 그리고 코어가 4개 이상일 때 병렬 워커 설정입니다. Vultr VPS에 Postgres를 배포하는 개발자, 매니지드 데이터베이스 사이징을 하는 DevOps 엔지니어, 현재 설정을 검증하려는 모두에게 유용합니다.</p>
+      <p><a href="https://github.com/le0pard/pgtune" target="_blank" rel="noopener">PGTune</a>의 공식을 씁니다. 2026-12-23에 원본 코드와 견줘 확인했고, Linux와 RAM만 한 크기의 데이터베이스를 기준으로 합니다: <code>shared_buffers</code>는 RAM의 25%(데스크톱은 1/16), <code>effective_cache_size</code>는 RAM의 75%, <code>work_mem</code>은 가용 메모리를 커넥션과 병렬 워커를 더한 수로 나눈 값(최소 4MB), <code>maintenance_work_mem</code>은 RAM의 1/16(데이터 웨어하우스는 1/8, 최대 8GB), <code>wal_buffers</code>는 shared_buffers의 1/32(최대 16MB), 워크로드별 <code>min_wal_size</code> / <code>max_wal_size</code>, <code>checkpoint_completion_target</code> 0.9, <code>default_statistics_target</code> 100(데이터 웨어하우스는 500), SSD/NVMe는 <code>random_page_cost</code> 1.1(HDD와 데이터 웨어하우스는 4), <code>effective_io_concurrency</code>, 그리고 코어가 4개 이상일 때 병렬 워커 설정입니다. Vultr VPS에 Postgres를 배포하는 개발자, 매니지드 데이터베이스 사이징을 하는 DevOps 엔지니어, 현재 설정을 검증하려는 모두에게 유용합니다.</p>
     </div>
   </section>
 
@@ -285,7 +289,7 @@
             <span>How do I tune postgresql.conf?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">Start from your hardware: set shared_buffers to about 25% of RAM, effective_cache_size to about 75% of RAM, and derive work_mem from (RAM minus shared_buffers) divided by (max_connections times 3) and a parallelism factor. Then adjust for your workload type and storage, restart PostgreSQL for the settings that need it, and re-check pg_stat_statements and temp file counts under real load. This generator ports the well-known PGTune formulas so you get a sensible baseline in one step.</div>
+          <div class="faq-a">Start from your hardware: set shared_buffers to about 25% of RAM, effective_cache_size to about 75% of RAM, and derive work_mem from (RAM minus shared_buffers) divided by ((max_connections plus max_parallel_workers) times 3). Then adjust for your workload type and storage, restart PostgreSQL for the settings that need it, and re-check pg_stat_statements and temp file counts under real load. This generator ports the well-known PGTune formulas so you get a sensible baseline in one step.</div>
         </div>
 
         <div class="faq-item">
@@ -309,7 +313,7 @@
             <span>How much work_mem should I set?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">work_mem is per sort or hash operation per connection, so it is derived from available memory and connection count: (RAM minus shared_buffers) divided by (max_connections times 3), then divided by the parallel workers per gather and a workload divisor (1 for web and OLTP, 2 for mixed and data warehouse, 6 for desktop). Setting it too high can exhaust RAM when many connections sort at once, so keep max_connections realistic and use a connection pooler.</div>
+          <div class="faq-a">work_mem is per sort or hash operation per connection, so it is derived from available memory and connection count: (RAM minus shared_buffers) divided by ((max_connections plus max_parallel_workers) times 3), then divided by a workload divisor (1 for web and OLTP, 2 for mixed and data warehouse, 6 for desktop). Setting it too high can exhaust RAM when many connections sort at once, so keep max_connections realistic and use a connection pooler.</div>
         </div>
 
         <div class="faq-item">
@@ -332,7 +336,7 @@
             <span>postgresql.conf는 어떻게 튜닝하나요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">하드웨어에서 시작하세요: shared_buffers를 RAM의 약 25%, effective_cache_size를 RAM의 약 75%로 설정하고, work_mem은 (RAM - shared_buffers)를 (max_connections × 3)과 병렬도 계수로 나눠 계산합니다. 그다음 워크로드 유형과 스토리지에 맞게 조정하고, 필요한 설정은 PostgreSQL을 재시작한 뒤 실제 부하에서 pg_stat_statements와 임시 파일 수를 다시 확인하세요. 이 생성기는 잘 알려진 PGTune 공식을 이식해 한 번에 합리적인 기준값을 제공합니다.</div>
+          <div class="faq-a">하드웨어에서 시작하세요: shared_buffers를 RAM의 약 25%, effective_cache_size를 RAM의 약 75%로 설정하고, work_mem은 (RAM - shared_buffers)를 ((max_connections + max_parallel_workers) × 3)으로 나눠 계산합니다. 그다음 워크로드 유형과 스토리지에 맞게 조정하고, 필요한 설정은 PostgreSQL을 재시작한 뒤 실제 부하에서 pg_stat_statements와 임시 파일 수를 다시 확인하세요. 이 생성기는 잘 알려진 PGTune 공식을 이식해 한 번에 합리적인 기준값을 제공합니다.</div>
         </div>
 
         <div class="faq-item">
@@ -356,7 +360,7 @@
             <span>work_mem은 얼마로 설정해야 하나요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">work_mem은 커넥션당, 정렬·해시 연산당 적용되므로 가용 메모리와 커넥션 수에서 유도합니다: (RAM - shared_buffers)를 (max_connections × 3)으로 나눈 뒤, gather당 병렬 워커 수와 워크로드 제수(웹·OLTP는 1, 혼합·데이터 웨어하우스는 2, 데스크톱은 6)로 다시 나눕니다. 너무 크게 잡으면 많은 커넥션이 동시에 정렬할 때 RAM이 고갈되므로 max_connections를 현실적으로 유지하고 커넥션 풀러를 사용하세요.</div>
+          <div class="faq-a">work_mem은 커넥션당, 정렬·해시 연산당 적용되므로 가용 메모리와 커넥션 수에서 유도합니다: (RAM - shared_buffers)를 ((max_connections + max_parallel_workers) × 3)으로 나눈 뒤, 워크로드 제수(웹·OLTP는 1, 혼합·데이터 웨어하우스는 2, 데스크톱은 6)로 다시 나눕니다. 너무 크게 잡으면 많은 커넥션이 동시에 정렬할 때 RAM이 고갈되므로 max_connections를 현실적으로 유지하고 커넥션 풀러를 사용하세요.</div>
         </div>
 
         <div class="faq-item">
@@ -442,9 +446,13 @@ window.SF_PAGE_I18N = {
     tool_results_label: "postgresql.conf",
     tool_copy_btn: "Copy",
     tool_plan_label: "Matched Vultr Plan",
-    tool_plan_desc: "Matches the RAM you entered — available as a Vultr Cloud Compute VPS or a Vultr Managed Database for PostgreSQL.",
+    tool_plan_desc: "Covers the RAM and vCPU you entered — available as a Vultr Cloud Compute VPS or a Vultr Managed Database for PostgreSQL.",
     tool_vultr_cta: "Get this plan on Vultr →",
     tool_disclaimer: "Baseline only. Ported from the published PGTune formulas. Verify against pg_stat_statements, temp file counts and checkpoint frequency under real load, and restart PostgreSQL for settings that require it (shared_buffers, wal_buffers, max_connections).",
+    x_err_ram: "Enter the RAM as 0.5 GB or more.",
+    x_err_cpu: "Enter the CPU cores as a whole number from 1.",
+    x_err_conn: "Enter the connections as a whole number from 1, or clear the box to use the default.",
+    x_pg14: "14 (end of life)",
     vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)",
         x_data_warehouse: "Data warehouse",
         x_desktop_development: "Desktop / development",
@@ -474,9 +482,13 @@ window.SF_PAGE_I18N = {
     tool_results_label: "postgresql.conf",
     tool_copy_btn: "복사",
     tool_plan_label: "매칭된 Vultr 플랜",
-    tool_plan_desc: "입력한 RAM에 맞는 플랜입니다 — Vultr Cloud Compute VPS 또는 PostgreSQL용 Vultr Managed Database로 사용할 수 있습니다.",
+    tool_plan_desc: "입력한 RAM과 vCPU를 채우는 플랜입니다 — Vultr Cloud Compute VPS 또는 PostgreSQL용 Vultr Managed Database로 사용할 수 있습니다.",
     tool_vultr_cta: "Vultr에서 이 플랜 선택 →",
     tool_disclaimer: "기준값일 뿐입니다. 공개된 PGTune 공식을 이식했습니다. 실제 부하에서 pg_stat_statements, 임시 파일 수, 체크포인트 빈도로 검증하고, 재시작이 필요한 설정(shared_buffers, wal_buffers, max_connections)은 PostgreSQL을 재시작하세요.",
+    x_err_ram: "RAM은 0.5GB 이상으로 입력하세요.",
+    x_err_cpu: "CPU 코어는 1 이상의 정수로 입력하세요.",
+    x_err_conn: "커넥션 수는 1 이상의 정수로 입력하세요. 비우면 기본값을 씁니다.",
+    x_pg14: "14 (지원 끝남)",
     vultr_sub: "최대 $300 무료 크레딧 — 30일 유효 (기간 한정 혜택)",
         x_data_warehouse: "데이터 웨어하우스",
         x_desktop_development: "데스크톱 / 개발용",
@@ -491,132 +503,132 @@ window.SF_PAGE_I18N = {
 
 <script>
 // ── PostgreSQL Config Generator ──────────────────────────────────────────────
-// ponytail: ports the published PGTune formulas; per-workload constants tunable
-//
-// All memory math is done in kB (PostgreSQL's native unit for these settings).
-
-// Per-workload constants (mirrors PGTune's workload profiles)
+// Port of PGTune (https://github.com/le0pard/pgtune), Linux, database about as big as RAM.
+// Checked against its source on 2026-12-23. All memory math is in kB.
+const MB = 1024, GB = 1024 * 1024;
 const WORKLOADS = {
-  web:     { conn: 200, sharedDiv: 4,  cacheFrac: 0.75, workMemDiv: 1, stats: 100, minWalKb: 1  * 1024 * 1024, maxWalKb: 4  * 1024 * 1024 },
-  oltp:    { conn: 300, sharedDiv: 4,  cacheFrac: 0.75, workMemDiv: 1, stats: 100, minWalKb: 2  * 1024 * 1024, maxWalKb: 8  * 1024 * 1024 },
-  dw:      { conn: 40,  sharedDiv: 4,  cacheFrac: 0.75, workMemDiv: 2, stats: 500, minWalKb: 4  * 1024 * 1024, maxWalKb: 16 * 1024 * 1024 },
-  desktop: { conn: 20,  sharedDiv: 16, cacheFrac: 0.25, workMemDiv: 6, stats: 100, minWalKb: 100 * 1024,       maxWalKb: 2  * 1024 * 1024 },
-  mixed:   { conn: 100, sharedDiv: 4,  cacheFrac: 0.75, workMemDiv: 2, stats: 100, minWalKb: 1  * 1024 * 1024, maxWalKb: 4  * 1024 * 1024 },
+  web:     { conn: 200, sharedDiv: 4,  cacheFrac: 0.75, maintDiv: 16, workMemDiv: 1, stats: 100, minWal: 1 * GB,   maxWal: 4 * GB },
+  oltp:    { conn: 300, sharedDiv: 4,  cacheFrac: 0.75, maintDiv: 16, workMemDiv: 1, stats: 100, minWal: 2 * GB,   maxWal: 8 * GB },
+  dw:      { conn: 100, sharedDiv: 4,  cacheFrac: 0.75, maintDiv: 8,  workMemDiv: 2, stats: 500, minWal: 4 * GB,   maxWal: 16 * GB },
+  desktop: { conn: 100, sharedDiv: 16, cacheFrac: 0.25, maintDiv: 16, workMemDiv: 6, stats: 100, minWal: 100 * MB, maxWal: 2 * GB },
+  mixed:   { conn: 100, sharedDiv: 4,  cacheFrac: 0.75, maintDiv: 16, workMemDiv: 2, stats: 100, minWal: 1 * GB,   maxWal: 4 * GB },
 };
-
-// Storage profiles: random_page_cost + effective_io_concurrency (PGTune values)
 const STORAGE = {
-  ssd: { rpc: 1.1, ioc: 200, label: "SSD / NVMe" },
-  hdd: { rpc: 4.0, ioc: 2,   label: "HDD" },
-  san: { rpc: 1.1, ioc: 300, label: "Network / SAN" },
+  ssd:  { ioc: 200,  label: "SSD" },
+  nvme: { ioc: 1000, label: "NVMe" },
+  hdd:  { ioc: 2,    label: "HDD" },
+  san:  { ioc: 300,  label: "Network / SAN" },
 };
+const MIN_WORK_MEM = 4 * MB;
 
 let connTouched = false;
+const el = function (id) { return document.getElementById(id); };
+const downMb = function (kb) { return Math.floor(kb / MB) * MB; };
+// The first recalc() runs before /shared/i18n.js has loaded.
+const tx = function (k) { return window.sfT ? window.sfT(k) : SF_PAGE_I18N.en[k]; };
 
-function onWorkloadChange() {
-  // Prefill max_connections with the workload default until the user edits it
-  if (!connTouched) {
-    document.getElementById("conn").value = WORKLOADS[document.getElementById("workload").value].conn;
-  }
-  recalc();
-}
+function onWorkloadChange() { recalc(); }
 
-// Format a kB value the way postgresql.conf expects (kB / MB / GB)
 function pgUnit(kb) {
-  const MB = 1024, GB = 1024 * 1024;
   if (kb >= GB && kb % GB === 0) return (kb / GB) + "GB";
   if (kb >= MB && kb % MB === 0) return (kb / MB) + "MB";
-  if (kb >= MB) return Math.round(kb / MB) + "MB";
-  return Math.max(1, Math.round(kb)) + "kB";
+  return kb + "kB";
+}
+
+// The numbers only: no page access, so it can be compared with PGTune itself.
+function tune(ramGb, cpu, storage, ver, workload, connIn) {
+  const wl = WORKLOADS[workload], ramKb = ramGb * GB, r = {};
+  r.shared = downMb(ramKb / wl.sharedDiv);
+  r.cache = downMb(ramKb * wl.cacheFrac);
+  r.maint = Math.min(downMb(ramKb / wl.maintDiv), 8 * GB);
+  r.parallel = cpu >= 4;
+  r.maxParallel = r.parallel ? Math.min(cpu, 1024) : 8;      // 8 is the PostgreSQL default
+  const half = Math.ceil(r.maxParallel / 2);
+  r.gather = workload === "dw" ? Math.min(half, Math.max(4, Math.floor(r.maxParallel / 4))) : Math.min(half, 4);
+  r.maintWorkers = Math.min(half, 4);
+  r.workerProcs = Math.max(r.maxParallel, 8);
+  const fit = Math.floor((ramKb - r.shared) / (MIN_WORK_MEM * 3)) - r.maxParallel;
+  r.conn = connIn || Math.max(100, Math.min(wl.conn, fit));
+  const budget = (ramKb - r.shared) / ((r.conn + r.maxParallel) * 3);
+  r.tooMany = budget < MIN_WORK_MEM;
+  r.work = Math.max(MIN_WORK_MEM, downMb(budget / wl.workMemDiv));
+  r.wal = Math.min(Math.max(Math.floor(r.shared / 8 / 32) * 8, 64), 16 * MB);
+  r.rpc = storage === "hdd" || workload === "dw" ? 4 : 1.1;
+  r.ioc = STORAGE[storage].ioc;
+  r.jitOff = ver < 19 && ["web", "oltp", "mixed"].indexOf(workload) > -1;
+  r.walCompression = ver >= 19 ? "on" : ver >= 15 ? "lz4" : "on";
+  r.avWorkers = cpu >= 32 ? 5 : cpu >= 16 ? 4 : 0;
+  r.avCost = r.avWorkers ? Math.round(200 * r.avWorkers / 3) : 0;
+  r.avMem = r.maint > GB ? GB : 0;
+  return r;
+}
+
+// Blank, zero, negative or fractional-core input: say so, never swap in another number.
+function readInputs() {
+  const ram = parseFloat(el("ram").value), cpu = Number(el("cpu").value), conn = Number(el("conn").value);
+  const bad = !(ram >= 0.5 && ram <= 24576) ? ["ram", "x_err_ram"]
+    : !(cpu >= 1 && cpu <= 1024 && cpu % 1 === 0) ? ["cpu", "x_err_cpu"]
+    : connTouched && !(conn >= 1 && conn <= 262143 && conn % 1 === 0) ? ["conn", "x_err_conn"] : null;
+  ["ram", "cpu", "conn"].forEach(function (id) { el(id).setAttribute("aria-invalid", String(!!bad && bad[0] === id)); });
+  return { ram: ram, cpu: cpu, conn: connTouched ? conn : 0, bad: bad };
 }
 
 function recalc() {
-  const ramGb    = Math.max(0.5, parseFloat(document.getElementById("ram").value) || 0.5);
-  const cpu      = Math.max(1, parseInt(document.getElementById("cpu").value, 10) || 1);
-  const storeKey = document.getElementById("storage").value;
-  const pgver    = parseInt(document.getElementById("pgver").value, 10);
-  const wlKey    = document.getElementById("workload").value;
-  const conn     = Math.max(10, parseInt(document.getElementById("conn").value, 10) || 10);
-
-  const wl    = WORKLOADS[wlKey];
-  const store = STORAGE[storeKey];
-  const ramKb = Math.round(ramGb * 1024 * 1024);
-
-  // shared_buffers = 25% of RAM for server workloads, 1/16 for desktop
-  const sharedBuffersKb = Math.floor(ramKb / wl.sharedDiv);
-
-  // effective_cache_size = ~75% of RAM (25% for desktop) — planner hint, not allocated
-  const effectiveCacheKb = Math.floor(ramKb * wl.cacheFrac);
-
-  // maintenance_work_mem = RAM / 16, capped at 2GB
-  const maintenanceKb = Math.min(Math.floor(ramKb / 16), 2 * 1024 * 1024);
-
-  // Parallelism: PGTune only adds parallel workers when there are 4+ cores
-  let workersPerGather = 0;
-  let parallelLines = [];
-  if (cpu >= 4) {
-    workersPerGather = Math.max(1, Math.floor(cpu / 2));
-    parallelLines.push("max_worker_processes = " + cpu + "                    # one per vCPU (background + parallel query pool)");
-    parallelLines.push("max_parallel_workers_per_gather = " + workersPerGather + "        # ~half the vCPUs per parallel query");
-    parallelLines.push("max_parallel_workers = " + cpu + "                     # total parallel workers across all queries");
-    if (pgver >= 11) {
-      parallelLines.push("max_parallel_maintenance_workers = " + workersPerGather + "     # parallel index builds / VACUUM");
-    }
+  const i = readInputs();
+  el("inErr").hidden = !i.bad;
+  el("copyBtn").disabled = !!i.bad;
+  if (i.bad) {
+    el("inErr").textContent = tx(i.bad[1]);
+    el("confOut").textContent = "—";
+    el("planTitle").textContent = "—";
+    return;
   }
+  const ver = parseInt(el("pgver").value, 10), wlKey = el("workload").value, storeKey = el("storage").value;
+  const wl = WORKLOADS[wlKey], r = tune(i.ram, i.cpu, storeKey, ver, wlKey, i.conn);
+  if (!connTouched && document.activeElement !== el("conn")) el("conn").value = r.conn;
 
-  // work_mem = (RAM - shared_buffers) / (max_connections * 3) / parallelFactor / workloadDiv
-  const parallelFactor = workersPerGather > 0 ? workersPerGather : 1;
-  let workMemKb = Math.floor((ramKb - sharedBuffersKb) / (conn * 3) / parallelFactor / wl.workMemDiv);
-  if (workMemKb < 64) workMemKb = 64; // PostgreSQL minimum
-
-  // wal_buffers = 3% of shared_buffers, capped at 16MB (and rounded up near the cap)
-  let walBuffersKb = Math.round(sharedBuffersKb * 0.03);
-  if (walBuffersKb > 16 * 1024) walBuffersKb = 16 * 1024;
-  if (walBuffersKb > 14 * 1024 && walBuffersKb < 16 * 1024) walBuffersKb = 16 * 1024;
-  if (walBuffersKb < 32) walBuffersKb = 32;
-
-  const plan = SF_VULTR.pick(ramGb);
-
-  // ── Build the postgresql.conf snippet ──
   const lines = [];
-  lines.push("# ── postgresql.conf — generated by StackFreeks PostgreSQL Config Generator ──");
-  lines.push("# Input: " + ramGb + " GB RAM / " + cpu + " vCPU / " + store.label +
-             " / PostgreSQL " + pgver + " / " + wlKey + " / " + conn + " connections");
-  lines.push("# Ported from the published PGTune formulas. Review before applying to production.");
+  const set = function (k, v, note) { lines.push((k + " = " + v).padEnd(42) + (note ? "  # " + note : "")); };
+  lines.push("# postgresql.conf, made with StackFreeks PostgreSQL Config Generator");
+  lines.push("# " + i.ram + " GB RAM / " + i.cpu + " vCPU / " + STORAGE[storeKey].label + " / PostgreSQL " + ver + " / " + wlKey + " / " + r.conn + " connections");
+  lines.push("# PGTune formulas. Review before using in production.");
+  if (r.tooMany) lines.push("# WARNING: " + r.conn + " connections are too many for this RAM. work_mem is held at 4MB,", "# so the server can run out of memory under load. Use fewer, or PgBouncer.");
   lines.push("");
-  lines.push("max_connections = " + conn + "                       # keep realistic; front with PgBouncer for more");
-  lines.push("shared_buffers = " + pgUnit(sharedBuffersKb) + "                     # RAM / " + wl.sharedDiv + " (PostgreSQL's own page cache)");
-  lines.push("effective_cache_size = " + pgUnit(effectiveCacheKb) + "               # ~" + Math.round(wl.cacheFrac * 100) + "% of RAM — planner estimate of OS + PG cache");
-  lines.push("maintenance_work_mem = " + pgUnit(maintenanceKb) + "               # RAM / 16, capped at 2GB (VACUUM, CREATE INDEX)");
-  lines.push("work_mem = " + pgUnit(workMemKb) + "                          # (RAM - shared_buffers) / (max_connections * 3) / " + parallelFactor + " / " + wl.workMemDiv + " (per sort/hash)");
-  lines.push("wal_buffers = " + pgUnit(walBuffersKb) + "                       # 3% of shared_buffers, capped at 16MB");
-  lines.push("min_wal_size = " + pgUnit(wl.minWalKb) + "                      # workload floor for WAL recycling");
-  lines.push("max_wal_size = " + pgUnit(wl.maxWalKb) + "                      # workload ceiling before a forced checkpoint");
-  lines.push("checkpoint_completion_target = 0.9           # spread checkpoint writes over the interval");
-  lines.push("default_statistics_target = " + wl.stats + "             # 100 default, 500 for data-warehouse plans");
-  lines.push("random_page_cost = " + store.rpc + "                     # " + (store.rpc <= 1.1 ? "SSD/NVMe/SAN — random ~ sequential" : "HDD — random I/O is expensive"));
-  lines.push("effective_io_concurrency = " + store.ioc + "             # concurrent I/O requests the storage can handle");
-  if (parallelLines.length) {
-    lines.push("");
-    lines.push("# ── parallel query (>= 4 vCPU) ──");
-    lines.push.apply(lines, parallelLines);
+  set("max_connections", r.conn, "restart");
+  set("shared_buffers", pgUnit(r.shared), "restart. RAM / " + wl.sharedDiv);
+  set("effective_cache_size", pgUnit(r.cache), Math.round(wl.cacheFrac * 100) + "% of RAM, a planner hint");
+  set("maintenance_work_mem", pgUnit(r.maint), "RAM / " + wl.maintDiv + ", 8GB at most");
+  set("work_mem", pgUnit(r.work), "per sort or hash");
+  set("wal_buffers", pgUnit(r.wal), "restart. shared_buffers / 32, 16MB at most");
+  set("min_wal_size", pgUnit(wl.minWal));
+  set("max_wal_size", pgUnit(wl.maxWal));
+  set("checkpoint_completion_target", "0.9", "the default since version 14");
+  set("default_statistics_target", wl.stats, wl.stats === 100 ? "the default" : "");
+  set("random_page_cost", r.rpc, storeKey !== "hdd" && wlKey === "dw" ? "kept at the default so big scans stay sequential" : "");
+  set("effective_io_concurrency", r.ioc);
+  set("maintenance_io_concurrency", r.ioc);
+  if (r.jitOff) set("jit", "off", "JIT slows down short queries");
+  set("wal_compression", r.walCompression, r.walCompression === "lz4" ? "needs a build with lz4 (apt and yum packages have it)" : "");
+  if (r.avWorkers) { set("autovacuum_max_workers", r.avWorkers, ver < 18 ? "restart" : ""); set("autovacuum_vacuum_cost_limit", r.avCost); }
+  if (r.avMem) set("autovacuum_work_mem", pgUnit(r.avMem));
+  if (ver === 16) set("vacuum_buffer_usage_limit", "2MB", "the default from version 17");
+  if (wlKey === "desktop") { set("wal_level", "minimal", "restart. No replication or point-in-time recovery"); set("max_wal_senders", 0, "restart"); }
+  lines.push("");
+  if (r.parallel) {
+    set("max_worker_processes", r.workerProcs, "restart");
+    set("max_parallel_workers", r.maxParallel);
+    set("max_parallel_workers_per_gather", r.gather);
+    set("max_parallel_maintenance_workers", r.maintWorkers);
   } else {
-    lines.push("");
-    lines.push("# parallel query tuning skipped — needs 4+ vCPU (defaults are fine below that)");
+    lines.push("# Parallel query settings: the defaults are fine below 4 vCPU");
   }
-  if (ramKb >= 32 * 1024 * 1024) {
-    lines.push("");
-    lines.push("huge_pages = try                             # >= 32GB RAM — reduces page-table overhead");
-  }
+  if (r.shared >= 2 * GB) lines.push("", "# shared_buffers is 2GB or more: reserve Linux huge pages (vm.nr_hugepages)", "# to save page-table memory. huge_pages = try is already the default.");
+  el("confOut").textContent = lines.map(function (l) { return l.trimEnd(); }).join("\n");
 
-  document.getElementById("confOut").textContent = lines.join("\n");
-
-  // Matched Vultr plan box
-  document.getElementById("planTitle").textContent = SF_VULTR.label(plan) +
-    // sfT only exists once /shared/i18n.js has loaded; the first recalc() runs before it.
-    (plan && plan.ram > ramGb ? " — " + (typeof sfT === "function"
-      ? sfT("x_next_tier_up_for_headroom") : "next tier up for headroom") : "");
+  const plan = SF_VULTR.pick(i.ram, i.cpu);
+  el("planTitle").textContent = SF_VULTR.label(plan) + (plan && plan.ram > i.ram ? " — " + tx("x_next_tier_up_for_headroom") : "");
 }
+document.addEventListener("sfLangChanged", recalc);
 
 function copyConf() {
   const text = document.getElementById("confOut").textContent;

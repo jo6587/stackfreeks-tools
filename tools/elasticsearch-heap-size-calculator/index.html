@@ -723,8 +723,9 @@ function numMb(id) {
   if (el.value.trim() === '') return null;
   var v = parseFloat(el.value), max = parseFloat(el.max), min = parseFloat(el.min);
   if (!isFinite(v)) return null;
-  if (v > max) { el.value = max; v = max; }
-  if (v < min) { el.value = min; v = min; }
+  var typing = document.activeElement === el; // never rewrite a number while it is being typed
+  if (v > max) { if (!typing) el.value = max; v = max; }
+  if (v < min) { if (!typing) el.value = min; v = min; }
   return Math.round(v * GB);
 }
 function setText(id, s) { document.getElementById(id).textContent = s; }
@@ -751,7 +752,7 @@ function renderBreakdown(t, c, chk) {
 
 function calculate() {
   var t = L();
-  var ram = numMb('ramGb'); if (ram === null || ram < 512) ram = 512;
+  var ram = numMb('ramGb'); if (ram === null) ram = 0; // blank RAM has no answer
   var limit = numMb('limitGb') || 0;
   var reserved = ['resOs', 'resWeb', 'resDb', 'resOther'].reduce(function (s, id) { return s + (numMb(id) || 0); }, 0);
   var check = numMb('checkGb') || 0;
@@ -866,6 +867,7 @@ function toggleFaq(btn) {
 
 ['ramGb', 'limitGb', 'resOs', 'resWeb', 'resDb', 'resOther', 'checkGb'].forEach(function (id) {
   document.getElementById(id).addEventListener('input', calculate);
+  document.getElementById(id).addEventListener('blur', calculate);
 });
 document.addEventListener('sfLangChanged', calculate);
 calculate();
