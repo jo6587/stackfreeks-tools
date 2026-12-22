@@ -105,7 +105,7 @@ export default function Intake({ arg }) {
     setBusy(true);
     setLine(lines[0]);
     timers.current.push(setTimeout(() => setLine(lines[1]), 900));
-    timers.current.push(setTimeout(() => { keepMe({ name: form.name, input, saju }, remember); go(then); }, 1900));
+    timers.current.push(setTimeout(() => { keepMe({ name: form.name, input, saju }, remember, editMe); go(then); }, 1900));
   }
 
   const rows = [form.name, form.gender === 'F' ? '여자' : '남자', dateText(form), timeText(form)];

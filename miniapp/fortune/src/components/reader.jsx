@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '@/app-context';
 import { readingOf } from '@/content/all';
 import { ILGAN_LIST, WOLJI } from '@/lib/catalog';
@@ -162,11 +162,11 @@ const INTRO = [
 ];
 
 export default function Reader() {
-  const { me, today, home, memory, met, meet } = useApp();
+  const { me, today, home, memory, met, meet, record } = useApp();
   const mem = memory.saju ?? { at: 0, seen: new Set() };
   const [at, setAt] = useState(mem.at);
   const [seen, setSeen] = useState(mem.seen);
-  useEffect(() => { memory.saju = { at, seen }; }, [memory, at, seen]);
+  const done = useRef(Boolean(mem.done)); // 이번에 펼친 명부에서 마지막 장에 닿았는지. 첫 화면에 다녀와도 이어진다
   const [intro, setIntro] = useState(() => met === false && mem.at === 0 && mem.seen.size === 0);
   useEffect(() => { if (intro) meet(); }, [intro, meet]);
   // 표지 대사를 다 봤거나 다른 장으로 가면 소개는 끝. '대사 다시'에도 안 나온다
@@ -176,6 +176,10 @@ export default function Reader() {
     const list = chapters(me.saju, me.name, today);
     return intro ? [{ ...list[0], talk: [...INTRO, ...list[0].talk] }, ...list.slice(1)] : list;
   }, [me, today, intro]);
+  useEffect(() => {
+    if (at >= pages.length - 1 && !done.current) { done.current = true; record('saju_finished'); }
+    memory.saju = { at, seen, done: done.current };
+  }, [memory, at, seen, pages, record]);
   return <Book pages={pages} at={Math.min(at, pages.length - 1)} setAt={turn} seen={seen} setSeen={mark} toc endLabel="오늘의 운세로" onEnd={() => { memory.saju = undefined; home(); }} />;
 }
 

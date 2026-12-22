@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useApp, useShowed } from '@/app-context';
 import { shareText } from '@/lib/share';
 
 const IMG = Object.fromEntries(Object.entries(import.meta.glob('../img/*.webp', { eager: true, import: 'default' })).map(([p, url]) => [p.match(/([^/]+)\.webp$/)[1], url]));
@@ -80,11 +81,14 @@ export const Ghost = ({ className = '', ...p }) => <button type="button" {...p} 
 
 /** 토스 공유 창 열기. 이름과 생년월일은 안 담긴다 */
 export function ShareButton({ text, label, className = 'mt-3' }) {
+  const { record } = useApp();
   const [state, setState] = useState('');
   async function open() {
     if (state === 'busy') return;
     setState('busy');
-    try { await shareText(text); setState(''); } catch { setState('fail'); }
+    try { await shareText(text); } catch { setState('fail'); return; }
+    setState('');
+    record('share_done');
   }
   return (
     <div className={className}>
@@ -136,6 +140,7 @@ export function Book({ pages, at, setAt, seen, setSeen, onEnd, endLabel, toc = f
   const n = pages.length;
   const cur = pages[Math.min(at, n - 1)];
   const last = cur.talk.at(-1);
+  useShowed(!open && seen.has(cur.title)); // 대사 뒤 풀이 카드가 보일 때
   const turn = (i) => { setOpen(false); setAt(i); };
   const mark = (on) => setSeen((s) => { const x = new Set(s); if (on) x.add(cur.title); else x.delete(cur.title); return x; });
   return (
