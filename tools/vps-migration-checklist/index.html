@@ -30,152 +30,97 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* VPS Migration Checklist — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
+    .panel { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+    .panel h2 { font-size: var(--fs-l); margin-bottom: 4px; }
+    .panel > p { color: var(--text-2); font-size: var(--fs-s); margin-bottom: 14px; }
+    [hidden] { display: none !important; }
 
-    /* Service selector */
-    .selector-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 16px;
-    }
-    .selector-title { font-size: 16px; font-weight: 600; color: var(--text-1); margin-bottom: 4px; }
-    .selector-subtitle { font-size: 14px; color: var(--text-2); margin-bottom: 16px; }
-    .services-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 8px;
-      margin-bottom: 18px;
-    }
-    .service-checkbox {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border-2);
-      border-radius: var(--radius-s);
-      padding: 9px 12px;
-      cursor: pointer;
-      transition: background-color var(--t), border-color var(--t);
-      user-select: none;
-    }
-    .service-checkbox:hover { background: var(--surface-2); }
-    .service-checkbox.selected { border-color: var(--accent); background: var(--accent-soft); }
-    .service-checkbox input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
-    .service-label { font-size: 14px; color: var(--text-1); font-weight: 500; }
-    .service-emoji { width: 16px; height: 16px; flex-shrink: 0; color: var(--text-3); }
-    .service-checkbox.selected .service-emoji { color: var(--accent-text); }
+    /* picture: old server -> new server, visitors on top */
+    .move-pic { display: grid; grid-template-columns: 1fr 44px 1fr; align-items: end; gap: 0 6px; }
+    .box { min-width: 0; padding: 8px; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); text-align: center; }
+    .box small { display: block; color: var(--text-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .box b { font-family: var(--font-d); font-weight: 400; font-size: var(--fs-m); }
+    .box.off { border-style: dashed; }
+    .icons { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 6px; min-height: 26px; }
+    .icons span { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--butter); color: var(--camp-ink); }
+    .icons span.ghost { border: 2px dashed var(--border-2); background: transparent; color: var(--text-3); }
+    .icons .ico { width: 14px; height: 14px; }
+    .move-pic > .ico { width: 28px; height: 28px; margin: 0 auto 26px; }
+    .who { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 24px; color: var(--text-1); font-size: 12px; }
+    .who .ico { width: 14px; height: 14px; }
 
-    /* Checklist output */
-    .checklist-output { display: none; }
-    .checklist-output.visible { display: block; }
+    .track { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 10px 0; padding: 0; list-style: none; }
+    .track button { display: block; width: 100%; padding: 4px 2px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: 12px; line-height: 1.25; cursor: pointer; }
+    .track button b { display: block; font-size: var(--fs-s); }
+    .track i { display: block; font-style: normal; }
+    .track button.now { border-color: var(--line); background: var(--butter); color: var(--camp-ink); }
+    .track button.done { border-color: var(--line); background: var(--success); color: var(--success-fg); }
 
-    .progress-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 20px;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 20px;
+    @media (max-width: 600px) {
+      .tool-head .badges, .track i { display: none; }
+      .move-pic { grid-template-columns: 1fr 22px 1fr; gap: 0 4px; }
+      .move-pic > .ico { width: 20px; height: 20px; }
+      .box { padding: 6px 2px; }
+      .icons { gap: 2px; margin-top: 4px; }
+      .icons span { width: 22px; height: 22px; }
     }
-    .progress-info { flex-shrink: 0; }
-    .progress-count { font-size: 22px; font-weight: 650; color: var(--text-1); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    .progress-label { font-size: 13px; color: var(--text-3); }
-    .progress-bar-wrap { flex: 1; background: var(--surface-2); outline: 1px solid var(--border); outline-offset: -1px; border-radius: 999px; height: 6px; overflow: hidden; }
-    .progress-bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.3s var(--ease); width: 0%; }
-    .progress-actions { display: flex; gap: 8px; flex-shrink: 0; }
-    .btn-sm {
-      background: var(--surface);
-      border: 1px solid var(--border-2);
-      color: var(--text-1);
-      font-family: var(--font);
-      font-size: 13px;
-      font-weight: 600;
-      height: 32px;
-      padding: 0 12px;
-      border-radius: var(--radius-s);
-      cursor: pointer;
-      transition: background-color var(--t), border-color var(--t);
-      white-space: nowrap;
-    }
-    .btn-sm:hover { background: var(--surface-2); border-color: var(--text-3); }
 
-    .checklist-category {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      margin-bottom: 12px;
-      overflow: hidden;
-    }
-    .checklist-category-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 20px;
-      background: var(--surface-2);
-      border-bottom: 1px solid var(--border);
-    }
-    .checklist-category-title { font-size: 15px; font-weight: 600; color: var(--text-1); }
-    .checklist-category-count { font-size: 13px; color: var(--text-3); margin-left: auto; }
+    .place { display: inline-block; padding: 1px 8px; border: 2px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface); color: var(--text-1); }
+    .place.old { background: var(--surface-2); }
+    .place.new { background: var(--success); color: var(--success-fg); }
+    #next-title { margin: 4px 0 6px; font-family: var(--font-d); font-weight: 400; font-size: 24px; line-height: 1.25; }
+    #next-cmd { max-height: 92px; overflow: auto; margin: 0 0 10px; }
+    pre { font-family: var(--font-mono); font-size: 13px; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .two .btn { width: 100%; padding: 4px 8px; }
+    .take { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .take .btn { flex: 1 1 150px; }
 
-    .checklist-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 12px 20px;
-      border-bottom: 1px solid var(--border);
-      transition: background-color var(--t);
-    }
-    .checklist-item:last-child { border-bottom: none; }
-    .checklist-item:hover { background: var(--surface-2); }
-    .checklist-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); flex-shrink: 0; margin-top: 3px; cursor: pointer; }
-    .checklist-item-content { flex: 1; min-width: 0; }
-    .checklist-item-text { font-size: 15px; color: var(--text-1); line-height: 1.5; }
-    .checklist-item.done .checklist-item-text { text-decoration: line-through; color: var(--text-3); }
-    .checklist-item-code {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      color: var(--text-2);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 2px 7px;
-      display: inline-block;
-      max-width: 100%;
-      overflow-wrap: anywhere;
-      margin-top: 4px;
-    }
-    .checklist-item.done .checklist-item-code { color: var(--text-3); }
+    .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .chips label { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); cursor: pointer; font-size: var(--fs-s); }
+    .chips label:has(:checked) { border-color: var(--line); background: var(--accent-soft); }
+    .chips input { width: 18px; height: 18px; accent-color: var(--accent-strong); }
+    .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+    .fields label { display: block; margin-bottom: 4px; font-size: var(--fs-s); font-weight: 600; }
+    .fields :is(input, select) { width: 100%; }
+    .fields small { display: block; margin-top: 4px; color: var(--text-2); font-size: var(--fs-xs); line-height: 1.45; }
+    .err { margin-top: 4px; color: var(--danger); font-size: var(--fs-s); line-height: 1.45; }
+    [aria-invalid="true"] { border-color: var(--danger) !important; }
+
+    .stage { scroll-margin-top: 12px; }
+    .stage-head { display: flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; gap: 8px; flex-wrap: wrap; }
+    .stage-head::-webkit-details-marker { display: none; }
+    .stage-head::before { content: "+"; font: 700 var(--fs-l) var(--font-mono); width: 1ch; }
+    .stage[open] > .stage-head::before { content: "-"; }
+    .stage-head span { margin-left: auto; color: var(--text-2); font-size: var(--fs-s); }
+    .block { margin-top: 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); overflow: hidden; }
+    .block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: var(--surface-2); }
+    .block-head button { padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .step { padding: 6px 12px 12px; border-top: 1px solid var(--border); }
+    .step label { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 15px; line-height: 1.45; }
+    .step input { flex: none; width: 20px; height: 20px; accent-color: var(--accent-strong); }
+    .step p { margin: 0 0 6px 30px; color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .step pre { margin: 0 0 0 30px; padding: 10px 12px; }
+    .step.done label { color: var(--text-3); text-decoration: line-through; }
+    @media (max-width: 600px) { .step :is(p, pre) { margin-left: 0; } .move-pic + .track { margin: 8px 0; } }
 
     .faq-a code { font-size: 13px; }
     .related .section-title { font-size: var(--fs-l); font-weight: 650; letter-spacing: -0.02em; margin-bottom: 12px; }
     .related-text p:first-child { color: var(--text-3); font-size: 13px; font-weight: 500; }
     .related-text p:last-child { font-weight: 600; }
     .related > p { margin-top: 10px; }
-
-    @media (max-width: 768px) {
-      .selector-card { padding: 16px; }
-      .services-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-      .progress-card { flex-wrap: wrap; gap: 12px; }
-      .progress-actions { width: 100%; }
-      .checklist-item, .checklist-category-header { padding-left: 14px; padding-right: 14px; }
-    }
-    @media (max-width: 480px) {
-      .services-grid { grid-template-columns: minmax(0, 1fr); }
-    }
   </style>
   
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"VPS Migration Checklist","description":"Interactive VPS migration checklist for Linux servers. Select your stack and get a tailored step-by-step migration plan. Free online tool.","url":"https://tools.stackfreeks.com/tools/vps-migration-checklist/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How long does a VPS migration typically take?","acceptedAnswer":{"@type":"Answer","text":"A simple site migration can take 1–3 hours, while a complex stack (MySQL, Docker, multiple apps) may take a full day. The biggest variable is database size — a 50GB database transfer can take 2–4 hours over a 1 Gbps link. Plan your migration during low-traffic hours."}},{"@type":"Question","name":"Should I set DNS TTL to 300s before migration?","acceptedAnswer":{"@type":"Answer","text":"Yes — do this 24–48 hours before your migration. A lower TTL means DNS changes propagate faster when you update the A record to point to your new server. After migration is stable (48h), restore TTL to 3600 or higher to reduce DNS query load."}},{"@type":"Question","name":"What's the safest way to transfer a MySQL database?","acceptedAnswer":{"@type":"Answer","text":"Use mysqldump --all-databases --single-transaction > backup.sql for InnoDB tables (no locking). Transfer via rsync or scp over SSH, then restore with mysql < backup.sql . For large databases (>10GB), consider using Percona XtraBackup for a hot backup with less downtime."}},{"@type":"Question","name":"Do I need to renew SSL certificates on the new server?","acceptedAnswer":{"@type":"Answer","text":"Yes — Let's Encrypt certificates are domain-validated. Install Certbot on the new server, then run certbot certonly --nginx -d yourdomain.com after DNS has propagated to the new IP. A certificate belongs to the domain, not the IP, so copying /etc/letsencrypt also works until the next renewal."}},{"@type":"Question","name":"When is it safe to delete the old server?","acceptedAnswer":{"@type":"Answer","text":"Wait at least 48 hours after DNS cutover before deleting the old server. This covers users still hitting the old IP due to cached DNS entries. Monitor your new server's access logs — when traffic to the old server drops to near zero, it's safe to decommission it."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How long does a VPS migration typically take?","acceptedAnswer":{"@type":"Answer","text":"It depends on the size of your data and how many services run. Moving 50 GB over a full 1 Gbps link takes about 7 minutes at best; loading a database dump of that size takes much longer. In this plan most work happens while the site is online. Only the last dump, copy and load in stage 4 need it offline."}},{"@type":"Question","name":"Should I set DNS TTL to 300s before migration?","acceptedAnswer":{"@type":"Answer","text":"Yes. Do it at least as long before the switch as your old TTL: with a TTL of 86400, that is one day. Then most visitors get the new address about 5 minutes after you change the A record. When the new server has run well for a while, set the TTL back to 3600 or higher."}},{"@type":"Question","name":"What's the safest way to transfer a MySQL database?","acceptedAnswer":{"@type":"Answer","text":"Dump only your own databases with mysqldump --databases NAME --single-transaction --routines --events, check that the last line says \"Dump completed\", compare a checksum on the new server, load it, and count the tables on both sides. Create the database user again instead of copying the mysql system database. For very large databases, a hot backup tool or replication means less time offline."}},{"@type":"Question","name":"Do I need to renew SSL certificates on the new server?","acceptedAnswer":{"@type":"Answer","text":"Not right away. A certificate belongs to the domain, not the IP, so you can copy /etc/letsencrypt with rsync -a, which keeps its links. HTTPS then works before DNS changes. After DNS points to the new server, run certbot renew --dry-run to check that it renews there."}},{"@type":"Question","name":"When is it safe to delete the old server?","acceptedAnswer":{"@type":"Answer","text":"Wait at least 48 hours after the DNS change, and check that no other domain, mail or app still uses the old IP. Take a last snapshot first. If you kept the old web server running, look at its access log: when real visitors stop, you can delete it."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -205,11 +150,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>VPS Migration Checklist</h1>
-        <p>Select the services running on your current server and get a tailored, interactive step-by-step migration plan. Check off tasks as you go — nothing gets missed.</p>
+        <p>Every step and command to move a server, in a safe order. Tick them off as you go.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">VPS 마이그레이션 체크리스트</div>
-        <p>현재 서버에서 실행 중인 서비스를 선택하면 맞춤형 단계별 이전 계획을 생성합니다. 작업을 완료하면 체크하세요 — 빠뜨리는 항목 없이 안전하게 이전할 수 있습니다.</p>
+        <p>서버를 옮기는 순서와 명령을 안전한 차례로 보여 줘요. 하나씩 체크하며 따라가세요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -220,124 +165,80 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
 
-    <!-- Service Selector -->
-    <div class="selector-card">
-      <div class="lang-en">
-        <p class="selector-title">What's on your current server?</p>
-        <p class="selector-subtitle">Select all the services and software you have installed.</p>
+    <!-- Where the move is now, and the next command -->
+    <div class="panel" id="now">
+      <div class="move-pic" aria-hidden="true">
+        <span class="who" id="who-old"><svg class="ico"><use href="/shared/icons.svg#i-globe"/></svg><span data-i18n="m_visitors">Visitors</span></span><span></span>
+        <span class="who" id="who-new"><svg class="ico"><use href="/shared/icons.svg#i-globe"/></svg><span data-i18n="m_visitors">Visitors</span></span>
+        <div class="box" id="box-old"><b data-i18n="m_old">Old server</b><small id="ip-old"></small><div class="icons" id="ic-old"></div></div>
+        <svg class="ico"><use href="/shared/icons.svg#i-arrow-right"/></svg>
+        <div class="box" id="box-new"><b data-i18n="m_new">New server</b><small id="ip-new"></small><div class="icons" id="ic-new"></div></div>
       </div>
-      <div class="lang-ko">
-        <p class="selector-title">현재 서버에 설치된 것을 선택하세요</p>
-        <p class="selector-subtitle">설치된 서비스와 소프트웨어를 모두 선택하세요.</p>
+      <ol class="track" id="track"></ol>
+      <div id="next" aria-live="polite">
+        <span id="next-where"></span>
+        <div id="next-title"></div>
+        <pre id="next-cmd" tabindex="0"></pre>
       </div>
-
-      <div class="services-grid" id="servicesGrid">
-
-        <label class="service-checkbox" id="lbl-nginx">
-          <input type="checkbox" value="nginx" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-globe"/></svg>
-          <span class="service-label">Nginx / Apache</span>
-        </label>
-
-        <label class="service-checkbox" id="lbl-mysql">
-          <input type="checkbox" value="mysql" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-database"/></svg>
-          <span class="service-label">MySQL / MariaDB</span>
-        </label>
-
-        <label class="service-checkbox" id="lbl-postgres">
-          <input type="checkbox" value="postgres" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-database"/></svg>
-          <span class="service-label">PostgreSQL</span>
-        </label>
-
-        <label class="service-checkbox" id="lbl-redis">
-          <input type="checkbox" value="redis" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-zap"/></svg>
-          <span class="service-label">Redis</span>
-        </label>
-
-        <label class="service-checkbox" id="lbl-docker">
-          <input type="checkbox" value="docker" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-container"/></svg>
-          <span class="service-label">Docker / Docker Compose</span>
-        </label>
-
-        <label class="service-checkbox" id="lbl-nodejs">
-          <input type="checkbox" value="nodejs" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-terminal"/></svg>
-          <span class="service-label" data-i18n="x_node_js_apps_pm2">Node.js apps / PM2</span>
-        </label>
-
-        <label class="service-checkbox" id="lbl-wordpress">
-          <input type="checkbox" value="wordpress" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-file-code"/></svg>
-          <span class="service-label">PHP / WordPress</span>
-        </label>
-
-        <label class="service-checkbox" id="lbl-ssl">
-          <input type="checkbox" value="ssl" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-lock-keyhole"/></svg>
-          <span class="service-label" data-i18n="x_ssl_certs_let_s_encrypt">SSL certs (Let's Encrypt)</span>
-        </label>
-
-        <label class="service-checkbox" id="lbl-cron">
-          <input type="checkbox" value="cron" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-clock"/></svg>
-          <span class="service-label" data-i18n="x_cron_jobs">Cron jobs</span>
-        </label>
-
-        <label class="service-checkbox" id="lbl-firewall">
-          <input type="checkbox" value="firewall" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-brick-wall"/></svg>
-          <span class="service-label" data-i18n="x_firewall_rules_iptables_ufw">Firewall rules (iptables/ufw)</span>
-        </label>
-
-        <label class="service-checkbox" id="lbl-ssh">
-          <input type="checkbox" value="ssh" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-key-round"/></svg>
-          <span class="service-label" data-i18n="x_ssh_key_based_auth">SSH key-based auth</span>
-        </label>
-
-        <label class="service-checkbox" id="lbl-backups">
-          <input type="checkbox" value="backups" onchange="toggleService(this)" />
-          <svg class="ico service-emoji" aria-hidden="true"><use href="/shared/icons.svg#i-database-backup"/></svg>
-          <span class="service-label" data-i18n="x_backups_manual_files">Backups (manual files)</span>
-        </label>
-
+      <div class="two">
+        <button class="btn btn-primary" type="button" id="next-copy" data-i18n="m_copy_cmd">Copy command</button>
+        <button class="btn btn-secondary" type="button" id="next-done" data-i18n="m_done">Done, next step</button>
       </div>
-
-      <button class="btn btn-primary btn-generate" onclick="generateChecklist()">
-        <svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-list-checks"/></svg>
-        <span data-i18n="btn_generate">Generate Checklist</span>
-      </button>
     </div>
 
-    <!-- Checklist Output -->
-    <div class="checklist-output" id="checklistOutput">
-
-      <!-- Progress bar -->
-      <div class="progress-card">
-        <div class="progress-info">
-          <div class="progress-count" id="progressCount">0 / 0</div>
-          <div class="progress-label" data-i18n="progress_label">completed</div>
-        </div>
-        <div class="progress-bar-wrap">
-          <div class="progress-bar-fill" id="progressBar"></div>
-        </div>
-        <div class="progress-actions">
-          <button class="btn-sm" onclick="copyAsText()" data-i18n="btn_copy">Copy as Text</button>
-          <button class="btn-sm" onclick="resetChecklist()" data-i18n="btn_reset">Reset</button>
-        </div>
+    <div class="panel" id="form">
+      <h2 data-i18n="m_form">Your servers</h2>
+      <p data-i18n="m_form_sub">Every command below changes as you type. Ubuntu or Debian on both servers.</p>
+      <div class="eg-row" id="eg">
+        <button type="button" data-eg="wp" data-i18n="m_eg_wp">WordPress</button>
+        <button type="button" data-eg="node" data-i18n="m_eg_node">Node.js + PostgreSQL</button>
+        <button type="button" data-eg="docker" data-i18n="m_eg_docker">Docker Compose</button>
+        <button type="button" data-eg="static" data-i18n="m_eg_static">Static site</button>
       </div>
-
-      <!-- Categories will be injected here -->
-      <div id="checklistCategories"></div>
-
+      <div class="fields" style="margin-bottom:14px">
+        <div><label for="domain" data-i18n="m_domain">Domain</label><input type="text" id="domain" autocomplete="off" spellcheck="false" autocapitalize="off"><p class="err" id="domain-err" role="alert" hidden></p></div>
+        <div><label for="oldip" data-i18n="m_oldip">Old server IP</label><input type="text" id="oldip" autocomplete="off" spellcheck="false"><p class="err" id="oldip-err" role="alert" hidden></p></div>
+        <div><label for="newip" data-i18n="m_newip">New server IP</label><input type="text" id="newip" autocomplete="off" spellcheck="false"><p class="err" id="newip-err" role="alert" hidden></p></div>
+        <div><label for="user" data-i18n="m_user">Login name on the new server</label><input type="text" id="user" autocomplete="off" spellcheck="false" autocapitalize="off"><small id="user-hint" data-i18n="m_user_hint" hidden>This user needs sudo without a password, or the copy stops.</small><p class="err" id="user-err" role="alert" hidden></p></div>
+        <div><label for="port" data-i18n="m_port">SSH port on the new server</label><input type="text" id="port" inputmode="numeric" autocomplete="off"><p class="err" id="port-err" role="alert" hidden></p></div>
+        <div><label for="web" data-i18n="m_web">Web server</label><select id="web"><option value="nginx">Nginx</option><option value="apache">Apache</option><option value="" data-i18n="m_web_none">None, or inside Docker</option></select></div>
+        <div data-for="site"><label for="site" data-i18n="m_site">Website folder</label><input type="text" id="site" autocomplete="off" spellcheck="false" autocapitalize="off"><p class="err" id="site-err" role="alert" hidden></p></div>
+        <div data-for="app"><label for="app" data-i18n="m_app">App folder (Node.js or Compose)</label><input type="text" id="app" autocomplete="off" spellcheck="false" autocapitalize="off"><p class="err" id="app-err" role="alert" hidden></p></div>
+        <div><label for="sql" data-i18n="m_sql">MySQL-type database</label><select id="sql"><option value="" data-i18n="m_sql_none">None, or inside Docker</option><option value="mariadb">MariaDB</option><option value="mysql">MySQL</option></select></div>
+        <div data-for="db"><label for="db" data-i18n="m_db">Database names</label><input type="text" id="db" autocomplete="off" spellcheck="false" autocapitalize="off"><small data-i18n="m_db_hint">Put a space between two names.</small><p class="err" id="db-err" role="alert" hidden></p></div>
+        <div data-for="dbuser"><label for="dbuser" data-i18n="m_dbuser">Database user</label><input type="text" id="dbuser" autocomplete="off" spellcheck="false" autocapitalize="off"><p class="err" id="dbuser-err" role="alert" hidden></p></div>
+        <div data-for="pgdb"><label for="pgdb" data-i18n="m_pgdb">PostgreSQL database names</label><input type="text" id="pgdb" autocomplete="off" spellcheck="false" autocapitalize="off"><small data-i18n="m_db_hint">Put a space between two names.</small><p class="err" id="pgdb-err" role="alert" hidden></p></div>
+      </div>
+      <h2 data-i18n="m_also">What else runs on the old server?</h2>
+      <div class="chips" id="svc" style="margin-top:10px">
+        <label><input type="checkbox" value="php"><span>PHP / WordPress</span></label>
+        <label><input type="checkbox" value="ssl"><span data-i18n="m_s_ssl">HTTPS (Let's Encrypt)</span></label>
+        <label><input type="checkbox" value="pg"><span>PostgreSQL</span></label>
+        <label><input type="checkbox" value="redis"><span>Redis</span></label>
+        <label><input type="checkbox" value="docker"><span>Docker Compose</span></label>
+        <label><input type="checkbox" value="node"><span>Node.js + PM2</span></label>
+        <label><input type="checkbox" value="cron"><span data-i18n="m_s_cron">Cron jobs</span></label>
+        <label><input type="checkbox" value="fw"><span data-i18n="m_s_fw">Own firewall rules</span></label>
+        <label><input type="checkbox" value="keys"><span data-i18n="m_s_keys">SSH login keys</span></label>
+        <label><input type="checkbox" value="home"><span data-i18n="m_s_home">Files in /home</span></label>
+        <label><input type="checkbox" value="backup"><span data-i18n="m_s_backup">Backup job</span></label>
+      </div>
+      <p class="err" id="svc-err" role="alert" hidden></p>
     </div>
 
+    <div class="panel" id="plan">
+      <h2><span data-i18n="m_plan">Full plan</span> <span id="count"></span></h2>
+      <p data-i18n="m_plan_sub">Each block refuses to run on the wrong server and stops at the first error. Ticks are saved in this browser only.</p>
+      <div class="take" style="margin:0">
+        <button class="btn btn-primary" type="button" id="md-copy" data-i18n="m_md_copy">Copy plan (Markdown)</button>
+        <button class="btn btn-secondary" type="button" id="md-dl" data-i18n="m_md_dl">Download plan (.md)</button>
+        <button class="btn btn-secondary" type="button" id="sh-dl" data-i18n="m_sh_dl">Download scripts (.sh)</button>
+        <button class="btn btn-secondary" type="button" id="reset" data-i18n="m_reset">Start over</button>
+      </div>
+    </div>
+    <div id="stages"></div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -363,44 +264,83 @@
     <div class="guide-grid">
       <div class="guide-card">
         <div class="lang-en">
-          <h3>1. Select Services</h3>
-          <p>Check all software and services currently running on your old server.</p>
+          <h3>1. Fill in your servers</h3>
+          <p>Type the domain, both IP addresses and the folders. Tick what runs on the old server.</p>
         </div>
         <div class="lang-ko">
-          <h3>1. 서비스 선택</h3>
-          <p>현재 서버에서 실행 중인 소프트웨어와 서비스를 모두 체크하세요.</p>
+          <h3>1. 서버 정보 넣기</h3>
+          <p>도메인, 두 서버의 IP, 폴더를 적고 옛 서버에서 도는 것을 고르세요.</p>
         </div>
       </div>
       <div class="guide-card">
         <div class="lang-en">
-          <h3>2. Generate Plan</h3>
-          <p>Click "Generate Checklist" to get your tailored step-by-step migration plan.</p>
+          <h3>2. Follow the next step</h3>
+          <p>The top box shows one step, where to run it and its command. Copy it, run it, then press "Done, next step".</p>
         </div>
         <div class="lang-ko">
-          <h3>2. 계획 생성</h3>
-          <p>"체크리스트 생성"을 클릭하면 맞춤형 이전 계획이 만들어집니다.</p>
+          <h3>2. 다음 할 일 따라가기</h3>
+          <p>맨 위 칸에 할 일 하나와 실행할 곳, 명령이 나와요. 복사해 실행하고 "했어요, 다음"을 누르세요.</p>
         </div>
       </div>
       <div class="guide-card">
         <div class="lang-en">
-          <h3>3. Work Through It</h3>
-          <p>Follow each step in order. Tick items as you complete them to track progress.</p>
+          <h3>3. Or paste whole blocks</h3>
+          <p>"Copy block" gives all commands for one server at once. The block stops at the first error.</p>
         </div>
         <div class="lang-ko">
-          <h3>3. 단계별 실행</h3>
-          <p>순서대로 각 단계를 따르세요. 완료한 항목을 체크해 진행 상황을 추적하세요.</p>
+          <h3>3. 블록째 붙여 넣기</h3>
+          <p>"블록 복사"는 한 서버에서 할 명령을 한꺼번에 줘요. 오류가 나면 거기서 멈춰요.</p>
         </div>
       </div>
       <div class="guide-card">
         <div class="lang-en">
-          <h3>4. Copy &amp; Share</h3>
-          <p>Use "Copy as Text" to export remaining items to a notes app or share with your team.</p>
+          <h3>4. Take the plan with you</h3>
+          <p>Copy or download the plan as Markdown for your team, or as one script with a part for each block.</p>
         </div>
         <div class="lang-ko">
-          <h3>4. 복사 &amp; 공유</h3>
-          <p>"텍스트로 복사"로 남은 항목을 노트 앱에 붙여넣거나 팀과 공유하세요.</p>
+          <h3>4. 계획 가져가기</h3>
+          <p>팀과 볼 마크다운이나, 블록마다 나눠 실행하는 스크립트로 복사하고 내려받으세요.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Why the steps are in this order</h2>
+      <ul>
+        <li><b>SSH before the firewall.</b> Turning on ufw can drop SSH, so the <a href="https://manpages.ubuntu.com/manpages/noble/en/man8/ufw.8.html" target="_blank" rel="noopener">ufw manual</a> says to add the SSH rule first.</li>
+        <li><b>Two copies.</b> The first copy runs while the site is online. rsync then sends only what changed, so the offline part is short.</li>
+        <li><b>Dump, then check.</b> <a href="https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html" target="_blank" rel="noopener">mysqldump --single-transaction</a> gives a clean copy of InnoDB tables without blocking the site. MyISAM tables can still change, so the last dump runs with the site stopped. <a href="https://www.postgresql.org/docs/current/app-pgrestore.html" target="_blank" rel="noopener">pg_restore --clean --create</a> drops the test copy and loads the last one.</li>
+        <li><b>Redis.</b> An <a href="https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/" target="_blank" rel="noopener">RDB file</a> is safe to take while Redis runs. When AOF is on, Redis loads the AOF file instead.</li>
+        <li><b>Docker volumes.</b> They are packed with tar from a helper container, the way the <a href="https://docs.docker.com/engine/storage/volumes/" target="_blank" rel="noopener">Docker docs</a> show.</li>
+      </ul>
+      <h3>When this plan does not fit</h3>
+      <ul>
+        <li>Systems without apt and systemd (Alma, Rocky, Alpine), control panels such as cPanel or Plesk, and mail servers.</li>
+        <li>Large databases. A dump and load can take hours. Set up replication first, then switch.</li>
+        <li>A move from MySQL to MariaDB or back. The dump may need changes by hand.</li>
+        <li>Servers behind NAT (AWS, Google Cloud). They do not know their public IP, so the "wrong server" check cannot stop you there.</li>
+      </ul>
+      <p>These commands were checked for shell syntax and order. They were not run on your servers, so read each block before you paste it.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>이 순서로 하는 이유</h2>
+      <ul>
+        <li><b>방화벽보다 SSH 먼저.</b> ufw를 켜면 SSH가 끊길 수 있어서 <a href="https://manpages.ubuntu.com/manpages/noble/en/man8/ufw.8.html" target="_blank" rel="noopener">ufw 설명서</a>는 SSH 규칙을 먼저 넣으라고 해요.</li>
+        <li><b>복사는 두 번.</b> 첫 복사는 사이트를 켜 둔 채 해요. 그 뒤 rsync는 바뀐 것만 보내서 꺼지는 시간이 짧아요.</li>
+        <li><b>덤프하고 확인.</b> <a href="https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html" target="_blank" rel="noopener">mysqldump --single-transaction</a>은 사이트를 막지 않고 InnoDB 표를 온전히 떠요. MyISAM 표는 그사이 바뀔 수 있어서 마지막 덤프는 사이트를 멈추고 해요. <a href="https://www.postgresql.org/docs/current/app-pgrestore.html" target="_blank" rel="noopener">pg_restore --clean --create</a>는 시험용 사본을 지우고 마지막 것을 넣어요.</li>
+        <li><b>Redis.</b> <a href="https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/" target="_blank" rel="noopener">RDB 파일</a>은 Redis가 도는 중에 떠도 안전해요. AOF가 켜져 있으면 Redis는 AOF 파일을 읽어요.</li>
+        <li><b>Docker 볼륨.</b> <a href="https://docs.docker.com/engine/storage/volumes/" target="_blank" rel="noopener">Docker 문서</a>처럼 도우미 컨테이너에서 tar로 묶어요.</li>
+      </ul>
+      <h3>이 계획이 맞지 않는 경우</h3>
+      <ul>
+        <li>apt와 systemd가 없는 시스템(Alma, Rocky, Alpine), cPanel·Plesk 같은 관리 패널, 메일 서버</li>
+        <li>큰 데이터베이스. 덤프하고 넣는 데 몇 시간이 걸릴 수 있어요. 복제를 먼저 걸고 바꾸세요.</li>
+        <li>MySQL에서 MariaDB로, 또는 그 반대로 옮길 때. 덤프를 손으로 고쳐야 할 수 있어요.</li>
+        <li>NAT 뒤의 서버(AWS, Google Cloud). 서버가 자기 공인 IP를 몰라서 "엉뚱한 서버" 검사가 막아 주지 못해요.</li>
+      </ul>
+      <p>명령의 셸 문법과 순서는 확인했지만 여러분의 서버에서 돌려 본 것은 아니에요. 붙여 넣기 전에 블록마다 읽어 보세요.</p>
     </div>
   </section>
 
@@ -410,23 +350,23 @@
       <h2 class="faq-title">FAQ</h2>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>How long does a VPS migration typically take?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">A simple site migration can take 1–3 hours, while a complex stack (MySQL, Docker, multiple apps) may take a full day. The biggest variable is database size — a 50GB database transfer can take 2–4 hours over a 1 Gbps link. Plan your migration during low-traffic hours.</div>
+          <div class="faq-a">It depends on the size of your data and how many services run. Moving 50 GB over a full 1 Gbps link takes about 7 minutes at best; loading a database dump of that size takes much longer. In this plan most work happens while the site is online. Only the last dump, copy and load in stage 4 need it offline.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Should I set DNS TTL to 300s before migration?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Yes — do this 24–48 hours before your migration. A lower TTL means DNS changes propagate faster when you update the A record to point to your new server. After migration is stable (48h), restore TTL to 3600 or higher to reduce DNS query load.</div>
+          <div class="faq-a">Yes. Do it at least as long before the switch as your old TTL: with a TTL of 86400, that is one day. Then most visitors get the new address about 5 minutes after you change the A record. When the new server has run well for a while, set the TTL back to 3600 or higher.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What's the safest way to transfer a MySQL database?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Use <code>mysqldump --all-databases --single-transaction &gt; backup.sql</code> for InnoDB tables (no locking). Transfer via rsync or scp over SSH, then restore with <code>mysql &lt; backup.sql</code>. For large databases (&gt;10GB), consider using Percona XtraBackup for a hot backup with less downtime.</div>
+          <div class="faq-a">Dump only your own databases with <code>mysqldump --databases NAME --single-transaction --routines --events</code>, check that the last line says "Dump completed", compare a checksum on the new server, load it, and count the tables on both sides. Create the database user again instead of copying the <code>mysql</code> system database. For very large databases, a hot backup tool or replication means less time offline.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Do I need to renew SSL certificates on the new server?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Yes — Let's Encrypt certificates are domain-validated. Install Certbot on the new server, then run <code>certbot certonly --nginx -d yourdomain.com</code> after DNS has propagated to the new IP. A certificate belongs to the domain, not the IP, so copying /etc/letsencrypt also works until the next renewal.</div>
+          <div class="faq-a">Not right away. A certificate belongs to the domain, not the IP, so you can copy <code>/etc/letsencrypt</code> with <code>rsync -a</code>, which keeps its links. HTTPS then works before DNS changes. After DNS points to the new server, run <code>certbot renew --dry-run</code> to check that it renews there.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>When is it safe to delete the old server?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Wait at least 48 hours after DNS cutover before deleting the old server. This covers users still hitting the old IP due to cached DNS entries. Monitor your new server's access logs — when traffic to the old server drops to near zero, it's safe to decommission it.</div>
+          <div class="faq-a">Wait at least 48 hours after the DNS change, and check that no other domain, mail or app still uses the old IP. Take a last snapshot first. If you kept the old web server running, look at its access log: when real visitors stop, you can delete it.</div>
         </div>
     </div>
 
@@ -434,23 +374,23 @@
       <h2 class="faq-title">자주 묻는 질문</h2>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>VPS 마이그레이션은 보통 얼마나 걸리나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">단순한 사이트 이전은 1~3시간, MySQL·Docker·여러 앱이 포함된 복잡한 스택은 하루가 걸릴 수 있습니다. 가장 큰 변수는 데이터베이스 크기입니다. 50GB DB는 1Gbps 링크에서도 2~4시간이 걸릴 수 있습니다. 트래픽이 적은 시간대에 이전을 계획하세요.</div>
+          <div class="faq-a">데이터 크기와 서비스 수에 따라 달라요. 50GB를 1Gbps 회선으로 꽉 채워 보내면 빨라도 7분쯤 걸리고, 그만한 데이터베이스 덤프를 넣는 데는 훨씬 오래 걸려요. 이 계획은 대부분을 사이트를 켜 둔 채 하고, 4단계의 마지막 덤프·복사·넣기 때만 사이트를 꺼요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>이전 전에 DNS TTL을 300초로 설정해야 하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">네, 이전 24~48시간 전에 설정하세요. TTL이 낮으면 새 서버를 가리키도록 A 레코드를 변경했을 때 DNS 변경이 더 빨리 전파됩니다. 이전이 안정화(48시간 후)되면 TTL을 3600 이상으로 복원해 DNS 쿼리 부하를 줄이세요.</div>
+          <div class="faq-a">네. 옛 TTL만큼은 먼저 낮춰 두세요. TTL이 86400이면 하루 전이에요. 그러면 A 레코드를 바꾼 뒤 5분쯤이면 대부분 새 주소로 와요. 새 서버가 한동안 잘 돌면 TTL을 3600 이상으로 되돌리세요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>MySQL 데이터베이스를 가장 안전하게 이전하는 방법은?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">InnoDB 테이블은 <code>mysqldump --all-databases --single-transaction &gt; backup.sql</code>을 사용하세요(잠금 없음). SSH를 통해 rsync 또는 scp로 전송하고, <code>mysql &lt; backup.sql</code>로 복원하세요. 10GB 이상의 대용량 데이터베이스는 다운타임을 줄이기 위해 Percona XtraBackup을 고려하세요.</div>
+          <div class="faq-a"><code>mysqldump --databases 이름 --single-transaction --routines --events</code>로 내 데이터베이스만 덤프하고, 마지막 줄이 "Dump completed"인지 봐요. 새 서버에서 체크섬을 비교하고 넣은 뒤 양쪽 표 개수를 세어 보세요. <code>mysql</code> 시스템 데이터베이스는 복사하지 말고 사용자를 다시 만들어요. 아주 크면 핫 백업 도구나 복제를 쓰면 꺼지는 시간이 짧아요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>새 서버에서 SSL 인증서를 다시 발급받아야 하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">네, Let's Encrypt 인증서는 도메인 검증 방식입니다. 새 서버에 Certbot을 설치하고, DNS가 새 IP로 전파된 후 <code>certbot certonly --nginx -d yourdomain.com</code>을 실행하세요. 인증서는 IP가 아니라 도메인에 묶여 있어서, 갱신 전까지는 <code>/etc/letsencrypt</code>를 복사해 써도 됩니다.</div>
+          <div class="faq-a">바로는 아니에요. 인증서는 IP가 아니라 도메인에 묶여 있어서 <code>/etc/letsencrypt</code>를 <code>rsync -a</code>로 링크까지 복사하면 DNS를 바꾸기 전에도 HTTPS가 돼요. DNS가 새 서버를 가리킨 뒤 <code>certbot renew --dry-run</code>으로 갱신이 되는지 확인하세요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>구 서버를 언제 삭제해도 안전한가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">DNS 전환 후 최소 48시간을 기다린 후 구 서버를 삭제하세요. 이는 캐시된 DNS 항목으로 인해 구 IP로 접속하는 사용자를 커버합니다. 새 서버의 접속 로그를 모니터링하다가 구 서버 트래픽이 거의 0에 가까워지면 삭제해도 됩니다.</div>
+          <div class="faq-a">DNS를 바꾸고 48시간 넘게 기다린 뒤, 다른 도메인·메일·앱이 옛 IP를 쓰지 않는지 확인하세요. 마지막 스냅샷을 먼저 뜨세요. 옛 웹 서버를 켜 뒀다면 접속 로그에 진짜 방문자가 없어졌을 때 지우면 돼요.</div>
         </div>
     </div>
   </section>
@@ -517,407 +457,280 @@
     </div>
   </footer>
 
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
-    // ─── Service toggle ───────────────────────────────────────────────
-    function toggleService(cb) {
-      const lbl = cb.closest('label');
-      if (cb.checked) lbl.classList.add('selected');
-      else lbl.classList.remove('selected');
+    // ─── The plan: every step is built from the form, so no command keeps a placeholder ───
+    const $ = id => document.getElementById(id);
+    const ko = () => document.documentElement.lang === 'ko';
+    const L = (en, k) => ko() ? k : en;
+    const TX = ['domain', 'oldip', 'newip', 'user', 'port', 'site', 'app', 'db', 'dbuser', 'pgdb'];
+    const BASE = { domain: 'example.com', oldip: '198.51.100.10', newip: '203.0.113.20', user: 'root', port: '22', site: '/var/www', app: '/srv/app', db: 'wordpress', dbuser: 'wp_user', pgdb: 'app' };
+    const EG = {
+      wp: { web: 'nginx', sql: 'mariadb', svc: ['php', 'ssl', 'cron'] },
+      node: { web: 'nginx', sql: '', svc: ['ssl', 'pg', 'node'] },
+      docker: { web: '', sql: '', svc: ['docker', 'fw'] },
+      static: { web: 'nginx', sql: '', svc: ['ssl'] }
+    };
+    const ICON = { web: 'globe', php: 'file-code', sql: 'database', ssl: 'lock-keyhole', pg: 'database', redis: 'zap', docker: 'container', node: 'terminal', cron: 'clock', fw: 'brick-wall', keys: 'key-round', home: 'hard-drive', backup: 'database-backup' };
+    const KEY = 'sf-vps-move';
+    let done = new Set(), plan = [], bad = false;
+
+    function read() {
+      const o = {}; TX.forEach(k => o[k] = $(k).value.trim());
+      o.web = $('web').value; o.sql = $('sql').value;
+      document.querySelectorAll('#svc input').forEach(c => o[c.value] = c.checked);
+      o.hasSite = !!o.web || o.php; o.hasApp = o.docker || o.node;
+      o.live = !!(o.php || o.sql || o.pg || o.redis || o.docker || o.node);  // something writes data, so it must stop for the last copy
+      return o;
     }
 
-    // ─── Checklist data ───────────────────────────────────────────────
-    // Each item: { text, code (optional), service (null = always) }
-    const CATEGORIES = [
-      {
-        id: 'pre',
-        title_en: 'Pre-Migration',
-        title_ko: '이전 준비',
-        items: [
-          { text_en: 'Back up all data on the current server', text_ko: '현재 서버의 모든 데이터 백업' },
-          { text_en: 'Note current server specs (RAM, CPU, disk, OS version)', text_ko: '현재 서버 사양 기록 (RAM, CPU, 디스크, OS 버전)' },
-          { text_en: 'List all installed packages', text_ko: '설치된 모든 패키지 목록 확인', code: 'dpkg --get-selections > packages.txt' },
-          { text_en: 'Document all running services', text_ko: '실행 중인 모든 서비스 문서화', code: 'systemctl list-units --type=service --state=running' },
-          { text_en: 'Provision new server and test SSH access', text_ko: '새 서버 프로비저닝 후 SSH 접속 테스트' },
-          { text_en: 'Update DNS TTL to 300s (do this 24–48h before cutover)', text_ko: 'DNS TTL을 300초로 낮추기 (전환 24~48시간 전에 적용)' },
-          { text_en: 'Install same OS version on new server', text_ko: '새 서버에 동일한 OS 버전 설치' },
-        ]
-      },
-      {
-        id: 'transfer',
-        title_en: 'Transfer Files',
-        title_ko: '파일 전송',
-        items: [
-          { text_en: 'rsync /var/www to new server', text_ko: '/var/www를 새 서버로 rsync 전송', code: 'rsync -avz /var/www/ user@new-server:/var/www/' },
-          { text_en: 'rsync /home to preserve user data', text_ko: '/home 디렉토리 rsync 전송', code: 'rsync -avz /home/ user@new-server:/home/' },
-          { text_en: 'Keep a copy of the old /etc for reference. Do not overwrite the new server\'s /etc: it holds its own network, disk and SSH host key settings', text_ko: '옛 /etc를 참고용으로 복사. 새 서버의 /etc에 덮어쓰지 마세요(네트워크, 디스크, SSH 호스트 키 설정이 들어 있음)', code: 'rsync -avz /etc/ user@new-server:~/old-etc/' },
-          { text_en: 'Transfer any custom scripts in /usr/local/bin', text_ko: '/usr/local/bin의 커스텀 스크립트 전송' },
-        ]
-      },
-      {
-        id: 'nginx',
-        title_en: 'Nginx / Apache',
-        title_ko: 'Nginx / Apache',
-        service: 'nginx',
-        items: [
-          { text_en: 'Export Nginx config directory', text_ko: 'Nginx 설정 디렉토리 내보내기', code: 'rsync -avz /etc/nginx/ user@new-server:/etc/nginx/' },
-          { text_en: 'Install Nginx on new server', text_ko: '새 서버에 Nginx 설치', code: 'apt install nginx -y' },
-          { text_en: 'Enable same site configs and symlinks', text_ko: '동일한 사이트 설정 및 심볼릭 링크 활성화' },
-          { text_en: 'Test Nginx config on new server', text_ko: '새 서버에서 Nginx 설정 테스트', code: 'nginx -t' },
-          { text_en: 'Start Nginx and enable on boot', text_ko: 'Nginx 시작 및 부팅 시 자동 실행 설정', code: 'systemctl enable --now nginx' },
-        ]
-      },
-      {
-        id: 'mysql',
-        title_en: 'MySQL / MariaDB',
-        title_ko: 'MySQL / MariaDB',
-        service: 'mysql',
-        items: [
-          { text_en: 'Dump all databases', text_ko: '모든 데이터베이스 덤프', code: 'mysqldump --all-databases --single-transaction > all_databases.sql' },
-          { text_en: 'Transfer dump file to new server', text_ko: '덤프 파일을 새 서버로 전송', code: 'rsync -avz all_databases.sql user@new-server:~/' },
-          { text_en: 'Install MySQL/MariaDB on new server', text_ko: '새 서버에 MySQL/MariaDB 설치' },
-          { text_en: 'Restore dump on new server', text_ko: '새 서버에서 덤프 복원', code: 'mysql < all_databases.sql' },
-          { text_en: 'Verify databases and user permissions', text_ko: '데이터베이스와 사용자 권한 확인', code: 'mysql -e "SHOW DATABASES;"' },
-        ]
-      },
-      {
-        id: 'postgres',
-        title_en: 'PostgreSQL',
-        title_ko: 'PostgreSQL',
-        service: 'postgres',
-        items: [
-          { text_en: 'Dump all PostgreSQL databases', text_ko: '모든 PostgreSQL 데이터베이스 덤프', code: 'pg_dumpall > pg_all_databases.sql' },
-          { text_en: 'Transfer dump to new server', text_ko: '덤프 파일을 새 서버로 전송', code: 'rsync -avz pg_all_databases.sql user@new-server:~/' },
-          { text_en: 'Install PostgreSQL on new server (same version)', text_ko: '새 서버에 PostgreSQL 설치 (동일 버전)' },
-          { text_en: 'Restore databases on new server', text_ko: '새 서버에서 데이터베이스 복원', code: 'psql -f pg_all_databases.sql postgres' },
-          { text_en: 'Verify all databases and roles', text_ko: '모든 데이터베이스와 역할 확인', code: 'psql -c "\\l"' },
-        ]
-      },
-      {
-        id: 'redis',
-        title_en: 'Redis',
-        title_ko: 'Redis',
-        service: 'redis',
-        items: [
-          { text_en: 'Stop Redis on old server temporarily', text_ko: '기존 서버에서 Redis 일시 중지', code: 'systemctl stop redis' },
-          { text_en: 'Copy Redis dump.rdb to new server', text_ko: 'dump.rdb 파일을 새 서버로 복사', code: 'rsync -avz /var/lib/redis/dump.rdb user@new-server:/var/lib/redis/' },
-          { text_en: 'Install Redis on new server', text_ko: '새 서버에 Redis 설치', code: 'apt install redis-server -y' },
-          { text_en: 'Copy redis.conf to new server', text_ko: 'redis.conf를 새 서버로 복사', code: 'rsync -avz /etc/redis/redis.conf user@new-server:/etc/redis/' },
-          { text_en: 'Start Redis on new server and verify', text_ko: '새 서버에서 Redis 시작 및 확인', code: 'redis-cli ping' },
-        ]
-      },
-      {
-        id: 'docker',
-        title_en: 'Docker / Docker Compose',
-        title_ko: 'Docker / Docker Compose',
-        service: 'docker',
-        items: [
-          { text_en: 'List all Docker images on old server', text_ko: '기존 서버의 모든 Docker 이미지 목록 확인', code: 'docker images' },
-          { text_en: 'Export custom/built images', text_ko: '커스텀/빌드된 이미지 내보내기', code: 'docker save myimage:tag | gzip > myimage.tar.gz' },
-          { text_en: 'Copy Compose files to new server', text_ko: 'Compose 파일을 새 서버로 복사', code: 'rsync -avz /path/to/compose/ user@new-server:/path/to/compose/' },
-          { text_en: 'Install Docker on new server', text_ko: '새 서버에 Docker 설치' },
-          { text_en: 'Import exported images (if not using registry)', text_ko: '내보낸 이미지 가져오기 (레지스트리 미사용 시)', code: 'docker load < myimage.tar.gz' },
-          { text_en: 'Pull images from registry if applicable', text_ko: '레지스트리 사용 시 이미지 pull', code: 'docker compose pull' },
-          { text_en: 'Start containers on new server', text_ko: '새 서버에서 컨테이너 시작', code: 'docker compose up -d' },
-        ]
-      },
-      {
-        id: 'nodejs',
-        title_en: 'Node.js apps / PM2',
-        title_ko: 'Node.js 앱 / PM2',
-        service: 'nodejs',
-        items: [
-          { text_en: 'Save PM2 process list', text_ko: 'PM2 프로세스 목록 저장', code: 'pm2 save' },
-          { text_en: 'Copy the saved PM2 process list to new server', text_ko: '저장한 PM2 프로세스 목록을 새 서버로 복사', code: 'rsync -avz ~/.pm2/dump.pm2 user@new-server:~/.pm2/' },
-          { text_en: 'Copy app files to new server', text_ko: '앱 파일을 새 서버로 복사', code: 'rsync -avz /path/to/app/ user@new-server:/path/to/app/' },
-          { text_en: 'Install Node.js on new server (same version)', text_ko: '새 서버에 Node.js 설치 (동일 버전)' },
-          { text_en: 'Install PM2 globally', text_ko: 'PM2 전역 설치', code: 'npm install -g pm2' },
-          { text_en: 'Install app dependencies', text_ko: '앱 의존성 설치', code: 'npm ci --omit=dev' },
-          { text_en: 'Start the saved apps on new server (paths must match the old server)', text_ko: '새 서버에서 저장한 앱 시작(앱 경로가 옛 서버와 같아야 함)', code: 'pm2 resurrect && pm2 save' },
-          { text_en: 'Enable PM2 startup on boot', text_ko: '부팅 시 PM2 자동 실행 설정', code: 'pm2 startup' },
-        ]
-      },
-      {
-        id: 'wordpress',
-        title_en: 'PHP / WordPress',
-        title_ko: 'PHP / WordPress',
-        service: 'wordpress',
-        items: [
-          { text_en: 'Copy /var/www to new server', text_ko: '/var/www를 새 서버로 복사', code: 'rsync -avz /var/www/ user@new-server:/var/www/' },
-          { text_en: 'Export WordPress database', text_ko: 'WordPress 데이터베이스 내보내기', code: 'mysqldump wordpress_db > wordpress_db.sql' },
-          { text_en: 'Transfer DB dump to new server', text_ko: 'DB 덤프 파일 새 서버로 전송' },
-          { text_en: 'Install PHP on new server (same version)', text_ko: '새 서버에 PHP 설치 (동일 버전)' },
-          { text_en: 'Create database and user on new server', text_ko: '새 서버에서 데이터베이스와 사용자 생성' },
-          { text_en: 'Import WordPress database', text_ko: 'WordPress 데이터베이스 가져오기', code: 'mysql wordpress_db < wordpress_db.sql' },
-          { text_en: 'Update wp-config.php with new DB credentials', text_ko: 'wp-config.php에 새 DB 연결 정보 업데이트' },
-          { text_en: 'Fix file permissions', text_ko: '파일 권한 수정', code: 'chown -R www-data:www-data /var/www/html' },
-        ]
-      },
-      {
-        id: 'ssl',
-        title_en: 'SSL Certificates (Let\'s Encrypt)',
-        title_ko: 'SSL 인증서 (Let\'s Encrypt)',
-        service: 'ssl',
-        items: [
-          { text_en: 'Install Certbot on new server', text_ko: '새 서버에 Certbot 설치', code: 'apt install certbot python3-certbot-nginx -y' },
-          { text_en: 'Wait for DNS to propagate to new server IP', text_ko: 'DNS가 새 서버 IP로 전파될 때까지 대기' },
-          { text_en: 'Request new certificates on new server', text_ko: '새 서버에서 인증서 발급', code: 'certbot --nginx -d yourdomain.com -d www.yourdomain.com' },
-          { text_en: 'Verify auto-renewal is configured', text_ko: '자동 갱신 설정 확인', code: 'certbot renew --dry-run' },
-        ]
-      },
-      {
-        id: 'cron',
-        title_en: 'Cron Jobs',
-        title_ko: '크론 작업',
-        service: 'cron',
-        items: [
-          { text_en: 'Back up all crontabs', text_ko: '모든 크론탭 백업', code: 'crontab -l > crontab_backup.txt' },
-          { text_en: 'Export root crontab too', text_ko: '루트 크론탭도 내보내기', code: 'sudo crontab -l > root_crontab_backup.txt' },
-          { text_en: 'Check /etc/cron.d/ for system cron jobs', text_ko: '/etc/cron.d/에서 시스템 크론 작업 확인' },
-          { text_en: 'Restore crontabs on new server', text_ko: '새 서버에서 크론탭 복원', code: 'crontab crontab_backup.txt' },
-          { text_en: 'Verify cron is running', text_ko: '크론 실행 상태 확인', code: 'systemctl status cron' },
-        ]
-      },
-      {
-        id: 'firewall',
-        title_en: 'Firewall Rules',
-        title_ko: '방화벽 규칙',
-        service: 'firewall',
-        items: [
-          { text_en: 'Export iptables rules from old server', text_ko: '기존 서버에서 iptables 규칙 내보내기', code: 'iptables-save > iptables_rules.txt' },
-          { text_en: 'Export ufw rules if using ufw', text_ko: 'ufw 사용 시 ufw 규칙 내보내기', code: 'ufw status verbose > ufw_rules.txt' },
-          { text_en: 'Transfer rule files to new server', text_ko: '규칙 파일을 새 서버로 전송' },
-          { text_en: 'Apply iptables rules on new server. This command undoes them after 60 seconds unless you confirm, so a mistake cannot lock you out', text_ko: '새 서버에서 iptables 규칙 적용. 60초 안에 확인하지 않으면 되돌려서, 실수해도 접속이 막히지 않음', code: 'sudo iptables-apply -t 60 iptables_rules.txt' },
-          { text_en: 'If you use ufw, allow SSH first (change 22 if your SSH port is different)', text_ko: 'ufw를 쓴다면 SSH부터 허용(SSH 포트가 다르면 22를 바꾸기)', code: 'sudo ufw allow 22/tcp' },
-          { text_en: 'Add your other ufw rules, then turn it on', text_ko: '다른 ufw 규칙을 넣은 뒤 켜기', code: 'sudo ufw allow 80,443/tcp && sudo ufw enable' },
-          { text_en: 'Open a second SSH session before closing this one', text_ko: '지금 연결을 끊기 전에 SSH를 하나 더 열어 접속되는지 확인', code: 'ssh user@new-server' },
-        ]
-      },
-      {
-        id: 'ssh',
-        title_en: 'SSH Key-based Auth',
-        title_ko: 'SSH 키 인증',
-        service: 'ssh',
-        items: [
-          { text_en: 'Copy authorized_keys to new server', text_ko: 'authorized_keys를 새 서버로 복사', code: 'rsync -avz ~/.ssh/authorized_keys user@new-server:~/.ssh/' },
-          { text_en: 'Copy sshd_config to compare, then move over only the lines you changed', text_ko: '비교용으로 sshd_config를 복사하고, 직접 바꾼 줄만 옮기기', code: 'rsync -avz /etc/ssh/sshd_config user@new-server:~/old_sshd_config' },
-          { text_en: 'Set correct permissions on new server', text_ko: '새 서버에서 올바른 권한 설정', code: 'chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys' },
-          { text_en: 'Test SSH key login to new server before switching', text_ko: '전환 전 새 서버에 SSH 키 로그인 테스트' },
-          { text_en: 'Disable password auth on new server (if previously disabled)', text_ko: '새 서버에서 비밀번호 인증 비활성화 (기존에 비활성화된 경우)', code: 'sed -i "s/PasswordAuthentication yes/PasswordAuthentication no/" /etc/ssh/sshd_config && sshd -t && systemctl reload ssh' },
-        ]
-      },
-      {
-        id: 'backups',
-        title_en: 'Backups',
-        title_ko: '백업',
-        service: 'backups',
-        items: [
-          { text_en: 'Document backup scripts location', text_ko: '백업 스크립트 위치 문서화' },
-          { text_en: 'Copy backup scripts to new server', text_ko: '백업 스크립트를 새 서버로 복사' },
-          { text_en: 'Copy latest backup archives to new server', text_ko: '최신 백업 아카이브를 새 서버로 복사' },
-          { text_en: 'Configure backup destination (cloud/remote) on new server', text_ko: '새 서버에서 백업 대상(클라우드/원격) 설정' },
-          { text_en: 'Run a test backup and verify it completes', text_ko: '테스트 백업을 실행하고 완료 확인' },
-        ]
-      },
-      {
-        id: 'dns',
-        title_en: 'DNS & Cutover',
-        title_ko: 'DNS 전환',
-        items: [
-          { text_en: 'Verify everything works on new server (using /etc/hosts or direct IP)', text_ko: '/etc/hosts 또는 직접 IP로 새 서버가 정상 작동하는지 확인' },
-          { text_en: 'Update DNS A record to new server IP', text_ko: 'DNS A 레코드를 새 서버 IP로 업데이트' },
-          { text_en: 'Verify DNS propagation', text_ko: 'DNS 전파 확인', code: 'dig +short yourdomain.com' },
-          { text_en: 'Test site in browser after propagation', text_ko: '전파 후 브라우저에서 사이트 테스트' },
-          { text_en: 'Monitor error logs on new server for 24h', text_ko: '새 서버 오류 로그를 24시간 모니터링', code: 'tail -f /var/log/nginx/error.log' },
-          { text_en: 'Keep old server running for 48h as fallback', text_ko: '백업용으로 구 서버를 48시간 동안 유지' },
-        ]
-      },
-      {
-        id: 'post',
-        title_en: 'Post-Migration',
-        title_ko: '이전 완료 후',
-        items: [
-          { text_en: 'Restore DNS TTL to 3600 or higher', text_ko: 'DNS TTL을 3600 이상으로 복원' },
-          { text_en: 'Update any hardcoded IPs in configs or apps', text_ko: '설정이나 앱에서 하드코딩된 IP 업데이트' },
-          { text_en: 'Check monitoring/alerting is pointing to new server', text_ko: '모니터링/알림이 새 서버를 가리키는지 확인' },
-          { text_en: 'Update any external services with new IP (email, payment, etc.)', text_ko: '이메일, 결제 등 외부 서비스에 새 IP 업데이트' },
-          { text_en: 'Delete old server after 48h (verify traffic has moved)', text_ko: '트래픽 이동 확인 후 48시간 뒤 구 서버 삭제' },
-          { text_en: 'Document new server configuration', text_ko: '새 서버 설정 문서화' },
-        ]
-      },
-    ];
-
-    // ─── State ────────────────────────────────────────────────────────
-    let checklistState = {}; // itemId -> checked boolean
-
-    // ─── Generate checklist ───────────────────────────────────────────
-    function generateChecklist() {
-      const selected = getSelectedServices();
-      checklistState = {};
-
-      const container = document.getElementById('checklistCategories');
-      container.innerHTML = '';
-
-      // Filter categories
-      const activeCats = CATEGORIES.filter(cat => !cat.service || selected.includes(cat.service));
-
-      activeCats.forEach((cat, ci) => {
-        const catEl = document.createElement('div');
-        catEl.className = 'checklist-category';
-        catEl.dataset.catId = cat.id;
-
-        // Header
-        const header = document.createElement('div');
-        header.className = 'checklist-category-header';
-        header.innerHTML = `
-          <span class="checklist-category-title">
-            <span class="lang-en">${cat.title_en}</span>
-            <span class="lang-ko">${cat.title_ko}</span>
-          </span>
-          <span class="checklist-category-count">${cat.items.length} items</span>
-        `;
-        catEl.appendChild(header);
-
-        // Items
-        cat.items.forEach((item, ii) => {
-          const itemId = `${cat.id}-${ii}`;
-          checklistState[itemId] = false;
-
-          const itemEl = document.createElement('div');
-          itemEl.className = 'checklist-item';
-          itemEl.dataset.itemId = itemId;
-
-          const codeHtml = item.code
-            ? `<div class="checklist-item-code">${escHtml(item.code)}</div>`
-            : '';
-
-          itemEl.innerHTML = `
-            <input type="checkbox" id="cb-${itemId}" onchange="toggleItem('${itemId}', this.checked)" />
-            <div class="checklist-item-content">
-              <div class="checklist-item-text">
-                <span class="lang-en">${escHtml(item.text_en)}</span>
-                <span class="lang-ko">${escHtml(item.text_ko)}</span>
-              </div>
-              ${codeHtml}
-            </div>
-          `;
-          catEl.appendChild(itemEl);
-        });
-
-        container.appendChild(catEl);
-      });
-
-      // Re-apply language state
-      if (typeof sfLang !== 'undefined') sfLang.apply();
-
-      document.getElementById('checklistOutput').classList.add('visible');
-      updateProgress();
-
-      // Scroll to output
-      document.getElementById('checklistOutput').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    function check(o) {
+      const e = {}, names = /^[A-Za-z0-9_-]+( +[A-Za-z0-9_-]+)*$/;
+      const ip = v => /^\d{1,3}(\.\d{1,3}){3}$/.test(v) && v.split('.').every(n => +n < 256 && String(+n) === n);
+      const ipMsg = L('Write an IPv4 address: four numbers from 0 to 255, like 203.0.113.20.', 'IPv4 주소로 적어 주세요. 0~255 숫자 네 개예요. 예: 203.0.113.20');
+      if (!/^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/i.test(o.domain)) e.domain = L('Write only the domain, like example.com. No https:// and no slash.', '도메인만 적어 주세요. 예: example.com (https://와 /는 빼요)');
+      if (!ip(o.oldip)) e.oldip = ipMsg;
+      if (!ip(o.newip)) e.newip = ipMsg;
+      else if (o.newip === o.oldip) e.newip = L('This is the same as the old server. Write the address of the new one.', '옛 서버와 같은 주소예요. 새 서버 주소를 적어 주세요.');
+      if (!/^[a-z_][a-z0-9_-]{0,31}$/.test(o.user)) e.user = L('Write a Linux user name, like root or ubuntu.', '리눅스 사용자 이름을 적어 주세요. 예: root, ubuntu');
+      if (!/^\d+$/.test(o.port) || +o.port < 1 || +o.port > 65535 || String(+o.port) !== o.port) e.port = L('Write a port from 1 to 65535. The usual one is 22.', '1~65535 사이 포트 번호를 적어 주세요. 보통은 22예요.');
+      const dir = v => {
+        if (v !== '/' && (!/^\/[A-Za-z0-9._\/-]+$/.test(v) || /(^|\/)\.\.?(\/|$)|\/\//.test(v))) return L('Write a full path that starts with /, like /var/www. Letters, numbers, dot, dash and _ only.', '/로 시작하는 전체 경로를 적어 주세요. 예: /var/www (영문, 숫자, 점, -, _만)');
+        const p = v.replace(/\/$/, '');
+        if (!p || /^\/(etc|usr|bin|sbin|lib\w*|boot|dev|proc|sys|run|tmp|snap|lost\+found|var\/(lib|log|cache|spool|run|lock|tmp|mail|backups)|root\/move)(\/|$)/.test(p)) return L('This is a system or database folder. Copying it can break the new server. Write the folder of your site or app. Databases have their own box.', '시스템이나 데이터베이스 폴더예요. 옮기면 새 서버가 망가질 수 있어요. 사이트나 앱 폴더를 적어 주세요. 데이터베이스는 따로 적는 칸이 있어요.');
+        if (/^\/(var|root|opt|srv|mnt|media|home(\/[^/]+)?)$/.test(p) || /\/\.(ssh|gnupg|pm2|docker|config)(\/|$)/.test(p)) return L('This folder can hold login keys and other programs. Write the app folder inside it, like ', '로그인 키나 다른 프로그램이 들어 있을 수 있는 폴더예요. 그 안의 앱 폴더를 적어 주세요. 예: ') + (/\/\./.test(p) || p === '/var' ? '/var/www/app' : p === '/home' ? '/home/ubuntu/app' : p + '/app');
+      };
+      if (o.hasSite && dir(o.site)) e.site = dir(o.site);
+      if (o.hasApp && dir(o.app)) e.app = dir(o.app);
+      const dbMsg = L('Write the database name. Letters, numbers, - and _ only.', '데이터베이스 이름을 적어 주세요. 영문, 숫자, -, _만 쓸 수 있어요.');
+      // system databases belong to the server itself: loading them would replace its users and passwords
+      const own = v => v.split(/ +/).find(d => /^(mysql|information_schema|performance_schema|sys|postgres|template[01])$/i.test(d));
+      const ownMsg = v => L(`Leave out ${own(v)}. It is the database server's own, and the new server already has it.`, `빼 주세요: ${own(v)}. 데이터베이스 서버가 스스로 쓰는 것이라 새 서버에 이미 있어요.`);
+      if (o.sql && !names.test(o.db)) e.db = dbMsg;
+      else if (o.sql && own(o.db)) e.db = ownMsg(o.db);
+      if (o.sql && !/^[A-Za-z0-9_-]{1,80}$/.test(o.dbuser)) e.dbuser = L('Write the one database user your site logs in with. Letters, numbers, - and _ only.', '사이트가 쓰는 데이터베이스 사용자 하나를 적어 주세요. 영문, 숫자, -, _만 쓸 수 있어요.');
+      if (o.pg && !names.test(o.pgdb)) e.pgdb = dbMsg;
+      else if (o.pg && own(o.pgdb)) e.pgdb = ownMsg(o.pgdb);
+      if (!o.web && !o.sql && !Object.keys(ICON).some(k => o[k] === true)) e.svc = L('Pick at least one thing that runs on the old server.', '옛 서버에서 도는 것을 하나 이상 골라 주세요.');
+      return e;
     }
 
-    function escHtml(str) {
-      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    function build(o) {
+      const S = [], site = o.site.replace(/\/$/, ''), app = o.app.replace(/\/$/, ''), dbs = o.db.split(/ +/), pgs = o.pgdb.split(/ +/);
+      const webd = o.web === 'apache' ? 'apache2' : 'nginx', to = o.user + '@' + o.newip, M = '/root/move';
+      const sshi = `ssh -p ${o.port} -i /root/.ssh/id_move`;
+      const rs = `rsync -aHz -e "${sshi}"` + (o.user === 'root' ? '' : ' --rsync-path="sudo rsync"');
+      const anyDb = o.sql || o.pg || o.redis;
+      let st;
+      const stage = (id, t, note) => { st = { id, t, note, steps: [] }; S.push(st); };
+      const add = (id, at, t, cmd, note, svc, back) => st.steps.push({ id, at, t, cmd: [].concat(cmd || []).join('\n'), note, svc, back });
+
+      const dumps = n => {
+        if (o.sql) add('dumpsql' + n, 'old', L('Dump the database and check that the file is complete', '데이터베이스를 덤프하고 끝까지 됐는지 확인하기'), [
+          `mysqldump --databases ${dbs.join(' ')} --single-transaction --routines --events > ${M}/db-mysql.sql`,
+          `tail -n 1 ${M}/db-mysql.sql | grep "Dump completed"`,
+          countSql], L('Write down the table counts. The new server must show the same.', '표 개수를 적어 두세요. 새 서버에서도 같아야 해요.') + (o.sql === 'mariadb' ? L(' If mysqldump and mysql are not found, new MariaDB versions call them mariadb-dump and mariadb.', ' mysqldump와 mysql이 없다고 나오면, 새 MariaDB에서는 이름이 mariadb-dump와 mariadb예요.') : ''));
+        if (o.pg) add('dumppg' + n, 'old', L('Dump PostgreSQL with its users', 'PostgreSQL을 사용자까지 덤프하기'), [
+          `runuser -u postgres -- pg_dumpall --globals-only > ${M}/db-roles.sql`,
+          ...pgs.flatMap(d => [`runuser -u postgres -- pg_dump -Fc ${d} > ${M}/db-${d}.pgdump`, countPg(d)])], L('Write down the table counts. The new server must show the same.', '표 개수를 적어 두세요. 새 서버에서도 같아야 해요.'));
+        if (o.redis) add('dumpredis' + n, 'old', L('Save the Redis data to a file', 'Redis 데이터를 파일로 저장하기'), [`redis-cli --rdb ${M}/db-redis.rdb`, 'redis-cli dbsize'], L('If Redis has a password, run this first: export REDISCLI_AUTH=your-password', 'Redis에 비밀번호가 있으면 먼저 실행하세요: export REDISCLI_AUTH=비밀번호'));
+      };
+      const countSql = `mysql -N -e "SELECT table_schema, COUNT(*) FROM information_schema.tables WHERE table_schema IN (${dbs.map(d => `'${d}'`).join(',')}) GROUP BY table_schema"`;
+      const countPg = d => `runuser -u postgres -- psql -At -d ${d} -c "SELECT '${d}', COUNT(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema')"`;
+      const send = n => {
+        add('send' + n, 'old', n === 1 ? L('Send the collected files to the new server', '모은 파일을 새 서버로 보내기') : L('Send the last changes', '마지막 변경분 보내기'), [
+          ...(anyDb ? [`cd ${M}`, 'sha256sum db-* > SHA256SUMS'] : []),
+          ...(n === 1 || anyDb || o.docker ? [`${rs} --delete ${M}/ ${to}:${M}/`] : []),
+          ...(o.hasSite ? [`${rs}${n === 2 ? ' --delete' : ''} --exclude=.ssh ${site}/ ${to}:${site}/`] : []),
+          ...(o.hasApp && !(o.hasSite && app === site) ? [`${rs}${n === 2 ? ' --delete' : ''} --exclude=.ssh${o.node ? ' --exclude=node_modules' : ''} ${app}/ ${to}:${app}/`] : []),
+          ...(o.home ? [`${rs} /home/ ${to}:/root/old-home/`] : [])
+        ], n === 1 ? L('The site stays online. Settings go to /root/move, not over the new /etc.', '사이트는 계속 켜져 있어요. 설정은 새 서버의 /etc가 아니라 /root/move에 들어가요.') : L('--delete also removes files that you deleted on the old server since the first copy.', '--delete는 첫 복사 뒤 옛 서버에서 지운 파일을 새 서버에서도 지워요.'));
+      };
+      const restore = n => {
+        if (anyDb) add('sums' + n, 'new', L('Check that the dumps arrived whole', '덤프가 온전히 왔는지 확인하기'), [`cd ${M}`, 'sha256sum -c SHA256SUMS'], L('Every line must end with OK.', '줄마다 OK로 끝나야 해요.'));
+        if (o.sql) add('insql' + n, 'new', L('Load the database', '데이터베이스 넣기'), [`mysql < ${M}/db-mysql.sql`, countSql], L('Compare the counts with the old server.', '표 개수를 옛 서버와 비교하세요.'), n === 1 && 'sql');
+        if (o.pg) add('inpg' + n, 'new', L('Load PostgreSQL', 'PostgreSQL 넣기'), [
+          ...(n === 1 ? [`runuser -u postgres -- psql -q -d postgres < ${M}/db-roles.sql`] : []),
+          ...pgs.flatMap(d => [`runuser -u postgres -- pg_restore --clean --if-exists --create -d postgres < ${M}/db-${d}.pgdump`, countPg(d)])], n === 1 ? L('"role postgres already exists" is normal. Compare the counts with the old server.', '"role postgres already exists"는 정상이에요. 표 개수를 옛 서버와 비교하세요.') : L('Compare the counts with the old server.', '표 개수를 옛 서버와 비교하세요.'), n === 1 && 'pg');
+        if (o.redis) add('inredis' + n, 'new', L('Load the Redis data', 'Redis 데이터 넣기'), ['systemctl stop redis-server', `install -o redis -g redis -m 660 ${M}/db-redis.rdb /var/lib/redis/dump.rdb`, 'systemctl start redis-server', 'redis-cli dbsize'], L('This works while appendonly is off, the default. With it on, Redis reads its other file and skips this one.', 'appendonly가 꺼져 있을 때(기본값) 통해요. 켜져 있으면 Redis가 다른 파일을 읽고 이 파일은 건너뛰어요.'), n === 1 && 'redis');
+      };
+      const tls = o.ssl ? 443 : 80, url = (o.ssl ? 'https://' : 'http://') + o.domain + '/';
+      const test = n => add('test' + n, 'pc', L('Open the site on the new server before DNS changes', 'DNS를 바꾸기 전에 새 서버의 사이트 열어 보기'), `curl -sSI --resolve ${o.domain}:${tls}:${o.newip} ${url}`,
+        L(`Look for 200 or 301. To see it in a browser, add this line to your hosts file, then remove it: ${o.newip} ${o.domain}`, `200이나 301이 나오면 돼요. 브라우저로 보려면 내 컴퓨터 hosts 파일에 이 줄을 넣었다가 지우세요: ${o.newip} ${o.domain}`));
+
+      stage('before', L('Before', '하루 전'), L('Site online', '사이트 켜짐'));
+      add('dig0', 'pc', L('Check your DNS now', '지금 DNS 기록 보기'), [`dig +noall +answer ${o.domain} A`, `dig +noall +answer ${o.domain} AAAA`], L('The number after the name is the TTL in seconds. If an AAAA line shows up, you must change that record too.', '이름 뒤 숫자가 TTL(초)이에요. AAAA 줄이 나오면 그 기록도 같이 바꿔야 해요.'));
+      add('ttl', 'dns', L('Lower the DNS TTL to 300 seconds', 'DNS TTL을 300초로 낮추기'), '', L('Do this in the DNS panel of your domain. Then wait at least as long as the old TTL.', '도메인의 DNS 설정 화면에서 해요. 그다음 옛 TTL만큼은 기다려야 해요.'));
+      add('snap', 'dns', L('Take a snapshot of the old server', '옛 서버 스냅샷 뜨기'), '', L('Use the panel of your hosting company. This is your way back if a file is lost.', '호스팅 회사 화면에서 해요. 파일을 잃어도 여기로 되돌릴 수 있어요.'));
+      add('sizes', 'old', L('Write down versions and sizes', '버전과 용량 적어 두기'), ['. /etc/os-release', 'echo "$PRETTY_NAME"', 'df -h /', ...(o.hasSite ? [`du -sh ${site}`] : []), ...(o.hasApp ? [`du -sh ${app}`] : []), ...(o.sql ? ['mysql --version'] : []), ...(o.pg ? ['psql --version'] : []), ...(o.redis ? ['redis-server --version'] : []), ...(o.php ? ['php -v | sed -n 1p'] : []), 'systemctl list-units --type=service --state=running --no-pager'], L('The new server needs the same or newer database versions, and more disk than the old one uses.', '새 서버의 데이터베이스는 같거나 더 새 버전이어야 하고, 디스크는 옛 서버가 쓰는 양보다 커야 해요.'));
+
+      stage('prepare', L('Prepare', '준비'), L('Site online', '사이트 켜짐'));
+      add('login', 'pc', L('Log in to the new server', '새 서버에 접속하기'), `ssh -p ${o.port} ${to}`, L('Every server command needs root. If you are not root, run sudo -i first, on both servers.', '서버 명령은 모두 root로 실행해요. root가 아니면 두 서버 모두에서 먼저 sudo -i를 하세요.'));
+      add('ufw', 'new', L('Allow SSH first, then turn on the firewall', 'SSH부터 허용하고 방화벽 켜기'), ['apt-get update', 'apt-get install -y ufw rsync', `ufw allow ${o.port}/tcp`, ...(o.web || o.docker ? ['ufw allow 80/tcp', 'ufw allow 443/tcp'] : []), 'ufw --force enable', 'ufw status'], (o.docker ? L('Ports that Docker publishes skip ufw. ', 'Docker가 여는 포트는 ufw를 거치지 않아요. ') : '') + L('If your hosting company has its own firewall, open the same ports there.', '호스팅 회사 방화벽이 따로 있으면 거기서도 같은 포트를 열어요.'), !o.fw && 'fw');
+      add('second', 'pc', L('Log in from a second window before you close the first', '첫 창을 닫기 전에 새 창에서 접속해 보기'), `ssh -p ${o.port} ${to} echo ok`, L('If this fails, fix the firewall in the first window.', '안 되면 열려 있는 첫 창에서 방화벽을 고치세요.'));
+      add('key', 'old', L('Let the old server log in to the new one', '옛 서버가 새 서버에 접속하게 하기'), ['apt-get install -y rsync', '[ -f /root/.ssh/id_move ] || ssh-keygen -q -t ed25519 -N "" -C temp-move-key -f /root/.ssh/id_move', `ssh-copy-id -i /root/.ssh/id_move.pub -p ${o.port} ${to}`, `${sshi} ${to} ${o.user === 'root' ? 'true' : 'sudo -n true'}`, 'echo connected'], L('It asks for the password of the new server once. If that server takes keys only, paste /root/.ssh/id_move.pub into its authorized_keys yourself. The key is removed in the last stage.', '새 서버 비밀번호를 한 번 물어요. 키로만 들어가는 서버면 /root/.ssh/id_move.pub 내용을 authorized_keys에 직접 넣으세요. 이 키는 마지막 단계에서 지워요.'));
+      const pk = [o.web && webd, o.sql && o.sql + '-server', o.pg && 'postgresql', o.redis && 'redis-server', ...(o.php ? [o.web === 'apache' ? 'libapache2-mod-php' : 'php-fpm', 'php-curl', 'php-gd', 'php-intl', 'php-mbstring', 'php-xml', 'php-zip', o.sql && 'php-mysql', o.pg && 'php-pgsql'] : []), o.ssl && 'certbot', o.ssl && o.web && `python3-certbot-${o.web}`, o.cron && 'cron', o.node && 'curl'].filter(Boolean);
+      add('install', 'new', L('Install the same software and make the folders', '같은 프로그램을 깔고 폴더 만들기'), [...(pk.length ? ['apt-get install -y ' + pk.join(' ')] : []), ...(o.docker ? ['command -v docker >/dev/null || { apt-get install -y curl; curl -fsSL https://get.docker.com | sh; }'] : []), `install -d -m 700 ${M}`, ...(o.hasSite ? [`mkdir -p ${site}`] : []), ...(o.hasApp && app !== site ? [`mkdir -p ${app}`] : [])], o.sql === 'mysql' ? L('Debian has no mysql-server package. There, add the MySQL apt repository first.', 'Debian에는 mysql-server 패키지가 없어요. MySQL apt 저장소를 먼저 추가하세요.') : '');
+
+      stage('copy', L('Copy', '첫 복사'), L('Site online', '사이트 켜짐'));
+      add('collect', 'old', L('Collect the settings in one private folder', '설정을 비공개 폴더 하나에 모으기'), [`install -d -m 700 ${M}`, `rsync -a --delete /etc/ ${M}/etc/`, ...(o.cron ? [`if [ -d /var/spool/cron/crontabs ]; then rsync -a /var/spool/cron/crontabs/ ${M}/crontabs/; fi`] : []), ...(o.fw ? [`{ ufw status verbose || true; iptables-save || true; } > ${M}/old-firewall.txt`] : []), ...(o.keys ? [`cp /root/.ssh/authorized_keys ${M}/authorized_keys`] : []), ...(o.node ? [`node -v > ${M}/node-version`, 'pm2 save', `cp /root/.pm2/dump.pm2 ${M}/dump.pm2`] : [])], L('This is a copy to read from. Never copy the whole /etc over the new one: it holds that server\'s disk, network and SSH keys.', '보고 골라 쓰려는 사본이에요. /etc를 통째로 덮어쓰면 안 돼요. 그 서버만의 디스크, 네트워크, SSH 키 설정이 들어 있어요.') + (o.node ? ' ' + L('If PM2 runs as another user, run the pm2 lines as that user.', 'PM2를 다른 사용자로 돌린다면 pm2 줄은 그 사용자로 실행하세요.') : ''));
+      dumps(1); send(1);
+      if (o.sql) add('dbuser', 'new', L('Create the database user again', '데이터베이스 사용자 다시 만들기'), ['read -rsp "Database password from the old site config: " P; echo', "P=${P//\\\\/\\\\\\\\}; P=${P//\\'/\\\\\\'}", `mysql -e "CREATE USER IF NOT EXISTS '${o.dbuser}'@'localhost' IDENTIFIED BY '$P'"`, ...dbs.map(d => `mysql -e "GRANT ALL PRIVILEGES ON \\\`${d}\\\`.* TO '${o.dbuser}'@'localhost'"`)], o.php ? L('Type the old password when it asks. For WordPress it is DB_PASSWORD in wp-config.php.', '물어보면 옛 비밀번호를 넣으세요. WordPress는 wp-config.php의 DB_PASSWORD예요.') : L('Type the old password when it asks, so your app needs no change.', '물어보면 옛 비밀번호를 넣으세요. 그러면 앱 설정을 안 바꿔도 돼요.'));
+      restore(1);
+      if (o.ssl) add('cert', 'new', L('Bring the HTTPS certificates', 'HTTPS 인증서 가져오기'), [`rsync -a ${M}/etc/letsencrypt/ /etc/letsencrypt/`, 'certbot certificates'], L('A certificate belongs to the domain, not to the IP. HTTPS works before DNS changes.', '인증서는 IP가 아니라 도메인에 묶여 있어요. DNS를 바꾸기 전에도 HTTPS가 돼요.'), 'ssl');
+      if (o.web === 'nginx') add('web', 'new', L('Bring the Nginx site files and test them', 'Nginx 사이트 설정을 가져와 검사하기'), ['cp -a /etc/nginx /root/nginx-before', 'for d in sites-available sites-enabled conf.d snippets; do', `  if [ -d ${M}/etc/nginx/$d ]; then rsync -a --delete ${M}/etc/nginx/$d/ /etc/nginx/$d/; fi`, 'done', `diff /etc/nginx/nginx.conf ${M}/etc/nginx/nginx.conf || true`, 'nginx -t', 'systemctl reload nginx'], L('Lines that diff shows are your own changes in nginx.conf. Move over only the ones you need.', 'diff가 보여 주는 줄은 nginx.conf에서 달라진 곳이에요. 필요한 줄만 옮기세요.'), 'web');
+      if (o.web === 'apache') add('web', 'new', L('Bring the Apache site files and test them', 'Apache 사이트 설정을 가져와 검사하기'), ['cp -a /etc/apache2 /root/apache2-before', `for f in ${M}/etc/apache2/mods-enabled/*.load; do m=$(basename "$f" .load); a2enmod -q "$m" || echo "Not here: $m"; done`, `for d in sites-available sites-enabled; do rsync -a --delete ${M}/etc/apache2/$d/ /etc/apache2/$d/; done`, `diff /etc/apache2/apache2.conf ${M}/etc/apache2/apache2.conf || true`, 'apache2ctl configtest', 'systemctl restart apache2'], L('"Not here" for an old PHP version is normal: the new version is already on.', '옛 PHP 버전에 "Not here"가 나오는 건 정상이에요. 새 버전이 이미 켜져 있어요.'), 'web');
+      if (o.php) add('php', 'new', L('Check the PHP version', 'PHP 버전 확인하기'), o.web === 'nginx' ? ['php -v | sed -n 1p', 'ls /run/php/', 'grep -rn fastcgi_pass /etc/nginx/ || true'] : ['php -v | sed -n 1p'], o.web === 'nginx' ? L('The socket name in fastcgi_pass must be one that ls shows. If not, change it and reload Nginx, or the site answers 502.', 'fastcgi_pass의 소켓 이름이 ls 목록에 있어야 해요. 다르면 고치고 Nginx를 다시 읽히세요. 그대로 두면 502가 나와요.') : L('Compare it with the old version. A big jump can break old plugins.', '옛 버전과 비교하세요. 차이가 크면 오래된 플러그인이 깨질 수 있어요.'), 'php');
+      if (o.node) add('node', 'new', L('Install the same Node.js version and start the apps', '같은 Node.js 버전을 깔고 앱 켜기'), [`V=$(sed 's/^v\\([0-9]*\\).*/\\1/' ${M}/node-version)`, 'curl -fsSL "https://deb.nodesource.com/setup_$V.x" | bash -', 'apt-get install -y nodejs', 'npm install -g pm2', `cd ${app}`, 'npm ci --omit=dev', 'install -d /root/.pm2', `cp ${M}/dump.pm2 /root/.pm2/dump.pm2`, 'pm2 resurrect', 'pm2 save', 'pm2 startup systemd'], L('Workers that send email or take payments would now run on both servers. Stop those with pm2 stop until the switch.', '메일을 보내거나 결제를 처리하는 작업은 이제 두 서버에서 다 돌아요. 바꾸는 날까지 pm2 stop으로 꺼 두세요.'), 'node');
+      if (o.docker) add('compose', 'new', L('Pull and build the containers, not started yet', '컨테이너를 받고 빌드만 해 두기'), [`cd ${app}`, 'docker compose create'], L('This makes empty volumes. The data comes in stage 4, when the containers stand still.', '빈 볼륨이 만들어져요. 데이터는 컨테이너를 멈춘 4단계에서 옮겨요.'), 'docker');
+      if (o.fw) add('fwold', 'new', L('Read the old firewall rules and add the ones you need', '옛 방화벽 규칙을 보고 필요한 것만 넣기'), `cat ${M}/old-firewall.txt`, L('Add each one with ufw allow PORT/tcp. Do not load the whole old list.', '하나씩 ufw allow 포트/tcp로 넣으세요. 옛 목록을 통째로 넣지 마세요.'), 'fw');
+      if (o.keys) add('keys', 'new', L('Add the old SSH login keys', '옛 SSH 로그인 키 더하기'), [`H=$(getent passwd ${o.user} | cut -d: -f6)`, `cat ${M}/authorized_keys >> "$H/.ssh/authorized_keys"`, 'chmod 600 "$H/.ssh/authorized_keys"'], L('This adds keys and keeps the ones that are there. Log in with each key before you turn passwords off.', '있던 키는 두고 더하기만 해요. 비밀번호 로그인을 끄기 전에 키마다 접속해 보세요.'), 'keys');
+      if (o.home) add('home', 'new', L('Look through the old home folders', '옛 /home 폴더 살펴보기'), 'ls -la /root/old-home/', L('Move what you need to its user. They are kept apart so nothing on the new server is overwritten.', '필요한 것만 그 사용자에게 옮기세요. 새 서버 파일을 덮어쓰지 않게 따로 뒀어요.'), 'home');
+      if ((o.web || o.node) && !o.docker) test(1);
+      const units = [o.web && webd, o.sql, o.pg && 'postgresql', o.redis && 'redis-server', o.docker && 'docker', 'ufw'].filter(Boolean).join(' ');
+      add('boot', 'new', L('Check that everything starts after a reboot', '재부팅해도 다 켜지는지 확인하기'), `systemctl is-enabled ${units}`, L('Each line must say enabled. Then reboot once and look again: nobody visits this server yet.', '줄마다 enabled가 나와야 해요. 한 번 재부팅해 보세요. 아직 방문자가 없어서 괜찮아요.'));
+
+      const restart = [...(o.cron ? ['systemctl start cron'] : []), ...(o.docker ? [`cd ${app}`, 'docker compose start'] : []), ...(o.node ? ['pm2 restart all'] : []), ...(o.web && o.live ? [`systemctl start ${webd}`] : [])];
+      stage('switch', L('Switch', '바꾸기'), o.live ? L('Site offline until DNS changes', 'DNS를 바꿀 때까지 사이트 꺼짐') : L('Site online', '사이트 켜짐'));
+      if (o.live || o.cron) add('stop', 'old', o.live ? L('Stop everything that writes data', '데이터를 쓰는 것을 모두 멈추기') : L('Stop the cron jobs', 'cron 작업 멈추기'), [...(o.cron ? ['systemctl stop cron'] : []), ...(o.web && o.live ? [`systemctl stop ${webd}`] : []), ...(o.node ? ['pm2 stop all'] : []), ...(o.docker ? [`cd ${app}`, 'docker compose stop'] : [])].concat(o.live && !o.web && !o.node && !o.docker ? ['# ' + L('Stop your own app here', '여기서 직접 만든 앱을 멈추세요')] : []), o.live ? L('The site is offline from here. Pick a quiet hour. Without this, new orders and posts stay behind on the old server.', '여기부터 사이트가 꺼져요. 한가한 시간에 하세요. 안 멈추면 새 주문이나 글이 옛 서버에만 남아요.') : '');
+      dumps(2);
+      if (o.docker) add('vol', 'old', L('Pack the Docker volumes', 'Docker 볼륨 묶기'), [`install -d ${M}/volumes`, 'VOLS=$(docker volume ls -q -f label=com.docker.compose.project)', 'for v in $VOLS; do', `  docker run --rm -v "$v:/v:ro" -v ${M}/volumes:/out alpine tar czf "/out/$v.tgz" -C /v .`, 'done', `ls -lh ${M}/volumes`], L('More than one Compose project? Stop each one first. Folders mounted from outside the app folder need their own rsync.', 'Compose 프로젝트가 여러 개면 모두 먼저 멈추세요. 앱 폴더 밖에서 연결한 폴더는 따로 rsync 하세요.'));
+      send(2);
+      if (o.web && (o.sql || o.pg || o.redis) || o.node) add('stopnew', 'new', L('Pause the test copy', '시험으로 켜 둔 것 멈추기'), [...(o.web ? [`systemctl stop ${webd}`] : []), ...(o.node ? ['pm2 stop all'] : [])], L('Open connections would block the database load.', '연결이 남아 있으면 데이터베이스를 넣다가 막혀요.'));
+      restore(2);
+      if (o.docker) add('unvol', 'new', L('Unpack the volumes and start the containers', '볼륨을 풀고 컨테이너 켜기'), [`for f in ${M}/volumes/*.tgz; do`, '  [ -e "$f" ] || continue', '  v=$(basename "$f" .tgz)', `  docker run --rm -v "$v:/v" -v ${M}/volumes:/in:ro alpine sh -ec "find /v -mindepth 1 -delete; tar xzf '/in/$v.tgz' -C /v"`, 'done', `cd ${app}`, 'docker compose up -d', 'docker compose ps'], '');
+      if (o.web && (o.sql || o.pg || o.redis) || o.node) add('startnew', 'new', L('Start the site on the new server', '새 서버에서 사이트 켜기'), [...(o.node ? ['pm2 restart all'] : []), ...(o.web ? [`systemctl start ${webd}`] : [])], '');
+      if (o.web || o.node || o.docker) test(2);
+      add('dns', 'dns', L(`Change the A record to ${o.newip}`, `A 레코드 값 바꾸기: ${o.newip}`), '', L(`Change ${o.domain} from ${o.oldip} to ${o.newip}, and www if you have it. Change or delete an old AAAA record too.`, `${o.domain}: ${o.oldip} → ${o.newip}. www가 있으면 같이 바꾸고, 옛 AAAA 기록은 바꾸거나 지워요.`));
+      add('dig1', 'pc', L('See that DNS gives the new address', 'DNS가 새 주소를 주는지 보기'), [`dig +short ${o.domain} A @1.1.1.1`, `dig +short ${o.domain} A @8.8.8.8`], L(`Both must say ${o.newip}. With a TTL of 300 it takes about 5 minutes.`, `둘 다 새 주소(${o.newip})여야 해요. TTL이 300이면 5분쯤 걸려요.`));
+      if (o.cron) add('cron', 'new', L('Turn on the cron jobs here', '새 서버에서 cron 작업 켜기'), [`ls ${M}/crontabs/ ${M}/etc/cron.d/ || true`, `if [ -f ${M}/crontabs/root ]; then crontab ${M}/crontabs/root; fi`, 'crontab -l || true'], L('Only now, so no job runs twice. For another user: crontab -u NAME FILE. Copy your own files from cron.d by hand.', '이제 켜야 두 번 돌지 않아요. 다른 사용자는 crontab -u 이름 파일로 넣고, cron.d에 직접 만든 파일은 손으로 옮기세요.'), 'cron');
+      if (restart.length) add('back', 'old', L(`Only if it goes wrong: set the A record back to ${o.oldip}, then start the old server`, `잘못됐을 때만: A 레코드를 옛 주소(${o.oldip})로 되돌리고 옛 서버 다시 켜기`), restart, L('Data saved on the new server after the switch is not on the old one. Go back early or not at all.', '바꾼 뒤 새 서버에 저장된 데이터는 옛 서버에 없어요. 되돌릴 거면 빨리 되돌리세요.'), '', true);
+      else add('back', 'dns', L(`Only if it goes wrong: set the A record back to ${o.oldip}`, `잘못됐을 때만: A 레코드를 옛 주소(${o.oldip})로 되돌리기`), '', L('The old server is still running, so visitors return within the TTL.', '옛 서버가 계속 켜져 있어서 TTL 안에 방문자가 돌아와요.'), '', true);
+
+      stage('after', L('After', '마무리'), L('Site online', '사이트 켜짐'));
+      if (o.ssl) add('renew', 'new', L('Test that certificates renew here', '새 서버에서 인증서가 갱신되는지 시험하기'), 'certbot renew --dry-run', L('Run it after DNS points here. It tests without changing anything.', 'DNS가 새 서버를 가리킨 뒤에 하세요. 시험만 하고 아무것도 안 바꿔요.'));
+      add('logs', 'new', L('Look for errors', '오류 살펴보기'), ['systemctl --failed --no-pager', ...(o.web ? [`tail -n 30 /var/log/${o.web === 'apache' ? 'apache2' : 'nginx'}/error.log`] : []), ...(o.docker ? [`cd ${app}`, 'docker compose logs --tail 30'] : []), ...(o.node ? ['pm2 logs --lines 30 --nostream'] : [])], '');
+      if (o.backup) add('backup', 'new', L('Set up the backup job here and restore one file from it', '백업 작업을 새로 걸고 파일 하나를 복원해 보기'), '', L('A backup counts only after a restore worked. Point it to a place outside this server.', '복원까지 돼야 백업이에요. 이 서버 밖에 저장하세요.'), 'backup');
+      add('ttl2', 'dns', L('Raise the DNS TTL back to 3600', 'DNS TTL을 3600으로 올리기'), '', '');
+      add('unkey', 'new', L('Remove the temporary key and the copied secrets', '임시 키와 복사해 온 비밀 파일 지우기'), [`H=$(getent passwd ${o.user} | cut -d: -f6)`, `sed -i '/ temp-move-key$/d' "$H/.ssh/authorized_keys"`, `rm -rf ${M}`], L('Do this when the site has worked for a few days. /root/move holds password files.', '며칠 잘 돌아간 뒤에 하세요. /root/move에는 비밀번호 파일이 들어 있어요.'));
+      add('delete', 'dns', L('After 48 hours or more: last snapshot, then delete the old server', '48시간 넘게 지난 뒤: 마지막 스냅샷을 뜨고 옛 서버 지우기'), '', L('First check that no other domain, mail or app still uses the old IP.', '다른 도메인, 메일, 앱이 옛 IP를 쓰지 않는지 먼저 확인하세요.'));
+      S.forEach((s, i) => { let n = 0; s.steps.forEach(x => x.no = x.back ? '' : (i + 1) + '.' + (++n)); });
+      return S;
     }
 
-    // ─── Toggle item ──────────────────────────────────────────────────
-    function toggleItem(itemId, checked) {
-      checklistState[itemId] = checked;
-      const itemEl = document.querySelector(`.checklist-item[data-item-id="${itemId}"]`);
-      if (itemEl) {
-        if (checked) itemEl.classList.add('done');
-        else itemEl.classList.remove('done');
-      }
-      updateProgress();
+    // ─── Text the reader takes away ───
+    const PL = at => ({ old: L('Old server', '옛 서버'), new: L('New server', '새 서버'), pc: L('Your computer', '내 컴퓨터'), dns: L('Control panel', '관리 화면') })[at];
+    const blocks = s => s.steps.reduce((a, x) => { const l = a[a.length - 1]; if (l && l.at === x.at && !!l.back === !!x.back) l.steps.push(x); else a.push({ at: x.at, back: x.back, steps: [x] }); return a; }, []);
+    function guarded(b, o, name) {
+      const body = b.steps.filter(x => x.cmd).map(x => `# ${x.no ? x.no + ' ' : ''}${x.t}\n${x.cmd}`).join('\n\n');
+      if (!body || b.at === 'pc') return body;
+      const other = b.at === 'old' ? o.newip : o.oldip;
+      return `(\nset -eo pipefail; cd /\n[ "$(id -u)" = 0 ] || { echo "Run sudo -i first"; exit 1; }\ncase " $(hostname -I) " in *" ${other} "*) echo "STOP: this is the ${b.at === 'old' ? 'NEW' : 'OLD'} server"; exit 1;; esac\n\n${body}\n\necho "OK: ${name}"\n)`;
     }
-
-    // ─── Progress ─────────────────────────────────────────────────────
-    function updateProgress() {
-      const total = Object.keys(checklistState).length;
-      const done = Object.values(checklistState).filter(Boolean).length;
-      document.getElementById('progressCount').textContent = `${done} / ${total}`;
-      const pct = total > 0 ? (done / total) * 100 : 0;
-      document.getElementById('progressBar').style.width = pct + '%';
-    }
-
-    // ─── Copy as text ─────────────────────────────────────────────────
-    function copyAsText() {
-      const isKo = document.documentElement.lang === 'ko';
-      const lines = [];
-
-      document.querySelectorAll('.checklist-category').forEach(catEl => {
-        const catId = catEl.dataset.catId;
-        const cat = CATEGORIES.find(c => c.id === catId);
-        if (!cat) return;
-
-        const catItems = Array.from(catEl.querySelectorAll('.checklist-item')).filter(el => {
-          const itemId = el.dataset.itemId;
-          return !checklistState[itemId]; // unchecked only
-        });
-
-        if (catItems.length === 0) return;
-
-        lines.push(`\n## ${isKo ? cat.title_ko : cat.title_en}`);
-        catItems.forEach(el => {
-          const itemId = el.dataset.itemId;
-          const [catKey, idxStr] = itemId.split('-');
-          const catData = CATEGORIES.find(c => c.id === catKey);
-          // handle multi-segment ids
-          const parts = itemId.split('-');
-          const idxPart = parts[parts.length - 1];
-          const catKeyPart = parts.slice(0, -1).join('-');
-          const catDataFinal = CATEGORIES.find(c => c.id === catKeyPart);
-          if (!catDataFinal) return;
-          const item = catDataFinal.items[parseInt(idxPart)];
-          if (!item) return;
-          const text = isKo ? item.text_ko : item.text_en;
-          lines.push(`- [ ] ${text}${item.code ? ` (${item.code})` : ''}`);
+    const isEx = o => o.newip === BASE.newip || o.oldip === BASE.oldip || o.domain === BASE.domain;
+    function markdown(o) {
+      const out = [`# ${L('Move', '서버 옮기기')}: ${o.domain}`, '', `${L('Old server', '옛 서버')} ${o.oldip} → ${L('new server', '새 서버')} ${o.newip}`];
+      if (isEx(o)) out.push('', '> ' + L('Example addresses inside. Change them before you run anything.', '예시 주소가 들어 있어요. 실행하기 전에 바꾸세요.'));
+      plan.forEach((s, i) => {
+        out.push('', `## ${i + 1}. ${s.t} (${s.note})`);
+        blocks(s).forEach((b, j) => {
+          out.push('', `### ${PL(b.at)}`, '');
+          b.steps.forEach(x => { out.push(`- [${done.has(x.id) ? 'x' : ' '}] ${x.no ? x.no + ' ' : ''}${x.t}`); if (x.note) out.push(`  ${x.note}`); });
+          const g = guarded(b, o, blockName(i, j)); if (g) out.push('', '```bash', g, '```');
         });
       });
-
-      if (lines.length === 0) {
-        alert(isKo ? '모든 항목이 완료되었습니다!' : 'All items are completed!');
-        return;
-      }
-
-      const fullText = 'VPS Migration Checklist — Remaining Tasks\n' + lines.join('\n');
-      navigator.clipboard.writeText(fullText).then(() => {
-        const btn = document.querySelector('[data-i18n="btn_copy"]');
-        const orig = btn.textContent;
-        btn.textContent = isKo ? '복사됨!' : 'Copied!';
-        setTimeout(() => { btn.textContent = orig; }, 1800);
-      }).catch(() => {
-        const ta = document.createElement('textarea');
-        ta.value = fullText;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      });
+      return out.join('\n') + '\n';
     }
-
-    // ─── Reset ────────────────────────────────────────────────────────
-    function resetChecklist() {
-      Object.keys(checklistState).forEach(id => {
-        checklistState[id] = false;
-        const cb = document.getElementById(`cb-${id}`);
-        if (cb) cb.checked = false;
-        const el = document.querySelector(`.checklist-item[data-item-id="${id}"]`);
-        if (el) el.classList.remove('done');
-      });
-      updateProgress();
+    const blockName = (i, j) => (i + 1) + 'abcdefghijklmnop'[j];
+    function script(o) {
+      const c = [], ls = [];
+      plan.forEach((s, i) => blocks(s).forEach((b, j) => {
+        if (b.at !== 'old' && b.at !== 'new') return;
+        const n = b.back ? 'rollback' : blockName(i, j), g = guarded(b, o, n); if (!g) return;
+        ls.push(`  echo "  ${n.padEnd(9)}${b.at.toUpperCase()} server  ${b.steps.map(x => x.no || L('way back', '되돌리기')).join(' ')}"`);
+        c.push(`${n})\n${g}\n;;`);
+      }));
+      return `#!/bin/bash\n# ${o.domain}: ${o.oldip} -> ${o.newip}\n${isEx(o) ? '# ' + L('Example addresses inside. Change them on the page first.', '예시 주소가 들어 있어요. 페이지에서 먼저 바꾸세요.') + '\n' : ''}# ${L('Put this file on both servers. Run one part at a time, in order, and read what it says:', '두 서버에 모두 두고, 순서대로 한 번에 한 부분씩 실행하세요:')}\n#   bash ${fname(o)}.sh 2b\n# ${L('Steps for your computer and the control panel are in the plan, not here.', '내 컴퓨터와 관리 화면에서 할 일은 여기 없고 계획에 있어요.')}\ncase "$1" in\n${c.join('\n')}\n*)\n  echo "Parts, in order:"\n${ls.join('\n')}\n;;\nesac\n`;
     }
+    const fname = o => 'move-' + o.domain.toLowerCase();
 
-    // ─── Get selected services ────────────────────────────────────────
-    function getSelectedServices() {
-      return Array.from(document.querySelectorAll('#servicesGrid input[type="checkbox"]:checked'))
-        .map(cb => cb.value);
+    // ─── Draw ───
+    const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const pill = at => `<span class="place ${at}">${PL(at)}</span>`;
+    const cur = () => { for (const s of plan) for (const x of s.steps) if (!x.back && !done.has(x.id)) return x; return null; };
+    let O;
+    function draw() {
+      O = read(); const e = check(O); bad = Object.keys(e).length > 0;
+      const show = { site: O.hasSite, app: O.hasApp, db: O.sql, dbuser: O.sql, pgdb: O.pg };
+      document.querySelectorAll('[data-for]').forEach(d => d.hidden = !show[d.dataset.for]);
+      TX.concat('svc').forEach(k => { $(k + '-err').textContent = e[k] || ''; $(k + '-err').hidden = !e[k]; if (k !== 'svc') { $(k).setAttribute('aria-invalid', !!e[k]); $(k).setAttribute('aria-describedby', k + '-err'); } });
+      $('user-hint').hidden = O.user === 'root';
+      document.querySelectorAll('#eg button').forEach(b => { const g = EG[b.dataset.eg]; b.setAttribute('aria-pressed', g.web === O.web && g.sql === O.sql && [...document.querySelectorAll('#svc input')].every(c => c.checked === g.svc.includes(c.value))); });
+      plan = bad ? [] : build(O);
+      $('ip-old').textContent = e.oldip ? '?' : O.oldip; $('ip-new').textContent = e.newip ? '?' : O.newip;
+      $('plan').hidden = $('stages').hidden = bad;
+      const open = [...document.querySelectorAll('.stage[open]')].map(d => d.id);
+      $('stages').innerHTML = plan.map((s, i) => `<details class="panel stage" id="st-${s.id}"${open.includes('st-' + s.id) ? ' open' : ''}><summary class="stage-head"><h2>${i + 1}. ${s.t}</h2><span>${s.note}</span></summary>${blocks(s).map((b, j) => {
+        const has = b.steps.some(x => x.cmd);
+        return `<div class="block"><div class="block-head">${pill(b.at)}${has ? `<button type="button" data-block="${i},${j}">${sfT('m_copy_block')}</button>` : ''}</div>${b.steps.map(x => `<div class="step" data-id="${x.id}">${x.back ? `<label><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg><span>${esc(x.t)}</span></label>` : `<label><input type="checkbox" data-step="${x.id}"><span><b>${x.no}</b> ${esc(x.t)}</span></label>`}${x.note ? `<p>${esc(x.note)}</p>` : ''}${x.cmd ? `<pre tabindex="0">${esc(x.cmd)}</pre>` : ''}</div>`).join('')}</div>`;
+      }).join('')}</details>`).join('');
+      progress(); save();
     }
+    let nowId = '';
+    function progress() {
+      const all = plan.flatMap(s => s.steps.filter(x => !x.back)), n = all.filter(x => done.has(x.id)).length, c = cur();
+      $('count').textContent = `${n} / ${all.length}`;
+      document.querySelectorAll('.step').forEach(d => { const on = done.has(d.dataset.id); d.classList.toggle('done', on); const i = d.querySelector('input'); if (i) i.checked = on; });
+      const now = plan.find(s => s.steps.includes(c));
+      if (now && nowId !== now.id) { nowId = now.id; document.querySelectorAll('.stage').forEach(d => d.open = d.id === 'st-' + nowId); }
+      const names = bad ? [] : plan;
+      $('track').innerHTML = names.map((s, i) => { const st = s.steps.filter(x => !x.back), k = st.filter(x => done.has(x.id)).length; return `<li><button type="button" data-stage="${s.id}" class="${k === st.length ? 'done' : c && st.includes(c) ? 'now' : ''}"${c && st.includes(c) ? ' aria-current="step"' : ''}><b>${i + 1}</b>${s.t}<i>${k}/${st.length}</i></button></li>`; }).join('');
+      // picture: an icon is filled on the new server once its steps there are ticked
+      const svcs = Object.keys(ICON).filter(k => O[k]), ic = (k, ghost) => `<span${ghost ? ' class="ghost"' : ''}><svg class="ico"><use href="/shared/icons.svg#i-${ICON[k]}"/></svg></span>`;
+      const there = k => { const m = all.filter(x => x.svc === k); return m.length && m.every(x => done.has(x.id)); };
+      const moved = done.has('dns') && !bad, off = !moved && done.has('stop') && O.live && !bad;
+      $('ic-old').innerHTML = svcs.map(k => ic(k, moved)).join(''); $('ic-new').innerHTML = svcs.map(k => ic(k, !there(k))).join('');
+      $('who-old').lastElementChild.textContent = sfT(off ? 'm_offline' : 'm_visitors');
+      $('who-old').style.visibility = moved ? 'hidden' : ''; $('who-new').style.visibility = moved ? '' : 'hidden';
+      $('box-old').classList.toggle('off', moved || off); $('box-new').classList.toggle('off', !moved);
+      // next step
+      const t = $('next-title');
+      if (bad) { $('next-where').innerHTML = ''; t.textContent = sfT('m_fix'); }
+      else if (!c) { $('next-where').innerHTML = ''; t.textContent = sfT('m_finished'); }
+      else { $('next-where').innerHTML = pill(c.at) + (isEx(O) ? ` <small>${sfT('m_example')}</small>` : ''); t.textContent = c.no + ' ' + c.t; }
+      $('next-cmd').textContent = c ? (c.cmd && c.at !== 'pc' ? '# ' + L('Copy adds a server check', '복사하면 서버 확인도 붙어요') + '\n' : '') + (c.cmd || c.note) : ''; $('next-cmd').hidden = !c;
+      $('next-copy').disabled = !c || !c.cmd; $('next-done').disabled = !c;
+      SFTool.set(c ? PL(c.at) : '', c ? c.no + ' ' + c.t : bad ? sfT('m_fix_short') : t.textContent, !!c);
+    }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify({ f: TX.concat('web', 'sql').reduce((a, k) => (a[k] = $(k).value, a), {}), s: [...document.querySelectorAll('#svc input:checked')].map(c => c.value), d: [...done] })); } catch (e) { /* private mode */ } }
+    function setSvc(l) { document.querySelectorAll('#svc input').forEach(c => c.checked = l.includes(c.value)); }
+    function example(k) { const g = EG[k]; $('web').value = g.web; $('sql').value = g.sql; setSvc(g.svc); }
+    function tick(id, on) { if (on) done.add(id); else done.delete(id); progress(); save(); }
+    function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 
-    // ─── FAQ ──────────────────────────────────────────────────────────
-    function toggleFaq(btn) {
-      btn.closest('.faq-item').classList.toggle('open');
-    }
+    TX.forEach(k => $(k).value = BASE[k]); example('wp');
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY));
+      if (v) { TX.concat('web', 'sql').forEach(k => { if (typeof v.f[k] === 'string') $(k).value = v.f[k]; }); setSvc(v.s); done = new Set(v.d); }
+    } catch (e) { /* start with the example */ }
+
+    $('form').addEventListener('input', draw);
+    $('eg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { example(b.dataset.eg); draw(); } });
+    $('next-copy').addEventListener('click', function () { const c = cur(); if (c) SFTool.copy(this, c.at === 'pc' ? c.cmd : guarded({ at: c.at, steps: [c] }, O, c.no) + '\n'); });
+    $('next-done').addEventListener('click', () => { const c = cur(); if (c) tick(c.id, true); });
+    $('track').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const d = $('st-' + b.dataset.stage); d.open = true; d.scrollIntoView(); } });
+    $('stages').addEventListener('change', e => { if (e.target.dataset.step) tick(e.target.dataset.step, e.target.checked); });
+    $('stages').addEventListener('click', e => { const b = e.target.closest('[data-block]'); if (b) { const [i, j] = b.dataset.block.split(',').map(Number); SFTool.copy(b, guarded(blocks(plan[i])[j], O, blockName(i, j)) + '\n'); } });
+    $('md-copy').addEventListener('click', function () { SFTool.copy(this, markdown(O)); });
+    $('md-dl').addEventListener('click', () => download(fname(O) + '.md', markdown(O)));
+    $('sh-dl').addEventListener('click', () => download(fname(O) + '.sh', script(O)));
+    $('reset').addEventListener('click', () => { done = new Set(); TX.forEach(k => $(k).value = BASE[k]); example('wp'); draw(); $('now').scrollIntoView(); });
+    document.addEventListener('DOMContentLoaded', () => {
+      SFTool.bar({ watch: '#next', text: L('Done', '다 했어요'), click: () => $('next-done').click() });
+      draw(); document.addEventListener('sfLangChanged', () => { document.querySelector('.ans-bar .btn').textContent = L('Done', '다 했어요'); draw(); });
+    });
+
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
 
   <script>
@@ -933,21 +746,57 @@
         badge_browser: "Runs in your browser",
         nav_back: '← All Tools',
         hero_badge: 'Server & VPS',
-        btn_generate: 'Generate Checklist',
-        progress_label: 'completed',
-        btn_copy: 'Copy as Text',
-        btn_reset: 'Reset',
+        m_visitors: "Visitors",
+        m_offline: "Offline now",
+        m_old: "Old server",
+        m_new: "New server",
+        m_copy_cmd: "Copy command",
+        m_done: "Done, next step",
+        m_form: "Your servers",
+        m_form_sub: "Every command below changes as you type. Ubuntu or Debian on both servers.",
+        m_eg_wp: "WordPress",
+        m_eg_node: "Node.js + PostgreSQL",
+        m_eg_docker: "Docker Compose",
+        m_eg_static: "Static site",
+        m_domain: "Domain",
+        m_oldip: "Old server IP",
+        m_newip: "New server IP",
+        m_user: "Login name on the new server",
+        m_user_hint: "This user needs sudo without a password, or the copy stops.",
+        m_port: "SSH port on the new server",
+        m_web: "Web server",
+        m_web_none: "None, or inside Docker",
+        m_site: "Website folder",
+        m_app: "App folder (Node.js or Compose)",
+        m_sql: "MySQL-type database",
+        m_sql_none: "None, or inside Docker",
+        m_db: "Database names",
+        m_db_hint: "Put a space between two names.",
+        m_dbuser: "Database user",
+        m_pgdb: "PostgreSQL database names",
+        m_also: "What else runs on the old server?",
+        m_s_ssl: "HTTPS (Let's Encrypt)",
+        m_s_cron: "Cron jobs",
+        m_s_fw: "Own firewall rules",
+        m_s_keys: "SSH login keys",
+        m_s_home: "Files in /home",
+        m_s_backup: "Backup job",
+        m_plan: "Full plan",
+        m_plan_sub: "Each block refuses to run on the wrong server and stops at the first error. Ticks are saved in this browser only.",
+        m_md_copy: "Copy plan (Markdown)",
+        m_md_dl: "Download plan (.md)",
+        m_sh_dl: "Download scripts (.sh)",
+        m_reset: "Start over",
+        m_copy_block: "Copy block",
+        m_fix: "Fix the red box below to see the plan",
+        m_fix_short: "Fix the red box",
+        m_finished: "The move is finished",
+        m_example: "Example data. Edit it below.",
         vultr_label: 'Sponsor',
         vultr_title: 'Get started on Vultr',
         vultr_sub: 'Get $300 free credit — valid for 30 days (limited-time offer)',
         vultr_cta: 'Claim your credit →',
-        footer_copy: '© 2026 StackFreeks',
-        x_backups_manual_files: "Backups (manual files)",
-        x_cron_jobs: "Cron jobs",
-        x_firewall_rules_iptables_ufw: "Firewall rules (iptables/ufw)",
-        x_node_js_apps_pm2: "Node.js apps / PM2",
-        x_ssh_key_based_auth: "SSH key-based auth",
-        x_ssl_certs_let_s_encrypt: "SSL certs (Let's Encrypt)"
+        footer_copy: '© 2026 StackFreeks'
       },
       ko: {
         cat_vps_server: "VPS & 서버",
@@ -960,21 +809,57 @@
         badge_browser: "브라우저에서 실행",
         nav_back: '← 전체 툴',
         hero_badge: '서버 & VPS',
-        btn_generate: '체크리스트 생성',
-        progress_label: '완료',
-        btn_copy: '텍스트로 복사',
-        btn_reset: '초기화',
+        m_visitors: "방문자",
+        m_offline: "지금 꺼짐",
+        m_old: "옛 서버",
+        m_new: "새 서버",
+        m_copy_cmd: "명령 복사",
+        m_done: "했어요, 다음",
+        m_form: "내 서버",
+        m_form_sub: "적는 대로 아래 명령이 모두 바뀌어요. 두 서버 모두 Ubuntu나 Debian이어야 해요.",
+        m_eg_wp: "WordPress",
+        m_eg_node: "Node.js + PostgreSQL",
+        m_eg_docker: "Docker Compose",
+        m_eg_static: "정적 사이트",
+        m_domain: "도메인",
+        m_oldip: "옛 서버 IP",
+        m_newip: "새 서버 IP",
+        m_user: "새 서버 로그인 이름",
+        m_user_hint: "비밀번호 없이 sudo를 쓸 수 있어야 해요. 아니면 복사가 멈춰요.",
+        m_port: "새 서버 SSH 포트",
+        m_web: "웹 서버",
+        m_web_none: "없음, 또는 Docker 안에 있음",
+        m_site: "웹사이트 폴더",
+        m_app: "앱 폴더 (Node.js·Compose)",
+        m_sql: "MySQL 계열 데이터베이스",
+        m_sql_none: "없음, 또는 Docker 안에 있음",
+        m_db: "데이터베이스 이름",
+        m_db_hint: "여러 개면 띄어서 적으세요.",
+        m_dbuser: "데이터베이스 사용자",
+        m_pgdb: "PostgreSQL 데이터베이스 이름",
+        m_also: "옛 서버에서 또 무엇이 도나요?",
+        m_s_ssl: "HTTPS (Let's Encrypt)",
+        m_s_cron: "cron 작업",
+        m_s_fw: "직접 만든 방화벽 규칙",
+        m_s_keys: "SSH 로그인 키",
+        m_s_home: "/home 안의 파일",
+        m_s_backup: "백업 작업",
+        m_plan: "전체 계획",
+        m_plan_sub: "블록마다 엉뚱한 서버에서는 실행을 거부하고, 오류가 나면 바로 멈춰요. 체크는 이 브라우저에만 저장돼요.",
+        m_md_copy: "계획 복사 (마크다운)",
+        m_md_dl: "계획 내려받기 (.md)",
+        m_sh_dl: "스크립트 내려받기 (.sh)",
+        m_reset: "처음부터",
+        m_copy_block: "블록 복사",
+        m_fix: "아래 빨간 칸을 고치면 계획이 나와요",
+        m_fix_short: "빨간 칸 고치기",
+        m_finished: "다 옮겼어요",
+        m_example: "예시 주소예요. 아래에서 바꾸세요.",
         vultr_label: '스폰서',
         vultr_title: 'Vultr에서 시작하기',
         vultr_sub: '$300 무료 크레딧 — 30일간 유효 (한정 기간 제공)',
         vultr_cta: '크레딧 받기 →',
-        footer_copy: '© 2026 StackFreeks',
-        x_backups_manual_files: "백업 (수동 파일)",
-        x_cron_jobs: "cron 작업",
-        x_firewall_rules_iptables_ufw: "방화벽 규칙 (iptables/ufw)",
-        x_node_js_apps_pm2: "Node.js 앱 / PM2",
-        x_ssh_key_based_auth: "SSH 키 기반 인증",
-        x_ssl_certs_let_s_encrypt: "SSL 인증서 (Let's Encrypt)"
+        footer_copy: '© 2026 StackFreeks'
       }
     };
   </script>
