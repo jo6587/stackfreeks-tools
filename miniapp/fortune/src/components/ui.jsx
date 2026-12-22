@@ -3,14 +3,14 @@ import { shareText } from '@/lib/share';
 
 const IMG = Object.fromEntries(Object.entries(import.meta.glob('../img/*.webp', { eager: true, import: 'default' })).map(([p, url]) => [p.match(/([^/]+)\.webp$/)[1], url]));
 export const img = (name) => IMG[name];
-export const portraitOf = (l) => (l.who === 'cat' ? `mukmul-${l.face}` : `jae-${l.face}`);
+export const portraitOf = (l) => (l.who === 'boss' ? 'boss-silhouette' : l.who === 'cat' ? `mukmul-${l.face}` : `jae-${l.face}`);
 export const whoName = (l) => (l.who === 'cat' ? '서고지기 먹물' : '차사 이승재');
 export const J = (face, text) => ({ who: 'jae', face, text });
 export const C = (face, text) => ({ who: 'cat', face, text });
 
 // 원본에서 갓 윗부분이 잘린 그림. 장면 위쪽 끝에 붙여 잘린 자리가 안 보이게 한다
-const CUT = new Set(['jae-panic', 'jae-shh', 'jae-smile']);
-const ALT = { cat: '검은 고양이 먹물', jae: '차사 이승재' };
+const CUT = new Set(['jae-panic', 'jae-shh', 'jae-smile', 'boss-silhouette']); // 과장님은 배경째 꽉 채운다
+const ALT = { cat: '검은 고양이 먹물', jae: '차사 이승재', boss: '창호지에 비친 과장님 그림자' };
 
 // 그림 폭을 1로 본 얼굴 중심(가로, 세로)과 잘라낼 크기
 const FACE = {

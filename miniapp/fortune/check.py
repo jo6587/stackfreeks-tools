@@ -118,6 +118,7 @@ def journey(browser):
     page = new_page(browser, now=OPEN, motion="no-preference")
     page.wait_for_function("[...document.images].every(i => i.complete)")
     shot(page, "1-first.png")
+    shot(page, "1-first-full.png", True)
     ok("첫 화면: 넣기 전에도 띠별 운세를 고를 수 있음", page.locator("[data-today]").count() == 0 and page.locator("button:text-is('쥐')").count() == 1)
     page.click("text=내 오늘의 운세 보기")
     fill(page, name="홍두깨")
@@ -421,6 +422,128 @@ def toss(browser):
     ok("목 SDK 화면에서 오류 없음", not page.errors, page.errors)
 
 
+HELLO, SECRET = "인사가 늦었습니다", "과장님껜 비밀입니다"
+STAFF = [
+    ("이승재", "명부과 9급 임시직 차사", "동명이인 대신 잘못 끌려왔다. 이승 복귀 서류가 처리될 때까지 근무 중. 명부 한 줄에 인생 꼬여본 당사자라, 산 사람 편을 든다."),
+    ("먹물", "서고지기 검은 고양이", "명부 먹물을 엎질러 까매졌다는 소문. 차사들보다 연차가 높다. 승재를 한심하게 보지만 결국 챙겨준다."),
+    ("과장님", "명부과 과장", "얼굴도 이름도 본 사람이 없다. 승재가 늘 눈치 보는 그분."),
+]
+
+
+def cast(browser):
+    """7) 명부과 사람들 카드와 이승재의 첫 자기소개"""
+    line = lambda page: page.inner_text("[data-tap] .sr-only")
+    stored = lambda page: page.evaluate("Object.fromEntries(Object.entries(localStorage))")
+
+    def talk(page):
+        """이 장의 대사를 끝까지 넘기며 모은다"""
+        out = []
+        while page.locator("[data-talk]").count():
+            out.append(line(page))
+            page.click("[data-tap]")
+        return out
+
+    def leave(page):
+        page.click("button:text-is('목차')")
+        page.click("li button:has-text('마지막 장')")
+        page.click("text=건너뛰기")
+        page.click("button:text-is('오늘의 운세로')")
+        page.wait_for_selector("[data-menu]")
+
+    # 카드: 처음 온 사람과 쓰던 사람 모두
+    for who, seed in (("처음 온 사람", None), ("쓰던 사람", ME)):
+        page = new_page(browser, now=OPEN, seed=seed)
+        cards = page.locator("[data-staff]")
+        got = [tuple(x for x in c.split("\n") if x and x != "AI로 만든 그림") for c in cards.all_inner_texts()]
+        ok(f"인물 카드({who}): 3장, 이름·직함·글이 원본대로", got == STAFF, "" if got == STAFF else got)
+        box = lambda s, i=0: page.locator(s).nth(i).bounding_box()
+        menu, first = box("[data-menu=money]"), box("[data-staff]")
+        ok(f"인물 카드({who}): 운세 메뉴보다 아래", first["y"] >= menu["y"] + menu["height"])
+        bad = page.evaluate("""() => [...document.querySelectorAll('[data-staff]')].filter(c => {
+            const r = c.getBoundingClientRect(), chip = c.querySelector('.ai-chip'), k = chip.getBoundingClientRect(), s = c.querySelector('.scene').getBoundingClientRect();
+            return [...c.querySelectorAll('img')].some(i => !i.complete || !i.naturalWidth) || chip.textContent !== 'AI로 만든 그림' || k.left < s.left || k.right > s.right || k.bottom > s.bottom
+              || k.height > 24 || [...c.querySelectorAll('h3, p')].some(e => { const b = e.getBoundingClientRect(); return b.right > r.right || b.bottom > r.bottom || e.scrollWidth > e.clientWidth }) }).map(c => c.dataset.staff)""")
+        ok(f"인물 카드({who}): 그림이 뜨고 AI 표시가 그림 안에, 잘린 글자 없음", not bad and not small_text(page) and not wide(page) and not page.errors, bad)
+        if not seed:
+            page.locator("section[aria-labelledby=staff]").scroll_into_view_if_needed()
+            if SHOTS:
+                page.locator("section[aria-labelledby=staff]").screenshot(path=str(SHOTS / "10-staff.png"))
+        page.context.close()
+
+    # 이전 버전이 저장한 값(이름과 생일 한 칸)으로 여는 사람
+    page = new_page(browser, now=OPEN)
+    old = json.dumps(ME, ensure_ascii=False, separators=(",", ":"))
+    page.evaluate("v => localStorage.setItem('fortune.me', v)", old)
+    page.reload()
+    page.wait_for_selector("[data-today]")
+    ok("이전 버전 저장값: 다시 묻지 않고 바로 운세", "병신일주" in page.inner_text("main") and stored(page) == {"fortune.me": old})
+    page.click("[data-menu=saju]")
+    shot(page, "11-intro-1.png")
+    hello = line(page)
+    page.click("[data-tap]")
+    shot(page, "11-intro-2.png")
+    rest = talk(page)
+    ok("자기소개: 전체 사주를 처음 열면 표지 대사 앞에 두 마디", HELLO in hello and SECRET in rest[0] and "찾았습니다" in rest[1] and len(rest) == 4, [hello, *rest[:2]])
+    page.click("text=대사 다시")
+    again = talk(page)
+    ok("자기소개: '대사 다시'에는 안 나옴", again == rest[1:], again[:1])
+    ok("자기소개: 봤다는 표시는 따로, 저장된 생일은 한 글자도 안 바뀜", stored(page) == {"fortune.me": old, "fortune.met": "1"}, sorted(stored(page)))
+    leave(page)
+    page.click("[data-menu=saju]")
+    ok("자기소개: 같은 자리에서 두 번째는 안 나옴", "찾았습니다" in line(page))
+    page.reload()
+    page.click("[data-menu=saju]")
+    ok("자기소개: 앱을 껐다 켜도 안 나옴", "찾았습니다" in line(page) and stored(page)["fortune.me"] == old)
+    page.reload()
+    page.click("text=내 정보 지우기")
+    page.click("button:text-is('지우기')")
+    page.wait_for_selector("text=내 오늘의 운세 보기")
+    left = stored(page)
+    page.click("[data-menu=saju]")
+    fill(page)
+    page.click("button:text-is('명부 펼치기')")
+    page.clock.run_for(2500)
+    page.wait_for_selector("[data-talk]")
+    ok("내 정보 지우기: 표시까지 지워져 소개가 다시 나옴", left == {} and HELLO in line(page) and not page.errors, left)
+    page.context.close()
+
+    # 소개 도중에 다른 장으로 갔다 와도 되풀이하지 않는다. 중간에 끄면 다음에도 안 나온다
+    page = new_page(browser, now=OPEN, seed=ME)
+    page.click("[data-menu=saju]")
+    first = line(page)
+    page.click("button:text-is('다음 장')")
+    page.click("button:text-is('앞 장')")
+    back = line(page)
+    page.reload()
+    page.click("[data-menu=saju]")
+    ok("자기소개: 도중에 넘기거나 꺼도 되풀이 안 함", HELLO in first and "찾았습니다" in back and "찾았습니다" in line(page))
+    page.context.close()
+
+    # 저장소를 못 쓰는 기기. 무응답은 토스 다리(bridge)가 대답하지 않는 상황을 흉내 낸다
+    for name, init in [
+        ("예외", "for (const k of ['getItem','setItem','removeItem']) Storage.prototype[k] = () => { throw new Error('시험') }"),
+        ("접근 금지", "Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('시험', 'SecurityError') } })"),
+        ("무응답", "window.asked = 0; window.ReactNativeWebView = { postMessage() { window.asked++ } };"
+                 "for (const k of ['getItem','setItem','removeItem']) Storage.prototype[k] = () => { throw new Error('시험') }"),
+    ]:
+        page = new_page(browser, init=init)
+        page.click("[data-menu=saju]")
+        fill(page)
+        page.click("button:text-is('명부 펼치기')")
+        page.wait_for_selector("[data-talk]")
+        one, pages = line(page), 1
+        while page.locator("button:text-is('다음 장')").count():
+            page.click("text=건너뛰기")
+            page.click("button:text-is('다음 장')")
+            pages += 1
+        page.click("text=건너뛰기")
+        page.click("button:text-is('오늘의 운세로')")
+        page.click("[data-menu=saju]")
+        asked = page.evaluate("window.asked ?? null")
+        ok(f"저장소 {name}: 소개가 한 번 나오고 마지막 장까지 열림", HELLO in one and "찾았습니다" in line(page) and pages >= 16 and asked != 0 and not page.errors, f"{pages}장, 대답 없는 호출 {asked} {page.errors}")
+        page.context.close()
+
+
 def run(part):
     """묶음마다 브라우저를 따로 띄워 동시에 돌린다"""
     try:
@@ -454,8 +577,8 @@ if __name__ == "__main__":
                     urllib.request.urlopen(u); break
                 except OSError:
                     time.sleep(0.2)
-        with ThreadPoolExecutor(5) as pool:
-            list(pool.map(run, [check_bundle, *[everyone(i) for i in range(4)], journey, midnight, inputs, storage, toss]))
+        with ThreadPoolExecutor(6) as pool:
+            list(pool.map(run, [check_bundle, *[everyone(i) for i in range(4)], journey, midnight, inputs, storage, toss, cast]))
     finally:
         for s in servers:
             s.kill()

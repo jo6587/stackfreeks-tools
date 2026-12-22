@@ -3,6 +3,7 @@ import { Storage } from '@apps-in-toss/web-framework';
 import { sajuOf } from './person.js';
 
 const KEY = 'fortune.me';
+const MET = 'fortune.met'; // 이승재 자기소개를 봤으면 '1'. 내 정보와 섞지 않는다
 const wait = (p, ms = 1500) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 const local = {
   getItem: async (k) => window.localStorage.getItem(k),
@@ -31,19 +32,33 @@ export async function loadMe() {
   return null;
 }
 
-/** 저장했으면 true */
-export async function saveMe({ name, input }) {
-  const raw = JSON.stringify({ name, input });
+async function save(key, raw) {
   for (const s of [Storage, local]) {
-    try { await wait(s.setItem(KEY, raw)); return true; } catch { /* 다음 저장소 */ }
+    try { await wait(s.setItem(key, raw)); return true; } catch { /* 다음 저장소 */ }
   }
   return false;
 }
+async function remove(key) {
+  for (const s of [Storage, local]) {
+    try { await wait(s.removeItem(key)); } catch { /* 부른 쪽에서 확인 */ }
+  }
+}
+
+/** 저장했으면 true */
+export const saveMe = ({ name, input }) => save(KEY, JSON.stringify({ name, input }));
 
 /** 두 곳에서 모두 지운다. 지워졌는지 다시 읽어 확인한다 */
 export async function clearMe() {
-  for (const s of [Storage, local]) {
-    try { await wait(s.removeItem(KEY)); } catch { /* 아래에서 확인 */ }
-  }
+  await remove(KEY);
   return (await loadMe()) === null;
 }
+
+/** 자기소개를 본 기기인지. 저장소를 못 쓰면 처음 보는 것으로 친다 */
+export async function loadMet() {
+  for (const s of [Storage, local]) {
+    try { if ((await wait(s.getItem(MET))) === '1') return true; } catch { /* 다음 저장소 */ }
+  }
+  return false;
+}
+export const saveMet = () => save(MET, '1');
+export const clearMet = () => remove(MET);
