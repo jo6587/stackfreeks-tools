@@ -174,7 +174,7 @@
             <span class="slider-value" id="players-display">20</span>
           </div>
           <div style="margin-top:8px;">
-            <input type="number" id="players-input" min="1" max="200" value="20" oninput="syncInput(this.value)" style="width:100px;" />
+            <input type="number" id="players-input" min="1" max="200" value="20" oninput="syncInput(this.value)" onchange="syncSlider(this.value)" style="width:100px;" />
           </div>
         </div>
 
@@ -464,6 +464,7 @@
     </div>
   </footer>
 
+  <script src="/shared/vultr-plans.js?v=20261223a"></script>
   <script>
     window.SF_PAGE_I18N = {
       en: {
@@ -538,21 +539,14 @@
       "minecraft-bedrock": { ramPer10: 256 },
       "valheim":           { ramPer10: 1024 },
       "cs2":               { ramPer10: 1536 },
-      "rust":              { ramPer10: 3072 },
+      // Rust needs 12 GB or more at any size: wiki.facepunch.com/rust/Creating-a-server
+      "rust":              { ramPer10: 3072, minGB: 12 },
       "ark":               { ramPer10: 4096 },
       "terraria":          { ramPer10: 256 },
       "custom":            { ramPer10: null }  // uses custom-ram input
     };
 
-    // Vultr plans: { price, cpu, ram (GB), storage (GB) }
-    const VULTR_PLANS = [
-      { price: 6,   cpu: 1, ram: 1,  storage: 25  },
-      { price: 12,  cpu: 1, ram: 2,  storage: 55  },
-      { price: 24,  cpu: 2, ram: 4,  storage: 80  },
-      { price: 48,  cpu: 2, ram: 8,  storage: 160 },
-      { price: 96,  cpu: 4, ram: 16, storage: 320 },
-      { price: 192, cpu: 6, ram: 32, storage: 640 }
-    ];
+    const VULTR_PLANS = SF_VULTR.plans;
 
     function roundUpHalf(n) {
       // Round up to nearest 0.5
@@ -583,9 +577,9 @@
 
     function calculate() {
       const game = document.getElementById('game-type').value;
-      const players = parseInt(document.getElementById('players-input').value) || 20;
+      const players = Math.min(200, Math.max(1, parseInt(document.getElementById('players-input').value) || 1));
       const mods = document.getElementById('mods-toggle').checked;
-      const customRam = parseFloat(document.getElementById('custom-ram').value) || 512;
+      const customRam = Math.max(1, parseFloat(document.getElementById('custom-ram').value) || 512);
 
       let ramPer10;
       if (game === 'custom') {
@@ -602,7 +596,7 @@
       ramMB += 1024;
 
       // Convert to GB, round up to 0.5
-      const ramGB = roundUpHalf(ramMB / 1024);
+      const ramGB = Math.max(roundUpHalf(ramMB / 1024), (GAMES[game] && GAMES[game].minGB) || 0);
 
       // CPU: 1 core per 20 players, min 1
       const cpu = Math.max(1, Math.ceil(players / 20));
@@ -615,23 +609,12 @@
       document.getElementById('res-cpu').textContent = cpu;
       document.getElementById('res-storage').textContent = storage;
 
-      // Find best plan: smallest plan that satisfies both RAM and storage
-      let bestIdx = -1;
-      for (let i = 0; i < VULTR_PLANS.length; i++) {
-        if (VULTR_PLANS[i].ram >= ramGB && VULTR_PLANS[i].storage >= storage) {
-          bestIdx = i;
-          break;
-        }
-      }
-
-      // If no plan fits, pick the largest
-      if (bestIdx === -1) bestIdx = VULTR_PLANS.length - 1;
+      // Smallest plan that covers RAM, vCPU and storage. -1 when none does.
+      const bestIdx = VULTR_PLANS.indexOf(SF_VULTR.pick(ramGB, cpu, storage));
 
       // Show: one below (if exists), best fit, one above (if exists)
-      const showIdxs = [];
-      if (bestIdx > 0) showIdxs.push(bestIdx - 1);
-      showIdxs.push(bestIdx);
-      if (bestIdx < VULTR_PLANS.length - 1) showIdxs.push(bestIdx + 1);
+      const last = VULTR_PLANS.length - 1;
+      const showIdxs = bestIdx < 0 ? [last] : [bestIdx - 1, bestIdx, bestIdx + 1].filter(i => i >= 0 && i <= last);
 
       // Render table
       const tbody = document.getElementById('plan-tbody');
@@ -662,9 +645,9 @@
 
       // Annual note for recommended plan
       const recPlan = VULTR_PLANS[bestIdx];
-      const annualText = isKo
-        ? `추천 플랜 연간 비용: $${(recPlan.price * 12).toLocaleString()}`
-        : `Annual cost for recommended plan: $${(recPlan.price * 12).toLocaleString()}`;
+      const annualText = !recPlan ? SF_VULTR.label(null) : isKo
+        ? `추천 플랜 연간 비용: $${(recPlan.price * 12).toLocaleString()} (USD, 세금 별도, ${SF_VULTR.checked} 확인)`
+        : `Annual cost for recommended plan: $${(recPlan.price * 12).toLocaleString()} (USD before tax, checked ${SF_VULTR.checked})`;
       document.getElementById('annual-note').textContent = annualText;
     }
 

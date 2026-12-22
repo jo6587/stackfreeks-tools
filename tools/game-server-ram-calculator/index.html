@@ -150,7 +150,7 @@
 
         <div class="form-group">
           <label data-i18n="tool_slots_lbl">Player slots</label>
-          <input type="number" id="playerSlots" value="8" min="1" step="1" oninput="recalc()" />
+          <input type="number" id="playerSlots" value="8" min="1" step="1" oninput="recalc()" onchange="this.value = Math.min(+this.max || 32, Math.max(1, parseInt(this.value, 10) || 1)); recalc()" />
         </div>
 
         <div class="form-group">
@@ -450,6 +450,7 @@ VPS Cost Calculator
     </div>
   </footer>
 
+  <script src="/shared/vultr-plans.js?v=20261223a"></script>
   <script>
 window.SF_PAGE_I18N = {
   en: {
@@ -532,7 +533,8 @@ window.SF_PAGE_I18N = {
 // Sources for the anchors baked in below:
 //   - Palworld: Pocketpair officially recommends ~16GB for a full 32-player server.
 //   - Valheim: ~4GB is enough for a small group (<=10 players) on a vanilla server.
-//   - Rust: RAM scales with map SIZE far more than player count — hence the
+//   - Rust: 12 GB is the official floor (wiki.facepunch.com/rust/Creating-a-server).
+//     RAM scales with map SIZE far more than player count — hence the
 //     world-scale multiplier hits Rust's base hardest (see SCALE + per-game applyScale).
 //   - Counter-Strike 2: dedicated servers are light, ~1-2GB is plenty.
 //   - ARK: Survival Ascended: very heavy, 16GB vanilla / 32GB modded.
@@ -547,9 +549,9 @@ const GAMES = {
   ark_asa:  { label: "ARK: Survival Ascended",   base: 12, perPlayer: 0.20, modPerMod: 0.25, cores: "6+ cores", coresKo: "6코어 이상", typicalSlots: 20,  maxSlots: 70,
               noteEn: "ASA is very heavy — 16GB vanilla, 32GB once modded.",
               noteKo: "ASA는 매우 무겁습니다 — 바닐라 16GB, 모드 적용 시 32GB." },
-  rust:     { label: "Rust",                     base: 5,  perPlayer: 0.02, modPerMod: 0.10, cores: "4+ high-clock cores", coresKo: "고클럭 4코어 이상", typicalSlots: 100, maxSlots: 300,
-              noteEn: "RAM scales with map size, not players — set world scale to your map size.",
-              noteKo: "RAM은 플레이어가 아닌 맵 크기에 비례합니다 — 월드 규모를 맵 크기에 맞추세요." },
+  rust:     { label: "Rust",                     base: 10, perPlayer: 0.02, minGB: 12, modPerMod: 0.10, cores: "4+ high-clock cores", coresKo: "고클럭 4코어 이상", typicalSlots: 100, maxSlots: 300,
+              noteEn: "Facepunch asks for 12GB or more. RAM scales with map size, not players — set world scale to your map size.",
+              noteKo: "공식 최소 사양은 12GB입니다. RAM은 플레이어가 아닌 맵 크기에 비례합니다 — 월드 규모를 맵 크기에 맞추세요." },
   cs2:      { label: "Counter-Strike 2",         base: 1,  perPlayer: 0.05, modPerMod: 0.05, cores: "2 cores", coresKo: "2코어", typicalSlots: 16,  maxSlots: 32,
               noteEn: "CS2 dedicated servers are light — ~1-2GB is plenty.",
               noteKo: "CS2 데디케이티드 서버는 가볍습니다 — 약 1~2GB면 충분합니다." },
@@ -564,16 +566,6 @@ const GAMES = {
 // World / map scale multiplier — applied to the base (world) footprint only.
 const SCALE = { small: 0.8, medium: 1.0, large: 1.3, huge: 1.6 };
 
-// Vultr Cloud Compute tiers (RAM GB / vCPU / price)
-const PLANS = [
-  { ram: 1,  cpu: 1,  price: "$6/mo"   },
-  { ram: 2,  cpu: 1,  price: "$12/mo"  },
-  { ram: 4,  cpu: 2,  price: "$24/mo"  },
-  { ram: 8,  cpu: 4,  price: "$48/mo"  },
-  { ram: 16, cpu: 6,  price: "$96/mo"  },
-  { ram: 32, cpu: 8,  price: "$192/mo" },
-  { ram: 64, cpu: 16, price: "$384/mo" }
-];
 
 function currentLang() {
   return (window.sfLang && window.sfLang.current) || "en";
@@ -599,14 +591,9 @@ function onModsToggle() {
   recalc();
 }
 
-function roundUpPlan(gb) {
-  for (const p of PLANS) { if (p.ram >= gb) return p; }
-  return PLANS[PLANS.length - 1];
-}
-
 function recalc() {
   const g       = GAMES[document.getElementById("gameSelect").value];
-  const slots   = Math.max(1, parseInt(document.getElementById("playerSlots").value, 10) || 1);
+  const slots   = Math.min(g.maxSlots, Math.max(1, parseInt(document.getElementById("playerSlots").value, 10) || 1));
   const scale   = SCALE[document.getElementById("worldScale").value] || 1.0;
   const modsOn  = document.getElementById("modsOn").checked;
   const modCnt  = modsOn ? Math.max(0, parseInt(document.getElementById("modCount").value, 10) || 0) : 0;
@@ -618,7 +605,7 @@ function recalc() {
 
   const rawTotal   = baseRam + playerRam + modRam;
   // Round the recommendation up to the next 0.5 GB for a clean number
-  const recommended = Math.ceil(rawTotal * 2) / 2;
+  const recommended = Math.max(Math.ceil(rawTotal * 2) / 2, g.minGB || 0);
 
   document.getElementById("totalVal").textContent  = recommended.toFixed(1);
   document.getElementById("totalUnit").textContent = "GB";
@@ -627,9 +614,7 @@ function recalc() {
   document.getElementById("sumMods").textContent    = modRam.toFixed(1) + " GB";
   document.getElementById("sumCores").textContent   = currentLang() === "ko" ? g.coresKo : g.cores;
 
-  const plan = roundUpPlan(recommended);
-  document.getElementById("planTitle").textContent =
-    plan.ram + " GB Cloud Compute (" + plan.cpu + " vCPU, " + plan.price + ")";
+  document.getElementById("planTitle").textContent = SF_VULTR.label(SF_VULTR.pick(recommended));
 }
 
 // FAQ accordion

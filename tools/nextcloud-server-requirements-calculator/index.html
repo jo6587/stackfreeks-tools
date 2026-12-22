@@ -575,6 +575,7 @@
   </footer>
 
 <!-- Page-specific i18n -->
+  <script src="/shared/vultr-plans.js?v=20261223a"></script>
 <script>
 window.SF_PAGE_I18N = {
   en: {
@@ -707,18 +708,6 @@ const NC = {
     { maxUsers: Infinity, light: 16, office: 24, media: 32 },
   ],
 
-  // Vultr plans (RAM GB / vCPU / price). Round UP to the first plan that satisfies
-  // both the RAM and the vCPU recommendation.
-  plans: [
-    { ram: 1,  cpu: 1,  price: "$6/mo"   },
-    { ram: 2,  cpu: 1,  price: "$12/mo"  },
-    { ram: 4,  cpu: 2,  price: "$24/mo"  },
-    { ram: 8,  cpu: 4,  price: "$48/mo"  },
-    { ram: 16, cpu: 6,  price: "$96/mo"  },
-    { ram: 32, cpu: 8,  price: "$192/mo" },
-    { ram: 64, cpu: 16, price: "$384/mo" },
-    { ram: 96, cpu: 24, price: "$576/mo" },
-  ],
 };
 
 function t(key) {
@@ -789,8 +778,7 @@ function recalc() {
   const storageGb = Math.ceil(users * gbPerUser * overheadMult);
 
   // ── Match a Vultr plan (round up on RAM AND vCPU) ──
-  let plan = NC.plans.find(p => p.ram >= ramGbDisplay && p.cpu >= vcpu)
-             || NC.plans[NC.plans.length - 1];
+  const plan = SF_VULTR.pick(ramGbDisplay, vcpu);
 
   // ── Render ──
   document.getElementById('totalVal').textContent = ramGbDisplay;
@@ -808,8 +796,7 @@ function recalc() {
   rDb.textContent = recDb ? t('yes') : t('no');
   rDb.className = recDb ? 'rec-yes' : 'rec-no';
 
-  document.getElementById('planTitle').textContent =
-    plan.ram + ' GB Cloud Compute (' + plan.cpu + ' vCPU, ' + plan.price + ')';
+  document.getElementById('planTitle').textContent = SF_VULTR.label(plan);
 }
 
 // FAQ accordion
