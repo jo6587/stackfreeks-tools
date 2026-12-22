@@ -155,14 +155,28 @@ export function chapters(saju, name, today) {
   ];
 }
 
+/** 이 기기에서 전체 사주를 처음 열 때만 표지 대사 앞에 붙는 자기소개 */
+const INTRO = [
+  J('default', '아, 인사가 늦었습니다. 명부과 9급 임시직 차사, 이승재예요.'),
+  J('shh', '저도 명부 한 줄 잘못 적혀 끌려온 처지라, 산 사람 편이에요. 과장님껜 비밀입니다.'),
+];
+
 export default function Reader() {
-  const { me, today, home, memory } = useApp();
+  const { me, today, home, memory, met, meet } = useApp();
   const mem = memory.saju ?? { at: 0, seen: new Set() };
   const [at, setAt] = useState(mem.at);
   const [seen, setSeen] = useState(mem.seen);
   useEffect(() => { memory.saju = { at, seen }; }, [memory, at, seen]);
-  const pages = useMemo(() => chapters(me.saju, me.name, today), [me, today]);
-  return <Book pages={pages} at={Math.min(at, pages.length - 1)} setAt={setAt} seen={seen} setSeen={setSeen} toc endLabel="오늘의 운세로" onEnd={() => { memory.saju = undefined; home(); }} />;
+  const [intro, setIntro] = useState(() => met === false && mem.at === 0 && mem.seen.size === 0);
+  useEffect(() => { if (intro) meet(); }, [intro, meet]);
+  // 표지 대사를 다 봤거나 다른 장으로 가면 소개는 끝. '대사 다시'에도 안 나온다
+  const turn = (i) => { setIntro(false); setAt(i); };
+  const mark = (fn) => { setIntro(false); setSeen(fn); };
+  const pages = useMemo(() => {
+    const list = chapters(me.saju, me.name, today);
+    return intro ? [{ ...list[0], talk: [...INTRO, ...list[0].talk] }, ...list.slice(1)] : list;
+  }, [me, today, intro]);
+  return <Book pages={pages} at={Math.min(at, pages.length - 1)} setAt={turn} seen={seen} setSeen={mark} toc endLabel="오늘의 운세로" onEnd={() => { memory.saju = undefined; home(); }} />;
 }
 
 function Cover({ saju, text, name }) {

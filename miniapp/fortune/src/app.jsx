@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { graniteEvent } from '@apps-in-toss/web-framework';
 import { AppContext } from '@/app-context';
 import { kstDay, untilMidnight } from '@/lib/day';
-import { clearMe, loadMe, saveMe } from '@/lib/store';
+import { clearMe, clearMet, loadMe, loadMet, saveMe, saveMet } from '@/lib/store';
 import Home from '@/components/home';
 import Intake from '@/components/intake';
 import Reader from '@/components/reader';
@@ -42,6 +42,7 @@ export default function App() {
   const today = useToday();
   const [me, setMe] = useState(undefined); // undefined 읽는 중, null 없음
   const [saved, setSaved] = useState(true); // 이 기기에 저장됐는지
+  const [met, setMet] = useState(undefined); // 이승재 자기소개를 봤는지. undefined 읽는 중(화면은 기다리지 않는다)
   const [at, setAt] = useState({ name: 'home', arg: null, key: 0 });
   const memory = useRef({}); // 읽던 자리. 앱을 끄면 사라진다
   const back = useRef(null); // 화면이 정한 '한 단계 뒤로'. 처리했으면 true
@@ -49,6 +50,7 @@ export default function App() {
   useEffect(() => {
     let alive = true;
     loadMe().then((m) => alive && setMe((cur) => cur ?? m));
+    loadMet().then((m) => alive && setMet((cur) => cur ?? m));
     return () => { alive = false; };
   }, []);
 
@@ -78,12 +80,13 @@ export default function App() {
     setSaved(remember ? await saveMe(next) : (await clearMe(), false));
   }, []);
   const forgetMe = useCallback(async () => {
-    const ok = await clearMe();
-    if (ok) { setMe(null); memory.current = {}; }
+    const [ok] = await Promise.all([clearMe(), clearMet()]); // 기기에 아무것도 안 남긴다. 그래서 자기소개도 다시 나온다
+    if (ok) { setMe(null); setMet(false); memory.current = {}; }
     return ok;
   }, []);
+  const meet = useCallback(() => { setMet(true); saveMet(); }, []);
 
-  const value = useMemo(() => ({ me, saved, today, go, open, home, setBack, keepMe, forgetMe, memory: memory.current }), [me, saved, today, go, open, home, setBack, keepMe, forgetMe]);
+  const value = useMemo(() => ({ me, saved, today, go, open, home, setBack, keepMe, forgetMe, met, meet, memory: memory.current }), [me, saved, today, go, open, home, setBack, keepMe, forgetMe, met, meet]);
   if (me === undefined) return <p className="p-10 text-center text-muted">명부를 찾고 있어요…</p>;
   const Screen = SCREENS[at.name];
   return (

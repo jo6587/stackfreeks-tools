@@ -5,9 +5,16 @@ import { DDI_LIST } from '@/lib/catalog';
 import { yearWord } from '@/lib/day';
 import { TODAY } from '@/content/all';
 import T from '@/content/today-me.json';
-import { AiText, C, Card, Ghost, Primary, Scene, ShareButton, Verdict, img } from './ui';
+import { AiText, C, Card, Ghost, J, Primary, Scene, ShareButton, Verdict, img } from './ui';
 import { dateText, timeText } from './intake';
 import { toForm } from '@/lib/person';
+
+// 글은 원래 사이트의 '명부과 사람들' 그대로. 과장님의 "결재가 나야 뒷장이 열린다."만 뺐다(전부 무료라서)
+const STAFF = [
+  [J('smile', ''), '이승재', '명부과 9급 임시직 차사', '동명이인 대신 잘못 끌려왔다. 이승 복귀 서류가 처리될 때까지 근무 중. 명부 한 줄에 인생 꼬여본 당사자라, 산 사람 편을 든다.'],
+  [C('default', ''), '먹물', '서고지기 검은 고양이', '명부 먹물을 엎질러 까매졌다는 소문. 차사들보다 연차가 높다. 승재를 한심하게 보지만 결국 챙겨준다.'],
+  [{ who: 'boss' }, '과장님', '명부과 과장', '얼굴도 이름도 본 사람이 없다. 승재가 늘 눈치 보는 그분.'],
+];
 
 export default function Home() {
   const { me, saved, today, open, go } = useApp();
@@ -52,6 +59,21 @@ export default function Home() {
         </ul>
         <p className="mt-2 text-xs text-muted">메뉴 그림은 AI로 만들었어요.</p>
       </nav>
+      <section aria-labelledby="staff" className="mt-8">
+        <h2 id="staff" className="font-serif text-xl font-bold">명부과 사람들</h2>
+        <ul className="mt-3 space-y-3">
+          {STAFF.map(([line, name, role, desc]) => (
+            <li key={name} data-staff={name} className="paper flex overflow-hidden rounded-2xl">
+              <Scene line={line} className="staff min-h-[176px] w-[124px] shrink-0" />
+              <div className="min-w-0 flex-1 self-center p-4">
+                <h3 className="font-serif text-lg font-bold">{name}</h3>
+                <p className="text-xs text-muted">{role}</p>
+                <p className="mt-2 text-sm leading-relaxed">{desc}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
       {me && <MyInfo me={me} saved={saved} />}
       <p className="mt-8 text-xs leading-relaxed text-muted">전통 명리 이론을 바탕으로 쓴 오락용 풀이예요. 건강·돈·진로처럼 중요한 결정은 풀이로 정하지 말고 직접 판단해 주세요.</p>
     </div>
