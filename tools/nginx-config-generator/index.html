@@ -543,7 +543,9 @@
 
     // ─── Config generator ─────────────────────────────────
     function generate() {
-      const domain    = document.getElementById('inp-domain').value.trim();
+      // Accept a pasted URL: drop scheme, path, port and a leading www.
+      const domain    = document.getElementById('inp-domain').value.trim().toLowerCase()
+        .replace(/^[a-z]+:\/\//, '').replace(/[\/?#].*$/, '').replace(/:\d+$/, '').replace(/^www\./, '');
       const root      = document.getElementById('inp-root').value.trim() || '/var/www/html';
       const ssl       = document.getElementById('chk-ssl').checked;
       const php       = document.getElementById('chk-php').checked;
@@ -564,6 +566,15 @@
         return;
       }
 
+      if (!/^([a-z0-9-]+\.)*[a-z0-9-]+$/.test(domain) || (proxy && !/^https?:\/\/[^\s;{}]+$/.test(upstream))) {
+        const ko = document.documentElement.lang === 'ko';
+        el.textContent = proxy && !/^https?:\/\/[^\s;{}]+$/.test(upstream)
+          ? (ko ? '업스트림은 http://127.0.0.1:3000 처럼 http://를 붙여 적으세요.' : 'Write the upstream with its scheme, like http://127.0.0.1:3000.')
+          : (ko ? '도메인은 example.com 처럼 적으세요. 한글 도메인은 xn-- 형태로 바꿔 넣으세요.' : 'Write the domain like example.com. Use the xn-- form for non-Latin domains.');
+        el.className = 'output-code error';
+        return;
+      }
+
       if (php && proxy) {
         const lang = document.documentElement.lang;
         el.textContent = lang === 'ko'
@@ -580,15 +591,27 @@
     function buildConfig(domain, root, ssl, php, proxy, upstream, gzip, cache, www) {
       const lines = [];
 
-      // ── Gzip block (global, before server blocks) ──────
+      const proxyLines = (target) => [
+        `        proxy_pass ${target};`,
+        '        proxy_http_version 1.1;',
+        '        proxy_set_header Upgrade $http_upgrade;',
+        '        proxy_set_header Connection \'upgrade\';',
+        '        proxy_set_header Host $host;',
+        '        proxy_set_header X-Real-IP $remote_addr;',
+        '        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;',
+        '        proxy_set_header X-Forwarded-Proto $scheme;',
+        '        proxy_cache_bypass $http_upgrade;',
+      ];
+      const gzipLines = [];
       if (gzip) {
-        lines.push('# Gzip compression');
-        lines.push('gzip on;');
-        lines.push('gzip_vary on;');
-        lines.push('gzip_proxied any;');
-        lines.push('gzip_comp_level 6;');
-        lines.push('gzip_types text/plain text/css text/xml application/json application/javascript application/rss+xml application/atom+xml image/svg+xml;');
-        lines.push('');
+        // Inside the server block: Ubuntu's nginx.conf already has "gzip on" at the http level.
+        gzipLines.push('');
+        gzipLines.push('    # Gzip compression');
+        gzipLines.push('    gzip on;');
+        gzipLines.push('    gzip_vary on;');
+        gzipLines.push('    gzip_proxied any;');
+        gzipLines.push('    gzip_comp_level 6;');
+        gzipLines.push('    gzip_types text/plain text/css text/xml application/json application/javascript application/rss+xml application/atom+xml image/svg+xml;');
       }
 
       // ── WWW redirect block ─────────────────────────────
@@ -640,8 +663,7 @@
         lines.push('server {');
         lines.push('    listen 80;');
         lines.push('    listen [::]:80;');
-        const sNames = alias ? `${canonical} ${alias}` : canonical;
-        lines.push(`    server_name ${sNames};`);
+        lines.push(`    server_name ${domain} www.${domain};`);
         lines.push(`    return 301 https://${canonical}$request_uri;`);
         lines.push('}');
         lines.push('');
@@ -675,19 +697,13 @@
         lines.push('    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;');
       }
 
+      lines.push(...gzipLines);
+
       // Main location block
       lines.push('');
       lines.push('    location / {');
       if (proxy) {
-        lines.push(`        proxy_pass ${upstream};`);
-        lines.push('        proxy_http_version 1.1;');
-        lines.push('        proxy_set_header Upgrade $http_upgrade;');
-        lines.push('        proxy_set_header Connection \'upgrade\';');
-        lines.push('        proxy_set_header Host $host;');
-        lines.push('        proxy_set_header X-Real-IP $remote_addr;');
-        lines.push('        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;');
-        lines.push('        proxy_set_header X-Forwarded-Proto $scheme;');
-        lines.push('        proxy_cache_bypass $http_upgrade;');
+        lines.push(...proxyLines(upstream));
       } else {
         lines.push('        try_files $uri $uri/ =404;');
       }
@@ -705,10 +721,13 @@
       }
 
       // Static file caching
-      if (cache) {
+      // A regex location cannot take a proxy_pass with a path, so skip the block when the upstream has one.
+      const origin = upstream.replace(/\/$/, '');
+      if (cache && !(proxy && /^https?:\/\/[^\/]+\//.test(origin))) {
         lines.push('');
         lines.push('    # Static file caching');
         lines.push('    location ~* \\.(jpg|jpeg|png|gif|ico|css|js|woff|woff2|ttf|svg|webp)$ {');
+        if (proxy) lines.push(...proxyLines(origin));
         lines.push('        expires 30d;');
         lines.push('        add_header Cache-Control "public, no-transform";');
         lines.push('    }');

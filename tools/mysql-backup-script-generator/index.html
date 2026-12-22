@@ -246,7 +246,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"MySQL Backup Script Generator","description":"Free MySQL/MariaDB mysqldump backup script generator. Set database name, user, backup directory, gzip compression, retention cleanup, rsync remote transfer and cron schedule presets. No signup.","url":"https://tools.stackfreeks.com/tools/mysql-backup-script-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I avoid hardcoding the MySQL password in the backup script?","acceptedAnswer":{"@type":"Answer","text":"Never put a plaintext password directly in the script or on the mysqldump command line, since it becomes visible to anyone who reads the file or runs ps aux during the dump. Instead, create a ~/.my.cnf file with a [client] section containing user and password, then run chmod 600 ~/.my.cnf so only that account can read it — mysqldump picks up these credentials automatically. An alternative is a dedicated backup MySQL user with SELECT, LOCK TABLES and SHOW VIEW privileges only, further limiting the damage if credentials ever leak."}},{"@type":"Question","name":"How do I restore a MySQL backup created with this script?","acceptedAnswer":{"@type":"Answer","text":"For a gzip-compressed dump, run gunzip -c backup_file.sql.gz | mysql -u root -p database_name to decompress and pipe the SQL directly into the target database. For an uncompressed .sql file, use mysql -u root -p database_name < backup_file.sql instead. Always restore into a freshly created or empty database first when testing, and confirm the dump completed successfully (no truncated file) before relying on it — periodically test-restoring backups is the only way to know they actually work."}},{"@type":"Question","name":"Why is transferring backups to a remote server important?","acceptedAnswer":{"@type":"Answer","text":"A backup stored only on the same VPS as the live database is not a real disaster-recovery plan — if the server is compromised, the disk fails, or the provider account is suspended, the backups disappear along with the data they were meant to protect. Copying dumps off-box with rsync (or to object storage) to a separate host, provider, or region means a single point of failure cannot take out both your database and its backups at the same time. This is often called the 3-2-1 rule: at least 3 copies, on 2 different types of storage, with 1 copy off-site."}},{"@type":"Question","name":"How many days of backups should I keep?","acceptedAnswer":{"@type":"Answer","text":"A common baseline is 7 daily backups for quick recent-history recovery, but the right number depends on your recovery point objective and how quickly you would notice data corruption or accidental deletion. Sites with slow-to-detect issues (e.g. a bad migration discovered weeks later) benefit from a tiered approach: keep daily backups for 7-14 days, plus a few weekly or monthly snapshots retained longer. Balance this against available disk space — the retention_days setting in this generator only controls local cleanup via find -mtime, so remote or object-storage copies can follow a separate, longer retention policy."}},{"@type":"Question","name":"mysqldump is slow on my large database — what are the alternatives?","acceptedAnswer":{"@type":"Answer","text":"mysqldump is single-threaded and reads every row through SQL, so on databases in the tens or hundreds of gigabytes it can take hours and place heavy load on the server. mydumper is a drop-in alternative that dumps tables in parallel across multiple threads, cutting backup time significantly. For very large or high-write databases, physical/hot backup tools like Percona XtraBackup (MySQL/MariaDB) copy the underlying data files directly with minimal locking, and cloud-VPS snapshot features (LVM or provider-level disk snapshots) can capture a consistent point-in-time image almost instantly. mysqldump remains the simplest and most portable option for small-to-medium databases where a few minutes of extra load is acceptable."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I avoid hardcoding the MySQL password in the backup script?","acceptedAnswer":{"@type":"Answer","text":"Never put a plaintext password directly in the script or on the mysqldump command line, since it becomes visible to anyone who reads the file or runs ps aux during the dump. Instead, create a ~/.my.cnf file with a [client] section containing user and password, then run chmod 600 ~/.my.cnf so only that account can read it — mysqldump picks up these credentials automatically. An alternative is a dedicated backup MySQL user with SELECT, SHOW VIEW, TRIGGER, LOCK TABLES and PROCESS privileges only, further limiting the damage if credentials ever leak."}},{"@type":"Question","name":"How do I restore a MySQL backup created with this script?","acceptedAnswer":{"@type":"Answer","text":"For a gzip-compressed dump, run gunzip -c backup_file.sql.gz | mysql -u root -p database_name to decompress and pipe the SQL directly into the target database. For an uncompressed .sql file, use mysql -u root -p database_name < backup_file.sql instead. Always restore into a freshly created or empty database first when testing, and confirm the dump completed successfully (no truncated file) before relying on it — periodically test-restoring backups is the only way to know they actually work."}},{"@type":"Question","name":"Why is transferring backups to a remote server important?","acceptedAnswer":{"@type":"Answer","text":"A backup stored only on the same VPS as the live database is not a real disaster-recovery plan — if the server is compromised, the disk fails, or the provider account is suspended, the backups disappear along with the data they were meant to protect. Copying dumps off-box with rsync (or to object storage) to a separate host, provider, or region means a single point of failure cannot take out both your database and its backups at the same time. This is often called the 3-2-1 rule: at least 3 copies, on 2 different types of storage, with 1 copy off-site."}},{"@type":"Question","name":"How many days of backups should I keep?","acceptedAnswer":{"@type":"Answer","text":"A common baseline is 7 daily backups for quick recent-history recovery, but the right number depends on your recovery point objective and how quickly you would notice data corruption or accidental deletion. Sites with slow-to-detect issues (e.g. a bad migration discovered weeks later) benefit from a tiered approach: keep daily backups for 7-14 days, plus a few weekly or monthly snapshots retained longer. Balance this against available disk space — the retention_days setting in this generator only controls local cleanup via find -mtime, so remote or object-storage copies can follow a separate, longer retention policy."}},{"@type":"Question","name":"mysqldump is slow on my large database — what are the alternatives?","acceptedAnswer":{"@type":"Answer","text":"mysqldump is single-threaded and reads every row through SQL, so on databases in the tens or hundreds of gigabytes it can take hours and place heavy load on the server. mydumper is a drop-in alternative that dumps tables in parallel across multiple threads, cutting backup time significantly. For very large or high-write databases, physical/hot backup tools like Percona XtraBackup (MySQL/MariaDB) copy the underlying data files directly with minimal locking, and cloud-VPS snapshot features (LVM or provider-level disk snapshots) can capture a consistent point-in-time image almost instantly. mysqldump remains the simplest and most portable option for small-to-medium databases where a few minutes of extra load is acceptable."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -463,7 +463,7 @@
       <h2 class="faq-title">Frequently Asked Questions</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I avoid hardcoding the MySQL password in the backup script?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Never put a plaintext password directly in the script or on the mysqldump command line, since it becomes visible to anyone who reads the file or runs ps aux during the dump. Instead, create a <code style="color:var(--accent-text)">~/.my.cnf</code> file with a <code style="color:var(--accent-text)">[client]</code> section containing user and password, then run <code style="color:var(--accent-text)">chmod 600 ~/.my.cnf</code> so only that account can read it — mysqldump picks up these credentials automatically. An alternative is a dedicated backup MySQL user with SELECT, LOCK TABLES and SHOW VIEW privileges only, further limiting the damage if credentials ever leak.</div>
+        <div class="faq-a">Never put a plaintext password directly in the script or on the mysqldump command line, since it becomes visible to anyone who reads the file or runs ps aux during the dump. Instead, create a <code style="color:var(--accent-text)">~/.my.cnf</code> file with a <code style="color:var(--accent-text)">[client]</code> section containing user and password, then run <code style="color:var(--accent-text)">chmod 600 ~/.my.cnf</code> so only that account can read it — mysqldump picks up these credentials automatically. An alternative is a dedicated backup MySQL user with SELECT, SHOW VIEW, TRIGGER, LOCK TABLES and PROCESS privileges only, further limiting the damage if credentials ever leak.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I restore a MySQL backup created with this script?</span><span class="faq-icon">+</span></button>
@@ -486,7 +486,7 @@
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>스크립트에 MySQL 비밀번호를 직접 넣지 않으려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">스크립트나 mysqldump 명령줄에 평문 비밀번호를 직접 넣지 마세요 — 파일을 읽거나 덤프 중 ps aux를 실행하는 누구에게나 노출됩니다. 대신 <code style="color:var(--accent-text)">~/.my.cnf</code> 파일에 <code style="color:var(--accent-text)">[client]</code> 섹션으로 user와 password를 넣고 <code style="color:var(--accent-text)">chmod 600 ~/.my.cnf</code>로 권한을 제한하면 mysqldump가 자동으로 이 값을 읽습니다. SELECT, LOCK TABLES, SHOW VIEW 권한만 가진 전용 백업 계정을 쓰면 자격증명이 유출되어도 피해를 줄일 수 있습니다.</div>
+        <div class="faq-a">스크립트나 mysqldump 명령줄에 평문 비밀번호를 직접 넣지 마세요 — 파일을 읽거나 덤프 중 ps aux를 실행하는 누구에게나 노출됩니다. 대신 <code style="color:var(--accent-text)">~/.my.cnf</code> 파일에 <code style="color:var(--accent-text)">[client]</code> 섹션으로 user와 password를 넣고 <code style="color:var(--accent-text)">chmod 600 ~/.my.cnf</code>로 권한을 제한하면 mysqldump가 자동으로 이 값을 읽습니다. SELECT, SHOW VIEW, TRIGGER, LOCK TABLES, PROCESS 권한만 가진 전용 백업 계정을 쓰면 자격증명이 유출되어도 피해를 줄일 수 있습니다.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>이 스크립트로 만든 백업을 복원하려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
@@ -571,6 +571,9 @@
         my_backup_opts: 'Backup Options',
         my_backupdir: 'Backup Directory',
         my_gzip: 'Compress with gzip',
+        my_bad_days: 'Keep backups for a whole number of days, 1 or more.',
+        my_bad_cron: 'The cron schedule needs five fields, like 0 2 * * *.',
+        my_bad_db: 'Use only letters, numbers and _ . $ - in the database name.',
         my_timestamp: 'Include timestamp in filename (YYYY-MM-DD_HHMMSS)',
         my_retention: 'Retention (days)',
         my_retention_hint: 'Older local backups are auto-deleted after this many days',
@@ -605,6 +608,9 @@
         my_backup_opts: '백업 옵션',
         my_backupdir: '백업 저장 디렉터리',
         my_gzip: 'gzip으로 압축',
+        my_bad_days: '보관 기간은 1일 이상의 정수로 적어 주세요.',
+        my_bad_cron: '크론 일정은 0 2 * * * 처럼 다섯 칸으로 적어 주세요.',
+        my_bad_db: '데이터베이스 이름에는 영문, 숫자, _ . $ - 만 쓸 수 있습니다.',
         my_timestamp: '파일명에 타임스탬프 포함 (YYYY-MM-DD_HHMMSS)',
         my_retention: '보관 기간 (일)',
         my_retention_hint: '이 일수가 지난 로컬 백업은 자동 삭제됩니다',
@@ -644,16 +650,30 @@
     function generate() {
       const dbName = document.getElementById('db-name').value.trim() || 'mydb';
       const dbUser = document.getElementById('db-user').value.trim() || 'dbuser';
-      const backupDir = document.getElementById('backup-dir').value.trim() || '/var/backups/mysql';
+      // ~ is not expanded inside double quotes, so write it as $HOME.
+      const backupDir = (document.getElementById('backup-dir').value.trim() || '/var/backups/mysql').replace(/^~(?=\/|$)/, '$HOME');
       const useGzip = document.getElementById('opt-gzip').checked;
       const useTimestamp = document.getElementById('opt-timestamp').checked;
-      const retention = parseInt(document.getElementById('opt-retention').value, 10) || 7;
+      const retention = Number(document.getElementById('opt-retention').value);
       const remoteEnabled = document.getElementById('opt-remote').checked;
       const remoteHost = document.getElementById('remote-host').value.trim() || 'user@backup-host.example.com';
       const remotePath = document.getElementById('remote-path').value.trim() || '/home/user/mysql-backups';
       const cronExpr = document.getElementById('cron-expr').value.trim() || '0 2 * * *';
 
       const ext = useGzip ? '.sql.gz' : '.sql';
+
+      const cronOk = /^@(reboot|yearly|annually|monthly|weekly|daily|hourly)$/.test(cronExpr) ||
+        (cronExpr.split(/\s+/).length === 5 && cronExpr.split(/\s+/).every(f => /^[\d*\/,\-a-z]+$/i.test(f) && /[\d*]|^[a-z]{3}/i.test(f)));
+      const problem = !(Number.isInteger(retention) && retention >= 1) ? 'my_bad_days'
+        : !cronOk ? 'my_bad_cron'
+        : !/^[\w$.-]+$/.test(dbName) ? 'my_bad_db' : '';
+      if (problem) {
+        const el = document.getElementById('script-out');
+        el.textContent = sfT(problem);
+        el._raw = '';
+        document.getElementById('install-block').style.display = 'none';
+        return;
+      }
 
       const lines = [];
       lines.push('#!/usr/bin/env bash');
@@ -664,7 +684,7 @@
       lines.push('DB_NAME="' + dbName + '"');
       lines.push('DB_USER="' + dbUser + '"');
       lines.push('BACKUP_DIR="' + backupDir + '"');
-      lines.push('RETENTION_DAYS=' + retention);
+      if (useTimestamp) lines.push('RETENTION_DAYS=' + retention);
       lines.push('');
 
       if (useTimestamp) {
@@ -677,13 +697,18 @@
 
       lines.push('mkdir -p "$BACKUP_DIR"');
       lines.push('');
+      lines.push('# Write to a temporary name first, so a failed dump never looks like a good backup.');
+      lines.push('PARTIAL="${BACKUP_FILE}.partial"');
+      lines.push('trap \'rm -f "$PARTIAL"\' EXIT');
+      lines.push('');
       lines.push('# ==== Dump the database ====');
       lines.push('# Credentials come from ~/.my.cnf (see install instructions) — never hardcode a password here.');
       if (useGzip) {
-        lines.push('mysqldump --user="$DB_USER" --single-transaction --quick --lock-tables=false "$DB_NAME" | gzip > "$BACKUP_FILE"');
+        lines.push('mysqldump --user="$DB_USER" --single-transaction --quick --lock-tables=false "$DB_NAME" | gzip > "$PARTIAL"');
       } else {
-        lines.push('mysqldump --user="$DB_USER" --single-transaction --quick --lock-tables=false "$DB_NAME" > "$BACKUP_FILE"');
+        lines.push('mysqldump --user="$DB_USER" --single-transaction --quick --lock-tables=false "$DB_NAME" > "$PARTIAL"');
       }
+      lines.push('mv "$PARTIAL" "$BACKUP_FILE"');
       lines.push('');
       lines.push('echo "Backup created: $BACKUP_FILE"');
 
@@ -697,9 +722,14 @@
       }
 
       lines.push('');
-      lines.push('# ==== Remove local backups older than RETENTION_DAYS ====');
-      lines.push('find "$BACKUP_DIR" -type f -name "${DB_NAME}*.sql*" -mtime +${RETENTION_DAYS} -delete');
-      lines.push('echo "Removed local backups older than ${RETENTION_DAYS} days."');
+      if (useTimestamp) {
+        lines.push('# ==== Remove local backups of this database older than RETENTION_DAYS ====');
+        lines.push('# The date pattern keeps other databases safe: "shop" never matches "shop_test_...".');
+        lines.push('find "$BACKUP_DIR" -maxdepth 1 -type f -name "${DB_NAME}_[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9].sql*" -mtime +${RETENTION_DAYS} -delete');
+        lines.push('echo "Removed local backups older than ${RETENTION_DAYS} days."');
+      } else {
+        lines.push('# Without a timestamp every run replaces the same file, so there is nothing old to delete.');
+      }
 
       const script = lines.join('\n');
       const outEl = document.getElementById('script-out');
