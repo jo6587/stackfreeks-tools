@@ -56,7 +56,7 @@
     .meta-item span { color: var(--text-2); font-weight: 500; }
     @media (max-width: 768px) {
       .two-col { grid-template-columns: 1fr; }
-      .method-url-row { flex-direction: column; }
+      .method-url-row { flex-direction: column; align-items: stretch; }
       .method-wrap { width: 100%; }
       .options-row { flex-direction: column; gap: 8px; }
     }
@@ -67,6 +67,8 @@
     .tool :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { width: 100%; }
     /* sf.css gives every input 9px 12px padding; a range track must not get it */
     .tool input[type="range"] { padding: 0; }
+    .url-warn { font-size: 14px; color: var(--danger); margin: 6px 0 0; }
+    .url-warn:empty { display: none; }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"curl Command Generator","description":"Build curl commands visually. Set method, headers, auth & body — get a ready-to-run curl command. Perfect for REST APIs and VPS testing.","url":"https://tools.stackfreeks.com/tools/curl-command-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
@@ -141,6 +143,7 @@
               <input type="url" id="urlInput" placeholder="https://api.example.com/v1/users" oninput="generate()" />
             </div>
           </div>
+          <p class="url-warn" id="inputWarn" role="alert"></p>
         </div>
 
         <!-- Auth -->
@@ -480,6 +483,8 @@ window.SF_PAGE_I18N = {
         x_insecure_skip_tls_k: "Insecure / skip TLS (-k)",
         x_method: "Method",
         x_none_2: "— none —",
+        x_bad_url: "Start the URL with http:// or https://.",
+        x_bad_time: "The timeout must be 0 seconds or more.",
         x_options: "Options",
         x_password: "Password",
         x_request: "Request",
@@ -548,6 +553,8 @@ window.SF_PAGE_I18N = {
         x_insecure_skip_tls_k: "TLS 검증 건너뛰기 (-k)",
         x_method: "메서드",
         x_none_2: "— 없음 —",
+        x_bad_url: "URL은 http:// 또는 https://로 시작해야 합니다.",
+        x_bad_time: "제한 시간은 0초 이상이어야 합니다.",
         x_options: "옵션",
         x_password: "비밀번호",
         x_request: "요청",
@@ -610,10 +617,14 @@ function generate() {
   const parts = ['curl'];
 
   // Method (omit if GET — curl default)
-  if (method !== 'GET') parts.push(`-X ${method}`);
+  // -X HEAD makes curl wait for a body that never comes; --head is the right flag.
+  if (method === 'HEAD') parts.push('--head');
+  else if (method !== 'GET') parts.push(`-X ${method}`);
 
   // URL
   parts.push(shell_escape(url));
+  // curl reads [] and {} in a URL as ranges unless globbing is off (bare IPv6 hosts are fine).
+  if (/[\[\]{}]/.test(url.replace(/^[a-z]+:\/\/\[[0-9a-f:.]+\]/i, ''))) parts.push('--globoff');
 
   // Flags
   if (q('optFollowRedirects').checked) parts.push('-L');
@@ -646,6 +657,7 @@ function generate() {
     const ct = q('contentType').value;
     const data = q('bodyData').value.trim();
     if (ct !== 'none') headers.push(`Content-Type: ${ct}`);
+    else if (data) headers.push('Content-Type:'); // stops curl adding its form default
     if (data) bodyStr = data;
   }
 
@@ -653,7 +665,8 @@ function generate() {
   headers.forEach(h => parts.push(`-H ${shell_escape(h)}`));
 
   // Emit body
-  if (bodyStr) parts.push(`-d ${shell_escape(bodyStr)}`);
+  // -d treats a leading @ as a file name; --data-raw sends the text as it is.
+  if (bodyStr) parts.push(`${bodyStr.startsWith('@') ? '--data-raw' : '-d'} ${shell_escape(bodyStr)}`);
 
   // Build multiline output (backslash-continuation)
   const cmd = parts.join(' \\\n  ');
@@ -661,6 +674,12 @@ function generate() {
 
   // Show/hide body card
   q('bodyCard').style.display = bodyMethod ? '' : 'none';
+
+  const badUrl = q('urlInput').value.trim() && !/^[a-z][a-z0-9+.-]*:\/\/[^\s\/]+/i.test(url);
+  const badTime = q('timeoutVal').value.trim() !== '' && !(Number(q('timeoutVal').value) >= 0);
+  q('urlInput').setAttribute('aria-invalid', badUrl ? 'true' : 'false');
+  q('timeoutVal').setAttribute('aria-invalid', badTime ? 'true' : 'false');
+  q('inputWarn').textContent = badUrl ? sfT('x_bad_url') : badTime ? sfT('x_bad_time') : '';
 
   // Meta
   q('metaMethod').textContent  = method;

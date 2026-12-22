@@ -94,6 +94,8 @@
       .form-panel { padding: 16px; }
       .code-header { align-items: flex-start; flex-direction: column; }
     }
+    .url-warn { font-size: 14px; color: var(--danger); margin: 6px 0 0; }
+    .url-warn:empty { display: none; }
   </style>  <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Open Graph Meta Tag Generator","description":"Open Graph meta tag generator for OG and Twitter Card tags. Preview your page on Google, Facebook and X. Free, no account.","url":"https://tools.stackfreeks.com/tools/og-meta-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
@@ -194,7 +196,6 @@
           <select id="f-type">
             <option value="website" selected>website</option>
             <option value="article">article</option>
-            <option value="product">product</option>
           </select>
         </div>
 
@@ -223,7 +224,6 @@
             <option value="summary_large_image" selected>summary_large_image</option>
             <option value="summary">summary</option>
             <option value="app">app</option>
-            <option value="player">player</option>
           </select>
         </div>
 
@@ -547,16 +547,36 @@
     return typeof sfT === 'function' ? sfT(key) : fallback;
   }
 
+  // Crawlers need a full address. Adds https:// to "example.com/page"; leaves "/i.png" alone and warns.
+  function fullUrl(v) {
+    v = v.trim();
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+([\/:?#]|$)/i.test(v) ? 'https://' + v : v;
+  }
+  function warnUrl(input, value) {
+    var bad = value !== '' && !/^https?:\/\/[^\s\/]+/i.test(value);
+    input.setAttribute('aria-invalid', bad ? 'true' : 'false');
+    var note = document.getElementById(input.id + '-warn');
+    if (!note) {
+      note = document.createElement('p');
+      note.id = input.id + '-warn'; note.className = 'url-warn'; note.setAttribute('role', 'alert');
+      input.insertAdjacentElement('afterend', note);
+    }
+    note.textContent = bad ? tx('x_need_full_url', 'Use a full address that starts with https://. Social sites cannot read a relative one.') : '';
+  }
+
   function update() {
     var title   = fTitle.value;
     var desc    = fDesc.value;
-    var url     = fUrl.value.trim();
-    var image   = fImage.value.trim();
+    var url     = fullUrl(fUrl.value);
+    var image   = fullUrl(fImage.value);
     var site    = fSite.value;
     var type    = fType.value;
     var locale  = fLocale.value;
     var twCard  = fTwCard.value;
     var twUser  = fTwUser.value.trim();
+
+    warnUrl(fUrl, url);
+    warnUrl(fImage, image);
 
     // Counters
     updateCounter(cntTitle, title.length, 60, 50);
@@ -608,7 +628,7 @@
     // Syntax-highlighted rendering helper
     function tag(name, attrs) {
       var attrStr = attrs.map(function(a) {
-        return '<span class="c-attr">' + a[0] + '</span>="<span class="c-val">' + escPlain(a[1]) + '</span>"';
+        return '<span class="c-attr">' + a[0] + '</span>="<span class="c-val">' + escPlain(a[1].replace(/&/g, '&amp;').replace(/"/g, '&quot;')) + '</span>"';
       }).join(' ');
       return '<span class="c-tag">&lt;' + name + '</span> ' + attrStr + ' <span class="c-tag">/&gt;</span>';
     }
@@ -619,7 +639,7 @@
 
     lines.push(comment('Primary Meta Tags'));
     if (title) {
-      lines.push('<span class="c-tag">&lt;title&gt;</span><span class="c-val">' + escPlain(title) + '</span><span class="c-tag">&lt;/title&gt;</span>');
+      lines.push('<span class="c-tag">&lt;title&gt;</span><span class="c-val">' + escPlain(title.replace(/&/g, '&amp;').replace(/</g, '&lt;')) + '</span><span class="c-tag">&lt;/title&gt;</span>');
       lines.push(tag('meta', [['name','title'],['content',title]]));
     }
     if (desc) {
@@ -665,8 +685,8 @@
     // Build plain text version
     var title   = fTitle.value;
     var desc    = fDesc.value;
-    var url     = fUrl.value.trim();
-    var image   = fImage.value.trim();
+    var url     = fullUrl(fUrl.value);
+    var image   = fullUrl(fImage.value);
     var site    = fSite.value;
     var type    = fType.value;
     var locale  = fLocale.value;
@@ -675,7 +695,7 @@
 
     function plainTag(name, attrs) {
       var attrStr = attrs.map(function(a) {
-        return a[0] + '="' + a[1].replace(/"/g, '&quot;') + '"';
+        return a[0] + '="' + a[1].replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '"';
       }).join(' ');
       return '<' + name + ' ' + attrStr + ' />';
     }
@@ -683,7 +703,7 @@
     var out = [];
     out.push('<!-- Primary Meta Tags -->');
     if (title) {
-      out.push('<title>' + title + '</title>');
+      out.push('<title>' + title.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</title>');
       out.push(plainTag('meta', [['name','title'],['content',title]]));
     }
     if (desc) out.push(plainTag('meta', [['name','description'],['content',desc]]));
@@ -766,6 +786,7 @@ window.SF_PAGE_I18N = {
         x_copy_all: "Copy All",
         x_google_search_result: "Google Search Result",
         x_image_url: "Image URL",
+        x_need_full_url: "Use a full address that starts with https://. Social sites cannot read a relative one.",
         x_locale: "Locale",
         x_page_description: "Page description",
         x_page_details: "Page Details",
@@ -800,6 +821,7 @@ window.SF_PAGE_I18N = {
         x_copy_all: "전체 복사",
         x_google_search_result: "Google 검색 결과 미리보기",
         x_image_url: "이미지 URL",
+        x_need_full_url: "https://로 시작하는 전체 주소를 넣으세요. 상대 주소는 SNS가 읽지 못합니다.",
         x_locale: "로케일",
         x_page_description: "페이지 설명",
         x_page_details: "페이지 정보",
