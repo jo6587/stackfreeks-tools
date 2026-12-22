@@ -217,7 +217,7 @@
           <div class="form-row">
             <div class="form-group">
               <label data-i18n="tool_gpuprice_lbl">GPU price ($/hr)</label>
-              <input type="number" id="gpuPrice" value="1.29" min="0" step="0.01" oninput="recalc()" />
+              <input type="number" id="gpuPrice" value="1.99" min="0" step="0.01" oninput="recalc()" />
             </div>
             <div class="form-group">
               <label data-i18n="tool_thru_lbl">Throughput (tokens/sec)</label>
@@ -242,7 +242,7 @@
             </div>
           </div>
 
-          <p class="hint" data-i18n="tool_input_hint">GPU $/hr and throughput defaults are editable — real numbers drift by provider, model, quantization, and batch size.</p>
+          <p class="hint" data-i18n="tool_input_hint">GPU prices were read on RunPod and Lambda (A100 40GB) on 2026-12-23, USD before tax. Throughput is our rough figure for a 7-8B model. Replace both with your own numbers.</p>
         </div>
 
         <!-- Results card -->
@@ -552,7 +552,7 @@ window.SF_PAGE_I18N = {
     tool_util_hint: "Real production utilization is usually 30–60%. A rented GPU costs the same idle or busy, so low utilization pushes cost up 2–3x versus a naive estimate.",
     tool_apiin_lbl: "API price ($/1M input)",
     tool_apiout_lbl: "API price ($/1M output)",
-    tool_input_hint: "GPU $/hr and throughput defaults are editable — real numbers drift by provider, model, quantization, and batch size.",
+    tool_input_hint: "GPU prices were read on RunPod and Lambda (A100 40GB) on 2026-12-23, USD before tax. Throughput is our rough figure for a 7-8B model. Replace both with your own numbers.",
     tool_results_label: "Cost Comparison",
     tool_total_label: "Self-hosted monthly cost",
     tool_permo: "/ mo",
@@ -612,16 +612,17 @@ window.SF_PAGE_I18N = {
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ── Constants: GPU $/hr + output tokens/sec defaults ──────────────────────────
-// pricePerHr : approximate 2026 rented / cloud-GPU hourly rate (USD)
+// pricePerHr : on-demand USD per hour read on 2026-12-23. A100 40GB: lambda.ai/pricing.
+//              The rest: runpod.io/pricing (PCIe cards for A100 80GB and H100).
 // tokPerSec  : approximate sustained OUTPUT throughput for a ~7-8B model
 //              (fp16/int8, modest batching, vLLM-class server). Editable.
 const GPU_DEFAULTS = {
-  a100_40: { pricePerHr: 1.29, tokPerSec: 2500 },
-  a100_80: { pricePerHr: 1.99, tokPerSec: 3000 },
-  h100:    { pricePerHr: 2.99, tokPerSec: 5000 },
-  l40s:    { pricePerHr: 1.19, tokPerSec: 2000 },
-  rtx4090: { pricePerHr: 0.69, tokPerSec: 1800 },
-  rtx3090: { pricePerHr: 0.44, tokPerSec: 1200 },
+  a100_40: { pricePerHr: 1.99, tokPerSec: 2500 },
+  a100_80: { pricePerHr: 2.09, tokPerSec: 3000 },
+  h100:    { pricePerHr: 2.89, tokPerSec: 5000 },
+  l40s:    { pricePerHr: 1.09, tokPerSec: 2000 },
+  rtx4090: { pricePerHr: 0.89, tokPerSec: 1800 },
+  rtx3090: { pricePerHr: 0.50, tokPerSec: 1200 },
 };
 
 // Hours in an average month if one GPU runs continuously (24 * 365 / 12).
@@ -688,7 +689,10 @@ function recalc() {
   // the API bill scales linearly with volume. They cross where:
   //   apiCostPerReq * N = 730 * gpuHr
   const flatSelfHost = HOURS_PER_MONTH * gpuHr;
-  const breakEvenVol = apiCostPerReq > 0 ? (flatSelfHost / apiCostPerReq) : Infinity;
+  // Past one GPU's capacity both bills grow with volume. If the GPU time for one request
+  // already costs as much as the API call, no volume ever makes self-hosting cheaper.
+  const gpuCostPerReq = outTok / effThroughput / 3600 * gpuHr;
+  const breakEvenVol = apiCostPerReq > gpuCostPerReq ? (flatSelfHost / apiCostPerReq) : Infinity;
 
   // ── Render ──
   $('totalVal').textContent   = fmtMoney(selfHostCost);
@@ -696,7 +700,7 @@ function recalc() {
   $('sumHours').textContent   = fmtInt(gpuHoursNeeded) + ' h';
   $('sumSelfCpm').textContent = fmtMoney(selfCostPerM);
   const lang = (window.sfLang && sfLang.current === 'ko') ? 'ko' : 'en';
-  $('sumBreakeven').textContent = fmtInt(breakEvenVol) + (lang === 'ko' ? ' / 월' : ' / mo');
+  $('sumBreakeven').textContent = !isFinite(breakEvenVol) ? (lang === 'ko' ? '없음' : 'Never') : fmtInt(breakEvenVol) + (lang === 'ko' ? ' / 월' : ' / mo');
 
   // ── Verdict ──
   let verdict;
@@ -707,6 +711,10 @@ function recalc() {
     verdict = lang === 'ko'
       ? '자체 호스팅 우세 — 월 약 ' + fmtMoney(save) + ' 절감'
       : 'Self-hosting wins — saves ~' + fmtMoney(save) + '/mo';
+  } else if (!isFinite(breakEvenVol)) {
+    verdict = lang === 'ko'
+      ? 'API 우세 — 요청 한 건의 GPU 비용이 API보다 비싸서, 요청이 늘어도 뒤집히지 않습니다'
+      : 'API wins at any volume — the GPU time for one request costs more than the API call';
   } else {
     const save = selfHostCost - apiCost;
     verdict = lang === 'ko'

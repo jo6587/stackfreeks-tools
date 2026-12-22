@@ -130,7 +130,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"Managed Database Cost Calculator","description":"Estimate and compare monthly managed PostgreSQL, MySQL, and Redis database pricing across Vultr Managed Databases, DigitalOcean Managed Databases, and AWS RDS based on RAM, storage, and standby (HA) replica.","url":"https://tools.stackfreeks.com/tools/managed-database-cost-calculator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How much does a managed PostgreSQL or MySQL database cost in 2026?","acceptedAnswer":{"@type":"Answer","text":"A small managed database (1 GB RAM, single node, no standby) typically starts around $15/mo on Vultr Managed Databases or DigitalOcean Managed Databases, and roughly $12-15/mo in compute plus storage on AWS RDS with a burstable instance. Costs scale with RAM, vCPU, storage, and whether you enable a high-availability standby replica, which roughly doubles the price. These figures are estimates for planning purposes — always confirm exact pricing on each provider's pricing page before committing."}},{"@type":"Question","name":"Vultr Managed Database vs DigitalOcean vs AWS RDS — which is cheapest?","acceptedAnswer":{"@type":"Answer","text":"At small and mid-size RAM tiers (1-8 GB), Vultr Managed Databases and DigitalOcean Managed Databases are usually the closest in price and both tend to undercut AWS RDS once you factor in RDS's separate gp3 storage billing and Multi-AZ surcharge. At larger tiers the gap can narrow. The exact winner depends on your storage size and whether you need HA, which is why this calculator lets you adjust both before comparing."}},{"@type":"Question","name":"What does a \"managed\" database save you compared to self-hosting on a VPS?","acceptedAnswer":{"@type":"Answer","text":"A managed database service typically includes automated daily backups with point-in-time recovery, automatic minor-version patching and security updates, built-in monitoring and alerting, and one-click high-availability failover to a standby replica. Self-hosting PostgreSQL or MySQL on a plain VPS gives you the same or more raw compute per dollar, but you're responsible for configuring backups, applying patches, and building your own failover — which costs engineering time even if the VPS itself is cheaper."}},{"@type":"Question","name":"What is the HA standby replica option and do I need it?","acceptedAnswer":{"@type":"Answer","text":"A high-availability (HA) or standby replica is a second, continuously synced copy of your database that the provider can fail over to automatically if the primary node has an outage, roughly doubling the monthly cost. It's worth it for production workloads where downtime is costly. For staging, development, or low-traffic side projects, a single-node plan without HA is usually sufficient and keeps costs lower."}},{"@type":"Question","name":"Are the prices in this calculator exact and up to date?","acceptedAnswer":{"@type":"Answer","text":"No — these are estimated, illustrative figures based on publicly published pricing tiers as of 2026, meant to give you a fast ballpark comparison. Managed database pricing changes periodically and varies by region. Always check the current, exact pricing on the Vultr, DigitalOcean, and AWS RDS pricing pages before making a purchasing decision."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How much does a managed PostgreSQL or MySQL database cost in 2026?","acceptedAnswer":{"@type":"Answer","text":"A small managed database (1 GB RAM, single node, no standby) starts at $15.15/mo on DigitalOcean with 10 GB of storage. On AWS RDS a db.t4g.micro is $11.68/mo plus $0.115 per GB, so about $13.98/mo with the 20 GB minimum. Costs scale with RAM, vCPU, storage, and whether you enable a high-availability standby replica, which doubles the price. Prices were read on 2026-12-23. Always confirm exact pricing on each provider's pricing page before committing."}},{"@type":"Question","name":"Vultr Managed Database vs DigitalOcean vs AWS RDS — which is cheapest?","acceptedAnswer":{"@type":"Answer","text":"Between DigitalOcean and AWS RDS it is close, and storage decides it. For PostgreSQL with 4 GB of RAM and 60 GB of storage, RDS is $54.35/mo and DigitalOcean is $60.90/mo. For 8 GB of RAM and 140 GB, DigitalOcean is $122.10/mo and RDS is $132.17/mo. We could not confirm Vultr's current database prices, so check its price page before ruling it out."}},{"@type":"Question","name":"What does a \"managed\" database save you compared to self-hosting on a VPS?","acceptedAnswer":{"@type":"Answer","text":"A managed database service typically includes automated daily backups with point-in-time recovery, automatic minor-version patching and security updates, built-in monitoring and alerting, and one-click high-availability failover to a standby replica. Self-hosting PostgreSQL or MySQL on a plain VPS gives you the same or more raw compute per dollar, but you're responsible for configuring backups, applying patches, and building your own failover — which costs engineering time even if the VPS itself is cheaper."}},{"@type":"Question","name":"What is the HA standby replica option and do I need it?","acceptedAnswer":{"@type":"Answer","text":"A high-availability (HA) or standby replica is a second, continuously synced copy of your database that the provider can fail over to automatically if the primary node has an outage. It doubles the monthly cost on DigitalOcean and AWS. It's worth it for production workloads where downtime is costly. For staging, development, or low-traffic side projects, a single-node plan without HA is usually sufficient and keeps costs lower."}},{"@type":"Question","name":"Are the prices in this calculator exact and up to date?","acceptedAnswer":{"@type":"Answer","text":"The DigitalOcean and AWS prices were read on 2026-12-23 for one region and CPU type. Vultr is shown without a price because we could not confirm it. Prices change and differ by region. Always check the current, exact pricing on the Vultr, DigitalOcean, and AWS RDS pricing pages before making a purchasing decision."}}]}
   </script>
 
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
@@ -184,12 +184,12 @@
 
           <div class="form-group">
             <label data-i18n="tool_engine_lbl">Database engine</label>
-            <select id="engine">
+            <select id="engine" onchange="recalc()">
               <option value="postgres">PostgreSQL</option>
               <option value="mysql">MySQL</option>
               <option value="redis">Redis / Valkey</option>
             </select>
-            <p class="hint" data-i18n="tool_engine_hint">Engine choice doesn't change the tier price much on these providers — it mainly affects which plans are offered.</p>
+            <p class="hint" data-i18n="tool_engine_hint">PostgreSQL and MySQL cost the same on DigitalOcean. On RDS, MySQL is a little cheaper from 8 GB up. RDS has no Redis.</p>
           </div>
 
           <div class="form-group">
@@ -215,7 +215,7 @@
               <input type="checkbox" id="haToggle" onchange="recalc()" />
               <label for="haToggle" data-i18n="tool_ha_lbl">Enable standby replica (High Availability)</label>
             </div>
-            <p class="hint" data-i18n="tool_ha_hint">Adds a synced standby node for automatic failover — roughly doubles the monthly price on all three providers.</p>
+            <p class="hint" data-i18n="tool_ha_hint">Adds a second synced node for automatic failover. DigitalOcean and AWS both bill it like the first node, so the price doubles.</p>
           </div>
         </div>
 
@@ -237,7 +237,7 @@
             </ul>
           </div>
 
-          <p class="disclaimer" data-i18n="tool_disclaimer">Estimates only, based on published 2026 pricing tiers — actual prices vary by region and change over time. Check exact figures on the <a href="https://www.vultr.com/products/managed-databases/" target="_blank" rel="noopener nofollow">Vultr</a>, <a href="https://www.digitalocean.com/pricing/managed-databases" target="_blank" rel="noopener nofollow">DigitalOcean</a>, and <a href="https://aws.amazon.com/rds/pricing/" target="_blank" rel="noopener nofollow">AWS RDS</a> pricing pages before purchasing.</p>
+          <p class="disclaimer" data-i18n="tool_disclaimer">Prices read on 2026-12-23, in USD before tax. DigitalOcean is Standard Edition with regular CPU, AWS is us-east-1 on-demand with gp3 storage. Check the <a href="https://www.vultr.com/products/managed-databases/" target="_blank" rel="noopener nofollow">Vultr</a>, <a href="https://www.digitalocean.com/pricing/managed-databases" target="_blank" rel="noopener nofollow">DigitalOcean</a>, and <a href="https://aws.amazon.com/rds/pricing/" target="_blank" rel="noopener nofollow">AWS RDS</a> pricing pages before you buy.</p>
         </div>
 
       </div>
@@ -261,13 +261,13 @@
   <section class="guide about-section">
     <div class="lang-en">
       <h2 class="guide-title">About this managed database cost calculator</h2>
-      <p>Choosing between a fully managed database service and self-hosting PostgreSQL or MySQL on a plain VPS is one of the first infrastructure decisions a growing app has to make. Managed database pricing on Vultr, DigitalOcean, and AWS RDS is structured differently — RAM/vCPU tiers, included storage allowances, per-GB storage add-ons, and high-availability standby replicas all factor into the final bill in ways that aren't obvious from a single pricing page. This calculator estimates and compares the monthly cost across all three providers side by side, using your RAM tier, storage size, and whether you need an HA replica.</p>
-      <p>It's built for backend engineers and DevOps teams sizing a production PostgreSQL, MySQL, or Redis/Valkey instance, indie hackers deciding whether a managed database is worth the premium over a self-managed one on a Vultr VPS, and anyone comparing "vultr managed database pricing" against DigitalOcean or AWS RDS before committing budget. All figures are estimates based on publicly published 2026 tiers — use them for fast planning, then confirm exact numbers on each provider's pricing page.</p>
+      <p>Choosing between a fully managed database service and self-hosting PostgreSQL or MySQL on a plain VPS is one of the first infrastructure decisions a growing app has to make. Managed database pricing on Vultr, DigitalOcean, and AWS RDS is structured differently — RAM/vCPU tiers, included storage allowances, per-GB storage add-ons, and high-availability standby replicas all factor into the final bill in ways that aren't obvious from a single pricing page. This calculator compares the monthly cost of DigitalOcean and AWS RDS side by side, using your RAM tier, storage size, and whether you need an HA replica.</p>
+      <p>It's built for backend engineers and DevOps teams sizing a production PostgreSQL, MySQL, or Redis/Valkey instance, indie hackers deciding whether a managed database is worth the premium over a self-managed one on a Vultr VPS, and anyone comparing "vultr managed database pricing" against DigitalOcean or AWS RDS before committing budget. Prices were read on 2026-12-23. Confirm them on each provider's pricing page before you buy.</p>
     </div>
     <div class="lang-ko">
       <h2 class="guide-title">매니지드 데이터베이스 비용 계산기 소개</h2>
-      <p>완전 관리형(매니지드) 데이터베이스 서비스와 VPS에 직접 PostgreSQL·MySQL을 셀프 호스팅하는 것 중 선택하는 것은 성장하는 서비스가 처음 마주하는 인프라 결정 중 하나입니다. Vultr, DigitalOcean, AWS RDS의 매니지드 데이터베이스 가격 구조는 서로 달라서 RAM/vCPU 등급, 기본 포함 스토리지, GB당 추가 스토리지 요금, HA 복제본 비용이 최종 청구서에 각각 다르게 반영됩니다. 이 계산기는 RAM 등급, 스토리지 크기, HA 여부를 입력받아 세 제공업체의 월 비용을 나란히 비교합니다.</p>
-      <p>프로덕션 PostgreSQL·MySQL·Redis/Valkey 인스턴스를 산정하는 백엔드 엔지니어와 DevOps 팀, Vultr VPS에서 직접 운영하는 것보다 매니지드 데이터베이스의 프리미엄이 그만한 가치가 있는지 고민하는 1인 개발자, "vultr managed database pricing"을 DigitalOcean·AWS RDS와 비교하려는 모든 사람에게 유용합니다. 모든 수치는 2026년 공개된 요금제를 기준으로 한 추정치이며, 빠른 예산 산정용으로 활용한 뒤 정확한 금액은 각 제공업체의 요금 페이지에서 확인하세요.</p>
+      <p>완전 관리형(매니지드) 데이터베이스 서비스와 VPS에 직접 PostgreSQL·MySQL을 셀프 호스팅하는 것 중 선택하는 것은 성장하는 서비스가 처음 마주하는 인프라 결정 중 하나입니다. Vultr, DigitalOcean, AWS RDS의 매니지드 데이터베이스 가격 구조는 서로 달라서 RAM/vCPU 등급, 기본 포함 스토리지, GB당 추가 스토리지 요금, HA 복제본 비용이 최종 청구서에 각각 다르게 반영됩니다. 이 계산기는 RAM 등급, 스토리지 크기, HA 여부를 입력받아 DigitalOcean과 AWS RDS의 월 비용을 나란히 비교합니다.</p>
+      <p>프로덕션 PostgreSQL·MySQL·Redis/Valkey 인스턴스를 산정하는 백엔드 엔지니어와 DevOps 팀, Vultr VPS에서 직접 운영하는 것보다 매니지드 데이터베이스의 프리미엄이 그만한 가치가 있는지 고민하는 1인 개발자, "vultr managed database pricing"을 DigitalOcean·AWS RDS와 비교하려는 모든 사람에게 유용합니다. 요금은 2026-12-23에 확인했습니다. 구매 전 각 제공업체의 요금 페이지에서 다시 확인하세요.</p>
     </div>
   </section>
 
@@ -290,7 +290,7 @@
         </div>
         <div class="guide-card">
           <h3>4. Compare providers</h3>
-          <div class="guide-desc">The cheapest option is highlighted. If Vultr comes out ahead, claim your free credit to get started.</div>
+          <div class="guide-desc">The cheaper of the two priced providers is highlighted. Vultr is listed without a price until we can confirm it.</div>
         </div>
       </div>
     </div>
@@ -312,7 +312,7 @@
         </div>
         <div class="guide-card">
           <h3>4. 제공업체 비교</h3>
-          <div class="guide-desc">가장 저렴한 옵션이 강조 표시됩니다. Vultr가 가장 저렴하다면 무료 크레딧으로 바로 시작해보세요.</div>
+          <div class="guide-desc">요금을 확인한 두 곳 중 더 싼 쪽이 강조됩니다. Vultr는 요금을 확인할 때까지 값 없이 보여 줍니다.</div>
         </div>
       </div>
     </div>
@@ -329,7 +329,7 @@
             <span>How much does a managed PostgreSQL or MySQL database cost in 2026?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">A small managed database (1 GB RAM, single node, no standby) typically starts around $15/mo on Vultr Managed Databases or DigitalOcean Managed Databases, and roughly $12-15/mo in compute plus storage on AWS RDS with a burstable instance. Costs scale with RAM, vCPU, storage, and whether you enable a high-availability standby replica, which roughly doubles the price. These figures are estimates for planning purposes — always confirm exact pricing on each provider's pricing page before committing.</div>
+          <div class="faq-a">A small managed database (1 GB RAM, single node, no standby) starts at $15.15/mo on DigitalOcean with 10 GB of storage. On AWS RDS a db.t4g.micro is $11.68/mo plus $0.115 per GB, so about $13.98/mo with the 20 GB minimum. Costs scale with RAM, vCPU, storage, and whether you enable a high-availability standby replica, which doubles the price. Prices were read on 2026-12-23. Always confirm exact pricing on each provider's pricing page before committing.</div>
         </div>
 
         <div class="faq-item">
@@ -337,7 +337,7 @@
             <span>Vultr Managed Database vs DigitalOcean vs AWS RDS — which is cheapest?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">At small and mid-size RAM tiers (1-8 GB), Vultr Managed Databases and DigitalOcean Managed Databases are usually the closest in price and both tend to undercut AWS RDS once you factor in RDS's separate gp3 storage billing and Multi-AZ surcharge. At larger tiers the gap can narrow. The exact winner depends on your storage size and whether you need HA, which is why this calculator lets you adjust both before comparing.</div>
+          <div class="faq-a">Between DigitalOcean and AWS RDS it is close, and storage decides it. For PostgreSQL with 4 GB of RAM and 60 GB of storage, RDS is $54.35/mo and DigitalOcean is $60.90/mo. For 8 GB of RAM and 140 GB, DigitalOcean is $122.10/mo and RDS is $132.17/mo. We could not confirm Vultr's current database prices, so check its price page before ruling it out.</div>
         </div>
 
         <div class="faq-item">
@@ -353,7 +353,7 @@
             <span>What is the HA standby replica option and do I need it?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">A high-availability (HA) or standby replica is a second, continuously synced copy of your database that the provider can fail over to automatically if the primary node has an outage, roughly doubling the monthly cost. It's worth it for production workloads where downtime is costly. For staging, development, or low-traffic side projects, a single-node plan without HA is usually sufficient and keeps costs lower.</div>
+          <div class="faq-a">A high-availability (HA) or standby replica is a second, continuously synced copy of your database that the provider can fail over to automatically if the primary node has an outage. It doubles the monthly cost on DigitalOcean and AWS. It's worth it for production workloads where downtime is costly. For staging, development, or low-traffic side projects, a single-node plan without HA is usually sufficient and keeps costs lower.</div>
         </div>
 
         <div class="faq-item">
@@ -361,7 +361,7 @@
             <span>Are the prices in this calculator exact and up to date?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">No — these are estimated, illustrative figures based on publicly published pricing tiers as of 2026, meant to give you a fast ballpark comparison. Managed database pricing changes periodically and varies by region. Always check the current, exact pricing on the Vultr, DigitalOcean, and AWS RDS pricing pages before making a purchasing decision.</div>
+          <div class="faq-a">The DigitalOcean and AWS prices were read on 2026-12-23 for one region and CPU type. Vultr is shown without a price because we could not confirm it. Prices change and differ by region. Always check the current, exact pricing on the Vultr, DigitalOcean, and AWS RDS pricing pages before making a purchasing decision.</div>
         </div>
 
       </div>
@@ -376,7 +376,7 @@
             <span>2026년 매니지드 PostgreSQL·MySQL 데이터베이스는 얼마인가요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">작은 규모(1GB RAM, 단일 노드, 스탠바이 없음)의 경우 Vultr Managed Database나 DigitalOcean Managed Database는 보통 월 $15부터 시작하며, AWS RDS는 버스트 가능한 인스턴스 기준으로 컴퓨팅과 스토리지를 합쳐 약 $12~15/월입니다. RAM, vCPU, 스토리지 크기와 HA 복제본 사용 여부에 따라 비용이 증가하며, HA를 켜면 대략 2배가 됩니다. 이 수치는 예산 산정을 위한 추정치이므로, 결제 전 반드시 각 제공업체의 요금 페이지에서 정확한 가격을 확인하세요.</div>
+          <div class="faq-a">작은 규모(1GB RAM, 단일 노드, 스탠바이 없음)의 경우 DigitalOcean은 스토리지 10GB를 포함해 월 $15.15부터입니다. AWS RDS는 db.t4g.micro가 월 $11.68이고 GB당 $0.115가 더해져, 최소 20GB면 월 $13.98 정도입니다. RAM, vCPU, 스토리지 크기와 HA 복제본 사용 여부에 따라 비용이 증가하며, HA를 켜면 대략 2배가 됩니다. 이 수치는 예산 산정을 위한 추정치이므로, 결제 전 반드시 각 제공업체의 요금 페이지에서 정확한 가격을 확인하세요.</div>
         </div>
 
         <div class="faq-item">
@@ -384,7 +384,7 @@
             <span>Vultr Managed Database, DigitalOcean, AWS RDS 중 어디가 가장 저렴한가요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">1~8GB RAM 등 소·중형 등급에서는 Vultr Managed Database와 DigitalOcean Managed Database의 가격이 가장 비슷하며, RDS의 별도 gp3 스토리지 과금과 Multi-AZ 추가 비용을 고려하면 둘 다 AWS RDS보다 저렴한 경우가 많습니다. 대형 등급에서는 격차가 줄어들 수 있습니다. 정확한 승자는 스토리지 크기와 HA 필요 여부에 따라 달라지므로, 이 계산기에서 두 값을 조정하며 비교해보세요.</div>
+          <div class="faq-a">DigitalOcean과 AWS RDS는 비슷하고 스토리지 크기가 승부를 가릅니다. PostgreSQL 4GB RAM·60GB 스토리지면 RDS가 월 $54.35, DigitalOcean이 월 $60.90입니다. 8GB RAM·140GB면 DigitalOcean이 월 $122.10, RDS가 월 $132.17입니다. Vultr의 현재 데이터베이스 요금은 확인하지 못했으니 요금 페이지에서 직접 확인하세요.</div>
         </div>
 
         <div class="faq-item">
@@ -400,7 +400,7 @@
             <span>HA 스탠바이 복제본이란 무엇이고, 꼭 필요한가요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">고가용성(HA) 스탠바이 복제본은 프라이머리 노드에 장애가 발생하면 제공업체가 자동으로 전환할 수 있도록 지속적으로 동기화되는 두 번째 사본으로, 월 비용이 대략 2배가 됩니다. 다운타임 비용이 큰 프로덕션 워크로드에는 가치가 있습니다. 스테이징, 개발, 트래픽이 적은 사이드 프로젝트라면 HA 없는 단일 노드 플랜으로도 충분하며 비용을 낮출 수 있습니다.</div>
+          <div class="faq-a">고가용성(HA) 스탠바이 복제본은 프라이머리 노드에 장애가 발생하면 제공업체가 자동으로 전환할 수 있도록 지속적으로 동기화되는 두 번째 사본입니다. DigitalOcean과 AWS에서는 월 비용이 2배가 됩니다. 다운타임 비용이 큰 프로덕션 워크로드에는 가치가 있습니다. 스테이징, 개발, 트래픽이 적은 사이드 프로젝트라면 HA 없는 단일 노드 플랜으로도 충분하며 비용을 낮출 수 있습니다.</div>
         </div>
 
         <div class="faq-item">
@@ -408,7 +408,7 @@
             <span>이 계산기의 가격은 정확하고 최신인가요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">아니요 — 2026년 공개된 요금제를 기반으로 한 예시적인 추정치로, 빠른 개략 비교를 위한 것입니다. 매니지드 데이터베이스 가격은 주기적으로 변경되며 리전에 따라 다릅니다. 구매 결정을 내리기 전 Vultr, DigitalOcean, AWS RDS 요금 페이지에서 현재 정확한 가격을 반드시 확인하세요.</div>
+          <div class="faq-a">DigitalOcean과 AWS 요금은 2026-12-23에 한 리전, 한 CPU 종류로 확인한 값입니다. Vultr는 확인하지 못해 값을 싣지 않았습니다. 요금은 바뀌고 리전마다 다릅니다. 구매 결정을 내리기 전 Vultr, DigitalOcean, AWS RDS 요금 페이지에서 현재 정확한 가격을 반드시 확인하세요.</div>
         </div>
 
       </div>
@@ -499,23 +499,27 @@ window.SF_PAGE_I18N = {
     badge_browser: "Runs in your browser",
     tool_input_label: "Database Config",
     tool_engine_lbl: "Database engine",
-    tool_engine_hint: "Engine choice doesn't change the tier price much on these providers — it mainly affects which plans are offered.",
+    tool_engine_hint: "PostgreSQL and MySQL cost the same on DigitalOcean. On RDS, MySQL is a little cheaper from 8 GB up. RDS has no Redis.",
     tool_ram_lbl: "RAM",
     tool_storage_lbl: "Storage (GB)",
     tool_storage_hint: "Total disk size for your database, including indexes and WAL/binlog overhead.",
     tool_ha_lbl: "Enable standby replica (High Availability)",
-    tool_ha_hint: "Adds a synced standby node for automatic failover — roughly doubles the monthly price on all three providers.",
+    tool_ha_hint: "Adds a second synced node for automatic failover. DigitalOcean and AWS both bill it like the first node, so the price doubles.",
     tool_results_label: "Estimated Monthly Cost",
     tool_save_title: "What \"managed\" saves you vs. self-hosting",
     tool_save_1: "Automated daily backups with point-in-time recovery",
     tool_save_2: "Automatic minor-version patching & security updates",
     tool_save_3: "Built-in monitoring, alerting & slow-query insights",
     tool_save_4: "One-click HA failover instead of building your own",
-    tool_disclaimer: "Estimates only, based on published 2026 pricing tiers — actual prices vary by region and change over time. Check exact figures on the Vultr, DigitalOcean, and AWS RDS pricing pages before purchasing.",
+    tool_disclaimer: "Prices read on 2026-12-23, in USD before tax. DigitalOcean is Standard Edition with regular CPU, AWS is us-east-1 on-demand with gp3 storage. Check the Vultr, DigitalOcean, and AWS RDS pricing pages before you buy.",
     tool_cheapest: "Cheapest",
     tool_per_mo: "/mo",
     tool_ha_short: "HA",
-    tool_vultr_note: "Vultr is the most affordable option for this configuration — claim your free credit below to get started.",
+    tool_none_do: "No Standard Edition plan this large. Its Advanced Edition covers it at a different price.",
+    tool_none_rds: "RDS does not offer Redis. AWS sells it separately as ElastiCache.",
+    tool_none_vultr: "We could not confirm its current prices, so it is left out of the comparison. See Vultr's price page, linked below.",
+    tool_do_note: "DigitalOcean is moving standby nodes and plans above 4 GB to its Advanced Edition (from $130 plus storage). New accounts may not see this plan.",
+    tool_bad_storage: "Enter the storage size as a number, 0 or more.",
     vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)"
   },
   ko: {
@@ -529,122 +533,116 @@ window.SF_PAGE_I18N = {
     badge_browser: "브라우저에서 실행",
     tool_input_label: "데이터베이스 설정",
     tool_engine_lbl: "데이터베이스 엔진",
-    tool_engine_hint: "엔진 선택은 가격에 큰 영향을 주지 않으며, 주로 제공되는 플랜 종류에 영향을 줍니다.",
+    tool_engine_hint: "DigitalOcean은 PostgreSQL과 MySQL 값이 같습니다. RDS는 8GB부터 MySQL이 조금 쌉니다. RDS에는 Redis가 없습니다.",
     tool_ram_lbl: "RAM",
     tool_storage_lbl: "스토리지 (GB)",
     tool_storage_hint: "인덱스와 WAL/binlog 오버헤드를 포함한 총 디스크 크기입니다.",
     tool_ha_lbl: "스탠바이 복제본 사용 (고가용성)",
-    tool_ha_hint: "장애 조치를 위한 동기화된 스탠바이 노드를 추가합니다 — 세 제공업체 모두 월 비용이 대략 2배가 됩니다.",
+    tool_ha_hint: "장애 때 자동으로 넘겨받는 두 번째 노드를 추가합니다. DigitalOcean과 AWS 모두 첫 노드와 같은 값을 받아 월 비용이 2배가 됩니다.",
     tool_results_label: "예상 월 비용",
     tool_save_title: "\"매니지드\"가 셀프 호스팅 대비 절약해주는 것",
     tool_save_1: "시점 복구가 가능한 자동 일일 백업",
     tool_save_2: "자동 마이너 버전 패치 및 보안 업데이트",
     tool_save_3: "내장 모니터링, 알림, 슬로우 쿼리 분석",
     tool_save_4: "직접 구축할 필요 없는 원클릭 HA 장애 조치",
-    tool_disclaimer: "2026년 공개된 요금제를 기반으로 한 추정치입니다 — 실제 가격은 리전에 따라 다르고 시간이 지나면 변경됩니다. 구매 전 Vultr, DigitalOcean, AWS RDS 요금 페이지에서 정확한 금액을 확인하세요.",
+    tool_disclaimer: "2026-12-23에 확인한 요금이며 USD, 세금 별도입니다. DigitalOcean은 Standard Edition 일반 CPU, AWS는 us-east-1 온디맨드와 gp3 스토리지 기준입니다. 구매 전 Vultr, DigitalOcean, AWS RDS 요금 페이지에서 정확한 금액을 확인하세요.",
     tool_cheapest: "최저가",
     tool_per_mo: "/월",
     tool_ha_short: "HA",
-    tool_vultr_note: "이 구성에서는 Vultr가 가장 저렴한 옵션입니다 — 아래에서 무료 크레딧을 받아 바로 시작해보세요.",
+    tool_none_do: "이 크기의 Standard Edition 플랜이 없습니다. Advanced Edition은 요금이 다릅니다.",
+    tool_none_rds: "RDS에는 Redis가 없습니다. AWS는 ElastiCache로 따로 팝니다.",
+    tool_none_vultr: "현재 요금을 확인하지 못해 비교에서 뺐습니다. 아래 Vultr 요금 페이지에서 확인하세요.",
+    tool_do_note: "DigitalOcean은 스탠바이 노드와 4GB 넘는 플랜을 Advanced Edition($130부터, 스토리지 별도)으로 옮기는 중입니다. 새 계정에는 이 플랜이 안 보일 수 있습니다.",
+    tool_bad_storage: "스토리지 크기를 0 이상의 숫자로 입력하세요.",
     vultr_sub: "최대 $300 무료 크레딧 — 30일 유효 (기간 한정 혜택)"
   }
 };
 </script>
 
 <script>
-// ── Illustrative 2026 managed-database pricing tiers (approximate, published-tier based) ──
-// Each tier: ram (GB), vcpu, includedStorageGB, basePrice (single node, USD/mo)
-// pricePerGB: cost for storage beyond includedStorageGB (Vultr/DO) or per-GB billed storage (AWS RDS uses includedStorageGB: 0)
-// haMultiplier: rough single-node -> HA/standby cost multiplier
-
-const PROVIDERS = {
-  vultr: {
-    name: 'Vultr Managed Database',
-    pricePerGB: 0.30,
-    haMultiplier: 2,
-    tiers: {
-      1:  { vcpu: 1, includedStorageGB: 32,  basePrice: 15  },
-      2:  { vcpu: 1, includedStorageGB: 64,  basePrice: 30  },
-      4:  { vcpu: 2, includedStorageGB: 128, basePrice: 60  },
-      8:  { vcpu: 4, includedStorageGB: 256, basePrice: 120 },
-      16: { vcpu: 6, includedStorageGB: 384, basePrice: 240 },
-      32: { vcpu: 8, includedStorageGB: 768, basePrice: 480 },
-    }
-  },
-  digitalocean: {
-    name: 'DigitalOcean Managed Database',
-    pricePerGB: 0.20,
-    haMultiplier: 2,
-    tiers: {
-      1:  { vcpu: 1, includedStorageGB: 10,  basePrice: 15  },
-      2:  { vcpu: 1, includedStorageGB: 25,  basePrice: 30  },
-      4:  { vcpu: 2, includedStorageGB: 38,  basePrice: 60  },
-      8:  { vcpu: 4, includedStorageGB: 115, basePrice: 120 },
-      16: { vcpu: 6, includedStorageGB: 270, basePrice: 235 },
-      32: { vcpu: 8, includedStorageGB: 580, basePrice: 465 },
-    }
-  },
-  aws: {
-    name: 'AWS RDS (on-demand)',
-    pricePerGB: 0.115, // gp3 storage, billed in full (no free allowance)
-    haMultiplier: 2,   // Multi-AZ roughly doubles compute + storage
-    tiers: {
-      1:  { vcpu: 2, includedStorageGB: 0, basePrice: 12  }, // db.t4g.micro-ish
-      2:  { vcpu: 2, includedStorageGB: 0, basePrice: 23  }, // db.t4g.small-ish
-      4:  { vcpu: 2, includedStorageGB: 0, basePrice: 47  }, // db.t4g.medium-ish
-      8:  { vcpu: 2, includedStorageGB: 0, basePrice: 113 }, // db.m6g.large-ish
-      16: { vcpu: 4, includedStorageGB: 0, basePrice: 226 }, // db.m6g.xlarge-ish
-      32: { vcpu: 8, includedStorageGB: 0, basePrice: 451 }, // db.m6g.2xlarge-ish
-    }
-  }
+// Prices read on 2026-12-23, USD per month before tax.
+// DigitalOcean: digitalocean.com/pricing/managed-databases, Standard Edition, Regular CPU. [ram, vcpu, disk included, disk max, price]
+// AWS RDS: us-east-1 on-demand, single AZ, 730 hours. gp3 storage $0.115/GB, 20 GB minimum. [ram, vcpu, class, price]
+// Vultr: its price page could not be read automatically, so no number is shown for it.
+const DO_SQL = [
+  [1, 1, 10, 30, 15.15], [2, 1, 30, 60, 30.45], [4, 2, 60, 120, 60.90],
+  [8, 4, 140, 280, 122.10], [16, 6, 290, 580, 244.35]
+];
+const DO_SQL_PER_GB = 0.215; // sold in 10 GB steps
+const DO_VALKEY = [
+  [1, 1, 10, 10, 15], [2, 1, 30, 30, 30], [4, 2, 60, 60, 60],
+  [8, 4, 140, 140, 120], [16, 6, 290, 290, 240], [32, 8, 600, 600, 480]
+];
+const RDS = {
+  postgres: [[1, 2, 'db.t4g.micro', 11.68], [2, 2, 'db.t4g.small', 23.36], [4, 2, 'db.t4g.medium', 47.45],
+             [8, 2, 'db.m6g.large', 116.07], [16, 4, 'db.m6g.xlarge', 232.14], [32, 8, 'db.m6g.2xlarge', 464.28]],
+  mysql:    [[1, 2, 'db.t4g.micro', 11.68], [2, 2, 'db.t4g.small', 23.36], [4, 2, 'db.t4g.medium', 47.45],
+             [8, 2, 'db.m6g.large', 110.96], [16, 4, 'db.m6g.xlarge', 221.92], [32, 8, 'db.m6g.2xlarge', 443.84]]
 };
+const RDS_PER_GB = 0.115;
 
-function calcProvider(key, ram, storage, ha) {
-  const p = PROVIDERS[key];
-  const tier = p.tiers[ram];
-  const extraStorage = Math.max(0, storage - tier.includedStorageGB);
-  const subtotal = tier.basePrice + (extraStorage * p.pricePerGB);
-  const total = ha ? subtotal * p.haMultiplier : subtotal;
-  return { name: p.name, vcpu: tier.vcpu, total: total };
+// Each quote returns { total, spec } or { none: i18n key }.
+function quoteDO(engine, ram, storage, ha) {
+  const isSql = engine !== 'redis';
+  // A standby needs at least the 2 GB plan. Past a plan's disk limit the next plan up is needed.
+  const plan = (isSql ? DO_SQL : DO_VALKEY).find(function (x) {
+    return x[0] >= ram && x[0] >= (ha ? 2 : 1) && (!isSql || x[3] >= storage);
+  });
+  if (!plan) return { none: 'tool_none_do' };
+  const steps = isSql ? Math.ceil(Math.max(0, storage - plan[2]) / 10) : 0;
+  const node = plan[4] + steps * 10 * DO_SQL_PER_GB;
+  return {
+    total: ha ? node * 2 : node,
+    spec: plan[1] + ' vCPU · ' + plan[0] + ' GB RAM · ' + (plan[2] + steps * 10) + ' GB',
+    note: isSql && (ha || plan[0] > 4) ? 'tool_do_note' : ''
+  };
+}
+
+function quoteRDS(engine, ram, storage, ha) {
+  if (engine === 'redis') return { none: 'tool_none_rds' };
+  const plan = RDS[engine].find(function (x) { return x[0] === ram; });
+  const disk = Math.max(20, storage);
+  const node = plan[3] + disk * RDS_PER_GB;
+  return { total: ha ? node * 2 : node, spec: plan[2] + ' · ' + plan[1] + ' vCPU · ' + ram + ' GB RAM · ' + disk + ' GB' };
 }
 
 function fmtUsd(n) {
-  return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function recalc() {
-  const ram = parseInt(document.getElementById('ram').value, 10);
-  const storage = Math.max(0, parseFloat(document.getElementById('storage').value) || 0);
-  const ha = document.getElementById('haToggle').checked;
-
-  const results = ['vultr', 'digitalocean', 'aws'].map(function (key) {
-    return Object.assign({ key: key }, calcProvider(key, ram, storage, ha));
-  });
-
-  results.sort(function (a, b) { return a.total - b.total; });
-  const cheapestKey = results[0].key;
-
   const lang = window.sfLang ? window.sfLang.current : 'en';
-  const t = Object.assign({}, (window.SF_PAGE_I18N || {})[lang]);
-  const cheapestLabel = t.tool_cheapest || 'Cheapest';
-  const perMo = t.tool_per_mo || '/mo';
-  const haLabel = t.tool_ha_short || 'HA';
+  const t = (window.SF_PAGE_I18N || {})[lang] || window.SF_PAGE_I18N.en;
+  const engine = document.getElementById('engine').value;
+  const ram = parseInt(document.getElementById('ram').value, 10);
+  const input = document.getElementById('storage');
+  const storage = input.value.trim() === '' ? NaN : Number(input.value);
+  const ha = document.getElementById('haToggle').checked;
+  const bad = !(storage >= 0);
+  input.setAttribute('aria-invalid', bad ? 'true' : 'false');
+  if (bad) {
+    document.getElementById('compareRows').innerHTML = '<p class="hint" role="alert">' + t.tool_bad_storage + '</p>';
+    return;
+  }
 
-  const order = ['vultr', 'digitalocean', 'aws'];
-  const html = order.map(function (key) {
-    const r = Object.assign({ key: key }, calcProvider(key, ram, storage, ha));
-    const isWinner = key === cheapestKey;
-    return '' +
-      '<div class="compare-row' + (isWinner ? ' winner' : '') + '">' +
+  const rows = [
+    { name: 'DigitalOcean Managed Database', q: quoteDO(engine, ram, storage, ha) },
+    { name: 'AWS RDS (on-demand)', q: quoteRDS(engine, ram, storage, ha) },
+    { name: 'Vultr Managed Database', q: { none: 'tool_none_vultr' } }
+  ];
+  const priced = rows.filter(function (r) { return r.q.total; });
+  const min = Math.min.apply(null, priced.map(function (r) { return r.q.total; }));
+
+  document.getElementById('compareRows').innerHTML = rows.map(function (r) {
+    const win = priced.length > 1 && r.q.total === min;
+    return '<div class="compare-row' + (win ? ' winner' : '') + '">' +
         '<div>' +
-          '<div class="compare-label">' + r.name + (isWinner ? ' <span class="badge-success">' + cheapestLabel + '</span>' : '') + '</div>' +
-          '<div class="compare-sub">' + r.vcpu + ' vCPU · ' + ram + ' GB RAM' + (ha ? ' · ' + haLabel : '') + '</div>' +
+          '<div class="compare-label">' + r.name + (win ? ' <span class="badge-success">' + t.tool_cheapest + '</span>' : '') + '</div>' +
+          '<div class="compare-sub">' + (r.q.none ? t[r.q.none] : r.q.spec + (ha ? ' · ' + t.tool_ha_short : '') + (r.q.note ? '<br>' + t[r.q.note] : '')) + '</div>' +
         '</div>' +
-        '<span class="compare-val">' + fmtUsd(r.total) + perMo + '</span>' +
+        (r.q.none ? '' : '<span class="compare-val">' + fmtUsd(r.q.total) + t.tool_per_mo + '</span>') +
       '</div>';
   }).join('');
-
-  document.getElementById('compareRows').innerHTML = html;
 }
 
 // FAQ accordion
