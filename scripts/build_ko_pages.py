@@ -23,7 +23,7 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://tools.stackfreeks.com"
-# False (2027-01-05): tools/<slug>/ko/ is closed. _redirects sends it to the English page with a 302, and this
+# False (2026-12-23): tools/<slug>/ko/ is closed. _redirects sends it to the English page with a 302, and this
 # script writes no Korean tool page, sitemap entry, hreflang or language button. Tests, games and /ko/tools/ stay.
 # To reopen: set True, delete the two "/tools/:slug/ko" lines in _redirects, re-run this script.
 TOOLS_KO_OPEN = False
