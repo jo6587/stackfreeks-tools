@@ -1,43 +1,12 @@
 # Number Base Converter — StackFreeks Tools
 
-A free, instant four-way number base converter that runs entirely in the browser. No installs, no server, no dependencies beyond a single shared i18n script.
+Converts whole numbers between binary, octal, decimal and hexadecimal in the browser. Nothing is sent anywhere.
 
 **Live URL:** https://tools.stackfreeks.com/tools/base-converter/
 
-## Features
+- Four boxes, edit any of them. BigInt, up to 10,000 digits.
+- Bit board (8, 16, 32, 64 bits): press a bit to flip it. Signed values use two's complement.
+- The same bits read as a number, a CSS color, a `chmod` mode or an IPv4 address, with a line to paste.
+- Errors show under the box that has them, and the other boxes stay empty until it is fixed.
 
-- **Four-way live conversion** — Binary ↔ Octal ↔ Decimal ↔ Hexadecimal
-- Edit any field and all three others update instantly
-- Hex input is case-insensitive; output is always uppercase
-- **Copy button** on every field with "Copied!" feedback
-- **Character count badge** showing current value length
-- **Quick presets** — 0, 1, 8, 10, 16, 255, 256, 65535, 1048576
-- **Bit-length analysis** — binary digit count, minimum bits needed, and which bit-width (8 / 16 / 32 / >32) the number fits in
-- Real-time input validation per base (Binary: 0–1, Octal: 0–7, Decimal: 0–9, Hex: 0–9 A–F)
-- Negative numbers not supported — shows inline error
-- Clear-all on empty input
-
-## Tech Stack
-
-- Pure HTML/CSS/JS — zero build step, zero npm
-- Hosted on Cloudflare Pages (auto-deploy from `main` branch)
-- Multilingual EN/KO via `/shared/i18n.js` with `window.SF_PAGE_I18N` page overrides
-
-## File Structure
-
-```
-tools/base-converter/
-├── index.html   # Complete single-file tool
-└── README.md    # This file
-```
-
-## Design Tokens
-
-Uses the shared StackFreeks dark-theme token set (`--bg: #0a0a0b`, `--accent: #6366f1`, etc.).
-
-## SEO
-
-- Title: `Number Base Converter — Free Online Tool | StackFreeks`
-- Meta description targets "binary octal decimal hexadecimal converter" keywords
-- Canonical URL set; Open Graph tags included
-- AdSense slot placeholder comment in `<head>`
+`index.html` is the whole tool. Shared parts: `/shared/sf.css`, `/shared/tool-ui.css`, `/shared/tool-ui.js`, `/shared/i18n.js`.
