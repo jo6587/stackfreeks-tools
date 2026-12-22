@@ -31,52 +31,83 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* EXIF Data Remover — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .info-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-    .info-tag { font-size: 12px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); padding: 3px 10px; border-radius: 20px; }
-    .drop-zone { border: 2px dashed var(--border-2); border-radius: var(--radius); padding: 48px 24px; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; position: relative; }
-    .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: var(--accent-soft); }
-    .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
-    .drop-icon { width: 32px; height: 32px; margin: 0 auto 12px; display: block; color: var(--accent-text); }
-    .drop-label { font-size: 15px; font-weight: 500; color: var(--text-1); margin-bottom: 6px; }
-    .drop-hint { font-size: 13px; color: var(--text-3); }
-    .results { margin-top: 24px; }
-    .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-    .results-count { font-size: 13px; color: var(--text-2); }
-    .btn-download-all { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-strong); color: var(--accent-fg); font-size: 13px; font-weight: 600; font-family: var(--font); padding: 8px 16px; border-radius: var(--radius-s); border: none; cursor: pointer; transition: opacity 0.15s; }
-    .btn-download-all:hover { opacity: 0.85; }
-    .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-    .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; position: relative; }
-    .result-card .thumb-wrap { position: relative; aspect-ratio: 4/3; overflow: hidden; background: var(--surface-2); }
-    .result-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .result-badge { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 4px; background: var(--success); color: var(--success-fg); font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 20px; }
-    .result-remove { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border-2); color: var(--text-1); font-size: 13px; line-height: 22px; text-align: center; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s; }
-    .result-remove:hover { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
-    .result-info { padding: 12px 14px; }
-    .result-filename { font-size: 13px; font-weight: 500; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
-    .result-size { font-size: 12px; color: var(--text-2); margin-bottom: 10px; }
-    .btn-download { display: block; width: 100%; text-align: center; background: var(--surface-2); border: 1px solid var(--border-2); color: var(--text-1); font-size: 13px; font-weight: 500; font-family: var(--font); padding: 7px 12px; border-radius: var(--radius-s); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
-    .btn-download:hover { border-color: var(--accent); background: var(--accent-soft); }
-    .processing-indicator { display: none; align-items: center; gap: 10px; margin-top: 16px; font-size: 13px; color: var(--text-2); }
-    .processing-indicator.visible { display: flex; }
-    .spinner { width: 16px; height: 16px; border: 2px solid var(--border-2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
-    @keyframes spin {to { transform: rotate(360deg); }}
-    @media (max-width: 600px) {
-      .results-grid { grid-template-columns: 1fr 1fr; }
+    .tool .card { display: block; height: auto; margin-bottom: 16px; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
+    .tool.drag .card { border-color: var(--accent); }
+    .tool [hidden] { display: none !important; }
+    .nt { color: var(--text-2); font-size: var(--fs-s); line-height: 1.55; }
+    .top { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+    .pickf { position: relative; flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px; cursor: pointer; }
+    .tool.ui44 .pickf input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+    .pickf:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #inErr { margin-bottom: 12px; overflow-wrap: anywhere; }
+    /* the answer */
+    .ans { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+    .ans b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 36px; line-height: 1.12; word-break: keep-all; }
+    .ans .btn { flex: none; padding: 4px 16px; }
+    .end { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding-bottom: 6px; }
+    .end .btn { padding: 4px 14px; }
+    /* what the photo tells, next to what is left */
+    .leak { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; margin: 12px 0; }
+    .pics { display: grid; gap: 10px; align-content: start; }
+    .ph { position: relative; display: grid; place-items: center; min-height: 80px; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); overflow: hidden; }
+    .ph img { display: block; max-width: 100%; max-height: 260px; }
+    .ph span { position: absolute; left: 6px; bottom: 6px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--text-1); font-size: 12px; }
+    .map { border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); }
+    .map svg { display: block; width: 100%; }
+    .map .land { fill: var(--text-3); opacity: .6; } .map .cross { fill: none; stroke: var(--danger); stroke-width: .35; } .map circle { fill: var(--orange); stroke: var(--line); stroke-width: .5; }
+    .facts { width: 100%; border-collapse: collapse; }
+    .facts th { padding: 0 0 4px; color: var(--text-2); font-size: 12px; font-weight: 400; text-align: left; }
+    .facts :is(th, td):last-child { width: 96px; text-align: right; white-space: nowrap; }
+    .facts td { padding: 6px 0; border-top: 1px solid var(--border); font-size: var(--fs-s); vertical-align: middle; }
+    .facts .f { display: flex; align-items: center; gap: 10px; }
+    .facts .f > div { flex: 1; min-width: 0; }
+    .facts .ico { display: inline-block; flex: none; width: 18px; height: 18px; vertical-align: -4px; }
+    .facts small { display: block; color: var(--text-2); font-size: 12px; line-height: 1.35; }
+    .facts b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; overflow-wrap: anywhere; }
+    .facts td img { flex: none; width: 64px; border: 1px solid var(--border-2); border-radius: 4px; }
+    .facts .ok { color: var(--good-fg); font-weight: 700; } .facts .ok .ico { margin-right: 4px; } .facts .bad { color: var(--danger); font-weight: 700; }
+    /* the file from first byte to last: orange is cut out */
+    .strip { display: flex; height: 18px; margin-top: 10px; border: 1px solid var(--border-2); border-radius: 5px; overflow: hidden; }
+    .strip i { flex: 1 1 0; min-width: 4px; background: var(--butter); } .strip .cut { background: var(--orange); }
+    .leg { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; color: var(--text-2); font-size: 12px; }
+    .leg span:not(.px)::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1px solid var(--border-2); border-radius: 3px; background: var(--butter); vertical-align: -1px; }
+    .leg .c::before { background: var(--orange) !important; }
+    .tool.ui44 .plain { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-s); font-weight: 400; cursor: pointer; }
+    .plain input { width: 18px; height: 18px; accent-color: var(--accent-strong); }
+    #all summary { display: flex; align-items: center; min-height: 44px; font-size: var(--fs-s); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .allw { max-height: 320px; overflow: auto; border: 1px solid var(--border-2); border-radius: var(--radius-s); }
+    #allt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+    #allt :is(th, td) { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    #allt th { width: 42%; font-weight: 400; color: var(--text-2); } #allt td { font-family: var(--font-mono); }
+    .lh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; } .lh h2 { flex: 1; font-size: var(--fs-m); white-space: nowrap; } .lh .btn { padding: 4px 14px; }
+    #rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 0; list-style: none; }
+    #rows li { display: flex; align-items: center; gap: 6px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-s); } #rows .on { border-color: var(--accent); }
+    #rows .pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--text-1); font: inherit; font-size: var(--fs-s); text-align: left; cursor: pointer; }
+    #rows img { flex: none; width: 48px; height: 44px; border-radius: 4px; object-fit: cover; }
+    #rows span { min-width: 0; } #rows b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #rows small { color: var(--text-2); font-size: 12px; }
+    #rows .btn { flex: none; width: 44px; padding: 0; justify-content: center; }
+    @media (max-width: 700px) {
+      .tool .card { padding: 14px; }
+      .top { gap: 10px; margin-bottom: 8px; } .top .nt { font-size: 12px; line-height: 1.35; }
+      .tool .eg-row { gap: 6px; margin-bottom: 6px; } .tool .eg-row button { padding: 4px 10px; }
+      .ans b { font-size: 25px; } .ans .btn { padding: 4px 12px; }
+      .leak { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0; }
+      .pics { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } .pics:has(.map[hidden]) { grid-template-columns: 1fr; }
+      .ph img { max-height: 106px; } .ph span { left: 3px; bottom: 3px; padding: 0 4px; } .map { align-self: center; }
+      .facts td { padding: 4px 0; } .facts :is(th, td):last-child { width: 78px; }
     }
-    @media (max-width: 400px) {
-      .results-grid { grid-template-columns: 1fr; }
-    }
-    .info-card-inner { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 16px; }
-    .info-card-title { font-size: 12px; font-weight: 600; color: var(--success-fg); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
-  </style>  <script type="application/ld+json">
+  </style>
+  <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"EXIF Data Remover","description":"Remove EXIF data, GPS location, and camera metadata from photos free online. Works in your browser — no upload to server needed.","url":"https://tools.stackfreeks.com/tools/exif-remover/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is EXIF data and why should I remove it?","acceptedAnswer":{"@type":"Answer","text":"EXIF (Exchangeable Image File Format) data is metadata embedded in photo files by cameras and smartphones. It can include your precise GPS coordinates, the exact date and time a photo was taken, your device model, and even software details. Removing it protects your privacy — especially important before posting photos online, since the GPS data can reveal your home address or daily routines."}},{"@type":"Question","name":"Does removing EXIF data affect image quality?","acceptedAnswer":{"@type":"Answer","text":"No. The tool cuts the metadata blocks out of the file and copies the picture data byte for byte, so JPG, PNG and WebP keep exactly the same pixels, transparency and colour profile. If a JPG was marked as rotated, one orientation tag is kept so that it is not shown sideways."}},{"@type":"Question","name":"How do I remove GPS location from a photo before posting online?","acceptedAnswer":{"@type":"Answer","text":"Simply drag your photo into the drop zone above and click Download. The output file will have no GPS coordinates. This works for photos taken on iPhones, Android phones, and digital cameras. Social media platforms like Instagram partially strip EXIF, but relying on them is risky — remove it yourself first for guaranteed privacy."}},{"@type":"Question","name":"Can I remove EXIF data from multiple photos at once for free?","acceptedAnswer":{"@type":"Answer","text":"Yes — this tool supports batch processing at no cost. Select multiple files using the file picker (Ctrl+click or Cmd+click) or drag a selection of photos into the drop zone. Use the \"Download All\" button that appears when two or more files are processed to save them all in one click."}},{"@type":"Question","name":"Is it safe to share photos with EXIF data on social media?","acceptedAnswer":{"@type":"Answer","text":"It depends on the platform, but it is best practice to strip EXIF before uploading. While Facebook and Instagram do remove most EXIF on upload, some platforms do not. More importantly, GPS metadata embedded in photos shared directly via messaging apps (WhatsApp, email, AirDrop) is preserved and can expose your exact location to anyone who receives the file."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is EXIF data and why should I remove it?","acceptedAnswer":{"@type":"Answer","text":"EXIF is a small block of notes that a camera or phone writes into the photo file. It can hold the place, the time, the device and its serial number. Anyone who gets the file can read it, so a photo taken at home can show where you live."}},{"@type":"Question","name":"Does removing EXIF data affect image quality?","acceptedAnswer":{"@type":"Answer","text":"No. The tool cuts the hidden blocks out and copies the picture data byte for byte, so pixels, transparency and colour profile stay the same. It then compares the picture data of both files. If they differ, you get no file. HDR photos lose only the extra brightness layer."}},{"@type":"Question","name":"How do I remove GPS location from a photo before posting online?","acceptedAnswer":{"@type":"Answer","text":"Choose the photo above, check that the “Where” row says Gone, and download the clean file. To stop new photos from saving a place, turn off location for the camera app. Apple explains it in Manage location metadata in Photos."}},{"@type":"Question","name":"Can I remove EXIF data from multiple photos at once for free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose or drop many photos. Each one gets its own row with what was found and what is left. Take them one by one, or all together as one .zip file."}},{"@type":"Question","name":"Is it safe to share photos with EXIF data on social media?","acceptedAnswer":{"@type":"Answer","text":"You cannot be sure. Some services remove hidden details and some keep them, and this can change. A photo sent as a file, for example by email, keeps everything. Cleaning it first means you do not depend on the service."}},{"@type":"Question","name":"Why is one mark kept in some photos?","acceptedAnswer":{"@type":"Answer","text":"Phones often save a photo sideways and add a mark that says which way is up. Without it the photo would lie on its side. The tool writes a new block with only that mark, a number from 2 to 8."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -119,47 +150,43 @@
     </div>
   </header>
 
-  <main id="main" tabindex="-1" class="tool wrap-tool info-card tool-body">
-    <div class="info-card-inner">
-      <div class="info-card-title">
-        <div class="lang-en">What gets removed</div>
-        <div class="lang-ko">제거되는 메타데이터</div>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card">
+      <div class="top">
+        <label class="btn btn-secondary pickf"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-upload"/></svg><span data-i18n="x_open">Choose photos</span><input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple></label>
+        <span class="nt" data-i18n="x_drop">JPG, PNG, WebP. Or drop them here. Nothing is uploaded.</span>
       </div>
-      <div class="info-tags">
-        <span class="info-tag" data-i18n="x_gps_location">GPS Location</span>
-        <span class="info-tag" data-i18n="x_camera_model_serial">Camera Model &amp; Serial</span>
-        <span class="info-tag" data-i18n="x_date_time">Date &amp; Time</span>
-        <span class="info-tag" data-i18n="x_aperture_iso_shutter_speed">Aperture / ISO / Shutter Speed</span>
-        <span class="info-tag" data-i18n="x_software_used">Software Used</span>
-        <span class="info-tag" data-i18n="x_author_copyright">Author / Copyright</span>
-        <span class="info-tag" data-i18n="x_thumbnail_preview">Thumbnail Preview</span>
+      <div class="error-text" id="inErr" role="alert" hidden></div>
+      <div class="eg-row" role="group" aria-label="Samples" data-i18n-aria="x_eg">
+        <button type="button" data-eg="phone" aria-pressed="true" data-i18n="x_eg_phone">Phone</button>
+        <button type="button" data-eg="side" aria-pressed="false" data-i18n="x_eg_side">Sideways</button>
+        <button type="button" data-eg="edited" aria-pressed="false" data-i18n="x_eg_edited">Edited</button>
+        <button type="button" data-eg="ai" aria-pressed="false" data-i18n="x_eg_ai">AI image</button>
       </div>
-    </div>
-  
-    <!-- Drop zone -->
-    <div class="drop-zone" id="dropZone">
-      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple />
-      <svg class="ico drop-icon" aria-hidden="true"><use href="/shared/icons.svg#i-file-image"/></svg>
-      <div class="drop-label" data-i18n="drop_label">Drop photos here or click to select</div>
-      <div class="drop-hint lang-en">Supports JPG, PNG, WebP &mdash; multiple files OK</div>
-      <div class="drop-hint lang-ko">JPG, PNG, WebP 지원 — 여러 파일 동시 선택 가능</div>
-    </div>
-    <div class="error-text" id="inErr" role="alert" style="margin-top:12px" hidden></div>
-
-    <!-- Processing indicator -->
-    <div class="processing-indicator" id="processingIndicator">
-      <div class="spinner"></div>
-      <span class="lang-en">Processing images…</span>
-      <span class="lang-ko">이미지 처리 중…</span>
-    </div>
-
-    <!-- Results -->
-    <div class="results" id="results" hidden>
-      <div class="results-header">
-        <div class="results-count" id="resultsCount"></div>
-        <button class="btn-download-all" id="downloadAllBtn" hidden data-i18n="download_all_btn">Download All</button>
+      <div class="ans" id="ans">
+        <div aria-live="polite"><b id="big">…</b></div>
+        <button type="button" class="btn btn-primary" id="dl" data-i18n="x_dl">Download</button>
       </div>
-      <div class="results-grid" id="resultsGrid"></div>
+      <div class="leak" id="view">
+        <div class="pics">
+          <div class="ph"><img id="ph" alt=""><span id="tag" data-i18n="x_sample">Sample</span></div>
+          <div class="map" id="map"></div>
+        </div>
+        <div>
+          <table class="facts"><thead><tr><th data-i18n="x_h1">What your photo tells</th><th data-i18n="x_h2">Clean file</th></tr></thead><tbody id="facts"></tbody></table>
+          <div class="strip" id="strip" aria-hidden="true"></div>
+          <p class="leg"><span class="c" id="cutn"></span><span id="keepn"></span><span class="px" id="phn"></span></p>
+        </div>
+      </div>
+      <p class="nt" id="sub"></p>
+      <p class="nt" id="egn" data-i18n="x_eg_note">The sample is drawn by code. Its name, device and place are made up, and the point is in open sea.</p>
+      <p class="nt" id="dated" hidden data-i18n="x_dated">The file name looks like a date. Plain names hide it.</p>
+      <div class="end"><label class="plain"><input type="checkbox" id="plain"><span data-i18n="x_plain">Use plain file names (photo-1.jpg)</span></label><button type="button" class="btn btn-secondary" id="share" data-i18n="x_share" hidden>Share this photo</button></div>
+      <details id="all"><summary id="allsum"></summary><div class="allw"><table id="allt"></table></div></details>
+    </div>
+    <div class="card" id="list" hidden>
+      <div class="lh"><h2 id="lh"></h2><button type="button" class="btn btn-primary" id="zip" data-i18n="x_zip">Download all (.zip)</button><button type="button" class="btn btn-secondary" id="clear" data-i18n="x_clear">Clear</button></div>
+      <ul id="rows"></ul>
     </div>
   </main>
 
@@ -183,20 +210,20 @@
       <h2 class="guide-title">How to use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Select your photo(s)</h3>
-          <p>Click the drop zone or drag &amp; drop JPG, PNG, or WebP images. You can process multiple files at once.</p>
+          <h3>1. Choose photos</h3>
+          <p>Pick one or many, drop them on the page, or paste one. They stay on your device.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Metadata is automatically stripped</h3>
-          <p>The EXIF, GPS, XMP and comment blocks are cut out of the file. The picture data itself is copied as it is, without compressing it again.</p>
+          <h3>2. See what they tell</h3>
+          <p>Place, time, device, name, words and the small copy inside are listed in plain rows.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Check the clean preview</h3>
-          <p>The result card shows a preview of the cleaned image. Confirm the EXIF Removed badge appears.</p>
+          <h3>3. Check the second column</h3>
+          <p>The new file is read again. The right column shows what is really left in it.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Download the clean photo</h3>
-          <p>Click Download to save the metadata-free file. Safe to share on social media, dating apps, or email.</p>
+          <h3>4. Take the clean file</h3>
+          <p>Download it, share it from your phone, or take many at once as a .zip.</p>
         </div>
       </div>
     </div>
@@ -204,70 +231,115 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 사진 선택</h3>
-          <p>드롭 존을 클릭하거나 JPG, PNG, WebP 이미지를 드래그 앤 드롭하세요. 여러 파일을 동시에 처리할 수 있습니다.</p>
+          <h3>1. 사진 고르기</h3>
+          <p>한 장이나 여러 장을 고르거나, 끌어 놓거나, 붙여 넣으세요. 사진은 기기 안에만 있어요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 메타데이터 자동 제거</h3>
-          <p>파일에서 EXIF·GPS·XMP·주석 조각만 잘라내요. 그림 데이터는 다시 압축하지 않고 그대로 옮겨요.</p>
+          <h3>2. 무엇이 새는지 보기</h3>
+          <p>위치, 시각, 기기, 이름, 글, 속에 든 작은 사진을 한 줄씩 보여 줘요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 정리된 미리보기 확인</h3>
-          <p>결과 카드에서 정리된 이미지 미리보기를 확인하세요. EXIF 제거됨 배지가 표시됩니다.</p>
+          <h3>3. 오른쪽 칸 확인하기</h3>
+          <p>새 파일을 다시 읽어요. 오른쪽 칸은 그 파일에 실제로 남은 것이에요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 정리된 사진 다운로드</h3>
-          <p>다운로드를 클릭해 메타데이터가 없는 파일을 저장하세요. SNS, 앱, 이메일에 안전하게 공유할 수 있습니다.</p>
+          <h3>4. 지운 파일 받기</h3>
+          <p>내려받거나, 폰에서 바로 공유하거나, 여러 장이면 .zip 하나로 받으세요.</p>
         </div>
       </div>
     </div>
   </section>
 
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2>What is cut, and what stays</h2>
+      <p>The tool walks through the file block by block, as the format documents describe: <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf" target="_blank" rel="noopener">JPEG (ITU T.81)</a>, <a href="https://www.w3.org/TR/png-3/" target="_blank" rel="noopener">PNG (W3C)</a>, <a href="https://developers.google.com/speed/webp/docs/riff_container" target="_blank" rel="noopener">WebP</a>. Then it opens the new file and reads it again. The “left” number comes from that second reading.</p>
+      <div class="tbl"><table>
+        <tr><th>Cut</th><td>EXIF, GPS, XMP, IPTC, comments, PNG text and time, the small preview copy, maker notes, Content Credentials, and anything after the end of the picture (a second photo or a short video).</td></tr>
+        <tr><th>Kept</th><td>The picture data byte for byte, the colour profile, and the mark that says which way is up, if the photo needs it.</td></tr>
+      </table></div>
+      <p>Tag names follow the <a href="https://exiftool.org/TagNames/EXIF.html" target="_blank" rel="noopener">ExifTool EXIF</a> and <a href="https://exiftool.org/TagNames/GPS.html" target="_blank" rel="noopener">GPS</a> lists. The dot map is made from <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> land shapes and is part of this page, so your location is not sent to a map service.</p>
+      <h3>When this is not enough</h3>
+      <ul>
+        <li>What you can see in the picture stays: faces, signs, a house number, a window view.</li>
+        <li>PNG can keep colours behind transparent areas. The <a href="https://www.w3.org/TR/png-3/#Privacy-considerations" target="_blank" rel="noopener">PNG standard warns about this</a>. To hide something, paint over it.</li>
+        <li>HDR photos lose the extra brightness layer, because it is <a href="https://developer.android.com/media/platform/hdr-image-format" target="_blank" rel="noopener">stored as a second picture</a>. The normal picture is the same.</li>
+        <li>An invisible watermark inside the pixels is not found or removed.</li>
+        <li>HEIC, TIFF, RAW and video files are not supported.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>무엇을 떼고 무엇을 남기나요</h2>
+      <p>형식 문서에 적힌 대로 파일을 조각 단위로 훑어요: <a href="https://www.w3.org/Graphics/JPEG/itu-t81.pdf" target="_blank" rel="noopener">JPEG(ITU T.81)</a>, <a href="https://www.w3.org/TR/png-3/" target="_blank" rel="noopener">PNG(W3C)</a>, <a href="https://developers.google.com/speed/webp/docs/riff_container" target="_blank" rel="noopener">WebP</a>. 그런 다음 새 파일을 다시 열어 읽어요. “남음” 숫자는 이 두 번째 읽기에서 나온 값이에요.</p>
+      <div class="tbl"><table>
+        <tr><th>떼요</th><td>EXIF, GPS, XMP, IPTC, 주석, PNG 글과 시각, 작은 미리보기 사진, 제조사 기록, 콘텐츠 자격 증명(C2PA), 그림이 끝난 뒤에 붙은 것(두 번째 사진이나 짧은 영상).</td></tr>
+        <tr><th>남겨요</th><td>그림 데이터는 바이트 그대로, 색 프로필, 그리고 필요한 사진이면 어느 쪽이 위인지 알리는 표시.</td></tr>
+      </table></div>
+      <p>항목 이름은 ExifTool의 <a href="https://exiftool.org/TagNames/EXIF.html" target="_blank" rel="noopener">EXIF</a>와 <a href="https://exiftool.org/TagNames/GPS.html" target="_blank" rel="noopener">GPS</a> 목록을 따라요. 점 지도는 <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a> 땅 모양으로 만들어 이 페이지에 넣었어요. 그래서 위치를 지도 서비스로 보내지 않아요.</p>
+      <h3>이것만으로 부족한 때</h3>
+      <ul>
+        <li>사진에 보이는 것은 그대로예요: 얼굴, 간판, 집 번호, 창밖 풍경.</li>
+        <li>PNG는 투명한 부분 뒤에 색이 남아 있을 수 있어요. <a href="https://www.w3.org/TR/png-3/#Privacy-considerations" target="_blank" rel="noopener">PNG 표준도 이 점을 경고해요</a>. 숨기려면 위에 덧칠하세요.</li>
+        <li>HDR 사진은 밝기를 더해 주는 층이 빠져요. <a href="https://developer.android.com/media/platform/hdr-image-format" target="_blank" rel="noopener">두 번째 그림으로 저장</a>되기 때문이에요. 보통 화면에서 보는 그림은 같아요.</li>
+        <li>픽셀 속에 숨긴 보이지 않는 워터마크는 찾거나 지우지 못해요.</li>
+        <li>HEIC, TIFF, RAW, 동영상은 받지 않아요.</li>
+      </ul>
+    </div>
+  </section>
+
   <section class="faq">
     <div class="lang-en">
-      <h2 class="faq-title">Frequently Asked Questions</h2>
+      <h2 class="faq-title">FAQ</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is EXIF data and why should I remove it?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">EXIF (Exchangeable Image File Format) data is metadata embedded in photo files by cameras and smartphones. It can include your precise GPS coordinates, the exact date and time a photo was taken, your device model, and even software details. Removing it protects your privacy — especially important before posting photos online, since the GPS data can reveal your home address or daily routines.</div>
+        <div class="faq-a">EXIF is a small block of notes that a camera or phone writes into the photo file. It can hold the place, the time, the device and its serial number. Anyone who gets the file can read it, so a photo taken at home can show where you live.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Does removing EXIF data affect image quality?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">No. The tool cuts the metadata blocks out of the file and copies the picture data byte for byte, so JPG, PNG and WebP keep exactly the same pixels, transparency and colour profile. If a JPG was marked as rotated, one orientation tag is kept so that it is not shown sideways.</div>
+        <div class="faq-a">No. The tool cuts the hidden blocks out and copies the picture data byte for byte, so pixels, transparency and colour profile stay the same. It then compares the picture data of both files. If they differ, you get no file. HDR photos lose only the extra brightness layer.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I remove GPS location from a photo before posting online?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Simply drag your photo into the drop zone above and click Download. The output file will have no GPS coordinates. This works for photos taken on iPhones, Android phones, and digital cameras. Social media platforms like Instagram partially strip EXIF, but relying on them is risky — remove it yourself first for guaranteed privacy.</div>
+        <div class="faq-a">Choose the photo above, check that the “Where” row says Gone, and download the clean file. To stop new photos from saving a place, turn off location for the camera app. Apple explains it in <a href="https://support.apple.com/guide/personal-safety/manage-location-metadata-in-photos-ips0d7a5df82/web" target="_blank" rel="noopener">Manage location metadata in Photos</a>.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can I remove EXIF data from multiple photos at once for free?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes — this tool supports batch processing at no cost. Select multiple files using the file picker (Ctrl+click or Cmd+click) or drag a selection of photos into the drop zone. Use the "Download All" button that appears when two or more files are processed to save them all in one click.</div>
+        <div class="faq-a">Yes. Choose or drop many photos. Each one gets its own row with what was found and what is left. Take them one by one, or all together as one .zip file.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Is it safe to share photos with EXIF data on social media?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">It depends on the platform, but it is best practice to strip EXIF before uploading. While Facebook and Instagram do remove most EXIF on upload, some platforms do not. More importantly, GPS metadata embedded in photos shared directly via messaging apps (WhatsApp, email, AirDrop) is preserved and can expose your exact location to anyone who receives the file.</div>
+        <div class="faq-a">You cannot be sure. Some services remove hidden details and some keep them, and this can change. A photo sent as a file, for example by email, keeps everything. Cleaning it first means you do not depend on the service.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Why is one mark kept in some photos?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Phones often save a photo sideways and add a mark that says which way is up. Without it the photo would lie on its side. The tool writes a new block with only that mark, a number from 2 to 8.</div>
       </div>
     </div>
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>EXIF 데이터란 무엇이며 왜 제거해야 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">EXIF(Exchangeable Image File Format) 데이터는 카메라와 스마트폰이 사진 파일에 내장하는 메타데이터입니다. 정확한 GPS 좌표, 촬영 날짜와 시간, 기기 모델, 소프트웨어 정보 등이 포함될 수 있습니다. 특히 사진을 온라인에 게시하기 전에 제거하면 프라이버시를 보호할 수 있으며, GPS 데이터가 집 주소나 일상 경로를 노출할 수 있습니다.</div>
+        <div class="faq-a">EXIF는 카메라나 폰이 사진 파일 안에 적어 두는 작은 메모예요. 위치, 시각, 기기 이름, 일련번호가 들어갈 수 있어요. 파일을 받은 사람은 누구나 읽을 수 있어서, 집에서 찍은 사진은 사는 곳을 알려 줄 수 있어요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>EXIF 데이터를 제거하면 이미지 품질에 영향이 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">영향이 없어요. 파일에서 메타데이터 조각만 잘라내고 그림 데이터는 그대로 옮기기 때문에, JPG·PNG·WebP 모두 픽셀과 투명도, 색 프로필이 원본과 똑같아요. 회전 표시가 있던 JPG는 옆으로 눕지 않도록 방향 표시 하나만 남겨요.</div>
+        <div class="faq-a">없어요. 숨은 조각만 떼고 그림 데이터는 바이트 그대로 옮겨서 픽셀, 투명도, 색 프로필이 같아요. 그다음 두 파일의 그림 데이터를 서로 견줘 보고, 다르면 파일을 주지 않아요. HDR 사진은 밝기를 더해 주는 층만 빠져요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>온라인에 게시하기 전에 사진에서 GPS 위치를 제거하는 방법은?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">위의 드롭 존에 사진을 드래그하고 다운로드를 클릭하세요. 출력 파일에는 GPS 좌표가 없습니다. iPhone, 안드로이드 폰, 디지털 카메라로 찍은 사진 모두 지원됩니다. 인스타그램 같은 SNS는 일부 EXIF를 제거하지만 완전하지 않으므로 직접 제거하는 것이 안전합니다.</div>
+        <div class="faq-a">위에서 사진을 고르고 “어디서” 줄이 없음으로 나오는지 본 뒤 지운 파일을 내려받으세요. 새 사진에 위치가 저장되지 않게 하려면 카메라 앱의 위치 권한을 끄세요. Apple은 <a href="https://support.apple.com/guide/personal-safety/manage-location-metadata-in-photos-ips0d7a5df82/web" target="_blank" rel="noopener">사진 앱에서 위치 메타데이터 관리하기</a>에서 설명해요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>여러 사진의 EXIF 데이터를 한 번에 무료로 제거할 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네, 이 도구는 무료로 일괄 처리를 지원합니다. 파일 선택기에서 Ctrl+클릭(Mac: Cmd+클릭)으로 여러 파일을 선택하거나 드롭 존으로 여러 사진을 드래그하세요. 2개 이상 파일 처리 시 나타나는 "모두 다운로드" 버튼으로 한 번에 저장할 수 있습니다.</div>
+        <div class="faq-a">네. 여러 장을 고르거나 끌어 놓으세요. 사진마다 무엇을 찾았고 무엇이 남았는지 한 줄씩 나와요. 하나씩 받거나 .zip 파일 하나로 모두 받을 수 있어요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>EXIF 데이터가 있는 사진을 SNS에 공유하는 것은 안전한가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">플랫폼에 따라 다르지만, 업로드 전에 EXIF를 제거하는 것이 좋습니다. 페이스북과 인스타그램은 업로드 시 대부분의 EXIF를 제거하지만 일부 플랫폼은 그렇지 않습니다. 더 중요한 것은, 카카오톡·이메일·에어드롭 등으로 직접 공유하면 GPS 메타데이터가 그대로 전달되어 수신자가 정확한 위치를 알 수 있습니다.</div>
+        <div class="faq-a">확실하지 않아요. 숨은 정보를 지우는 서비스도 있고 남기는 서비스도 있고, 이 방식은 바뀔 수 있어요. 이메일처럼 파일로 보내면 모두 그대로 전해져요. 먼저 지워 두면 서비스에 기대지 않아도 돼요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>어떤 사진에는 왜 표시 하나가 남나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">폰은 사진을 눕혀서 저장하고 어느 쪽이 위인지 알리는 표시를 붙일 때가 많아요. 이 표시가 없으면 사진이 옆으로 누워요. 그래서 이 표시(2~8 사이 숫자)만 담은 새 조각을 써요.</div>
       </div>
     </div>
   </section>
@@ -318,9 +390,6 @@
   <script>
     window.SF_PAGE_I18N = {
       en: {
-        x_done_one: "{n} image cleaned",
-        x_done_many: "{n} images cleaned",
-        x_rotate: "Only the “which way is up” tag is kept, so the photo is not shown sideways.",
         cat_image: "Image Tools",
         more_tools: "More image tools",
         all_in_cat: "All Image Tools tools",
@@ -329,23 +398,69 @@
         badge_free: "Free",
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
-        nav_back:         '← All Tools',
-        drop_label:       'Drop photos here or click to select',
-        download_btn:     'Download',
-        download_all_btn: 'Download All',
-        removed_badge:    'EXIF Removed',
-        x_aperture_iso_shutter_speed: "Aperture / ISO / Shutter Speed",
-        x_author_copyright: "Author / Copyright",
-        x_camera_model_serial: "Camera Model & Serial",
-        x_date_time: "Date & Time",
-        x_gps_location: "GPS Location",
-        x_software_used: "Software Used",
-        x_thumbnail_preview: "Thumbnail Preview"
+        nav_back: '← All Tools',
+        x_open: "Choose photos",
+        x_drop: "JPG, PNG, WebP. Or drop them here. Nothing is uploaded.",
+        x_eg: "Samples",
+        x_eg_note: "The sample is drawn by code. Its name, device and place are made up, and the point is in open sea.",
+        x_eg_phone: "Phone",
+        x_eg_side: "Sideways",
+        x_eg_edited: "Edited",
+        x_eg_ai: "AI image",
+        x_dl: "Download",
+        x_share: "Share this photo",
+        x_sample: "Sample",
+        x_h1: "What your photo tells",
+        x_h2: "Clean file",
+        x_plain: "Use plain file names (photo-1.jpg)",
+        x_dated: "The file name looks like a date. Plain names hide it.",
+        x_zip: "Download all (.zip)",
+        x_clear: "Clear",
+        x_big1: "1 hidden detail, {m} left",
+        x_big: "{n} hidden details, {m} left",
+        x_bar: "{n} found, {m} left",
+        x_big0: "Nothing hidden",
+        x_sub: "Send {f}. The original on your device still has everything.",
+        x_sub0: "This photo has no hidden details. You can share it as it is.",
+        x_none: "No photo to show",
+        x_busy: "Reading {i} of {n}…",
+        x_noread: "could not be read. Choose it again.",
+        x_fix_heic: " Turn it into a JPG first with our HEIC to JPG tool.",
+        x_fix_other: " Open it in an image app and save it as JPG or PNG first.",
+        x_fix_none: "",
+        x_fix_broken: " Copy the photo from the phone or camera again.",
+        x_g_place: "Where",
+        x_g_time: "When",
+        x_g_device: "Which device",
+        x_g_who: "Who",
+        x_g_words: "Words inside",
+        x_g_thumb: "Small copy inside",
+        x_g_extra: "Added after the picture",
+        x_g_program: "Which program",
+        x_g_other: "Everything else",
+        x_g_turn: "Which way is up",
+        x_turn: "Turned photo",
+        x_kept: "Kept",
+        x_near: "Exact to about {m} m, says the file",
+        x_thumb_note: "It can show what you cropped out",
+        x_other_1: "1 more detail",
+        x_other_n: "{n} more details, such as camera settings",
+        x_gone: "Gone",
+        x_gone0: "Clean",
+        x_nothing: "No hidden details found",
+        x_map: "World map with the place in the photo marked",
+        x_cut: "Cut out {a}",
+        x_keep: "Picture {a}, same bytes",
+        x_all: "See all details ({n})",
+        x_empty: "(empty)",
+        x_list: "{n} photos",
+        x_haspl: "had a location",
+        x_rm: "Remove",
+        x_tail_video: "A short video",
+        x_tail_photo: "A second photo",
+        x_tail_other: "Extra bytes"
       },
       ko: {
-        x_done_one: "이미지 {n}개 정리 완료",
-        x_done_many: "이미지 {n}개 정리 완료",
-        x_rotate: "사진이 옆으로 눕지 않도록 방향 표시 하나만 남겼어요.",
         cat_image: "이미지 도구",
         more_tools: "이미지 툴 더 보기",
         all_in_cat: "이미지 도구 전체",
@@ -354,286 +469,503 @@
         badge_free: "무료",
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
-        nav_back:         '← 전체 툴',
-        drop_label:       '사진을 여기에 드롭하거나 클릭하여 선택',
-        download_btn:     '다운로드',
-        download_all_btn: '모두 다운로드',
-        removed_badge:    'EXIF 제거됨',
-        x_aperture_iso_shutter_speed: "조리개 / ISO / 셔터 속도",
-        x_author_copyright: "작성자 / 저작권",
-        x_camera_model_serial: "카메라 모델 & 시리얼",
-        x_date_time: "날짜 & 시간",
-        x_gps_location: "GPS 위치",
-        x_software_used: "사용 소프트웨어",
-        x_thumbnail_preview: "썸네일 미리보기"
+        nav_back: '← 전체 툴',
+        x_open: "사진 고르기",
+        x_drop: "JPG, PNG, WebP. 끌어 놓아도 돼요. 어디에도 올리지 않아요.",
+        x_eg: "예시",
+        x_eg_note: "예시는 코드로 그린 그림이에요. 이름, 기기, 위치는 지어낸 값이고, 표시한 점은 바다 한가운데예요.",
+        x_eg_phone: "폰 사진",
+        x_eg_side: "누운 사진",
+        x_eg_edited: "편집",
+        x_eg_ai: "AI 그림",
+        x_dl: "내려받기",
+        x_share: "이 사진 공유",
+        x_sample: "예시",
+        x_h1: "사진이 알려 주는 것",
+        x_h2: "지운 파일",
+        x_plain: "파일 이름도 평범하게 바꾸기(photo-1.jpg)",
+        x_dated: "파일 이름이 날짜처럼 보여요. 평범한 이름으로 바꾸면 가려져요.",
+        x_zip: "모두 내려받기(.zip)",
+        x_clear: "비우기",
+        x_big1: "숨은 정보 1개, {m}개 남음",
+        x_big: "숨은 정보 {n}개, {m}개 남음",
+        x_bar: "{n}개 발견, {m}개 남음",
+        x_big0: "숨은 정보 없음",
+        x_sub: "보낼 때는 이 파일을 쓰세요: {f}. 기기에 있는 원본에는 정보가 그대로 있어요.",
+        x_sub0: "이 사진에는 숨은 정보가 없어요. 그대로 공유해도 돼요.",
+        x_none: "보여 줄 사진이 없어요",
+        x_busy: "{n}장 중 {i}번째 읽는 중…",
+        x_noread: "읽지 못했어요. 다시 골라 주세요.",
+        x_fix_heic: " 먼저 HEIC → JPG 변환기로 JPG로 바꾸세요.",
+        x_fix_other: " 그림 앱에서 열어 JPG나 PNG로 먼저 저장하세요.",
+        x_fix_none: "",
+        x_fix_broken: " 폰이나 카메라에서 사진을 다시 복사해 보세요.",
+        x_g_place: "어디서",
+        x_g_time: "언제",
+        x_g_device: "어떤 기기로",
+        x_g_who: "누가",
+        x_g_words: "속에 적힌 글",
+        x_g_thumb: "속에 든 작은 사진",
+        x_g_extra: "그림 뒤에 붙은 것",
+        x_g_program: "어떤 프로그램으로",
+        x_g_other: "그 밖의 것",
+        x_g_turn: "어느 쪽이 위인지",
+        x_turn: "돌려서 보여 주는 사진",
+        x_kept: "남김",
+        x_near: "파일에 적힌 오차는 약 {m} m",
+        x_thumb_note: "잘라 낸 부분이 보일 수 있어요",
+        x_other_1: "1개 더",
+        x_other_n: "{n}개 더(카메라 설정 등)",
+        x_gone: "없음",
+        x_gone0: "깨끗함",
+        x_nothing: "숨은 정보를 찾지 못했어요",
+        x_map: "사진 속 위치를 표시한 세계 지도",
+        x_cut: "떼어 낸 조각 {a}",
+        x_keep: "그림 {a}, 바이트까지 같음",
+        x_all: "찾은 정보 모두 보기({n})",
+        x_empty: "(비어 있음)",
+        x_list: "사진 {n}장",
+        x_haspl: "위치 있었음",
+        x_rm: "빼기",
+        x_tail_video: "짧은 영상",
+        x_tail_photo: "두 번째 사진",
+        x_tail_other: "덧붙은 데이터"
       }
     };
   </script>
 
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script src="/shared/img-kind.js?v=20261223a"></script>
-  <script>
-    // ── EXIF Remover core logic ──
-    (function () {
-      const dropZone   = document.getElementById('dropZone');
-      const fileInput  = document.getElementById('fileInput');
-      const resultsEl  = document.getElementById('results');
-      const resultsGrid = document.getElementById('resultsGrid');
-      const resultsCount = document.getElementById('resultsCount');
-      const downloadAllBtn = document.getElementById('downloadAllBtn');
-      const processingIndicator = document.getElementById('processingIndicator');
-
-      // Processed items store: { id, filename, originalSize, dataUrl, mimeType }
-      let items = [];
-      let idCounter = 0;
-
-      // ── Drag & drop events ──
-      dropZone.addEventListener('dragover', function (e) {
-        e.preventDefault();
-        dropZone.classList.add('drag-over');
-      });
-      dropZone.addEventListener('dragleave', function () {
-        dropZone.classList.remove('drag-over');
-      });
-      dropZone.addEventListener('drop', function (e) {
-        e.preventDefault();
-        dropZone.classList.remove('drag-over');
-        handleFiles(e.dataTransfer.files);
-      });
-      fileInput.addEventListener('change', function () {
-        handleFiles(fileInput.files);
-        fileInput.value = ''; // reset so same file can be re-added
-      });
-
-      // ── Process file list ──
-      function handleFiles(files) {
-        if (!files || files.length === 0) return;
-        const errBox = document.getElementById('inErr');
-        SF_IMG.list(errBox);
-        processingIndicator.classList.add('visible');
-        const jobs = Array.from(files).map(function (file) {
-          return processFile(file).then(function (result) {
-            items.push(result);
-            renderCard(result);
-            updateResultsUI();
-          }, function (err) {
-            // One bad file never stops the others
-            SF_IMG.list(errBox, file.name, err.why || SF_IMG.broken(err.kind || 'JPG'));
-          });
-        });
-        Promise.all(jobs).then(function () {
-          processingIndicator.classList.remove('visible');
-          updateResultsUI();
-        });
-      }
-
-      // ── Cut the metadata out of the file itself: the picture data is copied byte for byte ──
-      function join(parts) {
-        const out = new Uint8Array(parts.reduce(function (n, p) { return n + p.length; }, 0));
-        let at = 0;
-        parts.forEach(function (p) { out.set(p, at); at += p.length; });
-        return out;
-      }
-      const ascii = function (b, a, z) { return String.fromCharCode.apply(null, b.subarray(a, z)); };
-
-      // The orientation tag (1-8) of an EXIF block, 1 if there is none
-      function orientationOf(b, at, end) {
-        const v = new DataView(b.buffer, b.byteOffset + at, end - at);
-        try {
-          const le = v.getUint16(0) === 0x4949;
-          const ifd = v.getUint32(4, le);
-          for (let i = 0, n = v.getUint16(ifd, le); i < n; i++) {
-            const e = ifd + 2 + i * 12;
-            if (v.getUint16(e, le) === 0x0112) { const o = v.getUint16(e + 8, le); return o >= 1 && o <= 8 ? o : 1; }
-          }
-        } catch (e) { /* cut-off EXIF block */ }
-        return 1;
-      }
-
-      function cleanJpg(b) {
-        const parts = [b.subarray(0, 2)];
-        let at = 2, turn = 1, ended = false;
-        while (at < b.length) {
-          if (b[at] !== 0xFF) throw new Error('marker');
-          while (b[at + 1] === 0xFF) at++; // padding
-          const m = b[at + 1];
-          if (m === 0xD9) { parts.push(b.subarray(at, at + 2)); ended = true; break; } // anything after the end (a hidden second photo, a video) is dropped
-          const len = (b[at + 2] << 8) | b[at + 3];
-          let end = at + 2 + len;
-          if (len < 2 || end > b.length) throw new Error('length');
-          if (m === 0xDA) { // picture data: runs until the next real marker
-            while (end < b.length && !(b[end] === 0xFF && b[end + 1] !== 0 && !(b[end + 1] >= 0xD0 && b[end + 1] <= 0xD7))) end++;
-          }
-          const isExif = m === 0xE1 && ascii(b, at + 4, at + 8) === 'Exif';
-          if (isExif) turn = orientationOf(b, at + 10, end);
-          // Kept: JFIF, colour profile, Adobe colour mode and the picture itself. Dropped: every other APPn block and comments
-          const keep = !(m >= 0xE0 && m <= 0xEF) && m !== 0xFE || m === 0xE0 && ascii(b, at + 4, at + 8) === 'JFIF' ||
-            m === 0xE2 && ascii(b, at + 4, at + 15) === 'ICC_PROFILE' || m === 0xEE && ascii(b, at + 4, at + 9) === 'Adobe';
-          if (keep) parts.push(b.subarray(at, end));
-          at = end;
-        }
-        if (!ended) parts.push(new Uint8Array([0xFF, 0xD9]));
-        if (turn > 1) {
-          // A new EXIF block that holds the orientation and nothing else
-          const jfif = parts.length > 1 && parts[1][1] === 0xE0 ? 2 : 1;
-          parts.splice(jfif, 0, new Uint8Array([0xFF, 0xE1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4D, 0x4D, 0, 0x2A, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, turn, 0, 0, 0, 0, 0, 0]));
-        }
-        return { bytes: join(parts), turn: turn };
-      }
-
-      const PNG_KEEP = 'IHDR PLTE IDAT IEND tRNS cHRM gAMA iCCP sBIT sRGB cICP mDCV cLLI bKGD hIST pHYs sPLT acTL fcTL fdAT'.split(' ');
-      function cleanPng(b) {
-        const parts = [b.subarray(0, 8)], v = new DataView(b.buffer, b.byteOffset, b.length);
-        for (let at = 8; at < b.length;) {
-          const end = at + 12 + v.getUint32(at), name = ascii(b, at + 4, at + 8);
-          if (end > b.length) throw new Error('length');
-          if (PNG_KEEP.includes(name)) parts.push(b.subarray(at, end));
-          at = end;
-          if (name === 'IEND') break;
-        }
-        return { bytes: join(parts), turn: 1 };
-      }
-
-      const WEBP_KEEP = ['VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF', 'ICCP'];
-      function cleanWebp(b) {
-        const parts = [b.slice(0, 12)], v = new DataView(b.buffer, b.byteOffset, b.length);
-        for (let at = 12; at + 8 <= b.length;) {
-          const size = v.getUint32(at + 4, true), end = at + 8 + size + (size & 1), name = ascii(b, at, at + 4);
-          if (at + 8 + size > b.length) throw new Error('length');
-          if (WEBP_KEEP.includes(name)) {
-            const part = b.slice(at, end);
-            if (name === 'VP8X') part[8] &= ~0x0C; // the "has EXIF" and "has XMP" flags
-            parts.push(part);
-          }
-          at = end;
-        }
-        const bytes = join(parts);
-        new DataView(bytes.buffer).setUint32(4, bytes.length - 8, true);
-        return { bytes: bytes, turn: 1 };
-      }
-
-      const CLEAN = { JPG: [cleanJpg, 'image/jpeg', '.jpg'], PNG: [cleanPng, 'image/png', '.png'], WebP: [cleanWebp, 'image/webp', '.webp'] };
-
-      async function processFile(file) {
-        const b = new Uint8Array(await file.arrayBuffer());
-        const kind = SF_IMG.kindOf(b), how = CLEAN[kind];
-        if (!how) throw { why: SF_IMG.why(kind, 'JPG, PNG, WebP') };
-        try {
-          const done = how[0](b);
-          const url = URL.createObjectURL(new Blob([done.bytes], { type: how[1] }));
-          const img = new Image();
-          img.src = url;
-          await img.decode(); // the cleaned file must still open
-          return { id: ++idCounter, filename: file.name.replace(/\.[^.]+$/, '') + '-clean' + how[2],
-            originalSize: file.size, outputSize: done.bytes.length, dataUrl: url, turned: done.turn > 1 };
-        } catch (e) {
-          throw { kind: kind };
-        }
-      }
-
-      // ── Render a single result card ──
-      function renderCard(item) {
-        resultsEl.hidden = false;
-
-        const lang = (window.sfLang && window.sfLang.current) || 'en';
-        const i18n = (window.SF_PAGE_I18N || {})[lang] || {};
-        const badgeLabel    = i18n.removed_badge    || 'EXIF Removed';
-        const downloadLabel = i18n.download_btn      || 'Download';
-
-        const card = document.createElement('div');
-        card.className = 'result-card';
-        card.dataset.id = item.id;
-
-        card.innerHTML = `
-          <div class="thumb-wrap">
-            <img src="${item.dataUrl}" alt="${escapeHtml(item.filename)}" loading="lazy" />
-            <div class="result-badge"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span class="result-badge-text">${escapeHtml(badgeLabel)}</span></div>
-            <button class="result-remove" title="${sfT('x_remove')}" aria-label="${sfT('x_remove')}">&times;</button>
-          </div>
-          <div class="result-info">
-            <div class="result-filename" title="${escapeHtml(item.filename)}">${escapeHtml(item.filename)}</div>
-            <div class="result-size">${formatBytes(item.originalSize)} → ${formatBytes(item.outputSize)}</div>
-            ${item.turned ? `<div class="result-size" data-i18n="x_rotate">${escapeHtml(sfT('x_rotate'))}</div>` : ''}
-            <button class="btn-download">${escapeHtml(downloadLabel)}</button>
-          </div>
-        `;
-
-        // Download single
-        card.querySelector('.btn-download').addEventListener('click', function () {
-          triggerDownload(item.dataUrl, item.filename);
-        });
-
-        // Remove card
-        card.querySelector('.result-remove').addEventListener('click', function () {
-          items = items.filter(function (i) { return i.id !== item.id; });
-          URL.revokeObjectURL(item.dataUrl);
-          card.remove();
-          updateResultsUI();
-          if (items.length === 0) resultsEl.hidden = true;
-        });
-
-        resultsGrid.appendChild(card);
-      }
-
-      // ── Update count label & Download All button ──
-      function updateResultsUI() {
-        const n = items.length;
-        resultsCount.textContent = sfT(n === 1 ? 'x_done_one' : 'x_done_many').replace('{n}', n);
-
-        downloadAllBtn.hidden = n < 2;
-      }
-
-      // ── Download All ──
-      downloadAllBtn.addEventListener('click', function () {
-        items.forEach(function (item) {
-          triggerDownload(item.dataUrl, item.filename);
-        });
-      });
-
-      // ── Re-label dynamic text when language changes ──
-      document.addEventListener('sfLangChanged', function (e) {
-        const lang = e.detail.lang;
-        const i18n = (window.SF_PAGE_I18N || {})[lang] || {};
-        const badgeLabel    = i18n.removed_badge || 'EXIF Removed';
-        const downloadLabel = i18n.download_btn   || 'Download';
-
-        document.querySelectorAll('.result-badge-text').forEach(function (el) {
-          el.textContent = badgeLabel;
-        });
-        document.querySelectorAll('.result-info .btn-download').forEach(function (el) {
-          el.textContent = downloadLabel;
-        });
-        updateResultsUI();
-      });
-
-      // ── Helpers ──
-      function triggerDownload(dataUrl, filename) {
-        const a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      }
-
-      function formatBytes(bytes) {
-        if (bytes < 1024) return bytes + ' B';
-        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-      }
-
-      function escapeHtml(str) {
-        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-      }
-    })();
-  </script>
-
   <script src="/shared/i18n.js?v=20261223b"></script>
 
   <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
+    // ── Files: list every block, keep the picture, drop the rest ──
+    var ascii = function (b, a, z) { return String.fromCharCode.apply(null, b.subarray(a, z)); };
+    function join(parts) {
+      var at = 0, out = new Uint8Array(parts.reduce(function (n, p) { return n + p.length; }, 0));
+      parts.forEach(function (p) { out.set(p, at); at += p.length; });
+      return out;
     }
+    var CRC = Array.from({ length: 256 }, function (_, n) { for (var k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+    function crc32(b) { var c = -1; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
+    function pngChunk(name, data) {
+      var c = new Uint8Array(data.length + 12), v = new DataView(c.buffer);
+      v.setUint32(0, data.length); for (var i = 0; i < 4; i++) c[4 + i] = name.charCodeAt(i);
+      c.set(data, 8); v.setUint32(data.length + 8, crc32(c.subarray(4, data.length + 8)));
+      return c;
+    }
+    // An EXIF block that holds "which way is up" and nothing else
+    function turnOnly(turn) { return new Uint8Array([0x4D, 0x4D, 0, 0x2A, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, turn, 0, 0, 0, 0, 0, 0]); }
+
+    // A block: { a, z } where it is in the file, name, keep, d = where its data starts
+    function jpgBlocks(b) {
+      var L = [], at = 2, seen = false;
+      L.push({ a: 0, z: 2, name: 'SOI', keep: true });
+      while (at < b.length) {
+        var from = at;
+        while (at < b.length && !(b[at] === 0xFF && b[at + 1] !== 0xFF && b[at + 1] !== 0)) at++; // padding or stray bytes
+        for (var i = from; i < at; i++) if (b[i] !== 0xFF) { L.push({ a: from, z: at, d: from, name: 'JUNK' }); break; }
+        if (at >= b.length) break;
+        var m = b[at + 1], end = at + 2 + ((b[at + 2] << 8) | b[at + 3]);
+        if (m === 0xD9) { // the end: a second photo or a video can hide after it
+          L.push({ a: at, z: at + 2, name: 'EOI', keep: true });
+          if (at + 2 < b.length) L.push({ a: at + 2, z: b.length, d: at + 2, name: 'TAIL' });
+          if (!seen) throw new Error('no picture');
+          return L;
+        }
+        if (end < at + 4 || end > b.length) throw new Error('length');
+        if (m === 0xDA) { // picture data: runs until the next real marker
+          seen = true;
+          while (end < b.length && !(b[end] === 0xFF && b[end + 1] !== 0 && !(b[end + 1] >= 0xD0 && b[end + 1] <= 0xD7))) end++;
+        }
+        var s = ascii(b, at + 4, Math.min(end, at + 40)), k = { a: at, z: end, d: at + 4, name: m === 0xFE ? 'COM' : 'APP' + (m - 0xE0) };
+        if (m >= 0xE0 && m <= 0xEF || m === 0xFE) {
+          if (m === 0xE0 && s.slice(0, 4) === 'JFIF' && end - at >= 18) {
+            k.keep = true;
+            if (end - at > 18) { k.put = b.slice(at, at + 18); k.put[2] = 0; k.put[3] = 16; k.put[16] = k.put[17] = 0; k.name = 'JFIF thumbnail'; }
+          } else if (m === 0xE2 && s.slice(0, 11) === 'ICC_PROFILE' || m === 0xEE && s.slice(0, 5) === 'Adobe') k.keep = true;
+          else if (m === 0xE1 && s.slice(0, 4) === 'Exif') { k.name = 'EXIF'; k.d = at + 10; }
+          else if (m === 0xE1 && s.slice(0, 29) === 'http://ns.adobe.com/xap/1.0/\0') { k.name = 'XMP'; k.d = at + 33; }
+          else if (m === 0xED && s.slice(0, 13) === 'Photoshop 3.0') { k.name = 'IPTC'; k.d = at + 18; }
+          else if (m === 0xE2 && s.slice(0, 3) === 'MPF') k.name = 'MPF index';
+          else if (m === 0xEB) k.name = 'C2PA / JUMBF';
+        } else { k.keep = true; k.pic = true; }
+        L.push(k); at = end;
+      }
+      if (!seen) throw new Error('no picture');
+      L.push({ a: b.length, z: b.length, name: 'EOI', keep: true, put: new Uint8Array([0xFF, 0xD9]) }); // cut-off file
+      return L;
+    }
+    var PNG_KEEP = 'IHDR PLTE IDAT IEND tRNS cHRM gAMA iCCP sBIT sRGB cICP mDCV cLLI bKGD hIST pHYs sPLT acTL fcTL fdAT'.split(' ');
+    function pngBlocks(b) {
+      var L = [{ a: 0, z: 8, name: 'SIG', keep: true }], v = new DataView(b.buffer, b.byteOffset, b.length), name = '';
+      for (var at = 8; at + 12 <= b.length && name !== 'IEND';) {
+        var end = at + 12 + v.getUint32(at); name = ascii(b, at + 4, at + 8);
+        if (end > b.length) throw new Error('length');
+        var keep = PNG_KEEP.indexOf(name) >= 0;
+        L.push({ a: at, z: end, d: at + 8, e: end - 4, name: name === 'eXIf' ? 'EXIF' : name, keep: keep, pic: keep });
+        at = end;
+      }
+      if (at < b.length) L.push({ a: at, z: b.length, d: at, name: 'TAIL' });
+      return L;
+    }
+    var WEBP_KEEP = ['VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF', 'ICCP'];
+    function webpBlocks(b) {
+      var L = [{ a: 0, z: 12, name: 'RIFF', keep: true }], v = new DataView(b.buffer, b.byteOffset, b.length);
+      var stop = Math.min(b.length, v.getUint32(4, true) + 8);
+      for (var at = 12; at + 8 <= stop;) {
+        var size = v.getUint32(at + 4, true), end = Math.min(b.length, at + 8 + size + (size & 1)), name = ascii(b, at, at + 4);
+        if (at + 8 + size > b.length) throw new Error('length');
+        var keep = WEBP_KEEP.indexOf(name) >= 0, d = at + 8;
+        if (name === 'EXIF' && ascii(b, d, d + 4) === 'Exif') d += 6;
+        L.push({ a: at, z: end, d: d, e: at + 8 + size, name: name.trim(), keep: keep, pic: keep && name !== 'VP8X' });
+        at = end;
+      }
+      if (at < b.length) L.push({ a: at, z: b.length, d: at, name: 'TAIL' });
+      return L;
+    }
+    var KIND = { JPG: [jpgBlocks, 'image/jpeg', '.jpg'], PNG: [pngBlocks, 'image/png', '.png'], WebP: [webpBlocks, 'image/webp', '.webp'] };
+
+    // The picture blocks are copied byte for byte. If the photo was marked as turned, only that mark is written back.
+    function clean(b, kind, blocks, turn) {
+      var parts = blocks.filter(function (k) { return k.keep; }).map(function (k) { return k.put || b.slice(k.a, k.z); });
+      if (kind === 'JPG' && turn > 1) {
+        parts.splice(parts[1][1] === 0xE0 ? 2 : 1, 0, join([new Uint8Array([0xFF, 0xE1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0]), turnOnly(turn)]));
+      }
+      if (kind === 'PNG' && turn > 1) parts.splice(2, 0, pngChunk('eXIf', turnOnly(turn)));
+      if (kind === 'WebP') {
+        parts.forEach(function (p) { if (ascii(p, 0, 4) === 'VP8X') p[8] = p[8] & ~0x0C | (turn > 1 ? 8 : 0); }); // the "has EXIF" and "has XMP" flags
+        if (turn > 1) parts.push(join([new Uint8Array([0x45, 0x58, 0x49, 0x46, 26, 0, 0, 0]), turnOnly(turn)]));
+        var out = join(parts); new DataView(out.buffer).setUint32(4, out.length - 8, true);
+        return out;
+      }
+      return join(parts);
+    }
+
+    // ── Read what is hidden ──
+    var TAG = {}, GPS = 'VersionID LatitudeRef Latitude LongitudeRef Longitude AltitudeRef Altitude TimeStamp Satellites Status MeasureMode DOP SpeedRef Speed TrackRef Track ImgDirectionRef ImgDirection MapDatum DestLatitudeRef DestLatitude DestLongitudeRef DestLongitude DestBearingRef DestBearing DestDistanceRef DestDistance ProcessingMethod AreaInformation DateStamp Differential HPositioningError'.split(' ');
+    ('b:ProcessingSoftware 10e:ImageDescription 10f:Make 110:Model 11a:XResolution 11b:YResolution 128:ResolutionUnit 131:Software 132:ModifyDate 13b:Artist 13c:HostComputer 213:YCbCrPositioning 8298:Copyright 829a:ExposureTime 829d:FNumber 8822:ExposureProgram 8827:ISO 8830:SensitivityType 9000:ExifVersion 9003:DateTimeOriginal 9004:DateTimeDigitized 9010:OffsetTime 9011:OffsetTimeOriginal 9012:OffsetTimeDigitized ' +
+     '9101:ComponentsConfiguration 9102:CompressedBitsPerPixel 9201:ShutterSpeedValue 9202:ApertureValue 9203:BrightnessValue 9204:ExposureBias 9205:MaxApertureValue 9206:SubjectDistance 9207:MeteringMode 9208:LightSource 9209:Flash 920a:FocalLength 9214:SubjectArea 927c:MakerNote 9286:UserComment 9290:SubSecTime 9291:SubSecTimeOriginal 9292:SubSecTimeDigitized 9c9b:XPTitle 9c9c:XPComment 9c9d:XPAuthor 9c9e:XPKeywords 9c9f:XPSubject ' +
+     'a000:FlashpixVersion a001:ColorSpace a002:ExifImageWidth a003:ExifImageHeight a20e:FocalPlaneXResolution a20f:FocalPlaneYResolution a217:SensingMethod a300:FileSource a301:SceneType a401:CustomRendered a402:ExposureMode a403:WhiteBalance a404:DigitalZoomRatio a405:FocalLengthIn35mm a406:SceneCaptureType a407:GainControl a408:Contrast a409:Saturation a40a:Sharpness a420:ImageUniqueID a430:CameraOwnerName a431:BodySerialNumber a432:LensInfo a433:LensMake a434:LensModel a435:LensSerialNumber a460:CompositeImage c4a5:PrintIM')
+      .split(' ').forEach(function (s) { s = s.split(':'); TAG[parseInt(s[0], 16)] = s[1]; });
+    var IPTC = { 5: 'Title', 25: 'Keywords', 55: 'DateCreated', 60: 'TimeCreated', 80: 'By-line', 85: 'By-lineTitle', 90: 'City', 92: 'Sub-location', 95: 'Province-State', 101: 'Country', 105: 'Headline', 110: 'Credit', 115: 'Source', 116: 'CopyrightNotice', 120: 'Caption', 122: 'CaptionWriter' };
+    var ROWS = [['place', 'crosshair'], ['time', 'clock'], ['device', 'aperture'], ['who', 'fingerprint'], ['words', 'message-square-text'], ['thumb', 'image'], ['extra', 'images'], ['program', 'settings'], ['other', 'sliders-horizontal']];
+    function groupOf(n) {
+      n = n.replace(/^.*:/, '');
+      return /^GPS|^City|^Country|^Province|^State$|ub-?location$|^Location/.test(n) ? 'place'
+        : /Date|SubSec|OffsetTime|TimeCreated|Creation Time|^When$|^tIME$/.test(n) ? 'time'
+        : /^Make$|Model$|Serial|HostComputer|^LensMake|^Lens$|UniqueID/.test(n) ? 'device'
+        : /Software|CreatorTool|softwareAgent|^Source$/i.test(n) ? 'program'
+        : /Artist|Author|Owner|Copyright|^creator$|^By-line|rights|^Credit|CaptionWriter/i.test(n) ? 'who'
+        : /Description|Comment|Caption|Keywords|Title|Headline|subject$|prompt|parameters|workflow|^COM$/i.test(n) ? 'words'
+        : /thumbnail$/i.test(n) ? 'thumb' : 'other';
+    }
+    var utf8 = new TextDecoder(), latin = new TextDecoder('latin1');
+    function str(u8) { var s = utf8.decode(u8); return (s.indexOf('\uFFFD') < 0 ? s : latin.decode(u8)).replace(/\0+$/, '').trim(); }
+
+    function readTiff(b, r) {
+      var v = new DataView(b.buffer, b.byteOffset, b.length), le = v.getUint16(0) === 0x4949, done = {}, gps = {}, size = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
+      if (!le && v.getUint16(0) !== 0x4D4D) throw new Error('order');
+      function ifd(at, where) {
+        if (!at || done[at]) return; done[at] = 1;
+        var n = v.getUint16(at, le), tOff = 0, tLen = 0;
+        for (var i = 0; i < n; i++) {
+          var e = at + 2 + i * 12, tag = v.getUint16(e, le), type = v.getUint16(e + 2, le), cnt = v.getUint32(e + 4, le), len = (size[type] || 1) * cnt;
+          var p = len <= 4 ? e + 8 : v.getUint32(e + 8, le), val;
+          if (tag === 0x8769 || tag === 0x8825 || tag === 0xA005) { try { ifd(v.getUint32(e + 8, le), tag === 0x8825 ? 'gps' : tag === 0xA005 ? 'io' : 'exif'); } catch (x) { r.f.push({ n: 'EXIF ' + tag.toString(16), v: '?' }); } continue; }
+          if (tag === 0x112 && where === 'main') { var o = v.getUint16(p, le); if (o > 1 && o < 9) r.turn = o; continue; }
+          if (where === 'thumb') { if (tag === 0x201) tOff = v.getUint32(p, le); if (tag === 0x202) tLen = v.getUint32(p, le); if ([0x103, 0x112, 0x11A, 0x11B, 0x128, 0x201, 0x202, 0x213].indexOf(tag) >= 0) continue; }
+          var name = where === 'gps' ? 'GPS' + (GPS[tag] || tag) : where === 'io' ? 'Interop' + tag : TAG[tag] || 'Tag 0x' + tag.toString(16).toUpperCase();
+          if (p + len > b.length) val = '?';
+          else if (/^XP/.test(name)) val = new TextDecoder('utf-16le').decode(b.subarray(p, p + len)).replace(/\0+$/, '');
+          else if (tag === 0x9286 && len > 8) val = ascii(b, p, p + 7) === 'UNICODE' ? new TextDecoder(le ? 'utf-16le' : 'utf-16be').decode(b.subarray(p + 8, p + len - len % 2)).replace(/\0+$/, '') : str(b.subarray(p + 8, p + len));
+          else if (type === 2) val = str(b.subarray(p, p + len));
+          else if (type === 7 || type === 1) { val = str(b.subarray(p, p + Math.min(len, 200))); if (len > 200 || !/^[\x20-\x7E]+$/.test(val)) val = len > 8 ? len : Array.from(b.subarray(p, p + len)).join(' '); }
+          else {
+            val = [];
+            for (var j = 0; j < Math.min(cnt, 16); j++) {
+              var q = p + j * size[type];
+              val.push(type === 3 ? v.getUint16(q, le) : type === 4 ? v.getUint32(q, le) : type === 5 ? v.getUint32(q, le) / v.getUint32(q + 4, le) : type === 10 ? v.getInt32(q, le) / v.getInt32(q + 4, le) : type === 9 ? v.getInt32(q, le) : type === 8 ? v.getInt16(q, le) : type === 6 ? v.getInt8(q) : type === 11 ? v.getFloat32(q, le) : type === 12 ? v.getFloat64(q, le) : 0);
+            }
+            if (where === 'gps') gps[tag] = val;
+            val = tag === 0x829A && val[0] > 0 && val[0] < 0.5 ? '1/' + Math.round(1 / val[0]) + ' s' : tag === 0x829D ? 'f/' + +val[0].toFixed(2) : tag === 0x920A ? +val[0].toFixed(2) + ' mm'
+              : val.map(function (x) { return +x.toFixed(4); }).join(', ');
+          }
+          if (where === 'gps' && type === 2) gps[tag] = val;
+          r.f.push({ n: name, v: val });
+        }
+        if (tLen && tOff + tLen <= b.length) { r.thumb = b.slice(tOff, tOff + tLen); r.f.push({ n: 'Thumbnail', v: tLen }); }
+        if (where === 'main' && at + 6 + n * 12 <= b.length) { try { ifd(v.getUint32(at + 2 + n * 12, le), 'thumb'); } catch (x) { r.f.push({ n: 'Thumbnail', v: '?' }); } }
+      }
+      try { ifd(v.getUint32(4, le), 'main'); } finally {
+        var deg = function (t, neg) { var d = gps[t]; return d && d.length === 3 ? (d[0] + d[1] / 60 + (d[2] || 0) / 3600) * (gps[t - 1] === neg ? -1 : 1) : NaN; };
+        var la = deg(2, 'S'), lo = deg(4, 'W');
+        if (Math.abs(la) <= 90 && Math.abs(lo) <= 180) { r.at = [la, lo]; if (gps[31] && gps[31][0] > 0) r.near = gps[31][0]; }
+      }
+    }
+    function readXmp(s, r) {
+      var x = new DOMParser().parseFromString(s.replace(/^[^<]+/, '').replace(/\0+$/, ''), 'text/xml'), n = r.f.length, g = {};
+      if (x.querySelector('parsererror')) return r.f.push({ n: 'XMP', v: s.length });
+      function put(name, val) { val = val.trim(); if (!val) return; r.f.push({ n: name, v: val }); var c = /^(\d+),([\d.]+)(?:,([\d.]+))?([NSEW])$/.exec(val); if (c) g[/Lat/.test(name) ? 0 : 1] = (+c[1] + c[2] / 60 + (c[3] || 0) / 3600) * (/[SW]/.test(c[4]) ? -1 : 1); }
+      Array.from(x.getElementsByTagName('*')).forEach(function (el) {
+        Array.from(el.attributes).forEach(function (a) { if (!/^(xmlns|rdf:|xml:|x:)/.test(a.name)) put(a.name, a.value); });
+        if (!el.children.length) { var p = el; while (p.parentNode && /^rdf:(li|Bag|Seq|Alt|value)$/.test(p.nodeName)) p = p.parentNode; put(p.nodeName, el.textContent); }
+      });
+      if (!r.at && g[0] !== undefined && g[1] !== undefined) r.at = [g[0], g[1]];
+      if (r.f.length === n) r.f.push({ n: 'XMP', v: s.length });
+    }
+    function readIptc(b, r) {
+      var n = r.f.length;
+      for (var i = 0; i + 5 <= b.length; i++) if (b[i] === 0x1C && b[i + 1] === 2) { var len = b[i + 3] << 8 | b[i + 4]; if (b[i + 2] && i + 5 + len <= b.length) { r.f.push({ n: 'IPTC:' + (IPTC[b[i + 2]] || b[i + 2]), v: str(b.subarray(i + 5, i + 5 + len)) }); i += 4 + len; } }
+      if (r.f.length === n) r.f.push({ n: 'Photoshop block', v: b.length });
+    }
+    async function inflate(u8) { // at most 1 MB of text
+      var rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(), got = [], n = 0, x;
+      while (n < 1e6 && !(x = await rd.read()).done) { got.push(x.value); n += x.value.length; }
+      rd.cancel(); return join(got);
+    }
+    async function readPngText(b, k, r) {
+      var d = b.subarray(k.d, k.e), z = d.indexOf(0), key = str(d.subarray(0, z)), rest = d.subarray(z + 1), s;
+      if (k.name === 'iTXt') { var packed = rest[0]; rest = rest.subarray(2); rest = rest.subarray(rest.indexOf(0) + 1); rest = rest.subarray(rest.indexOf(0) + 1); s = str(packed ? await inflate(rest) : rest); }
+      else s = k.name === 'zTXt' ? latin.decode(await inflate(rest.subarray(1))) : latin.decode(rest);
+      if (key === 'XML:com.adobe.xmp') return readXmp(s, r);
+      var raw = /^Raw profile type (exif|APP1|xmp|iptc)$/i.exec(key), hex = raw && s.replace(/^\s*\S+\s+\d+\s/, '').replace(/\s/g, '');
+      if (raw && /^([0-9a-f]{2})+$/i.test(hex)) {
+        var h = new Uint8Array(hex.match(/../g).map(function (q) { return parseInt(q, 16); }));
+        if (ascii(h, 0, 4) === 'Exif') return readTiff(h.slice(6), r);
+        if (/xmp/i.test(raw[1])) return readXmp(str(h), r);
+        if (/iptc/i.test(raw[1])) return readIptc(h, r);
+      }
+      r.f.push({ n: key || k.name, v: s });
+    }
+    // Every block that is not kept gives at least one line, even when its inside cannot be read
+    async function read(b, blocks) {
+      var r = { f: [], turn: 1 };
+      for (var i = 0; i < blocks.length; i++) {
+        var k = blocks[i], n = r.f.length, d = b.subarray(k.d, k.e || k.z), was = r.turn;
+        if (k.keep && !k.put || k.name === 'EOI') continue;
+        try {
+          if (k.name === 'EXIF') readTiff(b.slice(k.d, k.e || k.z), r);
+          else if (k.name === 'XMP') readXmp(str(d), r);
+          else if (k.name === 'IPTC') readIptc(d, r);
+          else if (k.name === 'COM') r.f.push({ n: 'Comment', v: str(d) });
+          else if (/^(tEXt|zTXt|iTXt)$/.test(k.name)) await readPngText(b, k, r);
+          else if (k.name === 'tIME') r.f.push({ n: 'tIME', v: new Date(Date.UTC(d[0] << 8 | d[1], d[2] - 1, d[3], d[4], d[5], d[6])).toISOString().slice(0, 19).replace('T', ' ') });
+          else if (k.name === 'TAIL') {
+            var film = false; for (var j = 0; j + 4 < d.length && !film; j++) film = d[j] === 0x66 && d[j + 1] === 0x74 && d[j + 2] === 0x79 && d[j + 3] === 0x70;
+            r.f.push({ n: film ? 'x_tail_video' : d[0] === 0xFF && d[1] === 0xD8 ? 'x_tail_photo' : 'x_tail_other', v: d.length, g: 'extra' });
+          }
+        } catch (x) { /* damaged block: the line below still names it */ }
+        if (r.f.length === n && r.turn === was) r.f.push({ n: k.name, v: k.z - k.a });
+      }
+      r.f.forEach(function (f) { f.g = f.g || groupOf(f.n); });
+      return r;
+    }
+
+    // ── Sample pictures: drawn here, no real person or place ──
+    function mkTiff(list, thumb) {
+      var at = [8], out = [0x4D, 0x4D, 0, 42, 0, 0, 0, 8], data = [];
+      list.forEach(function (l, i) { at.push(at[i] + 6 + l.length * 12); });
+      function w(a, v, n) { while (n--) a.push(v >>> 8 * n & 255); }
+      list.forEach(function (l, i) {
+        w(out, l.length, 2);
+        l.forEach(function (e) {
+          var v = [], x = e[2], end = at[4] + data.length;
+          if (e[1] === 2) for (var c of x + '\0') v.push(c.charCodeAt(0));
+          else if (e[1] === 5) x.forEach(function (q) { w(v, q[0], 4); w(v, q[1] || 1, 4); });
+          else w(v, x === 'exif' ? at[1] : x === 'gps' ? at[2] : x === 'thumb' ? end : x, e[1] === 3 ? 2 : 4);
+          w(out, e[0], 2); w(out, e[1], 2); w(out, e[1] === 2 ? v.length : e[1] === 5 ? x.length : 1, 4);
+          if (v.length > 4) { w(out, end, 4); data = data.concat(v, v.length & 1 ? [0] : []); } else out.push(v[0], v[1], v[2] || 0, v[3] || 0);
+        });
+        w(out, i === 0 && thumb ? at[3] : 0, 4);
+      });
+      return join([new Uint8Array(out), new Uint8Array(data), thumb || new Uint8Array(0)]);
+    }
+    async function draw(w, h, type, wide, turned) {
+      var c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = turned ? h : w; c.height = turned ? w : h;
+      if (turned) { x.translate(0, w); x.rotate(-Math.PI / 2); }
+      function f(col, pts) { x.fillStyle = col; x.beginPath(); for (var i = 0; i < pts.length; i += 2) x.lineTo(pts[i], pts[i + 1]); x.fill(); }
+      function o(col, a, b, r) { x.fillStyle = col; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); }
+      f('#26324f', [0, 0, w, 0, w, h, 0, h]); /* content-color */
+      x.translate(w / 2, h * 0.72); x.scale(w / (wide ? 1100 : 640), w / (wide ? 1100 : 640));
+      o('#f4e3b2', 190, -300, 42); for (var i = 0; i < 26; i++) o('#f4e3b2', (i * 197) % 1100 - 550, -(i * 83) % 330 - 130, 3); /* content-color */
+      f('#3d5a4c', [-900, 20, -420, -130, -60, 0, 260, -170, 900, 40, 900, 900, -900, 900]); f('#2b4238', [-900, 60, 900, 40, 900, 900, -900, 900]); /* content-color */
+      f('#e07b39', [-230, 90, -110, -110, 10, 90]); f('#8f4320', [-140, 90, -110, -30, -80, 90]); /* content-color */
+      f('#6b4a35', [90, 96, 210, 82, 212, 94, 92, 108]); f('#f6b73c', [115, 90, 132, 40, 148, 62, 160, 20, 188, 88]); f('#fff0c2', [136, 90, 152, 58, 168, 89]); /* content-color */
+      f('#7d6b91', [-500, 80, -500, -40, -430, -100, -360, -40, -360, 80]); f('#fff0c2', [-455, -20, -405, -20, -405, 25, -455, 25]); /* content-color */
+      f('#cfd6e4', [350, 90, 350, -10, 520, -10, 520, 40, 362, 40, 362, 90]); x.fillStyle = '#26324f'; x.font = '700 34px sans-serif'; x.fillText('SAMPLE', 366, 28); /* content-color */
+      var blob = await new Promise(function (ok) { c.toBlob(ok, type, 0.9); });
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+    var txt = function (s) { return new TextEncoder().encode(s); };
+    function intoJpg(j, tiff) { return join([j.subarray(0, 2), new Uint8Array([0xFF, 0xE1, tiff.length + 8 >> 8, tiff.length + 8 & 255, 0x45, 0x78, 0x69, 0x66, 0, 0]), tiff, j.subarray(2)]); }
+    function intoPng(p, chunks) { return join([p.subarray(0, 33)].concat(chunks, [p.subarray(33)])); }
+    var SAMPLE = {
+      phone: async function (turn) {
+        var t = await draw(160, 120, 'image/jpeg', true);
+        var pic = turn ? await draw(720, 960, 'image/jpeg', false, true) : await draw(1200, 900, 'image/jpeg');
+        return ['sample-' + (turn ? 'sideways' : 'phone') + '.jpg', intoJpg(pic, mkTiff([
+          [[0x10F, 2, 'Sample'], [0x110, 2, 'Sample Phone 1'], [0x112, 3, turn ? 6 : 1], [0x131, 2, 'Sample OS 1.0'], [0x132, 2, '2026:01:02 03:04:05'], [0x13B, 2, 'Sample Name'], [0x8769, 4, 'exif'], [0x8825, 4, 'gps']],
+          [[0x829A, 5, [[1, 60]]], [0x829D, 5, [[18, 10]]], [0x8827, 3, 400], [0x9003, 2, '2026:01:02 03:04:05'], [0x920A, 5, [[42, 10]]], [0xA431, 2, 'SAMPLE-0001']],
+          [[1, 2, 'N'], [2, 5, [[1], [14], [444, 100]]], [3, 2, 'E'], [4, 5, [[2], [20], [4440, 100]]], [6, 5, [[0]]], [31, 5, [[5]]]],
+          turn ? [] : [[0x103, 3, 6], [0x201, 4, 'thumb'], [0x202, 4, t.length]]], turn ? null : t))];
+      },
+      side: function () { return SAMPLE.phone(true); },
+      edited: async function () {
+        var x = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmlns:photoshop="http://ns.adobe.com/photoshop/1.0/" xmp:CreatorTool="Sample Editor 1.0" xmp:ModifyDate="2026-01-02T03:04:05Z" photoshop:City="Sample City"/></rdf:RDF></x:xmpmeta>';
+        return ['sample-edited.png', intoPng(await draw(960, 720, 'image/png'), [pngChunk('tEXt', txt('Author\0Sample Name')), pngChunk('tEXt', txt('Comment\0Draft 2, do not share yet')), pngChunk('iTXt', txt('XML:com.adobe.xmp\0\0\0\0\0' + x)), pngChunk('tIME', new Uint8Array([7, 234, 1, 2, 3, 4, 5]))])];
+      },
+      ai: async function () { return ['sample-ai.png', intoPng(await draw(768, 768, 'image/png'), [pngChunk('tEXt', txt('parameters\0a tent on a hill at night, flat colors, Steps: 20, Seed: 12345, Model: sample-model'))])]; }
+    };
+
+    // ── Page ──
+    (function () {
+      var $ = function (id) { return document.getElementById(id); }, T = function (k, o) { return sfT(k).replace(/\{(\w+)\}/g, function (_, n) { return o[n]; }); };
+      var items = [], cur = null, run = 0, eg = 'phone', WANT = 'JPG, PNG, WebP';
+      var ico = function (n) { return '<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-' + n + '"/></svg>'; };
+      var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      var size = function (n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB'; };
+      var show = function (v) { return typeof v === 'number' ? size(v) : v === '' ? T('x_empty') : v.length > 600 ? v.slice(0, 600) + '…' : v; };
+      var land = Uint8Array.from(atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAfwP8AAAAAAAAAAAAAAAD////ADwAAAYAAAAAAAHL8f//AAAAAAHgAAAAAA8u8B/+AAAAgH/9hAAA+AX2/g/8AAMAD////+Ah////54/gAB/n///////B////xweDgHv////////B///+DgMAAPf///////8AYP/+D4AACPP/////+BAAAD//z8AADGf/////8DAAAB//7+AAHf///////CAAAA///7AAB////////AAAAAf//4AAB///////8AAAAAf//gAAH/8d////5AAAAAf//AAAHB/8////gAAAAAf/+AAAHAX+///8iAAAAAP/8AAAD8A////8MAAAAAH/4AAAH+b////+AAAAAAD8IAAAP//9///+AAAAAAA8AAAAf//+///8AAAAAAAcAAAA///fx//wAAAAAAAdigAA////g+egAAAAAAAHgAAA///vA4PCAAAAAAAAwAAA///8AYHCAAAAAAAAR4AAf//+AYBAAAAAAAAAD8AAP//+AAEBAAAAAAAAD/gAEP/8AAMIAAAAAAAAD/gAAH/4AAGYAAAAAAAAH/4AAH/wAAG6IAAAAAAAH//AAD/gAACCHgAAAAAAH//AAD/gAAAQDgAAAAAAD//AAD/gAAAAAAAAAAAAD/+AAD/yAAAAZAAAAAAAA/+AAD/mAAAB9gAAAAAAA/+AAD/EAAAD/gAAAAAAA/8AAB/MAAAP/wAAAAAAA/wAAB+AAAAP/4AAAAAAA/wAAB+AAAAP/4AAAAAAA/gAAA8AAAAP/4AAAAAAA/AAAAgAAAAEHwAAAAAAB+AAAAAAAAAABwCAAAAAB4AAAAAAAAAAAACAAAAABwAAAAAAAAAAAAMAAAAABwAAAAAAAAAAAAIAAAAABwAAAAAAAAAAAAAAAAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAD0H///gAAAAAAA4AAAP//+/////gAAAAP/8AAf/////////wAB////gAP//////////gAH///+AY///////////AAH////9////////////g////////////////////////////////////////'), function (c) { return c.charCodeAt(0); }), dots = '';
+      for (var i = 0; i < 7200; i++) if (land[i >> 3] >> (7 - i % 8) & 1) dots += 'M' + i % 120 + ' ' + (i / 120 | 0) + 'h.8v.8h-.8z';
+
+      async function take(name, b, sample) {
+        var kind = SF_IMG.kindOf(b), how = KIND[kind];
+        if (!how) throw { why: SF_IMG.why(kind, WANT) + (sfT('x_fix_' + (kind === 'HEIC' ? 'heic' : kind ? 'other' : 'none'))) };
+        try {
+          var blocks = how[0](b), was = await read(b, blocks), out = clean(b, kind, blocks, was.turn);
+          // Proof: open the new file from the start and read it the same way
+          var blocks2 = how[0](out), now = await read(out, blocks2), pic = function (src, l) { return l.filter(function (k) { return k.pic; }).map(function (k) { return src.subarray(k.a, k.z); }); };
+          var p1 = pic(b, blocks), p2 = pic(out, blocks2), picSize = 0;
+          var same = p1.length === p2.length && p1.every(function (p, i) { picSize += p.length; return p.length === p2[i].length && p.every(function (x, j) { return x === p2[i][j]; }); });
+          if (!same) throw new Error('changed');
+          var url = URL.createObjectURL(new Blob([out], { type: how[1] })), img = new Image();
+          img.src = url;
+          try { await img.decode(); } catch (e) { URL.revokeObjectURL(url); throw e; } // the clean file must still open
+          var strip = []; blocks.forEach(function (k) { var c = !k.keep, l = strip[strip.length - 1], n = k.z - k.a; if (l && l.cut === c) l.n += n; else strip.push({ cut: c, n: n }); });
+          return { name: name, ext: how[2], mime: how[1], out: out, url: url, was: was, now: now, strip: strip, from: b.length, pic: picSize, sample: sample, w: img.naturalWidth, h: img.naturalHeight,
+            thumb: was.thumb ? URL.createObjectURL(new Blob([was.thumb], { type: 'image/jpeg' })) : '' };
+        } catch (e) { throw { why: SF_IMG.broken(kind) + sfT('x_fix_broken') }; }
+      }
+      function drop(it) { URL.revokeObjectURL(it.url); if (it.thumb) URL.revokeObjectURL(it.thumb); }
+      async function sample(k) {
+        var me = ++run; eg = k; SF_IMG.list($('inErr'));
+        var s = await SAMPLE[k](), it = await take(s[0], s[1], true);
+        if (me !== run) return drop(it);
+        items.forEach(drop); items = [it]; cur = it; draw2();
+      }
+      async function files(list) {
+        list = Array.from(list || []); if (!list.length) return;
+        var me = ++run, first = null; eg = ''; SF_IMG.list($('inErr'));
+        items = items.filter(function (it) { if (it.sample) drop(it); return !it.sample; });
+        if (!items.length) { cur = null; draw2(); }
+        for (var i = 0; i < list.length; i++) {
+          $('big').textContent = T('x_busy', { i: i + 1, n: list.length });
+          try {
+            var it = await take(list[i].name, new Uint8Array(await list[i].arrayBuffer()));
+            if (me !== run && !eg) me = run; // more files were added meanwhile: keep both
+            if (me !== run) { drop(it); return; }
+            items.push(it); first = first || it;
+          } catch (e) { SF_IMG.list($('inErr'), list[i].name, e.why || sfT('x_noread')); } // one bad file never stops the others
+        }
+        if (first) cur = first;
+        draw2();
+      }
+
+      function fileName(it) {
+        if ($('plain').checked) return 'photo-' + (items.indexOf(it) + 1) + it.ext;
+        return it.name.replace(/\.[^.]+$/, '') + '-clean' + it.ext;
+      }
+      function save(blob, name) {
+        var a = document.createElement('a'), u = URL.createObjectURL(blob);
+        a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+      }
+      function saveOne(it) { save(new Blob([it.out], { type: it.mime }), fileName(it)); }
+      function saveZip() { // stored, not compressed; every date is 1980-01-01 so the ZIP tells no time either
+        var parts = [], dir = [], at = 0, used = {};
+        items.forEach(function (it) {
+          var n = fileName(it), k = 2; while (used[n]) n = fileName(it).replace(/(\.\w+)$/, '-' + k++ + '$1'); used[n] = 1;
+          var nm = txt(n), h = new DataView(new ArrayBuffer(30)), c = new DataView(new ArrayBuffer(46)), crc = crc32(it.out), z = it.out.length;
+          h.setUint32(0, 0x504B0304); c.setUint32(0, 0x504B0102); c.setUint16(4, 20, true);
+          [[h, 4], [c, 6]].forEach(function (q) { var v = q[0], o = q[1]; v.setUint16(o, 20, true); v.setUint16(o + 2, 0x800, true); v.setUint16(o + 8, 33, true); v.setUint32(o + 10, crc, true); v.setUint32(o + 14, z, true); v.setUint32(o + 18, z, true); v.setUint16(o + 22, nm.length, true); });
+          c.setUint32(42, at, true); parts.push(h, nm, it.out); dir.push(c, nm); at += 30 + nm.length + z;
+        });
+        var e = new DataView(new ArrayBuffer(22)), n = dir.reduce(function (s, d) { return s + d.byteLength; }, 0);
+        e.setUint32(0, 0x504B0506); e.setUint16(8, items.length, true); e.setUint16(10, items.length, true); e.setUint32(12, n, true); e.setUint32(16, at, true);
+        save(new Blob(parts.concat(dir, e), { type: 'application/zip' }), 'clean-photos.zip');
+      }
+
+      function best(it, g) { // the one line that says it plainly
+        var r = it.was, l = r.f.filter(function (f) { return f.g === g; }), by = function (re) { return (l.filter(function (f) { return re.test(f.n) && f.v !== ''; })[0] || {}).v; };
+        if (g === 'place' && r.at) return r.at.map(function (x) { return x.toFixed(5); }).join(', ');
+        if (g === 'time') return show(by(/DateTimeOriginal/) || by(/Date$/) || by(/./) || '').replace(/^(\d{4}):(\d\d):(\d\d)/, '$1-$2-$3').replace(/(\d)T(\d)/, '$1 $2').replace(/Z$/, ' UTC');
+        if (g === 'device') { var mk = String(by(/^(.*:)?Make$/) || ''), md = String(by(/^(.*:)?Model$/) || ''); if (mk || md) return md.indexOf(mk) === 0 ? md : mk + ' ' + md; }
+        if (g === 'thumb') return T('x_thumb_note');
+        if (g === 'extra') return l.map(function (f) { return T(f.n) + ', ' + size(f.v); }).join('. ');
+        if (g === 'other') return T(l.length === 1 ? 'x_other_1' : 'x_other_n', { n: l.length });
+        return show(by(/./) === undefined ? '' : by(/./));
+      }
+      function draw2() {
+        var it = cur, has = !!it;
+        document.querySelectorAll('[data-eg]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.eg === eg)); });
+        ['view', 'dl', 'sub'].forEach(function (k) { $(k).hidden = !has; });
+        $('share').hidden = !has || !navigator.canShare || !navigator.canShare({ files: [new File([], 'a.jpg', { type: 'image/jpeg' })] });
+        $('list').hidden = items.length < 2;
+        if (!has) { $('big').textContent = T('x_none'); SFTool.set(T('x_none'), '–', false); return; }
+        var n = it.was.f.length, left = it.now.f.length;
+        $('big').textContent = n ? T(n === 1 ? 'x_big1' : 'x_big', { n: n, m: left }) : T('x_big0');
+        $('sub').textContent = n ? T('x_sub', { f: fileName(it) }) : T('x_sub0');
+        SFTool.set(fileName(it), n ? T('x_bar', { n: n, m: left }) : T('x_big0'), true);
+        $('ph').src = it.url; $('ph').alt = it.name; $('tag').hidden = $('egn').hidden = !it.sample; $('phn').textContent = it.w + ' × ' + it.h;
+        var at = it.was.at;
+        $('map').innerHTML = at ? '<svg viewBox="0 0 120 60" role="img" aria-label="' + T('x_map') + '"><path class="land" d="' + dots + '"/><path class="cross" d="M' + (at[1] + 180) / 3 + ' 0v60M0 ' + (90 - at[0]) / 3 + 'h120"/><circle cx="' + (at[1] + 180) / 3 + '" cy="' + (90 - at[0]) / 3 + '" r="2.4"/></svg>' : '';
+        $('map').hidden = !at;
+        $('facts').innerHTML = ROWS.map(function (R) {
+          var g = R[0], c = it.was.f.filter(function (f) { return f.g === g; }).length, m = it.now.f.filter(function (f) { return f.g === g; }).length;
+          if (!c) return '';
+          var near = g === 'place' && it.was.near ? '<small>' + T('x_near', { m: +it.was.near.toFixed(1) }) + '</small>' : '';
+          return '<tr><td><div class="f">' + ico(R[1]) + '<div><small>' + T('x_g_' + g) + '</small><b>' + esc(best(it, g)) + '</b>' + near + '</div>' + (g === 'thumb' && it.thumb ? '<img src="' + it.thumb + '" alt="">' : '') + '</div></td><td class="' + (m ? 'bad' : 'ok') + '">' + (m ? m : ico('check') + T('x_gone')) + '</td></tr>';
+        }).join('') || '<tr><td><div class="f">' + ico('circle-check') + '<div><b>' + T('x_nothing') + '</b></div></div></td><td class="ok">' + ico('check') + T('x_gone0') + '</td></tr>';
+        if (it.was.turn > 1) $('facts').insertAdjacentHTML('beforeend', '<tr><td><div class="f">' + ico('refresh-cw') + '<div><small>' + T('x_g_turn') + '</small><b>' + T('x_turn') + '</b></div></div></td><td>' + T('x_kept') + '</td></tr>');
+        $('strip').innerHTML = it.strip.map(function (s) { return '<i class="' + (s.cut ? 'cut' : '') + '" style="flex-grow:' + s.n + '"></i>'; }).join('');
+        var cut = it.strip.reduce(function (a, s) { return a + (s.cut ? s.n : 0); }, 0);
+        $('cutn').textContent = T('x_cut', { a: size(cut) }); $('keepn').textContent = T('x_keep', { a: size(it.pic) });
+        $('allsum').textContent = T('x_all', { n: n }); $('all').hidden = !n;
+        $('allt').innerHTML = it.was.f.map(function (f) { return '<tr><th scope="row">' + esc(/^x_/.test(f.n) ? T(f.n) : f.n) + '</th><td>' + esc(show(f.v)) + '</td></tr>'; }).join('');
+        $('dated').hidden = it.sample || !/(19|20)\d\d[-_.]?[01]\d[-_.]?[0-3]\d/.test(it.name);
+        $('lh').textContent = T('x_list', { n: items.length });
+        $('rows').innerHTML = items.map(function (x, i) {
+          return '<li' + (x === it ? ' class="on"' : '') + '><button type="button" class="pick" data-i="' + i + '" aria-pressed="' + (x === it) + '"><img src="' + x.url + '" alt="" loading="lazy" decoding="async"><span><b>' + esc(fileName(x)) + '</b><small>' + (x.was.f.length ? T('x_bar', { n: x.was.f.length, m: x.now.f.length }) + (x.was.at ? ' · ' + T('x_haspl') : '') : T('x_big0')) + '</small></span></button>' +
+            '<button type="button" class="btn btn-secondary" data-dl="' + i + '" aria-label="' + T('x_dl') + ' ' + esc(fileName(x)) + '">' + ico('download') + '</button><button type="button" class="btn btn-secondary" data-rm="' + i + '" aria-label="' + T('x_rm') + ' ' + esc(x.name) + '">' + ico('x') + '</button></li>';
+        }).join('');
+      }
+
+      SFTool.bar({ watch: '#ans', text: sfT('x_dl'), click: function () { if (cur) saveOne(cur); } });
+      $('dl').onclick = function () { saveOne(cur); };
+      $('share').onclick = function () { navigator.share({ files: [new File([cur.out], fileName(cur), { type: cur.mime })] }).catch(function () { /* closed by the user */ }); };
+      $('zip').onclick = saveZip; $('plain').onchange = draw2;
+      $('clear').onclick = function () { items.forEach(drop); items = []; cur = null; sample('phone'); };
+      $('fileInput').onchange = function () { files(this.files); this.value = ''; };
+      document.querySelectorAll('[data-eg]').forEach(function (b) { b.onclick = function () { sample(b.dataset.eg); }; });
+      $('rows').onclick = function (e) {
+        var b = e.target.closest('button'), d = b && b.dataset; if (!b) return;
+        if (d.dl) return saveOne(items[d.dl]);
+        if (d.i) cur = items[d.i];
+        if (d.rm) { var x = items.splice(d.rm, 1)[0]; if (x === cur) cur = items[0]; drop(x); }
+        draw2(); if (d.i) $('ans').scrollIntoView({ block: 'center' });
+      };
+      var m = document.querySelector('main.tool');
+      document.addEventListener('dragover', function (e) { e.preventDefault(); m.classList.add('drag'); });
+      document.addEventListener('dragleave', function (e) { if (!e.relatedTarget) m.classList.remove('drag'); });
+      document.addEventListener('drop', function (e) { e.preventDefault(); m.classList.remove('drag'); files(e.dataTransfer.files); });
+      document.addEventListener('paste', function (e) { if (e.clipboardData.files.length) files(e.clipboardData.files); });
+      document.addEventListener('sfLangChanged', function () { SF_IMG.list($('inErr')); draw2(); document.querySelector('.ans-bar button').textContent = sfT('x_dl'); });
+      sample('phone');
+    })();
+
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
