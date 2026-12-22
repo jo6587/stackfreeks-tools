@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useApp } from '@/app-context';
+import { useApp, useShowed } from '@/app-context';
 import { GAN_KO, JI_KO, todayIljin, todayMeKey } from '@/lib/saju';
 import { DDI_LIST } from '@/lib/catalog';
 import { yearWord } from '@/lib/day';
@@ -82,6 +82,7 @@ export default function Home() {
 
 /** 오늘 일진을 내 일간·배우자 자리와 맞대 본 운세 */
 function MyToday({ me, today, iljin }) {
+  useShowed();
   const k = todayMeKey(me.saju, iljin, today.no);
   const g = T.gan[k.gan], j = T.ji[k.ji], d = me.saju.pillars.day;
   return (

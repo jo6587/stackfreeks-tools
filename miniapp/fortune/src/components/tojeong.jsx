@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useApp } from '@/app-context';
+import { useApp, useShowed } from '@/app-context';
 import { yearWord } from '@/lib/day';
 import { TARGET_YEAR, tojeong } from '@/lib/tojeong';
 import { TOJEONG } from '@/content/all';
@@ -12,6 +12,7 @@ const MONTHS = ['정월', '2월', '3월', '4월', '5월', '6월', '7월', '8월'
 export default function Tojeong() {
   const { me, today } = useApp();
   const [open, setOpen] = useState(false);
+  useShowed(open);
   const g = tojeong(me.input);
   const e = TOJEONG[g.gwae[0]][g.gwae];
   const word = yearWord(today.y);

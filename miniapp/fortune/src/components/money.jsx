@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useApp } from '@/app-context';
+import { useApp, useShowed } from '@/app-context';
 import { moneyVessel, monthIljin, sipsin, GAN_KO, JI_KO } from '@/lib/saju';
 import MONEY from '@/content/money.json';
 import { AiText, Banner, Card, ShareButton, Tip, Verdict } from './ui';
@@ -82,6 +82,7 @@ export function Money({ saju }) {
 
 export default function MoneyScreen() {
   const { me } = useApp();
+  useShowed();
   return (
     <div className="px-4 pb-10 pt-4">
       <Banner name="card-money" alt="엽전 더미 위에 앉은 검은 고양이 먹물" pos="50% 25%" />

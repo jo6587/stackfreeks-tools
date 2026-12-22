@@ -18,7 +18,8 @@ BANNED = ["stackfreeks", "vultr", "googletagmanager", "adsbygoogle", "googlesynd
           "공기밥", "사잣밥", "추천인", "열람불가", "봉한 칸", "유료", "사망 시기", "죽는 날", "죽을 나이", "수명은", "매수하세요", "종목 추천"]
 BROKEN = re.compile(r"undefined|\bnull\b|NaN|\[object|\{\w+\}")
 # SDK 묶음 파일에는 광고·결제 함수가 원래 들어 있어서, 우리 코드가 가져다 쓰는지로 확인한다
-SDK_USED = {"graniteEvent", "Storage", "getTossShareLink", "share"}
+SDK_USED = {"graniteEvent", "Storage", "getTossShareLink", "share", "Analytics"}
+EVENTS = ("fortune_first_result", "saju_finished", "share_done")
 fails = []
 
 
@@ -46,7 +47,10 @@ def check_bundle(browser=None):
     ok(f"결과물에 금지 문자열 {len(BANNED)}개 없음", not found, found)
     src = "\n".join(p.read_text("utf8") for p in (HERE / "src").rglob("*.js*") if p.suffix in (".js", ".jsx"))
     used = {n.strip() for g in re.findall(r"import \{([^}]+)\} from '@apps-in-toss/web-framework'", src) for n in g.split(",")}
-    ok("SDK에서 쓰는 것은 뒤로가기·저장·공유뿐(광고·결제·로그인 없음)", used == SDK_USED and src.count("@apps-in-toss/") == src.count("from '@apps-in-toss/web-framework'"), sorted(used))
+    ok("SDK에서 쓰는 것은 뒤로가기·저장·공유·기록뿐(광고·결제·로그인 없음)", used == SDK_USED and src.count("@apps-in-toss/") == src.count("from '@apps-in-toss/web-framework'"), sorted(used))
+    # Analytics는 가져오기 한 번, Analytics.log 부르기 한 번만. 자동으로 화면·클릭을 남기는 다른 기능은 막는다
+    code = re.sub(r"//[^\n]*|/\*.*?\*/", "", src, flags=re.S)
+    ok("Analytics에서는 log만, 한 곳에서만 부름", re.findall(r"\bAnalytics\b\s*(\W\s*\w*)", code) == ["} from", ".log"] and "eventLog" not in code, re.findall(r"\bAnalytics\b\s*(\W\s*\w*)", code))
     urls = sorted(set(re.findall(r"https?://[^\s\"'`)<>\\]+", text)))
     # 리액트의 오류 안내 주소와 SVG 이름공간은 글자일 뿐 요청하지 않는다(요청 0건은 아래에서 따로 잰다)
     urls = [u for u in urls if not re.match(r"https?://(www\.w3\.org|react\.dev)/", u)]
@@ -55,6 +59,9 @@ def check_bundle(browser=None):
     z = zipfile.ZipFile(io.BytesIO(ait[ait.find(b"PK\x03\x04"):]))
     ok(".ait 안 파일 경로에 역슬래시 없음", not any("\\" in f.orig_filename for f in z.infolist()))
     ok(".ait 안 파일이 dist와 같음", all(z.read("sources/" + p.relative_to(HERE / "dist").as_posix()) == p.read_bytes() for p in files))
+    packed = "\n".join(z.read(f).decode("utf8", "ignore") for f in z.infolist() if f.filename.endswith(".js"))
+    want = [*EVENTS, "명부과 사람들", HELLO, SECRET, *[s[2] for s in STAFF]]
+    ok(".ait 안에 등장인물 소개와 이벤트 3개가 모두 있음", all(w in packed for w in want) and any("boss-silhouette" in f.filename for f in z.infolist()), [w for w in want if w not in packed])
     size = sum(f.file_size for f in z.infolist())
     ok(".ait 압축 푼 크기 100MB 이하", size < 100e6, f"{size / 1e6:.2f}MB (.ait {len(ait) / 1e6:.2f}MB, 파일 {len(z.infolist())}개)")
 
@@ -544,6 +551,256 @@ def cast(browser):
         page.context.close()
 
 
+# 토스앱 흉내: 빌드본의 진짜 SDK가 앱 밖으로 내보내는 값을 그대로 받아 적는다. window.mode로 기록·공유의 고장을 고른다
+HOST = """window.__appsInTossConstants = { operationalEnvironment: 'toss', tossAppVersion: '5.300.0', platformOS: 'android' }; window.logs = []; window.late = []; window.mode = Object.assign({ log: 'ok', share: 'ok' }, window.mode);
+addEventListener('unhandledrejection', e => late.push(String(e.reason)));
+window.ReactNativeWebView = { postMessage(raw) {
+  const m = JSON.parse(raw); if (m.type !== 'bridge') return;
+  const { method, eventId, args } = m.body, send = (...a) => setTimeout(() => nativeEmitterMap[m.bridgeId].emit(...a), 0);
+  const reply = (...a) => send(method + '-' + eventId, ...a), fail = () => reply({ __instanceof: 'Error', name: 'Error', message: '시험' });
+  if (method === 'eventLog') { logs.push(args); if (mode.log === 'throw') throw new Error('시험'); if (mode.log === 'hang') return; if (mode.log === 'missing') return reply(undefined, true); return mode.log === 'reject' ? fail() : reply(null); }
+  if (method === 'share') return mode.share === 'ok' ? reply(null) : fail();
+  if (method === 'getTossShareLink') return reply({ shareLink: 'https://toss.im/x' });
+  if (method === 'getStorageItem') return reply(localStorage.getItem(args[0].key));
+  if (method === 'setStorageItem') { localStorage.setItem(args[0].key, args[0].value); return reply(null); }
+  if (method === 'removeStorageItem') { localStorage.removeItem(args[0].key); return reply(null); }
+  if (method === '__subscribeAppEvent') { window.goBack = () => send('postMessage/appsInTossEvent', { subscriptionId: args[0].subscriptionId, kind: 'event' }); return reply(null); }
+  reply(null);
+} };"""
+MENUS = {"home", "saju", "newyear", "gunghap", "tojeong", "money"}
+
+
+def tapper(page):
+    """누르고, 그 사이에 나간 기록만 (이름, 메뉴)로 돌려준다. 모양이 정해진 것과 다르면 그대로 드러난다"""
+    seen = [0]
+
+    def sent():
+        page.wait_for_timeout(120)
+        logs = page.evaluate("window.logs")
+        new, seen[0] = logs[seen[0]:], len(logs)
+        out = []
+        for args in new:
+            a = args[0] if len(args) == 1 else None
+            good = isinstance(a, dict) and set(a) == {"log_name", "log_type", "params"} and a["log_type"] == "event" and a["log_name"] in EVENTS and set(a["params"]) == {"menu"} and a["params"]["menu"] in MENUS
+            out.append((a["log_name"], a["params"]["menu"]) if good else ("모양 틀림", args))
+        return out
+
+    def reload():
+        page.reload()
+        page.wait_for_selector("[data-menu]")
+        seen[0] = 0
+    return sent, reload
+
+
+def enter(page, button, **args):
+    fill(page, **args)
+    page.click(f"button:text-is('{button}')")
+    page.wait_for_selector("[data-step]", state="detached")
+
+
+def jump(page, title):
+    page.click("button:text-is('목차')")
+    page.click(f"li button:has-text('{title}')")
+
+
+def goback(page):
+    page.evaluate("goBack()")
+    page.wait_for_timeout(120)
+
+
+FIRST, DONE, SHARED = EVENTS
+
+
+def events_first(browser):
+    """8) 기록: 생일을 새로 넣고 처음 본 결과"""
+    got = {}
+
+    def expect(name, sent, want):
+        got[name] = sent
+        ok(f"기록: {name}", sent == want, "" if sent == want else sent)
+
+    page = new_page(browser, init=HOST)
+    sent, reload = tapper(page)
+    page.click("button:text-is('쥐')")
+    page.click("text=내 오늘의 운세 보기")
+    expect("생일을 넣기 전에는 없음(띠별 운세 포함)", sent(), [])
+    enter(page, "오늘의 운세 보기", name="홍두깨")
+    expect("새로 넣고 오늘의 운세가 보이면 한 번", sent(), [(FIRST, "home")])
+    page.click("section[aria-label='내 정보'] >> button:text-is('고치기')")
+    page.click("button[aria-label='성별 고치기']")
+    page.click("button:text-is('남자예요')")
+    page.click("button:text-is('이대로 저장하기')")
+    page.wait_for_selector("[data-today]")
+    expect("생일을 고치면 없음", sent(), [])
+    reload()
+    page.wait_for_selector("[data-today]")
+    for m in ("saju", "newyear", "tojeong", "money", "gunghap"):
+        page.click(f"[data-menu={m}]")
+        if m == "saju":
+            page.click("text=건너뛰기")
+        if m == "tojeong":
+            page.click("text=내 괘 뽑기")
+        goback(page)
+    expect("저장된 생일로 다시 열어 모든 메뉴를 봐도 없음", sent(), [])
+    page.click("text=내 정보 지우기")
+    page.click("button:text-is('지우기')")
+    page.click("text=내 오늘의 운세 보기")
+    fill(page)
+    page.click("text=이 기기에 저장하고")
+    page.click("button:text-is('오늘의 운세 보기')")
+    page.wait_for_selector("[data-today]")
+    expect("지우고 다시 넣으면 새로 한 번", sent(), [(FIRST, "home")])
+    reload()
+    page.click("text=내 오늘의 운세 보기")
+    enter(page, "오늘의 운세 보기")
+    expect("저장 안 한 사람이 다시 넣으면 새로 한 번", sent(), [(FIRST, "home")])
+    ok("기록: 기기에 새로 저장하는 값 없음", set(page.evaluate("Object.keys(localStorage)")) <= {"fortune.me", "fortune.met"})
+    ok("기록: 첫 결과 검사에서 오류 없음", not page.errors and not page.evaluate("late"), page.errors)
+
+
+def events_menus(browser):
+    """9) 기록: 다른 메뉴에서 처음 넣을 때와 공유"""
+    def expect(name, sent, want):
+        ok(f"기록: {name}", sent == want, "" if sent == want else sent)
+
+    def share(page, label):
+        page.click(f"button:has-text('{label}')")
+        page.wait_for_function("!document.querySelector('[role=status]')")
+
+    for menu in ("saju", "newyear", "tojeong", "money", "gunghap"):
+        page = new_page(browser, init=HOST)
+        sent, _ = tapper(page)
+        page.click(f"[data-menu={menu}]")
+        if menu == "newyear":
+            page.click("text=내 신년운세")
+            page.click("button:text-is('생년월일 넣기')")
+        enter(page, "명부 펼치기", name="홍두깨")
+        first = [(FIRST, menu)]
+        if menu == "saju":
+            expect("saju: 대사 중에는 아직 없음", sent(), [])
+            page.click("text=건너뛰기")
+            expect("saju: 표지 풀이가 보이면 한 번", sent(), first)
+            page.click("button:text-is('다음 장')")
+            page.click("text=건너뛰기")
+            page.click("text=대사 다시")
+            page.click("text=건너뛰기")
+            expect("saju: 장을 넘기거나 대사를 다시 봐도 없음", sent(), [])
+            jump(page, "내 안의 신과 살")
+            page.click("text=건너뛰기")
+            share(page, "내 신살 공유하기")
+            expect("saju: 공유하면 한 번", sent(), [(SHARED, "saju")])
+        elif menu == "newyear":
+            expect("newyear: 풀이가 보이면 한 번", sent(), first)
+            page.click("text=띠별 운세"); page.click("text=내 신년운세")
+            expect("newyear: 탭을 오가도 없음", sent(), [])
+        elif menu == "tojeong":
+            expect("tojeong: 뽑기 전에는 없음", sent(), [])
+            page.click("text=내 괘 뽑기")
+            expect("tojeong: 괘가 보이면 한 번", sent(), first)
+            share(page, "토정비결 공유하기")
+            expect("tojeong: 공유하면 한 번", sent(), [(SHARED, "tojeong")])
+        elif menu == "money":
+            expect("money: 풀이가 보이면 한 번", sent(), first)
+            page.evaluate("mode.share = 'reject'")
+            page.click("text=내 돈그릇 공유하기")
+            page.wait_for_selector("text=지금은 공유 창을 열 수 없어요")
+            expect("money: 공유 창이 안 열리면 없음", sent(), [])
+            page.evaluate("mode.share = 'ok'")
+            share(page, "내 돈그릇 공유하기")
+            expect("money: 다시 눌러 열리면 한 번", sent(), [(SHARED, "money")])
+        else:
+            expect("gunghap: 상대를 넣기 전에는 없음", sent(), [])
+            page.fill("input[aria-label='상대 이름']", "콩쥐")
+            page.fill("input[aria-label='상대 태어난 해']", "1993")
+            page.click("text=두 사람 명부 맞대 보기")
+            page.click("text=건너뛰기")
+            expect("gunghap: 점수가 보이면 한 번", sent(), first)
+            share(page, "궁합 점수 공유하기")
+            expect("gunghap: 공유하면 한 번", sent(), [(SHARED, "gunghap")])
+        raw = page.evaluate("JSON.stringify(logs)")
+        ok(f"기록: {menu}에서 나간 값에 이름·생일·풀이 없음, 오류 없음", not re.search("[가-힣一-龥]|1995|1993", raw) and not page.errors and not page.evaluate("late"), raw if re.search("[가-힣]", raw) else page.errors)
+        page.context.close()
+    page = new_page(browser, init=HOST)
+    sent, _ = tapper(page)
+    page.click("[data-menu=gunghap]")
+    enter(page, "명부 펼치기")
+    goback(page)
+    page.wait_for_selector("[data-today]")
+    expect("궁합에서 넣고 그냥 나오면 첫 화면 결과로 한 번", sent(), [(FIRST, "home")])
+    share(page, "오늘 운세 공유하기")
+    expect("home: 공유하면 한 번", sent(), [(SHARED, "home")])
+
+
+def events_finish(browser):
+    """10) 기록: 전체 사주의 마지막 장"""
+    page = new_page(browser, init=HOST, seed=ME)
+    sent, reload = tapper(page)
+
+    def expect(name, got, want):
+        ok(f"기록: {name}", got == want, "" if got == want else got)
+
+    page.click("[data-menu=saju]")
+    n = 1
+    while page.get_attribute("[data-page]", "data-page") != "2027 열두 달":
+        page.click("button:text-is('다음 장')")
+        n += 1
+    expect(f"마지막 바로 앞 장({n}장째)까지는 없음", sent(), [])
+    page.click("button:text-is('다음 장')")
+    expect("마지막 장에 닿으면 한 번", sent(), [(DONE, "saju")])
+    page.click("text=건너뛰기")
+    page.click("button:text-is('앞 장')")
+    page.click("button:text-is('다음 장')")
+    jump(page, "명부 표지")
+    jump(page, "마지막 장")
+    expect("앞 장이나 목차로 갔다 와도 없음", sent(), [])
+    goback(page)
+    page.click("[data-menu=saju]")
+    ok("기록: 첫 화면에 다녀오면 읽던 마지막 장", page.get_attribute("[data-page]", "data-page") == "마지막 장")
+    expect("읽던 자리로 돌아온 것은 없음", sent(), [])
+    page.click("button:text-is('오늘의 운세로')")
+    page.click("[data-menu=saju]")
+    expect("다 읽고 처음부터 다시 열면 아직 없음", sent(), [])
+    jump(page, "마지막 장")
+    expect("새로 펼쳐 목차로 바로 닿아도 한 번", sent(), [(DONE, "saju")])
+    ok("기록: 마지막 장 검사에서 오류 없음", not page.errors and not page.evaluate("late"), page.errors)
+
+
+def events_broken(part):
+    """11) 기록이 고장 나도 앱은 그대로"""
+    return lambda browser: broken_cases(browser, part)
+
+
+def broken_cases(browser, part):
+    cases = [("보내는 순간 예외", PROD, HOST + "mode.log = 'throw'"), ("나중에 오류", PROD, HOST + "mode.log = 'reject'"), ("지원 안 하는 앱", PROD, HOST + "mode.log = 'missing'"),
+             ("응답 없음", PROD, HOST + "mode.log = 'hang'"), ("토스앱이 아님", PROD, None), ("Analytics.log가 없음", DEV, "navigator.share = async () => {}")]
+    for name, url, init in cases[part::2]:
+        page = new_page(browser, url, init=init)
+        if url == DEV:
+            page.evaluate("""async () => { const src = await (await fetch('/src/lib/events.js')).text();
+                const { Analytics } = await import(src.match(/from "([^"]*(?:devtools|web-framework)[^"]*)"/)[1]); Analytics.log = undefined; window.gone = Analytics.log === undefined }""")
+        page.click("text=내 오늘의 운세 보기")
+        enter(page, "오늘의 운세 보기")
+        page.wait_for_selector("[data-today]")
+        page.click("text=오늘 운세 공유하기")
+        page.wait_for_timeout(200)
+        fail = page.locator("text=지금은 공유 창을 열 수 없어요").count()
+        page.click("[data-menu=saju]")
+        pages, slow = 1, 0
+        while page.locator("button:text-is('다음 장')").count():
+            page.click("text=건너뛰기")
+            slow = max(slow, page.evaluate("""async () => { const p = () => document.querySelector('[data-page]').dataset.page, a = p(), t = performance.now();
+                [...document.querySelectorAll('button')].find(b => b.textContent === '다음 장').click(); while (p() === a) await new Promise(r => setTimeout(r, 0)); return performance.now() - t }"""))
+            pages += 1
+        page.click("text=건너뛰기")
+        page.click("button:text-is('오늘의 운세로')")
+        page.wait_for_selector("[data-today]")
+        tried = page.evaluate("window.logs ? logs.map(a => a[0].log_name) : null")
+        right = tried == [FIRST, SHARED, DONE] if init and url == PROD else True
+        ok(f"기록 고장({name}): 끝까지 열리고 공유도 그대로", pages >= 16 and right and slow < 300 and fail == (1 if init is None else 0) and (url == PROD or page.evaluate("gone")) and not page.errors and not page.evaluate("window.late ?? []"),
+           f"{pages}장, 가장 느린 넘김 {slow:.0f}ms, 시도 {tried} {page.errors}")
+        page.context.close()
+
+
 def run(part):
     """묶음마다 브라우저를 따로 띄워 동시에 돌린다"""
     try:
@@ -577,8 +834,8 @@ if __name__ == "__main__":
                     urllib.request.urlopen(u); break
                 except OSError:
                     time.sleep(0.2)
-        with ThreadPoolExecutor(6) as pool:
-            list(pool.map(run, [check_bundle, *[everyone(i) for i in range(4)], journey, midnight, inputs, storage, toss, cast]))
+        with ThreadPoolExecutor(min(10, os.cpu_count() or 4)) as pool:
+            list(pool.map(run, [check_bundle, *[everyone(i) for i in range(4)], journey, midnight, inputs, storage, toss, cast, events_first, events_menus, events_finish, events_broken(0), events_broken(1)]))
     finally:
         for s in servers:
             s.kill()

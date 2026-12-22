@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useApp } from '@/app-context';
+import { useApp, useShowed } from '@/app-context';
 import { DDI_LIST, ILGAN_LIST, MONTHS_2027, ddiYears } from '@/lib/catalog';
 import { yearWord } from '@/lib/day';
 import { GAN_KO, JI_KO, jiPair, nayin, samjae } from '@/lib/saju';
@@ -35,6 +35,7 @@ export default function NewYear() {
 }
 
 function Mine({ me }) {
+  useShowed();
   const text = readingOf(me.saju);
   const d = me.saju.pillars.day;
   return (
