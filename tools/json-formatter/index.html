@@ -514,10 +514,34 @@
           .replace(/"/g, '&quot;');
       }
 
+      // Re-indent the original tokens instead of re-printing parsed values, so long
+      // numbers, 1.0, 1e400 and repeated keys come out exactly as they went in.
+      var TOKEN = /"[^"\\]*(?:\\.[^"\\]*)*"|[\[\]{},:]|[^\s\[\]{},:"]+/g;
+      function reprint(raw, indent) {
+        var pad = typeof indent === 'number' ? ' '.repeat(indent) : indent || '';
+        var tokens = raw.match(TOKEN), out = [], depth = 0;
+        var line = function () { return pad ? '\n' + pad.repeat(depth) : ''; };
+        tokens.forEach(function (tk, i) {
+          if (tk === '{' || tk === '[') {
+            out.push(tk);
+            depth++;
+            if (tokens[i + 1] !== '}' && tokens[i + 1] !== ']') out.push(line());
+          } else if (tk === '}' || tk === ']') {
+            depth--;
+            if (tokens[i - 1] !== '{' && tokens[i - 1] !== '[') out.push(line());
+            out.push(tk);
+          } else if (tk === ',') out.push(tk, line());
+          else if (tk === ':') out.push(pad ? ': ' : ':');
+          else out.push(tk);
+        });
+        return out.join('');
+      }
+
       function syntaxHighlight(json) {
+        if (json.length > 1e6) return escapeHtml(json); // colouring megabytes freezes the page
         // Tokenise by regex; wrap each token in a span
         return json.replace(
-          /("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|[{}\[\],:])/g,
+          /("[^"\\]*(?:\\.[^"\\]*)*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|[{}\[\],:])/g,
           function (match) {
             var cls = 'hl-num';
             if (/^"/.test(match)) {
@@ -582,7 +606,7 @@
         if (!raw) { hideBanner(); output.innerHTML = ''; return; }
         try {
           var parsed = JSON.parse(raw);
-          var formatted = JSON.stringify(parsed, null, indentValue);
+          var formatted = reprint(raw, indentValue);
           output.innerHTML = syntaxHighlight(formatted);
           var keys = (typeof parsed === 'object' && parsed !== null) ? Object.keys(parsed).length : 0;
           var depth = countDepth(parsed);
@@ -602,7 +626,7 @@
         if (!raw) return;
         try {
           var parsed = JSON.parse(raw);
-          var minified = JSON.stringify(parsed);
+          var minified = reprint(raw, '');
           output.innerHTML = escapeHtml(minified);
           hideBanner();
         } catch (e) {

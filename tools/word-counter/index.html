@@ -362,7 +362,7 @@
       const charNoSpace = raw.replace(/\s/g, '').length;
 
       // Sentences: split on . ! ? followed by whitespace or end
-      const sentenceCount = raw.trim() === '' ? 0 : (raw.match(/[.!?](?:\s|$)/g) || []).length || (raw.trim().length > 0 ? 1 : 0);
+      const sentenceCount = raw.trim() === '' ? 0 : (raw.match(/[.!?…。！？]+["'”’)\]]*(?=\s|$)/g) || []).length || (raw.trim().length > 0 ? 1 : 0);
 
       // Paragraphs: non-empty lines separated by blank lines
       const paragraphCount = raw.trim() === '' ? 0 :
@@ -372,7 +372,7 @@
       // Reading time (200 wpm)
       let readingTime = '—';
       if (wordCount > 0) {
-        if (wordCount < 40) {
+        if (wordCount < 100) {
           readingTime = '&lt; 1 min';
         } else {
           const mins = Math.round(wordCount / 200);
@@ -401,15 +401,15 @@
       }
 
       // Normalize and filter
-      const freq = {};
+      const freq = new Map();
       words.forEach(w => {
-        const clean = w.toLowerCase().replace(/[^a-z0-9'-]/g, '').replace(/^['-]+|['-]+$/g, '');
+        const clean = w.toLowerCase().replace(/[^\p{L}\p{M}\p{N}'-]/gu, '').replace(/^['-]+|['-]+$/g, '');
         if (clean.length < 2) return;
         if (STOP_WORDS.has(clean)) return;
-        freq[clean] = (freq[clean] || 0) + 1;
+        freq.set(clean, (freq.get(clean) || 0) + 1);
       });
 
-      const sorted = Object.entries(freq)
+      const sorted = [...freq]
         .sort((a, b) => b[1] - a[1])
         .slice(0, 10);
 
