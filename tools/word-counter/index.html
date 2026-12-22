@@ -30,54 +30,53 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Word Counter — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .text-input {
-      width: 100%; min-height: 220px; display: block;
-      font-size: 16px; line-height: 1.7; padding: 14px 16px; resize: vertical; border-radius: var(--radius);
-    }
-    .action-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 20px; }
-
-    /* stats: one hairline-ruled panel, six cells */
-    .stats-grid {
-      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
-      border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; margin-bottom: 20px;
-    }
-    .stat-card { padding: 14px 16px 13px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-    .stat-card + .stat-card { border-left: 1px solid var(--border); }
-    .stat-value { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .stat-label { color: var(--text-3); font-size: 13px; font-weight: 500; }
-    .stat-card.reading { background: var(--surface-2); }
-    .stat-card.reading .stat-value { font-size: 20px; line-height: 30px; }
-
-    .keywords-section { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px 18px; }
-    .section-label { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
-    .keyword-list { display: flex; flex-direction: column; gap: 10px; }
-    .keyword-item { display: grid; grid-template-columns: 140px 36px minmax(0, 1fr); align-items: center; gap: 12px; }
-    .keyword-word { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .keyword-count { color: var(--text-2); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
-    .keyword-bar-wrap { height: 6px; border-radius: 999px; background: var(--surface-2); outline: 1px solid var(--border); outline-offset: -1px; overflow: hidden; }
-    .keyword-bar { height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.3s var(--ease); }
-    .keywords-empty { color: var(--text-3); font-size: 14px; padding: 2px 0; }
-
-    @media (max-width: 768px) {
-      .text-input { min-height: 160px; padding: 12px 14px; }
-      .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-      .stat-card { padding: 12px 12px 11px; }
-      .stat-card:nth-child(4) { border-left: 0; }
-      .stat-card:nth-child(n+4) { border-top: 1px solid var(--border); }
-      .stat-value { font-size: 22px; }
-      .stat-card.reading .stat-value { font-size: 16px; line-height: 25px; }
-      .keyword-item { grid-template-columns: 110px 28px minmax(0, 1fr); }
-    }
+    .tool-section { margin-bottom: 16px; }
+    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
+    .tool .card { display: block; height: auto; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .card-label { margin-bottom: 14px; color: var(--text-2); font-size: var(--fs-s); font-weight: 600; }
+    #text-input { display: block; width: 100%; min-height: 140px; padding: 12px 14px; font-size: 16px; line-height: 1.6; resize: vertical; }
+    .hint { margin-top: 6px; color: var(--text-2); font-size: var(--fs-xs); line-height: 1.55; }
+    .ans-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 10px 0 6px; }
+    .ans-val { font-family: var(--font-d); font-size: 44px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .ans-val small { color: var(--text-2); font-size: 18px; }
+    .ans-say { margin: 4px 0 12px; color: var(--text-2); font-size: var(--fs-s); }
+    .ans-say.over { color: var(--text-1); font-weight: 700; }
+    /* a limit as a box that fills up; orange is the part that does not fit */
+    .track { display: flex; height: 18px; border: 2px solid var(--camp-ink); border-radius: 5px; overflow: hidden; background: var(--surface-2); }
+    :root[data-theme="dark"] .tool .track { border-color: var(--line-2); }
+    .track i { min-width: 2px; background: var(--c); }
+    .track i + i { border-left: 2px solid var(--camp-ink); }
+    .stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    .stats dt { color: var(--text-2); font-size: var(--fs-xs); line-height: 1.35; }
+    .stats dd { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .limits { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; list-style: none; }
+    .limits button { display: block; width: 100%; padding: 8px 10px 10px; border: 2px solid transparent; border-radius: var(--radius-s); background: none; color: var(--text-1); font: inherit; font-size: var(--fs-s); text-align: left; cursor: pointer; }
+    .limits button:hover { border-color: var(--border-2); }
+    .limits button[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--surface-2); }
+    .limits .top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .limits b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .own { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .own :is(select, input) { width: 100%; }
+    .cut { max-height: 320px; margin: 14px 0 8px; padding: 14px; overflow: auto; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); font-size: var(--fs-s); line-height: 1.7; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .cut mark { background: var(--orange); color: var(--camp-ink); }
+    .cut:empty { display: none; }
+    .none { color: var(--text-2); }
+    .keys { display: grid; gap: 8px; list-style: none; }
+    .keys li:not(.none) { display: grid; grid-template-columns: 120px minmax(0, 1fr) 84px; align-items: center; gap: 10px; font-size: var(--fs-s); }
+    .keys .kw { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .keys b { font-variant-numeric: tabular-nums; text-align: right; }
+    @media (max-width: 640px) { .eg-row { gap: 6px; } .eg-row button { padding: 6px 9px; } .tool .card { padding: 16px; } .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } .limits { grid-template-columns: 1fr; gap: 4px; } .keys li:not(.none) { grid-template-columns: 96px minmax(0, 1fr) 84px; } }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Word Counter","description":"Count words, characters, sentences, and paragraphs instantly. Free online word counter with reading time estimate — no account required.","url":"https://tools.stackfreeks.com/tools/word-counter/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does the word counter count words?","acceptedAnswer":{"@type":"Answer","text":"Words are counted by splitting text on whitespace (spaces, tabs, and newlines) and filtering out empty tokens. Hyphenated words like \"state-of-the-art\" are counted as one word."}},{"@type":"Question","name":"Is my text saved anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. All processing happens entirely in your browser. Your text is never sent to any server, stored in a database, or logged anywhere. It disappears when you close the tab."}},{"@type":"Question","name":"What counts as a sentence?","acceptedAnswer":{"@type":"Answer","text":"A sentence is counted each time the text contains a period (.), exclamation mark (!), or question mark (?) followed by a space or end of text. Abbreviations and decimals may occasionally affect the count."}},{"@type":"Question","name":"How is reading time calculated?","acceptedAnswer":{"@type":"Answer","text":"Reading time is calculated at 200 words per minute, a widely cited average for online reading comprehension. For texts under 40 words, it displays \"&#60; 1 min\" instead of a fractional minute count."}},{"@type":"Question","name":"Can I use this for SEO content length checks?","acceptedAnswer":{"@type":"Answer","text":"Yes. The word counter is useful for hitting target lengths — blog posts often target 1,000–2,500 words for SEO. The keyword density panel also helps you check if you've used your target keyword at a healthy frequency (1–2%)."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How does the word counter count words?","acceptedAnswer":{"@type":"Answer","text":"Text is split at spaces, tabs and line breaks, and each piece with a letter or a number counts as one word. A hyphenated word such as state-of-the-art is one word, and a dash on its own is not a word. Korean is counted by spaces too. Chinese and Japanese have no spaces, so your browser splits them with its own dictionary."}},{"@type":"Question","name":"Is my text saved anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. All processing happens entirely in your browser. Your text is never sent to any server, stored in a database, or logged anywhere. It disappears when you close the tab."}},{"@type":"Question","name":"What counts as a sentence?","acceptedAnswer":{"@type":"Answer","text":"Your browser finds sentence ends with the Unicode rules, so a period inside 3.5 does not count. Titles such as Dr. and Mr. are skipped as well. A heading on its own line counts as one sentence, and other abbreviations can still add an extra one."}},{"@type":"Question","name":"How is reading time calculated?","acceptedAnswer":{"@type":"Answer","text":"English is timed at 238 words per minute, the average for adults reading non-fiction silently in a review of 190 studies. Korean is timed at 202 words per minute, from a much smaller study. Reading aloud uses 183 and 130. Most people are faster or slower than this, so treat it as a guide."}},{"@type":"Question","name":"Can I use this for SEO content length checks?","acceptedAnswer":{"@type":"Answer","text":"Yes, but no word count or keyword share is known to be right for ranking. Google says there is no limit on the length of a meta description, only that it is cut to fit the screen. The 160 here is a common rule of thumb. Use the word list to find words you repeat too often for a reader."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -122,61 +121,61 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-
-    <!-- Textarea -->
-    <div class="textarea-wrapper">
-      <textarea
-        id="text-input"
-        class="text-input"
-        placeholder="Paste or type your text here…"
-        oninput="analyzeText()"
-        spellcheck="true"
-       data-i18n-placeholder="x_paste_or_type_your_text_here"></textarea>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <!-- The answer first: the count, and how full the chosen limit is -->
+    <div class="card tool-section" id="answer">
+      <div class="eg-row" id="egs">
+        <button type="button" data-eg="x" data-i18n="x_eg_x">X post</button>
+        <button type="button" data-eg="meta" data-i18n="x_eg_meta">Search</button>
+        <button type="button" data-eg="sms" data-i18n="x_eg_sms">SMS</button>
+        <button type="button" data-eg="essay" data-i18n="x_eg_essay">Essay</button>
+      </div>
+      <label class="sr-only" for="text-input" data-i18n="x_your_text">Your text</label>
+      <textarea id="text-input" rows="5" spellcheck="true" placeholder="Paste or type your text here…" data-i18n-placeholder="x_paste_or_type_your_text_here"></textarea>
+      <div class="ans-row">
+        <p class="ans-val" id="ansVal">0</p>
+        <button class="btn btn-ghost" type="button" id="clear" data-i18n="x_clear">Clear</button>
+      </div>
+      <div class="track" id="ansMeter" aria-hidden="true"></div>
+      <p class="ans-say" id="ansSay" aria-live="polite"></p>
+      <dl class="stats">
+        <div><dt data-i18n="x_characters">Characters</dt><dd id="s-chars">0</dd></div>
+        <div><dt data-i18n="x_chars_no_spaces">Without spaces</dt><dd id="s-nospace">0</dd></div>
+        <div><dt data-i18n="x_sentences">Sentences</dt><dd id="s-sentences">0</dd></div>
+        <div><dt data-i18n="x_paragraphs">Paragraphs</dt><dd id="s-paragraphs">0</dd></div>
+        <div><dt data-i18n="x_reading_time">Reading time</dt><dd id="s-read">0</dd></div>
+        <div><dt data-i18n="x_say_time">Read aloud</dt><dd id="s-say">0</dd></div>
+      </dl>
+      <button class="btn btn-primary" type="button" id="copyAll" data-i18n="x_copy_all" style="margin-top:14px">Copy counts</button>
     </div>
 
-    <!-- Action buttons -->
-    <div class="action-row">
-      <button class="btn btn-ghost" onclick="clearText()" data-i18n="x_clear">Clear</button>
-      <button class="btn btn-primary" onclick="loadSample()" data-i18n="x_sample_text">Sample text</button>
+    <div class="card tool-section">
+      <p class="card-label" data-i18n="x_limits_label">Where does it fit? Pick one to see the cut</p>
+      <ul class="limits" id="limits"></ul>
+      <div class="own">
+        <div>
+          <label for="ownMax" data-i18n="x_own_max">My own limit</label>
+          <input type="number" id="ownMax" value="500" min="1" max="1000000" step="1" inputmode="numeric" aria-describedby="ownErr" />
+          <p class="error-text" id="ownErr" role="alert"></p>
+        </div>
+        <div>
+          <label for="ownUnit" data-i18n="x_own_unit">Counted in</label>
+          <select id="ownUnit">
+            <option value="chars" data-i18n="x_u_chars">Characters</option>
+            <option value="nospace" data-i18n="x_u_nospace">Characters without spaces</option>
+            <option value="words" data-i18n="x_u_words">Words</option>
+          </select>
+        </div>
+      </div>
+      <div class="cut" id="cut" tabindex="0" role="region" data-i18n-aria="x_cut_label" aria-label="Your text with the cut marked"></div>
+      <p class="hint" style="margin-bottom:12px"><span id="cutSay"></span> <span id="limitNote"></span></p>
+      <button class="btn btn-ghost" type="button" id="copyFit" data-i18n="x_copy_fit">Copy the part that fits</button>
     </div>
 
-    <!-- Stats grid -->
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-value" id="stat-words">0</div>
-        <div class="stat-label" data-i18n="x_words">Words</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value" id="stat-chars">0</div>
-        <div class="stat-label" data-i18n="x_characters">Characters</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value" id="stat-chars-nospace">0</div>
-        <div class="stat-label" data-i18n="x_chars_no_spaces">Chars (no spaces)</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value" id="stat-sentences">0</div>
-        <div class="stat-label" data-i18n="x_sentences">Sentences</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-value" id="stat-paragraphs">0</div>
-        <div class="stat-label" data-i18n="x_paragraphs">Paragraphs</div>
-      </div>
-      <div class="stat-card reading">
-        <div class="stat-value" id="stat-reading">—</div>
-        <div class="stat-label" data-i18n="x_reading_time">Reading time</div>
-      </div>
+    <div class="card tool-section">
+      <p class="card-label" data-i18n="x_top_keywords">Words you use most</p>
+      <ol class="keys" id="keys"></ol>
     </div>
-
-    <!-- Keyword density -->
-    <div class="keywords-section">
-      <div class="section-label" data-i18n="x_top_keywords">Top Keywords</div>
-      <div class="keyword-list" id="keyword-list">
-        <p class="keywords-empty" data-i18n="x_start_typing_to_see_keyword_density">Start typing to see keyword density…</p>
-      </div>
-    </div>
-
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -201,19 +200,19 @@
       <div class="guide-grid">
         <div class="guide-card">
           <h3>1. Paste your text</h3>
-          <p>Click in the text area above and paste or type any content — an essay, blog post, email, or any other writing.</p>
+          <p>Type or paste anything into the box. The counts change as you type.</p>
         </div>
         <div class="guide-card">
-          <h3>2. See live stats</h3>
-          <p>Word count, character count, sentences, and paragraphs update instantly as you type — no button click needed.</p>
+          <h3>2. Pick a limit</h3>
+          <p>Choose X, a text message, a search snippet or your own limit. Orange shows the part that does not fit.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Check reading time</h3>
-          <p>The reading time estimate uses an average of 200 words per minute, a common benchmark for online reading.</p>
+          <h3>3. Copy the part that fits</h3>
+          <p>The copy stops at the last whole word before the limit, so you can paste it as it is.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Analyze keywords</h3>
-          <p>Review the top-10 keyword section to spot overused words and improve content balance for SEO and readability.</p>
+          <h3>4. Check repeated words</h3>
+          <p>The list shows the 10 words you use most and their share of the text.</p>
         </div>
       </div>
     </div>
@@ -225,18 +224,57 @@
           <p>위 입력창에 에세이, 블로그 글, 이메일 등 분석할 텍스트를 입력하거나 붙여넣으세요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 실시간 통계 확인</h3>
-          <p>단어 수, 글자 수, 문장 수, 문단 수가 입력과 동시에 즉시 업데이트됩니다. 버튼을 클릭할 필요가 없습니다.</p>
+          <h3>2. 한도 고르기</h3>
+          <p>X, 문자, 검색 결과 설명, 내가 정한 한도 중에서 고르세요. 주황색이 안 들어가는 부분입니다.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 읽기 시간 확인</h3>
-          <p>분당 200단어(온라인 평균 읽기 속도)를 기준으로 예상 읽기 시간을 계산합니다.</p>
+          <h3>3. 들어가는 만큼 복사</h3>
+          <p>한도 앞의 마지막 온전한 단어까지만 복사하므로 그대로 붙여 넣으면 됩니다.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 키워드 밀도 분석</h3>
-          <p>상위 10개 키워드를 확인하여 과도하게 반복되는 단어를 찾고 SEO 및 가독성을 개선하세요.</p>
+          <h3>4. 반복한 단어 보기</h3>
+          <p>가장 많이 쓴 단어 10개와 글에서 차지하는 비율을 보여 줍니다.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How the counts and limits work</h2>
+      <p>Characters are what you see, so a family emoji or an accented é is 1. Sentences follow the <a href="https://www.unicode.org/reports/tr29/" target="_blank" rel="noopener nofollow">Unicode text rules</a> through your browser's <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter" target="_blank" rel="noopener nofollow">Intl.Segmenter</a>. Limits were read on 2026-12-23.</p>
+      <ul>
+        <li><b>X, 280:</b> Korean, Chinese and Japanese letters and emoji count as 2, and every link counts as 23. See <a href="https://docs.x.com/resources/fundamentals/counting-characters" target="_blank" rel="noopener nofollow">X docs</a> and <a href="https://github.com/twitter/twitter-text/blob/master/config/v3.json" target="_blank" rel="noopener nofollow">its settings file</a>.</li>
+        <li><b>Search snippet, 160:</b> a rule of thumb. <a href="https://developers.google.com/search/docs/appearance/snippet" target="_blank" rel="noopener nofollow">Google</a> has no fixed limit and cuts the text to fit the screen.</li>
+        <li><b>SMS, 160 or 70:</b> one emoji, curly quote or Korean letter lowers the limit to 70. Longer messages go out in parts of 153 or 67. See <a href="https://www.twilio.com/docs/glossary/what-sms-character-limit" target="_blank" rel="noopener nofollow">Twilio</a>.</li>
+        <li><b>YouTube title, 100</b> (<a href="https://support.google.com/youtube/answer/57407" target="_blank" rel="noopener nofollow">YouTube</a>), <b>Instagram caption, 2,200</b> (<a href="https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media" target="_blank" rel="noopener nofollow">Meta</a>), <b>LinkedIn post, 3,000</b> (<a href="https://www.linkedin.com/help/linkedin/answer/a528176" target="_blank" rel="noopener nofollow">LinkedIn</a>).</li>
+        <li><b>Reading time:</b> 238 words a minute, 183 aloud (<a href="https://osf.io/preprints/psyarxiv/xynwg" target="_blank" rel="noopener nofollow">review of 190 studies</a>). Korean: 202, 130 aloud (<a href="https://doi.org/10.3341/kjo.2016.0042" target="_blank" rel="noopener nofollow">Korean study</a>).</li>
+      </ul>
+      <h3>When this is wrong</h3>
+      <ul>
+        <li>YouTube, Instagram and LinkedIn do not say how they count emoji. We count each one as 2 or more there, so you may have a little more room than shown.</li>
+        <li>X also shortens links without https. We catch common endings such as .com and .io, but not all of them.</li>
+        <li>Your phone company or school may count another way. Some editors also count a lone dash as a word. Check theirs when the limit is strict.</li>
+        <li>Reading time for languages other than Korean uses the English speed.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>세는 방법과 한도의 근거</h2>
+      <p>글자는 눈에 보이는 대로 세서 가족 이모지나 é도 1이에요. 문장은 브라우저의 <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Segmenter" target="_blank" rel="noopener nofollow">Intl.Segmenter</a>로 <a href="https://www.unicode.org/reports/tr29/" target="_blank" rel="noopener nofollow">유니코드 규칙</a>을 따라 나눠요. 한도는 2026-12-23에 확인했어요.</p>
+      <ul>
+        <li><b>X 280:</b> 한국어·중국어·일본어 글자와 이모지는 2, 링크는 길이와 상관없이 23으로 세요. <a href="https://docs.x.com/resources/fundamentals/counting-characters" target="_blank" rel="noopener nofollow">X 문서</a>와 <a href="https://github.com/twitter/twitter-text/blob/master/config/v3.json" target="_blank" rel="noopener nofollow">설정 파일</a>에 있어요.</li>
+        <li><b>검색 결과 설명 160:</b> 어림값이에요. <a href="https://developers.google.com/search/docs/appearance/snippet" target="_blank" rel="noopener nofollow">Google</a>에는 정해진 한도가 없고 화면에 맞춰 잘려요.</li>
+        <li><b>문자(SMS) 160 또는 70:</b> 한글, 이모지, 둥근따옴표가 하나라도 있으면 70이 돼요. 더 길면 153자나 67자씩 나눠 보내요. <a href="https://www.twilio.com/docs/glossary/what-sms-character-limit" target="_blank" rel="noopener nofollow">Twilio</a> 설명이에요. 한국 통신사의 문자는 기준이 다를 수 있어요.</li>
+        <li><b>YouTube 제목 100</b>(<a href="https://support.google.com/youtube/answer/57407" target="_blank" rel="noopener nofollow">YouTube</a>), <b>Instagram 캡션 2,200</b>(<a href="https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media" target="_blank" rel="noopener nofollow">Meta</a>), <b>LinkedIn 글 3,000</b>(<a href="https://www.linkedin.com/help/linkedin/answer/a528176" target="_blank" rel="noopener nofollow">LinkedIn</a>).</li>
+        <li><b>읽기 시간:</b> 영어는 분당 238단어, 소리 내면 183단어(<a href="https://osf.io/preprints/psyarxiv/xynwg" target="_blank" rel="noopener nofollow">연구 190개를 모은 논문</a>). 한국어는 202단어, 소리 내면 130단어(<a href="https://doi.org/10.3341/kjo.2016.0042" target="_blank" rel="noopener nofollow">한국어 연구</a>)예요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>YouTube, Instagram, LinkedIn은 이모지를 어떻게 세는지 밝히지 않아요. 여기서는 2 이상으로 세니 실제로는 조금 더 들어갈 수 있어요.</li>
+        <li>X는 https가 없는 주소도 줄여요. .com, .io 같은 흔한 끝만 알아보고 전부는 못 알아봐요.</li>
+        <li>회사나 학교는 다르게 셀 수 있어요. 따로 떨어진 줄표를 한 단어로 세는 편집기도 있어요. 한도가 엄격하면 그쪽 기준을 확인하세요.</li>
+        <li>한국어가 아닌 언어의 읽기 시간은 모두 영어 속도로 계산해요.</li>
+      </ul>
     </div>
   </section>
 
@@ -246,7 +284,7 @@
       <h2 class="faq-title">FAQ</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How does the word counter count words?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Words are counted by splitting text on whitespace (spaces, tabs, and newlines) and filtering out empty tokens. Hyphenated words like "state-of-the-art" are counted as one word.</div>
+        <div class="faq-a">Text is split at spaces, tabs and line breaks, and each piece with a letter or a number counts as one word. A hyphenated word such as state-of-the-art is one word, and a dash on its own is not a word. Korean is counted by spaces too. Chinese and Japanese have no spaces, so your browser splits them with its own dictionary.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Is my text saved anywhere?</span><span class="faq-icon">+</span></button>
@@ -254,22 +292,22 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What counts as a sentence?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">A sentence is counted each time the text contains a period (.), exclamation mark (!), or question mark (?) followed by a space or end of text. Abbreviations and decimals may occasionally affect the count.</div>
+        <div class="faq-a">Your browser finds sentence ends with the Unicode rules, so a period inside 3.5 does not count. Titles such as Dr. and Mr. are skipped as well. A heading on its own line counts as one sentence, and other abbreviations can still add an extra one.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How is reading time calculated?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Reading time is calculated at 200 words per minute, a widely cited average for online reading comprehension. For texts under 40 words, it displays "&#60; 1 min" instead of a fractional minute count.</div>
+        <div class="faq-a">English is timed at 238 words per minute, the average for adults reading non-fiction silently in a review of 190 studies. Korean is timed at 202 words per minute, from a much smaller study. Reading aloud uses 183 and 130. Most people are faster or slower than this, so treat it as a guide.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can I use this for SEO content length checks?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes. The word counter is useful for hitting target lengths — blog posts often target 1,000–2,500 words for SEO. The keyword density panel also helps you check if you've used your target keyword at a healthy frequency (1–2%).</div>
+        <div class="faq-a">Yes, but no word count or keyword share is known to be right for ranking. Google says there is no limit on the length of a meta description, only that it is cut to fit the screen. The 160 here is a common rule of thumb. Use the word list to find words you repeat too often for a reader.</div>
       </div>
     </div>
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>단어는 어떻게 세나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">공백(스페이스, 탭, 줄바꿈)을 기준으로 텍스트를 분리하고 빈 토큰을 제거하여 단어 수를 계산합니다. "state-of-the-art"처럼 하이픈으로 연결된 단어는 하나의 단어로 계산됩니다.</div>
+        <div class="faq-a">공백, 탭, 줄바꿈으로 나눈 조각 중 글자나 숫자가 든 것을 한 단어로 셉니다. 한국어는 띄어쓰기 단위(어절)로 셉니다. "state-of-the-art"처럼 하이픈으로 이은 말은 한 단어이고, 따로 떨어진 줄표는 세지 않습니다. 띄어쓰기가 없는 중국어와 일본어는 브라우저의 사전으로 나눕니다.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>입력한 텍스트가 저장되나요?</span><span class="faq-icon">+</span></button>
@@ -277,15 +315,15 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>문장은 어떻게 계산되나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">마침표(.), 느낌표(!), 물음표(?) 뒤에 공백이나 텍스트 끝이 오면 문장으로 계산합니다. 약어나 소수점은 간혹 카운트에 영향을 줄 수 있습니다.</div>
+        <div class="faq-a">브라우저가 유니코드 규칙으로 문장 끝을 찾으므로 3.5의 점은 세지 않습니다. Dr., Mr. 같은 호칭도 건너뜁니다. 따로 한 줄을 차지한 제목은 한 문장으로 세고, 다른 약어 때문에 하나 더 셀 수도 있습니다.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>읽기 시간은 어떻게 계산되나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">온라인 평균 읽기 속도로 널리 인용되는 분당 200단어를 기준으로 읽기 시간을 계산합니다. 40단어 미만의 짧은 텍스트는 "1분 미만"으로 표시됩니다.</div>
+        <div class="faq-a">영어는 연구 190개를 모은 논문의 평균(성인, 비소설, 묵독)인 분당 238단어로, 한국어는 훨씬 작은 연구의 값인 분당 202단어로 계산합니다. 소리 내어 읽기는 183과 130을 씁니다. 사람마다 다르니 참고용으로 보세요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>SEO 콘텐츠 길이 확인에 사용할 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네. 블로그 글은 SEO를 위해 보통 1,000–2,500단어를 목표로 합니다. 키워드 밀도 패널을 통해 목표 키워드의 사용 빈도가 적정 수준(1–2%)인지도 확인할 수 있습니다.</div>
+        <div class="faq-a">네. 다만 순위에 맞는 단어 수나 키워드 비율은 알려진 것이 없습니다. Google은 메타 설명 길이에 제한이 없고 화면에 맞춰 잘릴 뿐이라고 설명합니다. 여기의 160은 흔히 쓰는 어림값입니다. 단어 목록은 읽는 사람에게 너무 자주 반복되는 말을 찾는 데 쓰세요.</div>
       </div>
     </div>
   </section>
@@ -336,121 +374,6 @@
     </div>
   </footer>
 
-  <!-- Tool logic -->
-  <script>
-    const STOP_WORDS = new Set([
-      'the','a','an','is','in','of','to','and','or','it','for','on','with',
-      'as','at','by','from','that','this','be','are','was','were','i','he',
-      'she','we','they','you','my','your','his','her','our','its','do','did',
-      'not','but','if','so','up','out','no','can','will','just','me','him',
-      'us','them','been','have','has','had','would','could','should','may',
-      'might','shall','about','into','than','then','when','where','which',
-      'who','what','how','all','any','each','more','also','after','before',
-      'between','there','their','these','those','an','am','s','t','re','ve',
-      'don','doesn','didn','isn','aren','wasn','weren','won','can\'t','i\'m',
-    ]);
-
-    const SAMPLE_TEXT = `Writing is one of the most powerful tools for communication in the modern world. Whether you are crafting a blog post, drafting a business email, or working on a creative novel, the ability to express ideas clearly matters enormously. Strong writing requires both a command of vocabulary and an understanding of structure. Short sentences can add punch. Longer sentences allow you to build rhythm and develop complex ideas more fully. Varying sentence length keeps readers engaged and prevents monotony from creeping in. Good writers also pay close attention to word choice, preferring specific, concrete language over vague abstractions. They revise their drafts multiple times, cutting unnecessary words and sharpening every phrase. The best writing feels effortless to read, even though it often takes considerable effort to produce. Practice, feedback, and reading widely are the three pillars of writing improvement. Start with a clear purpose, know your audience, and let your ideas flow freely before editing.`;
-
-    function analyzeText() {
-      const raw = document.getElementById('text-input').value;
-
-      // Words
-      const words = raw.trim() === '' ? [] : raw.trim().split(/\s+/).filter(w => w.length > 0);
-      const wordCount = words.length;
-
-      // Characters
-      const charCount = raw.length;
-      const charNoSpace = raw.replace(/\s/g, '').length;
-
-      // Sentences: split on . ! ? followed by whitespace or end
-      const sentenceCount = raw.trim() === '' ? 0 : (raw.match(/[.!?…。！？]+["'”’)\]]*(?=\s|$)/g) || []).length || (raw.trim().length > 0 ? 1 : 0);
-
-      // Paragraphs: non-empty lines separated by blank lines
-      const paragraphCount = raw.trim() === '' ? 0 :
-        raw.split(/\n\s*\n/).filter(p => p.trim().length > 0).length ||
-        (raw.trim().length > 0 ? 1 : 0);
-
-      // Reading time (200 wpm)
-      let readingTime = '—';
-      if (wordCount > 0) {
-        if (wordCount < 100) {
-          readingTime = '&lt; 1 min';
-        } else {
-          const mins = Math.round(wordCount / 200);
-          readingTime = mins + ' min read';
-        }
-      }
-
-      // Update stats
-      document.getElementById('stat-words').textContent = wordCount.toLocaleString();
-      document.getElementById('stat-chars').textContent = charCount.toLocaleString();
-      document.getElementById('stat-chars-nospace').textContent = charNoSpace.toLocaleString();
-      document.getElementById('stat-sentences').textContent = sentenceCount.toLocaleString();
-      document.getElementById('stat-paragraphs').textContent = paragraphCount.toLocaleString();
-      document.getElementById('stat-reading').innerHTML = readingTime;
-
-      // Keyword density
-      updateKeywords(words);
-    }
-
-    function updateKeywords(words) {
-      const container = document.getElementById('keyword-list');
-
-      if (words.length === 0) {
-        container.innerHTML = '<p class="keywords-empty">' + sfT('x_start_typing_to_see_keyword_density') + '</p>';
-        return;
-      }
-
-      // Normalize and filter
-      const freq = new Map();
-      words.forEach(w => {
-        const clean = w.toLowerCase().replace(/[^\p{L}\p{M}\p{N}'-]/gu, '').replace(/^['-]+|['-]+$/g, '');
-        if (clean.length < 2) return;
-        if (STOP_WORDS.has(clean)) return;
-        freq.set(clean, (freq.get(clean) || 0) + 1);
-      });
-
-      const sorted = [...freq]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 10);
-
-      if (sorted.length === 0) {
-        container.innerHTML = '<p class="keywords-empty">' + sfT('x_no_keywords') + '</p>';
-        return;
-      }
-
-      const maxCount = sorted[0][1];
-
-      container.innerHTML = sorted.map(([word, count]) => {
-        const pct = Math.round((count / maxCount) * 100);
-        return `
-          <div class="keyword-item">
-            <span class="keyword-word">${escHtml(word)}</span>
-            <span class="keyword-count">${count}</span>
-            <div class="keyword-bar-wrap">
-              <div class="keyword-bar" style="width:${pct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function escHtml(str) {
-      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    }
-
-    function clearText() {
-      document.getElementById('text-input').value = '';
-      analyzeText();
-    }
-
-    function loadSample() {
-      document.getElementById('text-input').value = SAMPLE_TEXT;
-      analyzeText();
-    }
-  </script>
-
   <!-- Page-specific i18n -->
   <script>
     window.SF_PAGE_I18N = {
@@ -469,16 +392,58 @@
         badge_free: "Free",
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
+        x_your_text: "Your text",
+        x_clear: "Clear",
+        x_words: "words",
+        x_word_one: "word",
+        x_r_words: "Words",
         x_characters: "Characters",
-        x_chars_no_spaces: "Chars (no spaces)",
-        x_paragraphs: "Paragraphs",
-        x_paste_or_type_your_text_here: "Paste or type your text here…",
-        x_reading_time: "Reading time",
-        x_sample_text: "Sample text",
+        x_chars_no_spaces: "Without spaces",
         x_sentences: "Sentences",
-        x_start_typing_to_see_keyword_density: "Start typing to see keyword density…",
-        x_top_keywords: "Top Keywords",
-        x_no_keywords: "No significant keywords found."
+        x_paragraphs: "Paragraphs",
+        x_reading_time: "Reading time",
+        x_say_time: "Read aloud",
+        x_paste_or_type_your_text_here: "Paste or type your text here…",
+        x_eg_x: "X post",
+        x_eg_meta: "Search",
+        x_eg_sms: "SMS",
+        x_eg_essay: "Essay",
+        x_sec: "{n} sec",
+        x_min: "{n} min",
+        x_over: "{n} over",
+        x_left: "{n} left",
+        x_fit: "{l}: {u} of {m}, {s}",
+        x_l_x: "X post",
+        x_l_meta: "Search snippet",
+        x_l_sms: "SMS",
+        x_l_yt: "YouTube title",
+        x_l_ig: "Instagram caption",
+        x_l_li: "LinkedIn post",
+        x_l_own: "My own limit",
+        x_n_x: "X counts every link as 23, and emoji and Korean, Chinese or Japanese letters as 2.",
+        x_n_meta: "160 is a rule of thumb. Google has no fixed limit.",
+        x_n_sms: "One emoji, curly quote or Korean letter lowers the limit from 160 to 70.",
+        x_n_yt: "Emoji count as 2 or more here.",
+        x_n_ig: "Emoji count as 2 or more here.",
+        x_n_li: "Emoji count as 2 or more here.",
+        x_n_own: "Set the number and what to count above.",
+        x_part: "It goes out as 1 message.",
+        x_parts: "It goes out in {n} parts.",
+        x_limits_label: "Where does it fit? Pick one to see the cut",
+        x_own_max: "My own limit",
+        x_own_unit: "Counted in",
+        x_u_chars: "Characters",
+        x_u_nospace: "Characters without spaces",
+        x_u_words: "Words",
+        x_own_bad: "Enter a whole number from 1 to 1000000.",
+        x_cut_label: "Your text with the cut marked",
+        x_cut_over: "Orange does not fit.",
+        x_cut_ok: "All of it fits.",
+        x_empty: "Type something above to see where it gets cut.",
+        x_copy_all: "Copy counts",
+        x_copy_fit: "Copy the part that fits",
+        x_top_keywords: "Words you use most",
+        x_no_keywords: "No words to show yet.",
       },
       ko: {
         nav_back: "← 전체 툴",
@@ -495,25 +460,261 @@
         badge_free: "무료",
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
+        x_your_text: "내 글",
+        x_clear: "지우기",
+        x_words: "단어",
+        x_word_one: "단어",
+        x_r_words: "단어",
         x_characters: "글자",
-        x_chars_no_spaces: "글자 (공백 제외)",
-        x_paragraphs: "문단",
-        x_paste_or_type_your_text_here: "텍스트를 입력하거나 붙여넣으세요…",
-        x_reading_time: "읽기 시간",
-        x_sample_text: "샘플 텍스트",
+        x_chars_no_spaces: "공백 빼고",
         x_sentences: "문장",
-        x_start_typing_to_see_keyword_density: "입력을 시작하면 키워드 밀도가 표시됩니다…",
-        x_top_keywords: "상위 키워드",
-        x_no_keywords: "의미 있는 키워드를 찾지 못했습니다."
+        x_paragraphs: "문단",
+        x_reading_time: "읽는 시간",
+        x_say_time: "소리 내면",
+        x_paste_or_type_your_text_here: "글을 쓰거나 붙여 넣으세요…",
+        x_eg_x: "X 글",
+        x_eg_meta: "검색 설명",
+        x_eg_sms: "문자",
+        x_eg_essay: "에세이",
+        x_sec: "{n}초",
+        x_min: "{n}분",
+        x_over: "{n} 넘침",
+        x_left: "{n} 남음",
+        x_fit: "{l}: {m} 중 {u}, {s}",
+        x_l_x: "X 글",
+        x_l_meta: "검색 결과 설명",
+        x_l_sms: "문자(SMS)",
+        x_l_yt: "YouTube 제목",
+        x_l_ig: "Instagram 캡션",
+        x_l_li: "LinkedIn 글",
+        x_l_own: "내가 정한 한도",
+        x_n_x: "X에서는 한글과 이모지를 2로, 링크를 23으로 세요.",
+        x_n_meta: "160은 어림값이에요. Google에는 정해진 한도가 없어요.",
+        x_n_sms: "한글, 이모지, 둥근따옴표가 하나라도 있으면 한도가 160에서 70으로 줄어요.",
+        x_n_yt: "이모지는 2 이상으로 세요.",
+        x_n_ig: "이모지는 2 이상으로 세요.",
+        x_n_li: "이모지는 2 이상으로 세요.",
+        x_n_own: "숫자와 세는 단위는 위에서 바꾸세요.",
+        x_part: "한 통으로 가요.",
+        x_parts: "{n}통으로 나뉘어 가요.",
+        x_limits_label: "어디에 들어갈까요? 고르면 잘리는 곳이 보여요",
+        x_own_max: "내가 정한 한도",
+        x_own_unit: "세는 단위",
+        x_u_chars: "글자",
+        x_u_nospace: "공백 뺀 글자",
+        x_u_words: "단어",
+        x_own_bad: "1부터 1000000까지의 정수를 넣어 주세요.",
+        x_cut_label: "잘리는 곳을 표시한 내 글",
+        x_cut_over: "주황색은 안 들어가요.",
+        x_cut_ok: "전부 들어가요.",
+        x_empty: "위에 글을 쓰면 잘리는 곳을 보여 드려요.",
+        x_copy_all: "세어 본 값 복사",
+        x_copy_fit: "들어가는 만큼 복사",
+        x_top_keywords: "가장 많이 쓴 단어",
+        x_no_keywords: "아직 보여 줄 단어가 없어요.",
       }
     };
   </script>
   <script src="/shared/i18n.js?v=20261223b"></script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
-    }
+const $ = id => document.getElementById(id);
+const isKo = () => document.documentElement.lang === 'ko';
+function t(key, vars) {
+  return window.SF_PAGE_I18N[isKo() ? 'ko' : 'en'][key].replace(/\{(\w)\}/g, (_, k) => vars[k]);
+}
+const num = n => n.toLocaleString('en-US');
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/* ---- counting ---- */
+const SEG = window.Intl && Intl.Segmenter;
+const segmenters = SEG ? { grapheme: new SEG('en', { granularity: 'grapheme' }), sentence: new SEG('en', { granularity: 'sentence' }), word: new SEG('ja', { granularity: 'word' }) } : null;
+const plain = s => /^[\x20-\x7e\n\t]*$/.test(s);
+// What a person sees as one character: a family emoji or "é" is 1.
+const graphemes = s => plain(s) || !SEG ? Array.from(s) : Array.from(segmenters.grapheme.segment(s), x => x.segment);
+const HAS_WORD = /[\p{L}\p{N}]/u, CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]+/gu;
+
+function words(text) {
+  const out = [];
+  for (const w of text.split(/\s+/)) {
+    if (!HAS_WORD.test(w)) continue;                       // a lone dash or emoji is not a word
+    const runs = SEG && w.match(CJK);                       // Chinese and Japanese have no spaces: use the browser's dictionary
+    if (!runs) { out.push(w); continue; }
+    for (const run of runs) for (const x of segmenters.word.segment(run)) if (x.isWordLike) out.push(x.segment);
+    for (const rest of w.split(CJK)) if (HAS_WORD.test(rest)) out.push(rest);
+  }
+  return out;
+}
+const TITLE = /(^|\s)["'“‘(]*(Mr|Mrs|Ms|Dr|Prof|St|vs|Jr|Sr|Mt|Fig|No|[A-Z])\.\s*$/;
+function sentences(text) {
+  text = text.replace(/(?:https?:\/\/|www\.)\S+/gi, u => u.replace(/[.?!](?=[^\s"'”’)\]])/g, '-'));  // a ? inside a link does not end a sentence
+  const parts = SEG ? Array.from(segmenters.sentence.segment(text), x => x.segment) : text.split(/(?<=[.!?…。！？]["'”’)\]]*)\s+|\n+/);
+  let n = 0, held = false;                                  // held: the last piece ended in "Dr." and goes on
+  for (const p of parts) {
+    if (!HAS_WORD.test(p)) continue;
+    if (!held) n++;
+    held = TITLE.test(p) && !/\n\s*$/.test(p);
+  }
+  return n;
+}
+// Minutes. Silent 238 and aloud 183 words a minute in English; 202 and 130 in Korean.
+function minutes(list, en, ko) { const k = list.filter(w => /\p{Script=Hangul}/u.test(w)).length; return (list.length - k) / en + k / ko; }
+
+/* ---- limits: each turns the text into units { s, w } so we know where it is cut ---- */
+const URL_RE = /(?<![@\w.$#\/-])(?:https?:\/\/(?:[a-z0-9-]{1,63}\.)+[a-z]{2,}|(?:[a-z0-9-]{1,63}\.)+(?:com|net|org|io|dev|co|kr|jp|uk|de|fr|app|ai|me|tv|info|edu|gov))(?![a-z0-9-]|\.[a-z])(?::\d+)?(?:[\/?#](?:[\x21-\x7e]*[a-z0-9\/=_#&+-])?)?/gi;
+const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
+const LIGHT = c => c <= 4351 || (c >= 8192 && c <= 8205) || (c >= 8208 && c <= 8223) || (c >= 8242 && c <= 8247);
+function xWeight(g) {
+  if (EMOJI.test(g) && !/^[\u0000-\u10ff]$/.test(g)) return 2;
+  let w = 0; for (const c of g) w += LIGHT(c.codePointAt(0)) ? 1 : 2; return w;
+}
+function xUnits(text) {
+  const out = [], s = text.normalize('NFC'); let at = 0;
+  const add = part => { for (const g of graphemes(part)) out.push({ s: g, w: xWeight(g) }); };
+  for (const m of s.matchAll(URL_RE)) { add(s.slice(at, m.index)); out.push({ s: m[0], w: 23 }); at = m.index + m[0].length; }
+  add(s.slice(at)); return out;
+}
+const GSM = /^[@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&'()*+,\-.\/0-9:;<=>?¡A-ZÄÖÑÜ§¿a-zäöñüà^{}\\\[~\]|€]*$/;
+const gsmWeight = c => '^{}\\[~]|€'.includes(c) ? 2 : 1;
+const strict = text => graphemes(text).map(s => ({ s, w: s.length }));  // counts an emoji as 2 or more, so it never says "fits" too early
+const LIMITS = [
+  { id: 'x', max: 280, units: xUnits },
+  { id: 'meta', max: 160, units: text => graphemes(text).map(s => ({ s, w: 1 })) },
+  { id: 'sms', max: text => GSM.test(text) ? 160 : 70, units: text => GSM.test(text) ? Array.from(text, s => ({ s, w: gsmWeight(s) })) : strict(text) },
+  { id: 'yt', max: 100, units: strict },
+  { id: 'ig', max: 2200, units: strict },
+  { id: 'li', max: 3000, units: strict },
+  { id: 'own', max: () => ownMax(), units: ownUnits }
+];
+function ownMax() { const raw = $('ownMax').value.trim(), n = Number(raw); return raw !== '' && Number.isInteger(n) && n >= 1 && n <= 1000000 ? n : null; }
+function ownUnits(text) {
+  const kind = $('ownUnit').value;
+  if (kind === 'words') return text.split(/(\s+)/).filter(Boolean).map(s => ({ s, w: words(s).length }));
+  return graphemes(text).map(s => ({ s, w: kind === 'nospace' && /^\s+$/.test(s) ? 0 : 1 }));
+}
+function measure(limit, text) {
+  const max = typeof limit.max === 'function' ? limit.max(text) : limit.max;
+  if (max === null) return null;
+  const units = limit.units(text); let used = 0, fit = 0;
+  for (const u of units) { used += u.w; if (used <= max) fit++; }
+  return { max, used, units, fit };
+}
+// The part that fits, without cutting a word in half.
+function fitting(m) {
+  if (m.used <= m.max) return m.units.map(u => u.s).join('');
+  let cut = m.fit;
+  if (!/^\s+$/.test(m.units[cut].s)) { let i = cut; while (i > 0 && !/^\s+$/.test(m.units[i - 1].s)) i--; if (i > 0) cut = i; }
+  return m.units.slice(0, cut).map(u => u.s).join('').trimEnd();
+}
+function smsParts(text) {  // long messages are sent in parts of 153 or 67; one character never splits across two
+  const gsm = GSM.test(text), units = gsm ? Array.from(text, gsmWeight) : Array.from(text, c => c.length);
+  const total = units.reduce((a, b) => a + b, 0);
+  if (total <= (gsm ? 160 : 70)) return 1;
+  let parts = 1, room = gsm ? 153 : 67;
+  for (const w of units) { if (w > room) { parts++; room = gsm ? 153 : 67; } room -= w; }
+  return parts;
+}
+
+/* ---- keywords ---- */
+const STOP = new Set(('the a an is in of to and or it for on with as at by from that this be are was were i he she we they you my your his her our its do did not but if so up out no can will just me him us them been have has had would could should may might shall about into than then when where which who what how all any each more also after before between there their these those s t re ve don doesn didn isn aren wasn weren won can\'t i\'m it\'s don\'t ' +
+  '그리고 하지만 그런데 그래서 그러나 또는 또한 있는 있다 있어요 있습니다 없는 하는 합니다 해요 한다 입니다 이에요 이것 그것 저것 이런 그런 매우 정말 아주 너무 모든 위해 대한 때문에').split(' '));
+const JOSA = /^([가-힣]{2,}?)(으로|에서|에게|까지|부터|보다|처럼|이나|하고|은|는|이|가|을|를|의|에|도|와|과|로|만)$/;
+const LINK = /^\W*(?:https?:|www\.)|@[\w-]+\.|^\W*[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|io|dev|app|co|kr|ai)(?:\/|\W*$)/i;  // links and mail addresses
+function keywords(list) {
+  const clean = list.filter(w => !LINK.test(w)).flatMap(w => w.toLowerCase().replace(/’/g, "'").match(/[\p{L}\p{M}\p{N}]+(?:['.-][\p{L}\p{M}\p{N}]+)*/gu) || []);
+  const forms = new Map();                                   // 커피를 + 커피는 → 커피, only when both forms are in the text
+  for (const w of new Set(clean)) { const stem = (JOSA.exec(w) || [0, w])[1]; forms.set(stem, (forms.get(stem) || 0) + 1); }
+  const freq = new Map();
+  for (const w of clean) {
+    const stem = (JOSA.exec(w) || [0, w])[1], k = forms.get(stem) > 1 ? stem : w;
+    if (k.length < 2 || /^[\d.-]+$/.test(k) || STOP.has(k) || STOP.has(w)) continue;
+    freq.set(k, (freq.get(k) || 0) + 1);
+  }
+  return [...freq].sort((a, b) => b[1] - a[1]).slice(0, 10);
+}
+
+/* ---- screen ---- */
+let picked = 'x', report = '', fitText = '';
+const time = m => m < 1 ? t('x_sec', { n: Math.max(1, Math.round(m * 60)) }) : t('x_min', { n: num(Math.round(m)) });
+function meter(m) {
+  const full = Math.max(m.max, m.used), over = Math.max(0, m.used - m.max);
+  return `<i style="width:${Math.min(m.used, m.max) / full * 100}%;--c:var(--water)"></i>` + (over ? `<i style="width:${over / full * 100}%;--c:var(--orange)"></i>` : '');
+}
+const left = m => m.used > m.max ? t('x_over', { n: num(m.used - m.max) }) : t('x_left', { n: num(m.max - m.used) });
+
+function recalc() {
+  const text = $('text-input').value, list = words(text), empty = text.trim() === '';
+  const n = { words: list.length, chars: graphemes(text).length, nospace: graphemes(text.replace(/\s/g, '')).length, sentences: sentences(text), paragraphs: text.split(/\n\s*\n/).filter(p => p.trim()).length };
+  $('ansVal').innerHTML = `${num(n.words)} <small>${t(n.words === 1 ? 'x_word_one' : 'x_words')}</small>`;
+  $('s-chars').textContent = num(n.chars); $('s-nospace').textContent = num(n.nospace);
+  $('s-sentences').textContent = num(n.sentences); $('s-paragraphs').textContent = num(n.paragraphs);
+  const read = list.length ? time(minutes(list, 238, 202)) : '—', say = list.length ? time(minutes(list, 183, 130)) : '—';
+  $('s-read').textContent = read; $('s-say').textContent = say;
+
+  const all = LIMITS.map(l => ({ id: l.id, m: measure(l, text) })), own = all[all.length - 1];
+  $('ownMax').setAttribute('aria-invalid', String(!own.m)); $('ownErr').textContent = own.m ? '' : t('x_own_bad');
+  $('limits').innerHTML = all.map(x => `<li><button type="button" data-id="${x.id}" aria-pressed="${x.id === picked}"><span class="top"><span>${t('x_l_' + x.id)}</span><b>${x.m ? `${num(x.m.used)} / ${num(x.m.max)}` : '—'}</b></span>` +
+    `<span class="track" aria-hidden="true">${x.m ? meter(x.m) : ''}</span></button></li>`).join('');
+
+  const cur = all.find(x => x.id === picked), m = cur.m, name = t('x_l_' + picked);
+  $('ansMeter').innerHTML = m ? meter(m) : '';
+  $('ansSay').textContent = m ? t('x_fit', { l: name, u: num(m.used), m: num(m.max), s: left(m) }) : t('x_own_bad');
+  $('ansSay').classList.toggle('over', !!m && m.used > m.max);
+  const parts = picked === 'sms' && !empty ? smsParts(text) : 0;
+  $('limitNote').textContent = t('x_n_' + picked) + (parts ? ' ' + t(parts === 1 ? 'x_part' : 'x_parts', { n: num(parts) }) : '');
+  fitText = m && !empty ? fitting(m) : '';
+  if (m) {
+    const inside = m.units.slice(0, m.fit).map(u => u.s).join(''), rest = m.units.slice(m.fit).map(u => u.s).join('');
+    $('cut').innerHTML = empty ? `<span class="none">${t('x_empty')}</span>` : esc(inside.length > 6000 ? '… ' + inside.slice(-3000) : inside) + (rest ? `<mark>${esc(rest.slice(0, 1500))}${rest.length > 1500 ? ' …' : ''}</mark>` : '');
+  } else $('cut').textContent = '';
+  $('copyFit').disabled = !fitText;
+  $('cutSay').textContent = !m || empty ? '' : m.used > m.max ? t('x_cut_over') : t('x_cut_ok');
+
+  const keys = keywords(list), top = keys.length ? keys[0][1] : 1;
+  $('keys').innerHTML = keys.length ? keys.map(([w, c]) => `<li><span class="kw">${esc(w)}</span><span class="track" aria-hidden="true"><i style="width:${c / top * 100}%;--c:var(--water)"></i></span><b>${c} · ${(c / list.length * 100).toFixed(1)}%</b></li>`).join('') : `<li class="none">${t('x_no_keywords')}</li>`;
+
+  report = empty ? '' : [[t('x_r_words'), num(n.words)], [t('x_characters'), num(n.chars)], [t('x_chars_no_spaces'), num(n.nospace)], [t('x_sentences'), num(n.sentences)], [t('x_paragraphs'), num(n.paragraphs)], [t('x_reading_time'), read], [t('x_say_time'), say]]
+    .map(r => r.join(': ')).concat(m ? `${name}: ${num(m.used)} / ${num(m.max)} (${left(m)})` : []).join('\n');
+  $('copyAll').disabled = !report;
+  SFTool.set(m ? `${name}: ${left(m)}` : t('x_r_words'), `${num(n.words)} ${t(n.words === 1 ? 'x_word_one' : 'x_words')}`, !!report);
+}
+
+/* ---- examples ---- */
+const EXAMPLES = {
+  x: { limit: 'x', en: 'Our server ran out of disk space at 2 a.m. because nobody looked at the logs. Three small habits fixed it: rotate logs every day, get a warning at 80% full, and delete old Docker images each week. It took about ten minutes to set up. Full notes and the exact commands are here: https://example.com/blog/disk-space-checklist-for-small-servers',
+    ko: '새벽 2시에 서버 디스크가 가득 찼어요. 아무도 로그를 안 봤거든요. 작은 습관 세 가지로 해결했어요. 로그는 매일 돌리고, 80%가 차면 알림을 받고, 안 쓰는 Docker 이미지는 매주 지워요. 설정하는 데 10분쯤 걸렸고 그 뒤로는 같은 일이 없었어요. 자세한 명령은 여기에 적어 뒀어요. https://example.com/blog/disk-space' },
+  meta: { limit: 'meta', en: 'Count words, characters and sentences as you type. See where your text gets cut on X, in a text message or in search results.',
+    ko: '입력하는 대로 단어, 글자, 문장을 세요. X, 문자, 검색 결과에서 글이 어디서 잘리는지도 바로 볼 수 있어요.' },
+  sms: { limit: 'sms', en: 'Hi! Your table for four is booked for Friday at 7 p.m. We’ll hold it for 15 minutes.', ko: '안녕하세요! 금요일 저녁 7시, 네 분 자리를 예약했어요. 15분까지 기다려 드려요.' },
+  essay: { limit: 'own', max: 100, unit: 'words', en: 'Writing gets easier when you stop trying to be perfect on the first try. Start with a messy draft. Say what you mean in plain words, even if it sounds clumsy.\n\nThen leave it alone for an hour. When you come back, read it out loud. Your ear will catch what your eyes missed: the long sentence, the repeated word, the point that arrives too late.\n\nCut first, then polish. Most drafts have a paragraph that only warms up the writer. Delete it. Good writing is mostly good cutting, and cutting is a skill anyone can practise. A clear draft beats a clever one, because readers want your point and not your vocabulary.',
+    ko: '처음부터 완벽하게 쓰려는 마음을 버리면 글쓰기가 쉬워져요. 일단 거친 초안을 쓰세요. 어색해도 괜찮으니 하고 싶은 말을 쉬운 말로 적으세요.\n\n그다음 한 시간쯤 글을 덮어 두세요. 다시 볼 때는 소리 내어 읽으세요. 눈이 놓친 긴 문장과 반복된 단어를 귀가 잡아 줘요.\n\n먼저 줄이고 나중에 다듬으세요. 좋은 글은 대부분 잘 줄인 글이에요.' }
+};
+let example = 'x';
+function press() { document.querySelectorAll('#egs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.eg === example))); }
+function load(id) {
+  const e = EXAMPLES[id]; example = id; picked = e.limit;
+  $('text-input').value = isKo() ? e.ko : e.en;
+  if (e.max) { $('ownMax').value = e.max; $('ownUnit').value = e.unit; }
+  press(); recalc();
+}
+let timer;
+function edited() { example = ''; press(); clearTimeout(timer); if ($('text-input').value.length > 20000) timer = setTimeout(recalc, 250); else recalc(); }
+$('egs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) load(b.dataset.eg); });
+$('text-input').addEventListener('input', edited);
+['ownMax', 'ownUnit'].forEach(k => $(k).addEventListener('input', () => { picked = 'own'; edited(); }));
+$('limits').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  picked = b.dataset.id; recalc(); document.querySelector(`#limits [data-id="${picked}"]`).focus({ preventScroll: true });
+});
+$('clear').addEventListener('click', () => { $('text-input').value = ''; edited(); $('text-input').focus(); });
+$('copyAll').addEventListener('click', function () { SFTool.copy(this, report); });
+$('copyFit').addEventListener('click', function () { SFTool.copy(this, fitText); });
+SFTool.bar({ watch: '#ansVal', text: t('x_copy_all'), copy: () => report });
+document.querySelector('.ans-bar .btn').dataset.i18n = 'x_copy_all';
+document.addEventListener('sfLangChanged', () => example ? load(example) : recalc());
+load('x');
+
+function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
