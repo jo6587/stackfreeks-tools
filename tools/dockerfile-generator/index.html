@@ -657,6 +657,8 @@
       if (rt === 'java') lines.push(`COPY --from=builder ${workdir}/target/*.jar app.jar`);
       if (rt === 'go') lines.push(`COPY --from=builder ${workdir}/app ./app`);
       lines.push('');
+      // The JRE image has no curl, which the health check needs
+      if (rt === 'java' && healthcheck) lines.push('# curl is for the health check', 'RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*', '');
       if (nonRoot && rt !== 'go') lines.push(...userLines(rt, ver, cfg));
       lines.push(`EXPOSE ${port}`);
       if (healthcheck) {
