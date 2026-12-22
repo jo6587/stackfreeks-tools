@@ -30,51 +30,83 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
-    /* Firewall Rule Builder — tool-specific only; the shell lives in /shared/sf.css */
+    /* Firewall Rule Builder: tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .fw-tabs { display: flex; gap: 0; margin-bottom: 20px; border: 1px solid var(--border-2); border-radius: var(--radius-s); overflow: hidden; }
-    .fw-tab { flex: 1; background: none; border: none; color: var(--text-2); font-family: var(--font); font-size: 13px; font-weight: 500; padding: 9px 16px; cursor: pointer; transition: background 0.15s, color 0.15s; }
-    .fw-tab.active { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent); }
-    .fw-tab:not(.active):hover { background: var(--surface-2); color: var(--text-1); }
     .form-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 12px; font-weight: 500; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.05em; }
-    .field select, .field input[type="text"] { background: var(--surface-2); border: 1px solid var(--border-2); color: var(--text-1); font-family: var(--font); font-size: 14px; padding: 9px 12px; border-radius: var(--radius-s); transition: border-color 0.15s; width: 100%; }
-    .field select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23a1a1aa' d='M1 1l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; cursor: pointer; }
-    .field select:focus, .field input[type="text"]:focus { outline: none; border-color: var(--accent); }
-    .field input[type="text"]::placeholder { color: var(--text-3); }
-    .field.hidden { display: none; }
-    .output-panel { display: flex; flex-direction: column; gap: 16px; }
+    .form-panel h2 { font-size: var(--fs-l); }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .field[hidden] { display: none; }
+    .field label { font-size: var(--fs-s); font-weight: 600; color: var(--text-2); }
+    .field :is(select, input) { width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-1); }
+    .field small, .say { font-size: var(--fs-s); line-height: 1.5; color: var(--text-2); }
+    .err { font-size: var(--fs-s); line-height: 1.5; color: var(--danger); }
+    .warn { font-size: var(--fs-s); line-height: 1.5; color: var(--warning); }
+    :is(.err, .warn):empty { display: none; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    .check-item { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: var(--fs-s); color: var(--text-1); }
+    .check-item[hidden] { display: none; }
+    .check-item input { width: 20px; height: 20px; flex: none; accent-color: var(--accent-strong); }
+    .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+    .seg button { padding: 4px 16px; border: 2px solid var(--border-2); border-radius: 8px; background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .seg button[aria-pressed="true"] { border-color: var(--line); background: var(--butter); color: var(--camp-ink); }
+    #answer { gap: 12px; margin-bottom: 16px; }
+    #answer .eg-row { margin: 0; }
+    .ans-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; }
+    .ans-label { grid-column: 1 / -1; color: var(--text-2); font-size: var(--fs-s); }
+    .ans-big { min-width: 0; font-family: var(--font-d); font-weight: 400; font-size: 40px; line-height: 1.1; overflow-wrap: anywhere; }
+    /* The picture: visitors on the left, the wall in the middle, the server on the right */
+    .wall { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .wall li { display: grid; grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); align-items: center; min-height: 40px; font-size: var(--fs-s); }
+    .wall .head { min-height: 30px; font-size: var(--fs-xs); color: var(--text-2); }
+    .who, .what { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 10px; overflow-wrap: anywhere; line-height: 1.3; }
+    .who::after, .open .what::before { content: ""; flex: 1 0 12px; height: 0; border-top: 2px solid var(--line); }
+    .head .who::after { display: none; }
+    .open .what::before { flex: 0 0 14px; margin-left: -10px; }
+    .head .what::before { display: none; }
+    .shut .who::after { border-top-style: dashed; border-color: var(--danger); }
+    .shut .what { color: var(--text-2); }
+    .who { padding-right: 0; }
+    .gate { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 2px; text-align: center; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere;
+      background: var(--orange); color: var(--camp-ink); border-inline: 2px solid var(--line); border-bottom: 2px solid var(--line); }
+    .open .gate { background: var(--surface); color: var(--text-1); }
+    .wall li:last-child .gate { border-bottom: 0; }
+    .head .gate { font-weight: 400; }
+    .gate .ico { width: 18px; height: 18px; flex: none; }
+    .wall .hit :is(.who, .what) { align-self: stretch; background: var(--butter); color: var(--camp-ink); }
+    .wall .hit.open .what::before, .wall .hit .who::after { border-color: var(--camp-ink); }
+    .try { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: start; }
+    .try-h { font-weight: 600; }
+    #verdict { font-weight: 600; font-size: var(--fs-m); line-height: 1.45; }
+    #verdict.ok { color: var(--good-fg); }
+    #verdict.no { color: var(--danger); }
+    .rules { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .rules li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 8px; padding: 4px 4px 4px 12px; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); font-size: var(--fs-s); overflow-wrap: anywhere; }
+    .rules .warn, .rules .err { grid-column: 1 / -1; padding-bottom: 4px; }
+    .rules .fix { min-height: 44px; display: flex; align-items: center; }
+    .btn-copy { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-1); font-family: var(--font); font-size: var(--fs-s); padding: 4px 14px; cursor: pointer; }
+    .btn-copy:disabled { opacity: 0.5; cursor: not-allowed; }
+    .two { display: grid; gap: 16px; }
+    .two > * { min-width: 0; }
+    .outs { display: flex; flex-direction: column; gap: 16px; }
     .output-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-    .output-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
-    .output-label { font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
-    .btn-row { display: flex; gap: 8px; }
-    .btn.btn-accent { background: var(--accent-strong); border-color: var(--accent); color: var(--accent-fg); }
-    .btn.btn-accent:hover { opacity: 0.85; }
-    .btn.btn-success { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--accent-fg); }
-    .btn.btn-success:hover { opacity: 0.85; }
-    .btn.btn-danger { background: var(--surface); border-color: var(--danger); color: var(--danger); }
-    .btn.btn-danger:hover { background: var(--danger-bg); }
-    .output-code { padding: 16px; font-family: var(--font-mono); font-size: 13px; color: var(--success-fg); line-height: 1.7; white-space: pre-wrap; word-break: break-all; min-height: 56px; }
-    .output-code.placeholder { color: var(--text-3); font-family: var(--font); font-style: italic; }
-    .notice { background: var(--accent-soft); border: 1px solid var(--accent-soft-2); border-radius: var(--radius-s); padding: 12px 16px; font-size: 13px; color: var(--text-2); display: none; }
-    .notice.visible { display: block; }
-    .script-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-    .script-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); flex-wrap: wrap; gap: 8px; }
-    .script-code { padding: 16px; font-family: var(--font-mono); font-size: 12px; color: var(--text-2); line-height: 1.7; white-space: pre-wrap; word-break: break-all; min-height: 80px; }
-    .script-empty { color: var(--text-3); font-family: var(--font); font-style: italic; font-size: 13px; }
-    .rule-count { font-size: 12px; color: var(--text-3); margin-left: 8px; }
-    @media (max-width: 768px), (pointer: coarse) {
-      .fw-tab { min-height: 40px; }
-    }
+    .output-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+    .output-title { font-size: var(--fs-s); font-weight: 600; color: var(--text-1); }
+    .output-actions { display: flex; gap: 8px; }
+    .tool.wrap-tool .output-code { margin: 0; padding: 14px 16px; border: 0; border-radius: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.7; color: var(--text-1); white-space: pre; overflow-x: auto; }
+    .tool.wrap-tool #o-one { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-s); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .output-foot { padding: 10px 16px; border-top: 1px solid var(--border); font-size: var(--fs-s); line-height: 1.5; color: var(--text-2); }
+    @media (min-width: 900px) { .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } }
+    @media (max-width: 480px) { .field-row { grid-template-columns: 1fr; } #answer, .form-panel { padding: 14px; } .ans-label { grid-column: 1; } .ans-big { grid-column: 1 / -1; grid-row: 2; }
+      #answer .eg-row button { padding-inline: 10px; } #answer .eg-row { gap: 6px; } .wall li { grid-template-columns: minmax(0, 1fr) 76px minmax(0, 1fr); } }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Firewall Rule Builder","description":"Generate iptables and ufw firewall rules instantly. Visual rule builder for Linux servers — no syntax memorization needed. Free online tool.","url":"https://tools.stackfreeks.com/tools/firewall-rule-builder/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the difference between iptables and ufw?","acceptedAnswer":{"@type":"Answer","text":"iptables is the low-level Linux kernel firewall tool — it gives you full control but requires knowing its exact syntax. ufw (Uncomplicated Firewall) is a frontend that simplifies common firewall tasks. For most Ubuntu VPS setups, ufw is recommended; for advanced scenarios like NAT, packet marking, or FORWARD chains, use iptables directly."}},{"@type":"Question","name":"Are these rules persistent across reboots?","acceptedAnswer":{"@type":"Answer","text":"ufw rules are persistent by default — they survive reboots. iptables rules are NOT persistent by default and will be lost after a reboot. To persist iptables rules on Debian/Ubuntu, install iptables-persistent and run netfilter-persistent save . On RHEL/CentOS, use service iptables save ."}},{"@type":"Question","name":"What is the difference between DROP and REJECT?","acceptedAnswer":{"@type":"Answer","text":"DROP silently discards packets — the sender gets no response and must wait for a timeout. This is good for hiding that a port/service even exists. REJECT sends back an error response (TCP RST or ICMP unreachable) immediately, so the sender knows the connection was refused. REJECT gives a better user experience for internal networks; DROP is preferred for blocking external attackers."}},{"@type":"Question","name":"How do I allow a port range (e.g. 8000–8090)?","acceptedAnswer":{"@type":"Answer","text":"Enter a colon-separated range in the Port field: 8000:8090 . This generates --dport 8000:8090 for iptables or 8000:8090 for ufw. Both tools support port ranges natively. Note that for ufw, you must also specify a protocol (tcp or udp) when using port ranges — this tool does that automatically."}},{"@type":"Question","name":"Does this tool send my data to a server?","acceptedAnswer":{"@type":"Answer","text":"No. All rule generation happens entirely in your browser using JavaScript. Nothing you type is sent to any server. Your IP addresses and network configuration stay private."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the difference between iptables and ufw?","acceptedAnswer":{"@type":"Answer","text":"Both control the same Linux kernel firewall. iptables works on the rules directly. ufw (Uncomplicated Firewall) is a simpler front end that writes those rules for you and loads them at boot. For most Ubuntu and Debian servers, use ufw. Use iptables directly for NAT or packet marking. ufw can also forward traffic with ufw route."}},{"@type":"Question","name":"Are these rules persistent across reboots?","acceptedAnswer":{"@type":"Answer","text":"ufw rules stay after a reboot. iptables rules are lost after a reboot unless you save them. On Debian and Ubuntu, step 2 of the iptables tab installs iptables-persistent and runs netfilter-persistent save. That package conflicts with ufw, so use one or the other."}},{"@type":"Question","name":"What is the difference between DROP and REJECT?","acceptedAnswer":{"@type":"Answer","text":"DROP silently discards packets — the sender gets no response and must wait for a timeout. This is good for hiding that a port/service even exists. REJECT sends back an error response (TCP RST or ICMP unreachable) immediately, so the sender knows the connection was refused. REJECT gives a better user experience for internal networks; DROP is preferred for blocking external attackers."}},{"@type":"Question","name":"How do I allow a port range (e.g. 8000–8090)?","acceptedAnswer":{"@type":"Answer","text":"Type 8000:8090 or 8000-8090 in the Port field. It becomes --dport 8000:8090 for iptables and port 8000:8090 for ufw. You can mix ports and ranges, like 80, 443, 8000:8090. One rule takes up to 15 ports, and a range counts as 2."}},{"@type":"Question","name":"Does this tool send my data to a server?","acceptedAnswer":{"@type":"Answer","text":"No. All rule generation happens entirely in your browser using JavaScript. Nothing you type is sent to any server. Your IP addresses and network configuration stay private."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -103,11 +135,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Firewall Rule Builder</h1>
-        <p>Generate <strong>iptables</strong> and <strong>ufw</strong> firewall rules visually. Fill in the form, get a ready-to-paste shell command — no syntax memorization needed.</p>
+        <p>Generate <strong>iptables</strong> and <strong>ufw</strong> firewall rules visually. See who gets in, then paste one script that keeps SSH open.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">방화벽 규칙 생성기</div>
-        <p><strong>iptables</strong>와 <strong>ufw</strong> 방화벽 규칙을 시각적으로 생성하세요. 폼을 채우면 바로 복사할 수 있는 쉘 명령어가 생성됩니다 — 명령어 암기 불필요.</p>
+        <p><strong>iptables</strong>와 <strong>ufw</strong> 방화벽 규칙을 그림으로 보며 만드세요. SSH는 열어 둔 채 붙여넣을 스크립트가 나옵니다.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -117,111 +149,135 @@
     </div>
   </header>
 
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap">
-    <!-- Left: Form -->
-    <div>
-      <!-- Firewall type tabs -->
-      <div class="fw-tabs">
-        <button class="fw-tab active" id="tab-iptables" onclick="setFwType('iptables')">iptables</button>
-        <button class="fw-tab" id="tab-ufw" onclick="setFwType('ufw')">ufw</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <!-- The answer first: who gets through the wall -->
+    <div class="form-panel" id="answer">
+      <div class="eg-row" id="presets">
+        <button type="button" data-p="web" data-i18n="f_p_web">Website</button>
+        <button type="button" data-p="db" data-i18n="f_p_db">Database</button>
+        <button type="button" data-p="vpn">VPN</button>
+        <button type="button" data-p="ban" data-i18n="f_p_ban">Block IP</button>
       </div>
+      <div class="ans-head">
+        <p class="ans-label" data-i18n="f_label">Ports open to everyone</p>
+        <p class="ans-big" id="ansBig"></p>
+        <button class="btn btn-primary" type="button" id="copyTop" data-copy="sh" data-i18n="btn_copy_script">Copy script</button>
+      </div>
+      <ol class="wall" id="wall"></ol>
+      <p class="try-h" id="try-h" data-i18n="f_try">Try a visit</p>
+      <div class="try" role="group" aria-labelledby="try-h">
+        <div class="field"><label for="t-ip" data-i18n="f_t_ip">From IP</label><input type="text" id="t-ip" value="198.51.100.7" autocomplete="off" spellcheck="false" /></div>
+        <div class="field"><label for="t-port" data-i18n="label_port">Port</label><input type="text" inputmode="numeric" id="t-port" value="3306" autocomplete="off" /></div>
+        <div class="field"><label for="t-proto" data-i18n="label_protocol">Protocol</label><select id="t-proto"><option value="tcp">TCP</option><option value="udp">UDP</option></select></div>
+      </div>
+      <p id="verdict" aria-live="polite"></p>
+    </div>
 
-      <div class="form-panel">
+    <div class="two">
+    <div class="form-panel" id="form">
+      <div class="seg" id="tabs" role="group" aria-label="ufw / iptables">
+        <button type="button" data-fw="ufw" aria-pressed="true">ufw</button>
+        <button type="button" data-fw="iptables" aria-pressed="false">iptables</button>
+      </div>
+      <p class="say" id="fw-say"></p>
 
-        <!-- Direction -->
+      <div class="field-row">
         <div class="field">
-          <label data-i18n="label_direction">Direction</label>
-          <select id="sel-direction" onchange="onFormChange()">
-            <option value="in" data-i18n="x_inbound_input">Inbound (INPUT)</option>
-            <option value="out" data-i18n="x_outbound_output">Outbound (OUTPUT)</option>
-            <option value="fwd" class="ipt-only" data-i18n="x_forward_forward">Forward (FORWARD)</option>
+          <label for="ssh" data-i18n="f_ssh">SSH port (always kept open)</label>
+          <input type="text" inputmode="numeric" id="ssh" value="22" autocomplete="off" />
+          <p class="err" id="e-ssh" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="sshfrom" data-i18n="f_sshfrom">SSH only from (optional)</label>
+          <input type="text" id="sshfrom" placeholder="203.0.113.5" autocomplete="off" spellcheck="false" />
+          <p class="err" id="e-sshfrom" role="alert"></p>
+          <p class="warn" id="w-sshfrom"></p>
+        </div>
+      </div>
+      <label class="check-item" id="l-reset"><input type="checkbox" id="reset" /><span data-i18n="f_reset">Delete my old ufw rules first</span></label>
+
+      <h2 data-i18n="f_rules">Your rules</h2>
+      <ul class="rules" id="rules"></ul>
+
+      <h2 data-i18n="f_new">Add a rule</h2>
+      <div class="field-row">
+        <div class="field">
+          <label for="sel-direction" data-i18n="label_direction">Direction</label>
+          <select id="sel-direction">
+            <option value="in" data-i18n="x_in">Coming in</option>
+            <option value="out" data-i18n="x_out">Going out</option>
+            <option value="fwd" data-i18n="x_fwd">Passing through (forward)</option>
           </select>
         </div>
-
-        <!-- Action -->
         <div class="field">
-          <label data-i18n="label_action">Action</label>
-          <select id="sel-action" onchange="onFormChange()">
-            <option value="ACCEPT" data-i18n="x_allow_accept">Allow (ACCEPT)</option>
-            <option value="DROP" data-i18n="x_deny_drop">Deny (DROP)</option>
-            <option value="REJECT" data-i18n="x_reject_reject">Reject (REJECT)</option>
+          <label for="sel-action" data-i18n="label_action">Action</label>
+          <select id="sel-action">
+            <option value="ACCEPT" data-i18n="x_allow">Allow</option>
+            <option value="DROP" data-i18n="x_deny">Block</option>
+            <option value="REJECT" data-i18n="x_reject">Block and tell the sender</option>
           </select>
         </div>
-
-        <!-- Protocol -->
         <div class="field">
-          <label data-i18n="label_protocol">Protocol</label>
-          <select id="sel-protocol" onchange="onFormChange()">
+          <label for="sel-protocol" data-i18n="label_protocol">Protocol</label>
+          <select id="sel-protocol">
             <option value="tcp">TCP</option>
             <option value="udp">UDP</option>
-            <option value="icmp">ICMP</option>
+            <option value="icmp" data-i18n="x_ping">Ping (ICMP)</option>
             <option value="all" data-i18n="x_all">All</option>
           </select>
+          <p class="err" id="e-protocol" role="alert"></p>
         </div>
-
-        <!-- Port -->
         <div class="field" id="field-port">
-          <label data-i18n="label_port">Port</label>
-          <input type="text" id="inp-port" placeholder="e.g. 80, 443, 8000:8090" data-i18n-placeholder="x_port_ph" oninput="onFormChange()" />
+          <label for="inp-port" data-i18n="label_port">Port</label>
+          <input type="text" id="inp-port" value="8080" placeholder="80, 443, 8000:8090" autocomplete="off" />
+          <p class="err" id="e-port" role="alert"></p>
         </div>
-
-        <!-- Source IP -->
         <div class="field" id="field-src">
-          <label data-i18n="label_src">Source IP / CIDR</label>
-          <input type="text" id="inp-src" placeholder="e.g. 0.0.0.0/0, 192.168.1.0/24" data-i18n-placeholder="x_src_ph" oninput="onFormChange()" />
+          <label for="inp-src" data-i18n="label_src">From IP or range (optional)</label>
+          <input type="text" id="inp-src" placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false" />
+          <p class="err" id="e-src" role="alert"></p>
         </div>
-
-        <!-- Dest IP -->
         <div class="field" id="field-dst">
-          <label data-i18n="label_dst">Destination IP / CIDR</label>
-          <input type="text" id="inp-dst" placeholder="e.g. 10.0.0.1, 10.0.0.0/8" data-i18n-placeholder="x_dst_ph" oninput="onFormChange()" />
+          <label for="inp-dst" data-i18n="label_dst">To IP or range (optional)</label>
+          <input type="text" id="inp-dst" placeholder="10.0.0.0/8" autocomplete="off" spellcheck="false" />
+          <p class="err" id="e-dst" role="alert"></p>
         </div>
-
-        <!-- Interface (iptables only) -->
-        <div class="field" id="field-iface">
-          <label data-i18n="label_iface">Interface <span style="font-weight:400;color:var(--text-3)">(optional)</span></label>
-          <input type="text" id="inp-iface" placeholder="e.g. eth0, ens3" data-i18n-placeholder="x_iface_ph" oninput="onFormChange()" />
+        <div class="field">
+          <label for="inp-iface" data-i18n="label_iface">Network interface (optional)</label>
+          <input type="text" id="inp-iface" placeholder="eth0" autocomplete="off" spellcheck="false" />
+          <p class="err" id="e-iface" role="alert"></p>
         </div>
-
+      </div>
+      <p class="warn" id="w-rule"></p>
+      <p class="err" id="e-rule" role="alert"></p>
+      <pre class="output-code" id="o-one" tabindex="0"></pre>
+      <div class="output-actions">
+        <button class="btn btn-primary" type="button" id="add" data-i18n="btn_add">Add to script</button>
+        <button class="btn-copy" type="button" data-copy="one" data-i18n="f_copy_one">Copy this line</button>
       </div>
     </div>
 
-    <!-- Right: Output -->
-    <div class="output-panel">
-
-      <!-- Generated rule -->
+    <div class="outs">
       <div class="output-block">
         <div class="output-header">
-          <span class="output-label" data-i18n="label_generated">Generated Rule</span>
-          <div class="btn-row">
-            <button class="btn btn-ghost" onclick="copyRule()" id="btn-copy" data-i18n="btn_copy">Copy</button>
-            <button class="btn btn-accent" onclick="addToScript()" data-i18n="btn_add">Add to Script</button>
+          <span class="output-title" data-i18n="f_s1">1. Paste on your server</span>
+          <div class="output-actions">
+            <button class="btn-copy" type="button" data-copy="sh" data-i18n="btn_copy">Copy</button>
+            <button class="btn-copy" type="button" id="dl" data-i18n="f_dl">Download</button>
           </div>
         </div>
-        <pre class="output-code placeholder" id="output-rule" data-placeholder-en="Fill in the form to generate a rule…" data-placeholder-ko="폼을 채우면 규칙이 생성됩니다…">Fill in the form to generate a rule…</pre>
+        <pre class="output-code" id="o-sh" tabindex="0"></pre>
+        <p class="output-foot" data-i18n="f_s1_foot"></p>
       </div>
-
-      <!-- ufw Forward notice -->
-      <div class="notice" id="ufw-fwd-notice">
-        <div class="lang-en"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-info"/></svg> <strong>ufw does not support the FORWARD chain.</strong> Use <code>iptables</code> mode for forward rules, or enable IP forwarding manually with <code>iptables -A FORWARD ...</code></div>
-        <div class="lang-ko"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-info"/></svg> <strong>ufw는 FORWARD 체인을 지원하지 않습니다.</strong> 포워드 규칙은 <code>iptables</code> 모드를 사용하거나, <code>iptables -A FORWARD ...</code> 명령어를 직접 입력하세요.</div>
-      </div>
-
-      <!-- Script builder -->
-      <div class="script-section">
-        <div class="script-header">
-          <div style="display:flex;align-items:center;gap:0;">
-            <span class="output-label" data-i18n="label_script">Script Builder</span>
-            <span class="rule-count" id="rule-count"></span>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-success" onclick="copyScript(this)" data-i18n="btn_copy_script">Copy Script</button>
-            <button class="btn btn-danger" onclick="clearScript()" data-i18n="btn_clear">Clear</button>
-          </div>
+      <div class="output-block">
+        <div class="output-header">
+          <span class="output-title" data-i18n="f_s2">2. New SSH login works? Keep it</span>
+          <button class="btn-copy" type="button" data-copy="keep" data-i18n="btn_copy">Copy</button>
         </div>
-        <pre class="script-code" id="script-output"><span class="script-empty" data-i18n="script_empty">Add rules above to build a script…</span></pre>
+        <pre class="output-code" id="o-keep" tabindex="0"></pre>
+        <p class="output-foot" id="keep-foot"></p>
       </div>
-
+    </div>
     </div>
   </main>
 
@@ -245,20 +301,20 @@
       <h2 class="guide-title">How to use this tool</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Choose firewall type</h3>
-          <p>Pick <strong>iptables</strong> for low-level control or <strong>ufw</strong> for a simpler interface. Both are common on Ubuntu/Debian servers.</p>
+          <h3>1. Start from an example</h3>
+          <p>Pick the closest example, then choose <strong>ufw</strong> or <strong>iptables</strong>. Most Ubuntu and Debian servers should use ufw.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Fill in the options</h3>
-          <p>Set direction, action, protocol, port, and source/destination IPs. Leave optional fields blank to generate a broader rule.</p>
+          <h3>2. Set your SSH port and rules</h3>
+          <p>Check the SSH port first. Then add the ports you need. An empty From field means anyone.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Copy or add to script</h3>
-          <p>Copy the single rule, or click "Add to Script" to accumulate multiple rules into a complete bash script.</p>
+          <h3>3. Try a visit</h3>
+          <p>Type an IP and a port. The picture marks the rule that lets the visit in or blocks it.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Run on your server</h3>
-          <p>SSH into your server and paste. Run as root or with <code>sudo</code>. Always test in a safe environment first.</p>
+          <h3>4. Paste, log in again, keep</h3>
+          <p>Paste the script and keep that window open. Log in from a second window, then run step 2 within 3 minutes.</p>
         </div>
       </div>
     </div>
@@ -266,22 +322,59 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 방화벽 유형 선택</h3>
-          <p>세밀한 제어가 필요하면 <strong>iptables</strong>, 더 간단한 인터페이스를 원하면 <strong>ufw</strong>를 선택하세요. 둘 다 Ubuntu/Debian 서버에서 일반적으로 사용됩니다.</p>
+          <h3>1. 예시에서 시작</h3>
+          <p>가장 가까운 예시를 누르고 <strong>ufw</strong>나 <strong>iptables</strong>를 고르세요. Ubuntu·Debian 서버는 대부분 ufw가 알맞습니다.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 옵션 입력</h3>
-          <p>방향, 동작, 프로토콜, 포트, 출발지/목적지 IP를 설정하세요. 선택 항목은 비워두면 더 넓은 범위의 규칙이 생성됩니다.</p>
+          <h3>2. SSH 포트와 규칙 정하기</h3>
+          <p>SSH 포트를 먼저 확인하고 필요한 포트를 더하세요. 출발지를 비우면 누구나 들어옵니다.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 복사 또는 스크립트 추가</h3>
-          <p>단일 규칙을 복사하거나 "스크립트에 추가"를 클릭해 여러 규칙을 완전한 bash 스크립트로 모으세요.</p>
+          <h3>3. 들어오나 시험하기</h3>
+          <p>IP와 포트를 넣으면 그 방문을 통과시키거나 막는 규칙이 그림에 표시됩니다.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 서버에서 실행</h3>
-          <p>서버에 SSH 접속 후 붙여넣기하세요. root 또는 <code>sudo</code>로 실행하고, 항상 안전한 환경에서 먼저 테스트하세요.</p>
+          <h3>4. 붙여넣고, 다시 접속하고, 유지하기</h3>
+          <p>스크립트를 붙여넣은 창은 그대로 두세요. 새 창에서 접속이 되면 3분 안에 2단계를 실행하세요.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Where these rules come from</h2>
+      <ul>
+        <li><b>First match wins.</b> The kernel reads rules from top to bottom (<a href="https://manpages.debian.org/bookworm/iptables/iptables.8.en.html" target="_blank" rel="noopener">iptables manual</a>). The script puts blocks first, then SSH, then the ports you open. "Try a visit" reads them in that order.</li>
+        <li><b>ufw lines</b> use the full form from the <a href="https://manpages.debian.org/bookworm/ufw/ufw.8.en.html" target="_blank" rel="noopener">ufw manual</a>, for example <code>ufw allow proto tcp from any to any port 80,443</code>.</li>
+        <li><b>3-minute undo</b> uses a one-time <a href="https://manpages.debian.org/bookworm/systemd/systemd-run.1.en.html" target="_blank" rel="noopener">systemd-run</a> timer. If you never run step 2, ufw turns off, or your old iptables rules come back.</li>
+        <li><b>IPv6 stays usable.</b> The iptables script accepts ICMPv6, because IPv6 needs it to work (<a href="https://www.rfc-editor.org/info/rfc4890/" target="_blank" rel="noopener">RFC 4890</a>).</li>
+      </ul>
+      <h3>When this is not enough</h3>
+      <ul>
+        <li><b>Docker.</b> Ports published with <code>docker run -p</code> skip ufw (<a href="https://docs.docker.com/engine/network/packet-filtering-firewalls/" target="_blank" rel="noopener">Docker docs</a>). Publish them as <code>127.0.0.1:5432:5432</code> to keep them private.</li>
+        <li><b>Your provider's firewall</b> is separate. A port must be open in both places.</li>
+        <li><b>RHEL, Rocky and Fedora</b> use firewalld. This script does not fit them.</li>
+        <li><b>fail2ban.</b> The iptables script clears its bans. Run <code>sudo systemctl restart fail2ban</code> after it.</li>
+      </ul>
+      <p>To check from outside: <code>nc -zv your-server-ip 3306</code> on another computer. A blocked port times out.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>이 규칙의 근거</h2>
+      <ul>
+        <li><b>먼저 맞는 규칙이 이깁니다.</b> 커널은 규칙을 위에서 아래로 읽습니다(<a href="https://manpages.debian.org/bookworm/iptables/iptables.8.en.html" target="_blank" rel="noopener">iptables 설명서</a>). 스크립트는 차단, SSH, 여는 포트 순서로 넣고, "들어오나 시험하기"도 같은 순서로 읽습니다.</li>
+        <li><b>ufw 줄</b>은 <a href="https://manpages.debian.org/bookworm/ufw/ufw.8.en.html" target="_blank" rel="noopener">ufw 설명서</a>의 긴 문법을 씁니다. 예: <code>ufw allow proto tcp from any to any port 80,443</code></li>
+        <li><b>3분 되돌리기</b>는 한 번만 도는 <a href="https://manpages.debian.org/bookworm/systemd/systemd-run.1.en.html" target="_blank" rel="noopener">systemd-run</a> 타이머입니다. 2단계를 실행하지 않으면 ufw가 꺼지거나 예전 iptables 규칙이 돌아옵니다.</li>
+        <li><b>IPv6도 계속 됩니다.</b> IPv6는 ICMPv6가 있어야 동작하므로 iptables 스크립트가 허용합니다(<a href="https://www.rfc-editor.org/info/rfc4890/" target="_blank" rel="noopener">RFC 4890</a>).</li>
+      </ul>
+      <h3>이것만으로 모자란 경우</h3>
+      <ul>
+        <li><b>Docker.</b> <code>docker run -p</code>로 연 포트는 ufw를 건너뜁니다(<a href="https://docs.docker.com/engine/network/packet-filtering-firewalls/" target="_blank" rel="noopener">Docker 문서</a>). 숨기려면 <code>127.0.0.1:5432:5432</code>처럼 여세요.</li>
+        <li><b>서버 업체의 방화벽</b>은 따로 있습니다. 두 곳 모두 열려 있어야 합니다.</li>
+        <li><b>RHEL, Rocky, Fedora</b>는 firewalld를 써서 이 스크립트가 맞지 않습니다.</li>
+        <li><b>fail2ban.</b> iptables 스크립트가 차단 목록을 비웁니다. 실행한 뒤 <code>sudo systemctl restart fail2ban</code>을 하세요.</li>
+      </ul>
+      <p>밖에서 확인하려면 다른 컴퓨터에서 <code>nc -zv 서버IP 3306</code>을 실행하세요. 막힌 포트는 시간 초과가 납니다.</p>
     </div>
   </section>
 
@@ -291,11 +384,11 @@
       
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What is the difference between iptables and ufw?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">iptables is the low-level Linux kernel firewall tool — it gives you full control but requires knowing its exact syntax. ufw (Uncomplicated Firewall) is a frontend that simplifies common firewall tasks. For most Ubuntu VPS setups, ufw is recommended; for advanced scenarios like NAT, packet marking, or FORWARD chains, use iptables directly.</div>
+        <div class="faq-a">Both control the same Linux kernel firewall. iptables works on the rules directly. ufw (Uncomplicated Firewall) is a simpler front end that writes those rules for you and loads them at boot. For most Ubuntu and Debian servers, use ufw. Use iptables directly for NAT or packet marking. ufw can also forward traffic with <code>ufw route</code>.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Are these rules persistent across reboots?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">ufw rules are persistent by default — they survive reboots. iptables rules are NOT persistent by default and will be lost after a reboot. To persist iptables rules on Debian/Ubuntu, install <code>iptables-persistent</code> and run <code>netfilter-persistent save</code>. On RHEL/CentOS, use <code>service iptables save</code>.</div>
+        <div class="faq-a">ufw rules stay after a reboot. iptables rules are lost after a reboot unless you save them. On Debian and Ubuntu, step 2 of the iptables tab installs <code>iptables-persistent</code> and runs <code>netfilter-persistent save</code>. That package conflicts with ufw, so use one or the other.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What is the difference between DROP and REJECT?</span><span class="faq-icon">+</span></button>
@@ -303,7 +396,7 @@
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>How do I allow a port range (e.g. 8000–8090)?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Enter a colon-separated range in the Port field: <code>8000:8090</code>. This generates <code>--dport 8000:8090</code> for iptables or <code>8000:8090</code> for ufw. Both tools support port ranges natively. Note that for ufw, you must also specify a protocol (tcp or udp) when using port ranges — this tool does that automatically.</div>
+        <div class="faq-a">Type <code>8000:8090</code> or <code>8000-8090</code> in the Port field. It becomes <code>--dport 8000:8090</code> for iptables and <code>port 8000:8090</code> for ufw. You can mix ports and ranges, like <code>80, 443, 8000:8090</code>. One rule takes up to 15 ports, and a range counts as 2.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Does this tool send my data to a server?</span><span class="faq-icon">+</span></button>
@@ -317,11 +410,11 @@
       
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>iptables와 ufw의 차이점은 무엇인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">iptables는 리눅스 커널의 저수준 방화벽 도구로, 완전한 제어가 가능하지만 정확한 문법 숙지가 필요합니다. ufw(Uncomplicated Firewall)는 일반적인 방화벽 작업을 단순화한 프론트엔드입니다. Ubuntu VPS 설정에는 ufw를 권장하며, NAT·패킷 마킹·FORWARD 체인 등 고급 시나리오에서는 iptables를 직접 사용하세요.</div>
+        <div class="faq-a">둘 다 같은 리눅스 커널 방화벽을 다룹니다. iptables는 규칙을 직접 다루고, ufw(Uncomplicated Firewall)는 그 규칙을 대신 써 주고 부팅 때 불러오는 쉬운 도구입니다. Ubuntu·Debian 서버는 대부분 ufw를 쓰면 됩니다. NAT나 패킷 마킹이 필요하면 iptables를 직접 쓰세요. 포워딩은 ufw도 <code>ufw route</code>로 할 수 있습니다.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>이 규칙들은 재부팅 후에도 유지되나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">ufw 규칙은 기본적으로 영구 적용되어 재부팅 후에도 유지됩니다. iptables 규칙은 기본적으로 영구 적용되지 않으며 재부팅 시 초기화됩니다. Debian/Ubuntu에서는 <code>iptables-persistent</code>를 설치하고 <code>netfilter-persistent save</code>를 실행하세요. RHEL/CentOS에서는 <code>service iptables save</code>를 사용하세요.</div>
+        <div class="faq-a">ufw 규칙은 재부팅 뒤에도 남습니다. iptables 규칙은 저장하지 않으면 재부팅 때 사라집니다. Debian·Ubuntu에서는 iptables 탭의 2단계가 <code>iptables-persistent</code>를 설치하고 <code>netfilter-persistent save</code>를 실행합니다. 이 패키지는 ufw와 충돌하므로 둘 중 하나만 쓰세요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>DROP과 REJECT의 차이점은 무엇인가요?</span><span class="faq-icon">+</span></button>
@@ -329,7 +422,7 @@
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>포트 범위(예: 8000–8090)는 어떻게 허용하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">포트 필드에 콜론으로 구분된 범위를 입력하세요: <code>8000:8090</code>. iptables에는 <code>--dport 8000:8090</code>으로, ufw에는 <code>8000:8090</code>으로 생성됩니다. 두 도구 모두 포트 범위를 기본 지원합니다. ufw의 경우 포트 범위 사용 시 프로토콜(tcp 또는 udp)을 반드시 지정해야 하며, 이 도구가 자동으로 처리합니다.</div>
+        <div class="faq-a">포트 칸에 <code>8000:8090</code>이나 <code>8000-8090</code>을 입력하세요. iptables는 <code>--dport 8000:8090</code>, ufw는 <code>port 8000:8090</code>이 됩니다. <code>80, 443, 8000:8090</code>처럼 섞어 쓸 수 있습니다. 규칙 하나에 15개까지이고 범위는 2개로 셉니다.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>이 도구가 내 데이터를 서버로 전송하나요?</span><span class="faq-icon">+</span></button>
@@ -400,44 +493,88 @@ stackfreeks.com에서 Linux 서버 보안 · 방화벽 가이드 보기 →
         badge_free: "Free",
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
-        nav_back:        '← All Tools',
-        label_direction: 'Direction',
-        label_action:    'Action',
-        label_protocol:  'Protocol',
-        label_port:      'Port',
-        label_src:       'Source IP / CIDR',
-        label_dst:       'Destination IP / CIDR',
-        label_iface:     'Interface',
-        x_iface_ph:      'e.g. eth0, ens3',
-        x_port_ph:       'e.g. 80, 443, 8000:8090',
-        x_src_ph:        'e.g. 0.0.0.0/0, 192.168.1.0/24',
-        x_dst_ph:        'e.g. 10.0.0.1, 10.0.0.0/8',
-        label_generated: 'Generated Rule',
-        label_script:    'Script Builder',
-        btn_copy:        'Copy',
-        btn_add:         'Add to Script',
-        btn_copy_script: 'Copy Script',
-        btn_clear:       'Clear',
-        script_empty:    'Add rules above to build a script…',
-        vultr_label:     'Sponsor',
-        vultr_title:     'Get started on Vultr',
-        vultr_sub:       'Get $300 free credit — valid for 30 days (limited-time offer)',
-        vultr_cta:       'Claim your credit →',
-        footer_copy:     '© 2026 StackFreeks',
+        nav_back: "← All Tools",
+        label_direction: "Direction",
+        label_action: "Action",
+        label_protocol: "Protocol",
+        label_port: "Port",
+        label_src: "From IP or range (optional)",
+        label_dst: "To IP or range (optional)",
+        label_iface: "Network interface (optional)",
+        btn_copy: "Copy",
+        btn_add: "Add to script",
+        btn_copy_script: "Copy script",
+        vultr_label: "Sponsor",
+        vultr_title: "Get started on Vultr",
+        vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)",
+        vultr_cta: "Claim your credit →",
+        footer_copy: "© 2026 StackFreeks",
         x_all: "All",
-        x_allow_accept: "Allow (ACCEPT)",
-        x_deny_drop: "Deny (DROP)",
-        x_forward_forward: "Forward (FORWARD)",
-        x_inbound_input: "Inbound (INPUT)",
-        x_outbound_output: "Outbound (OUTPUT)",
-        x_reject_reject: "Reject (REJECT)",
-        x_err_port: "Check the port: use 1 to 65535, a list like 80, 443, or a range like 8000:8090.",
+        x_ping: "Ping (ICMP)",
+        x_allow: "Allow",
+        x_deny: "Block",
+        x_reject: "Block and tell the sender",
+        x_in: "Coming in",
+        x_out: "Going out",
+        x_fwd: "Passing through (forward)",
+        x_err_port: "Use 1 to 65535, a list like 80, 443, or a range like 8000:8090.",
         x_err_ports_many: "One rule takes up to 15 ports, and a range counts as 2. Split the list into two rules.",
-        x_err_src: "Check the source: use one address like 192.168.1.10 or a range like 192.168.1.0/24.",
-        x_err_dst: "Check the destination: use one address like 10.0.0.1 or a range like 10.0.0.0/8.",
+        x_err_ip: "Use one address like 192.168.1.10 or a range like 192.168.1.0/24.",
         x_err_mix: "Source and destination must both be IPv4 or both be IPv6.",
-        x_err_iface: "Check the interface name, for example eth0. Run ip link to list yours.",
-        x_err_ufw_icmp: "ufw has no command for ICMP. Ping rules are in /etc/ufw/before.rules, or use the iptables tab."
+        x_err_iface: "Use a name like eth0. Run ip link to list yours.",
+        x_err_ufw_icmp: "ufw has no command for ping. Edit /etc/ufw/before.rules, or use the iptables tab.",
+        f_p_web: "Website",
+        f_p_db: "Database",
+        f_p_ban: "Block IP",
+        f_label: "Ports open to everyone",
+        f_none: "None",
+        f_all: "all",
+        f_allports: "All ports",
+        f_all_of: "all {p}",
+        f_more: "{a} + {n} more",
+        f_try: "Try a visit",
+        f_t_ip: "From IP",
+        f_visitor: "Visitor",
+        f_fw: "Firewall",
+        f_server: "Your server",
+        f_anyone: "Anyone",
+        f_else: "Everything else",
+        f_blocked: "Blocked",
+        f_open: "open",
+        f_port_n: "Port {p}",
+        f_v_ok: "Gets in. The rule for {r} lets it through.",
+        f_v_no: "Blocked by the rule for {r}.",
+        f_v_def: "Blocked. No rule lets it in.",
+        f_v_if: "This holds for traffic on {i}.",
+        f_v_bad_ip: "Check the visitor IP. Use one address like 198.51.100.7.",
+        f_v_bad_port: "Check the visitor port. Use one number from 1 to 65535.",
+        f_ssh: "SSH port (always kept open)",
+        f_sshfrom: "SSH only from (optional)",
+        f_e_ssh: "Use one number from 1 to 65535. To see yours, run: sudo sshd -T | grep ^port",
+        f_w_sshfrom: "If your address changes, you cannot log in. Keep your provider's web console ready.",
+        f_reset: "Delete my old ufw rules first",
+        f_rules: "Your rules",
+        f_norules: "No extra rules yet. Only SSH is open.",
+        f_remove: "Remove",
+        f_new: "Add a rule",
+        f_copy_one: "Copy this line",
+        f_dl: "Download",
+        f_s1: "1. Paste on your server",
+        f_s1_foot: "For Debian and Ubuntu, as a user with sudo. If you get locked out, wait 3 minutes and it undoes itself.",
+        f_s2: "2. New SSH login works? Keep it",
+        f_keep_ufw: "Run this within 3 minutes, after a login from a second window works. ufw rules stay after a reboot.",
+        f_keep_ipt: "Run this within 3 minutes, after a login from a second window works. The last two lines keep the rules after a reboot. They also remove ufw, because the two packages conflict.",
+        f_say_ufw: "Best for most Ubuntu and Debian servers. Old ufw rules stay unless you tick the box below.",
+        f_say_ipt: "Direct kernel rules. The script replaces your old INPUT rules. Do not mix it with ufw.",
+        f_w_all: "This opens every {p} port to everyone.",
+        f_w_db: "{s} should not be open to everyone. Fill in the From field.",
+        f_w_fwd: "Forward rules only work when IP forwarding is on (net.ipv4.ip_forward=1).",
+        f_w_out: "Outgoing traffic is already allowed, so this rule changes nothing.",
+        f_w_own: "Make sure this is not your own address.",
+        f_e_lock: "This would block your own SSH on port {p}. Narrow the From field or pick other ports.",
+        f_e_dup: "This rule is already in your list.",
+        f_e_skip: "Left out: ufw has no command for ping. Use the iptables tab.",
+        f_fix: "Fix the marked field first."
       },
       ko: {
         cat_devops: "DevOps & 설정 생성기",
@@ -448,128 +585,113 @@ stackfreeks.com에서 Linux 서버 보안 · 방화벽 가이드 보기 →
         badge_free: "무료",
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
-        nav_back:        '← 모든 툴',
-        label_direction: '방향',
-        label_action:    '동작',
-        label_protocol:  '프로토콜',
-        label_port:      '포트',
-        label_src:       '출발지 IP / CIDR',
-        label_dst:       '목적지 IP / CIDR',
-        label_iface:     '인터페이스',
-        x_iface_ph:      '예: eth0, ens3',
-        x_port_ph:       '예: 80, 443, 8000:8090',
-        x_src_ph:        '예: 0.0.0.0/0, 192.168.1.0/24',
-        x_dst_ph:        '예: 10.0.0.1, 10.0.0.0/8',
-        label_generated: '생성된 규칙',
-        label_script:    '스크립트 빌더',
-        btn_copy:        '복사',
-        btn_add:         '스크립트에 추가',
-        btn_copy_script: '스크립트 복사',
-        btn_clear:       '초기화',
-        script_empty:    '위에서 규칙을 추가하여 스크립트를 만드세요…',
-        vultr_label:     '스폰서',
-        vultr_title:     'Vultr 시작하기',
-        vultr_sub:       '$300 무료 크레딧 — 30일간 유효 (기간 한정)',
-        vultr_cta:       '크레딧 받기 →',
-        footer_copy:     '© 2026 StackFreeks',
+        nav_back: "← 모든 툴",
+        label_direction: "방향",
+        label_action: "동작",
+        label_protocol: "프로토콜",
+        label_port: "포트",
+        label_src: "출발지 IP나 범위 (선택)",
+        label_dst: "목적지 IP나 범위 (선택)",
+        label_iface: "네트워크 인터페이스 (선택)",
+        btn_copy: "복사",
+        btn_add: "스크립트에 추가",
+        btn_copy_script: "스크립트 복사",
+        vultr_label: "스폰서",
+        vultr_title: "Vultr 시작하기",
+        vultr_sub: "$300 무료 크레딧 — 30일간 유효 (기간 한정)",
+        vultr_cta: "크레딧 받기 →",
+        footer_copy: "© 2026 StackFreeks",
         x_all: "전체",
-        x_allow_accept: "허용 (ACCEPT)",
-        x_deny_drop: "차단 (DROP)",
-        x_forward_forward: "포워드 (FORWARD)",
-        x_inbound_input: "인바운드 (INPUT)",
-        x_outbound_output: "아웃바운드 (OUTPUT)",
-        x_reject_reject: "거부 (REJECT)",
-        x_err_port: "포트를 확인하세요. 1~65535, 80, 443 같은 목록, 8000:8090 같은 범위를 쓸 수 있습니다.",
+        x_ping: "핑 (ICMP)",
+        x_allow: "허용",
+        x_deny: "차단",
+        x_reject: "차단하고 알림",
+        x_in: "들어오는 것",
+        x_out: "나가는 것",
+        x_fwd: "지나가는 것 (forward)",
+        x_err_port: "1~65535, 80, 443 같은 목록, 8000:8090 같은 범위를 쓸 수 있습니다.",
         x_err_ports_many: "규칙 하나에는 포트를 15개까지 넣을 수 있고, 범위는 2개로 셉니다. 규칙을 둘로 나누세요.",
-        x_err_src: "출발지를 확인하세요. 예: 192.168.1.10 또는 192.168.1.0/24.",
-        x_err_dst: "목적지를 확인하세요. 예: 10.0.0.1 또는 10.0.0.0/8.",
+        x_err_ip: "192.168.1.10 같은 주소 하나나 192.168.1.0/24 같은 범위를 쓰세요.",
         x_err_mix: "출발지와 목적지는 둘 다 IPv4이거나 둘 다 IPv6이어야 합니다.",
-        x_err_iface: "인터페이스 이름을 확인하세요. 예: eth0. ip link로 목록을 볼 수 있습니다.",
-        x_err_ufw_icmp: "ufw에는 ICMP용 명령이 없습니다. 핑 규칙은 /etc/ufw/before.rules에 있습니다. 또는 iptables 탭을 쓰세요."
+        x_err_iface: "eth0 같은 이름을 쓰세요. ip link로 목록을 볼 수 있습니다.",
+        x_err_ufw_icmp: "ufw에는 핑용 명령이 없습니다. /etc/ufw/before.rules를 고치거나 iptables 탭을 쓰세요.",
+        f_p_web: "웹사이트",
+        f_p_db: "데이터베이스",
+        f_p_ban: "IP 차단",
+        f_label: "누구에게나 열린 포트",
+        f_none: "없음",
+        f_all: "전부",
+        f_allports: "모든 포트",
+        f_all_of: "{p} 전체",
+        f_more: "{a} 외 {n}개",
+        f_try: "들어오나 시험하기",
+        f_t_ip: "출발지 IP",
+        f_visitor: "방문자",
+        f_fw: "방화벽",
+        f_server: "내 서버",
+        f_anyone: "누구나",
+        f_else: "나머지 전부",
+        f_blocked: "막힘",
+        f_open: "열림",
+        f_port_n: "포트 {p}",
+        f_v_ok: "들어옵니다. 통과시킨 규칙: {r}",
+        f_v_no: "막힙니다. 막은 규칙: {r}",
+        f_v_def: "막힙니다. 허용한 규칙이 없습니다.",
+        f_v_if: "인터페이스 {i} 기준입니다.",
+        f_v_bad_ip: "방문자 IP를 확인하세요. 예: 198.51.100.7",
+        f_v_bad_port: "방문자 포트를 확인하세요. 1~65535 중 숫자 하나입니다.",
+        f_ssh: "SSH 포트 (항상 열어 둠)",
+        f_sshfrom: "SSH 허용 IP (선택)",
+        f_e_ssh: "1~65535 중 숫자 하나를 쓰세요. 내 포트 보기: sudo sshd -T | grep ^port",
+        f_w_sshfrom: "내 IP가 바뀌면 접속할 수 없습니다. 서버 업체의 웹 콘솔을 준비해 두세요.",
+        f_reset: "예전 ufw 규칙을 먼저 지우기",
+        f_rules: "내 규칙",
+        f_norules: "추가한 규칙이 없습니다. SSH만 열립니다.",
+        f_remove: "빼기",
+        f_new: "규칙 추가",
+        f_copy_one: "이 줄만 복사",
+        f_dl: "내려받기",
+        f_s1: "1. 서버에 붙여넣기",
+        f_s1_foot: "Debian·Ubuntu에서 sudo를 쓸 수 있는 사용자로 실행하세요. 접속이 막히면 3분 뒤에 저절로 되돌아갑니다.",
+        f_s2: "2. 새 SSH 접속이 되면 유지하기",
+        f_keep_ufw: "새 창에서 접속이 되는 것을 본 뒤 3분 안에 실행하세요. ufw 규칙은 재부팅 뒤에도 남습니다.",
+        f_keep_ipt: "새 창에서 접속이 되는 것을 본 뒤 3분 안에 실행하세요. 아래 두 줄은 재부팅 뒤에도 규칙을 남깁니다. 두 패키지가 충돌해서 ufw는 지워집니다.",
+        f_say_ufw: "대부분의 Ubuntu·Debian 서버에 알맞습니다. 아래 칸을 켜지 않으면 예전 ufw 규칙이 남습니다.",
+        f_say_ipt: "커널 규칙을 직접 씁니다. 스크립트가 예전 INPUT 규칙을 바꿔 넣습니다. ufw와 섞어 쓰지 마세요.",
+        f_w_all: "{p} 포트가 누구에게나 모두 열립니다.",
+        f_w_db: "{s} 포트는 누구에게나 열면 위험합니다. 출발지 칸을 채우세요.",
+        f_w_fwd: "포워드 규칙은 IP 포워딩(net.ipv4.ip_forward=1)이 켜져 있어야 동작합니다.",
+        f_w_out: "나가는 것은 이미 모두 허용이라 이 규칙은 바꾸는 것이 없습니다.",
+        f_w_own: "내가 접속하는 주소가 아닌지 확인하세요.",
+        f_e_lock: "내 SSH({p}번 포트)까지 막힙니다. 출발지를 좁히거나 다른 포트를 고르세요.",
+        f_e_dup: "이미 목록에 있는 규칙입니다.",
+        f_e_skip: "뺐습니다. ufw에는 핑용 명령이 없습니다. iptables 탭을 쓰세요.",
+        f_fix: "표시된 칸을 먼저 고치세요."
       }
     };
   </script>
 
   <script src="/shared/i18n.js?v=20261223b"></script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
 
   <script>
-    // ─── State ────────────────────────────────────────────
-    let fwType = 'iptables'; // 'iptables' | 'ufw'
-    let scriptRules = [];
+    const $ = id => document.getElementById(id);
+    const T = (k, v) => Object.entries(v || {}).reduce((s, [a, b]) => s.replace('{' + a + '}', () => b), sfT(k));
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const icon = n => `<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-${n}"/></svg>`;
 
-    // ─── Tab toggle ───────────────────────────────────────
-    function setFwType(type) {
-      fwType = type;
-      document.getElementById('tab-iptables').classList.toggle('active', type === 'iptables');
-      document.getElementById('tab-ufw').classList.toggle('active', type === 'ufw');
-
-      // Show/hide Forward option for ufw
-      const fwdOpt = document.querySelector('#sel-direction option[value="fwd"]');
-      if (type === 'ufw' && document.getElementById('sel-direction').value === 'fwd') {
-        document.getElementById('sel-direction').value = 'in';
-      }
-      fwdOpt.style.display = type === 'iptables' ? '' : 'none';
-
-      // Show/hide interface field (iptables only)
-      document.getElementById('field-iface').style.display = type === 'iptables' ? '' : 'none';
-
-      onFormChange();
-    }
-
-    // ─── Form change handler ──────────────────────────────
-    function onFormChange() {
-      const direction = document.getElementById('sel-direction').value;
-      const protocol  = document.getElementById('sel-protocol').value;
-
-      // Port: hide for ICMP or All
-      const showPort = (protocol !== 'icmp' && protocol !== 'all');
-      document.getElementById('field-port').style.display = showPort ? '' : 'none';
-
-      // Source IP: show for Inbound and Forward
-      document.getElementById('field-src').style.display = (direction === 'in' || direction === 'fwd') ? '' : 'none';
-
-      // Destination IP: show for Outbound and Forward
-      document.getElementById('field-dst').style.display = (direction === 'out' || direction === 'fwd') ? '' : 'none';
-
-      // ufw Forward notice
-      const ufwFwdNotice = document.getElementById('ufw-fwd-notice');
-      ufwFwdNotice.classList.toggle('visible', fwType === 'ufw' && direction === 'fwd');
-
-      // Generate
-      const rule = generateRule();
-      const el = document.getElementById('output-rule');
-      const lang = document.documentElement.lang === 'ko' ? 'ko' : 'en';
-
-      if (!rule || (fwType === 'ufw' && direction === 'fwd')) {
-        el.textContent = ruleError ? sfT(ruleError) : el.dataset['placeholder' + (lang === 'ko' ? 'Ko' : 'En')];
-        el.classList.add('placeholder');
-      } else {
-        el.textContent = rule;
-        el.classList.remove('placeholder');
-      }
-    }
-
-    // ─── Rule generators ──────────────────────────────────
-    let ruleError = '';
-    function generateRule() {
-      ruleError = '';
-      const direction = document.getElementById('sel-direction').value;
-      const action    = document.getElementById('sel-action').value;
-      const protocol  = document.getElementById('sel-protocol').value;
-      const port      = document.getElementById('inp-port').value.trim();
-      const src       = document.getElementById('inp-src').value.trim();
-      const dst       = document.getElementById('inp-dst').value.trim();
-      const iface     = document.getElementById('inp-iface').value.trim();
-
-      if (fwType === 'ufw' && direction === 'fwd') return null;
-
-      ruleError = checkInputs(direction, protocol, port, src, dst, iface);
-      if (ruleError) return null;
-
-      return fwType === 'iptables'
-        ? buildIptables(direction, action, protocol, port, src, dst, iface)
-        : buildUfw(direction, action, protocol, port, src, dst);
-    }
+    const R = (act, proto, port, src = '') => ({ dir: 'in', act, proto, port, src, dst: '', iface: '' });
+    const WEB = R('ACCEPT', 'tcp', '80,443');
+    // [rules, visitor to try]
+    const PRESETS = {
+      web: [[WEB], ['198.51.100.7', '3306', 'tcp']],
+      db: [[WEB, R('ACCEPT', 'tcp', '5432', '10.0.0.5')], ['10.0.0.5', '5432', 'tcp']],
+      vpn: [[R('ACCEPT', 'udp', '51820')], ['198.51.100.7', '51820', 'udp']],
+      ban: [[R('DROP', 'all', '', '203.0.113.9'), WEB], ['203.0.113.9', '443', 'tcp']],
+    };
+    const NAMES = { 25: 'SMTP', 53: 'DNS', 80: 'HTTP', 443: 'HTTPS', 2375: 'Docker API', 3306: 'MySQL', 5432: 'PostgreSQL', 6379: 'Redis', 9200: 'Elasticsearch', 11211: 'Memcached', 27017: 'MongoDB', 25565: 'Minecraft', 51820: 'WireGuard' };
+    const PRIVATE = [2375, 3306, 5432, 6379, 9200, 11211, 27017];  // never meant for the open internet
+    let fw = 'ufw', rules = [], out = {};
 
     // 4 or 6 for a valid address (CIDR allowed), 0 when it is not one
     function ipKind(s) {
@@ -581,6 +703,20 @@ stackfreeks.com에서 Linux 서버 보안 · 방화벽 가이드 보기 →
       try { new URL('http://[' + m[1] + ']/'); } catch (e) { return 0; }
       return m[2] === undefined || +m[2] <= 128 ? 6 : 0;
     }
+    // address as bits, cut at the CIDR length
+    function bits(s) {
+      const [a, len] = s.split('/');
+      let b;
+      if (ipKind(s) === 4) b = a.split('.').map(o => (+o).toString(2).padStart(8, '0')).join('');
+      else {
+        const h = new URL('http://[' + a + ']/').hostname.slice(1, -1), [l, r] = h.split('::').map(x => x ? x.split(':') : []);
+        b = (r ? [...l, ...Array(8 - l.length - r.length).fill('0'), ...r] : l).map(x => parseInt(x, 16).toString(2).padStart(16, '0')).join('');
+      }
+      return b.slice(0, len === undefined ? b.length : +len);
+    }
+    const inside = (ip, net) => !net || (ipKind(ip) === ipKind(net) && bits(ip).startsWith(bits(net)));
+    const overlap = (a, b) => !a || !b || inside(a, b) || inside(b, a);
+    const isAny = s => !s || /\/0$/.test(s);
 
     // "80, 443" -> ["80", "443"]; null when a port or range is wrong
     function parsePorts(s) {
@@ -589,122 +725,240 @@ stackfreeks.com에서 Linux 서버 보안 · 방화벽 가이드 보기 →
         const m = /^(\d{1,5})(?::(\d{1,5}))?$/.exec(p);
         return m && +m[1] >= 1 && +m[1] <= 65535 && (m[2] === undefined || (+m[2] > +m[1] && +m[2] <= 65535));
       };
-      return list.every(ok) ? list : null;
+      return list.every(ok) ? list.map(p => p.split(':').map(Number).join(':')) : null;
     }
+    const onePort = s => /^\d{1,5}$/.test(s) && +s >= 1 && +s <= 65535;
+    const hasPort = (list, p) => !list || list.split(',').some(x => { const [a, b] = x.split(':'); return +p >= +a && +p <= +(b || a); });
 
-    function checkInputs(direction, protocol, port, src, dst, iface) {
-      if (fwType === 'ufw' && protocol === 'icmp') return 'x_err_ufw_icmp';
-      if ((protocol === 'tcp' || protocol === 'udp') && port) {
-        const ports = parsePorts(port);
-        if (!ports) return 'x_err_port';
-        if (ports.reduce((n, p) => n + (p.includes(':') ? 2 : 1), 0) > 15) return 'x_err_ports_many';
+    const block = r => r.act !== 'ACCEPT';
+    const sshRule = () => ({ ...R('ACCEPT', 'tcp', String(+$('ssh').value.trim()), $('sshfrom').value.trim()), ssh: true });
+    const locks = r => { const s = sshRule(); return r.dir === 'in' && block(r) && (r.proto === 'tcp' || r.proto === 'all') && hasPort(r.port, s.port) && (s.src ? overlap(r.src, s.src) : isAny(r.src)); };
+    // The order the script uses: blocks, then SSH, then the rest. The first match wins.
+    const ordered = () => [...rules.filter(block), sshRule(), ...rules.filter(r => !block(r))].filter(r => !skip(r));
+    const skip = r => fw === 'ufw' && r.proto === 'icmp';
+
+    function serviceOf(r) {
+      if (r.ssh) return 'SSH';
+      if (r.proto === 'icmp') return 'Ping';
+      if (!r.port) return r.proto === 'all' ? T('f_allports') : T('f_all_of', { p: r.proto.toUpperCase() });
+      const l = r.port.split(','), n = l.map(p => NAMES[p]);
+      return n.every(Boolean) ? n.join(', ') : T('f_port_n', { p: l.join(', ') });
+    }
+    const portText = r => r.proto === 'icmp' ? 'ping' : !r.port ? (r.proto === 'all' ? T('f_all') : T('f_all_of', { p: r.proto.toUpperCase() })) : r.port.replace(/,/g, ', ') + (r.proto === 'udp' ? '/udp' : '');
+    const nameOf = r => serviceOf(r) + (r.src ? ' (' + r.src + ')' : '');
+
+    // ─── One rule as a command ────────────────────────────
+    const multi = r => r.port.includes(',') ? ` -m multiport --dports ${r.port}` : ` --dport ${r.port}`;
+    function iptArgs(r, v6) {
+      let s = '';
+      if (r.proto === 'icmp') s += v6 ? ' -p ipv6-icmp --icmpv6-type echo-request' : ' -p icmp --icmp-type echo-request';
+      else if (r.proto !== 'all') s += ' -p ' + r.proto;
+      if (r.iface) s += ` ${r.dir === 'out' ? '-o' : '-i'} ${r.iface}`;
+      if (r.src) s += ' -s ' + r.src;
+      if (r.dst) s += ' -d ' + r.dst;
+      if (r.port) s += multi(r);
+      return s + ' -j ' + r.act;
+    }
+    const CHAIN = { in: 'INPUT', out: 'OUTPUT', fwd: 'FORWARD' };
+    function iptLines(r) {
+      const k = ipKind(r.src || r.dst || '');
+      if (k) return [[k === 6 ? 'ip6tables' : 'iptables', iptArgs(r, k === 6)]];
+      if (r.proto === 'icmp') return [['iptables', iptArgs(r, false)], ['ip6tables', iptArgs(r, true)]];
+      return [['both', iptArgs(r, false)]];
+    }
+    function ufwLine(r) {
+      const verb = { ACCEPT: 'allow', DROP: 'deny', REJECT: 'reject' }[r.act];
+      const p = ['ufw'];
+      if (r.dir === 'fwd') p.push('route');
+      if (block(r) && r.dir !== 'fwd') p.push('prepend');
+      p.push(verb);
+      if (r.dir === 'out') p.push('out'); else if (r.iface) p.push('in');
+      if (r.iface) p.push('on', r.iface);
+      if (r.proto !== 'all') p.push('proto', r.proto);
+      p.push('from', r.src || 'any', 'to', r.dst || 'any');
+      if (r.port) p.push('port', r.port);
+      if (r.ssh) p.push("comment 'SSH'");
+      return p.join(' ');
+    }
+    const single = r => fw === 'ufw' ? 'sudo ' + ufwLine(r)
+      : iptLines(r).flatMap(([c, a]) => (c === 'both' ? ['iptables', 'ip6tables'] : [c]).map(x => `sudo ${x} ${block(r) && r.dir === 'in' ? '-I' : '-A'} ${CHAIN[r.dir]}${a}`)).join('\n');
+
+    // ─── The whole script ─────────────────────────────────
+    function script() {
+      const ssh = sshRule().port, all = ordered();
+      const L = ['set -e', '# Stop if this login uses another SSH port', 'p="${1##* }"',
+        `if [ -n "$p" ] && [ "$p" != ${ssh} ]; then echo "You are on SSH port $p, not ${ssh}. Nothing changed."; exit 1; fi`];
+      if (fw === 'ufw') {
+        L.push('command -v ufw >/dev/null || { apt-get update; apt-get install -y ufw; } </dev/null',
+          'if iptables -S | grep -q "N ufw-before-input" && ! iptables -S INPUT | grep -q ufw-before-input; then echo "Another script removed half of ufw. Reboot, then paste this again. Nothing changed."; exit 1; fi', '',
+          '# Safety: ufw turns off again in 3 minutes', 'systemctl stop fw-undo.timer 2>/dev/null || true',
+          'systemd-run --collect --unit=fw-undo --on-active=180 "$(command -v ufw)" --force disable', '');
+        if ($('reset').checked) L.push('ufw --force reset');
+        L.push('ufw default deny incoming', 'ufw default allow outgoing', ...all.map(ufwLine), 'ufw --force enable', 'ufw status verbose');
+      } else {
+        const est = '-m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT';
+        const add = r => iptLines(r).map(([c, a]) => r.dir === 'in' ? `${c} -A INPUT${a}` : `${c} -C ${CHAIN[r.dir]}${a} 2>/dev/null || ${c} -A ${CHAIN[r.dir]}${a}`);
+        const ins = all.filter(r => r.dir === 'in'), rest = all.filter(r => r.dir !== 'in');
+        L.push('command -v iptables >/dev/null || { apt-get update; apt-get install -y iptables; } </dev/null',
+          'if command -v ufw >/dev/null && ufw status | grep -q "Status: active"; then echo "ufw is on. Use the ufw tab. Nothing changed."; exit 1; fi',
+          'both() { iptables "$@" && ip6tables "$@"; }', '',
+          '# Safety: your old rules come back in 3 minutes',
+          'systemctl is-active -q fw-undo.timer || { iptables-save >/root/fw-before.v4; ip6tables-save >/root/fw-before.v6; }',
+          'systemctl stop fw-undo.timer 2>/dev/null || true',
+          'systemd-run --collect --unit=fw-undo --on-active=180 /bin/bash -c "iptables-restore </root/fw-before.v4; ip6tables-restore </root/fw-before.v6"', '',
+          '# Basics: this machine itself, replies, ping, IPv6 addressing',
+          'both -P INPUT ACCEPT', 'both -F INPUT', 'both -A INPUT -i lo -j ACCEPT', `both -A INPUT ${est}`,
+          '# Your rules', ...ins.filter(block).flatMap(add),
+          'iptables -A INPUT -p icmp -j ACCEPT', 'ip6tables -A INPUT -p ipv6-icmp -j ACCEPT', 'ip6tables -A INPUT -s fe80::/10 -p udp --dport 546 -j ACCEPT',
+          ...ins.filter(r => !block(r)).flatMap(add),
+          '# Everything else that comes in is dropped', 'both -P INPUT DROP');
+        if (rest.length) L.push('# Going out and passing through');
+        if (rest.some(r => r.dir === 'out' && block(r))) L.push(`both -C OUTPUT ${est} 2>/dev/null || both -I OUTPUT ${est}`);
+        L.push(...rest.flatMap(add), 'iptables -S; ip6tables -S INPUT');
       }
-      if (src && direction !== 'out' && !ipKind(src)) return 'x_err_src';
-      if (dst && direction !== 'in' && !ipKind(dst)) return 'x_err_dst';
-      if (direction === 'fwd' && src && dst && ipKind(src) !== ipKind(dst)) return 'x_err_mix';
-      if (fwType === 'iptables' && iface && !/^[\w.@+-]{1,15}$/.test(iface)) return 'x_err_iface';
-      return '';
+      return L.concat('echo "Now log in from a NEW window. If it works, run step 2."').join('\n') + '\n';
+    }
+    const KEEP = {
+      ufw: 'sudo systemctl stop fw-undo.timer\n',
+      iptables: 'sudo systemctl stop fw-undo.timer\nsudo DEBIAN_FRONTEND=noninteractive apt-get install -y iptables-persistent\nsudo netfilter-persistent save\n',
+    };
+
+    // ─── Headline, picture, test visit ────────────────────
+    function openToAll() {
+      const list = ordered().filter(r => r.dir === 'in'), shut = list.filter(r => block(r) && isAny(r.src) && !r.iface);
+      const hidden = (p, proto) => shut.some(b => (b.proto === 'all' || b.proto === proto) && p.split(':').every(x => hasPort(b.port, x)));
+      const o = list.filter(r => !block(r) && isAny(r.src) && r.proto !== 'icmp');
+      if (o.some(r => r.proto === 'all')) return T('f_allports');
+      const items = [...new Set(o.flatMap(r => r.port ? r.port.split(',').filter(p => !hidden(p, r.proto)).map(p => p + (r.proto === 'udp' ? '/udp' : '')) : [T('f_all_of', { p: r.proto.toUpperCase() })]))];
+      return !items.length ? T('f_none') : items.length > 5 ? T('f_more', { a: items.slice(0, 4).join(', '), n: items.length - 4 }) : items.join(', ');
+    }
+    function visit() {
+      const ip = $('t-ip').value.trim(), port = $('t-port').value.trim(), proto = $('t-proto').value;
+      const badIp = !ipKind(ip) || ip.includes('/'), badPort = !onePort(port);
+      $('t-ip').setAttribute('aria-invalid', String(badIp)); $('t-port').setAttribute('aria-invalid', String(badPort));
+      if (badIp || badPort) return { text: T(badIp ? 'f_v_bad_ip' : 'f_v_bad_port'), cls: 'no' };
+      const r = ordered().find(r => r.dir === 'in' && (r.proto === 'all' || r.proto === proto) && hasPort(r.port, port) && inside(ip, r.src));
+      if (!r) return { hit: 'else', text: T('f_v_def'), cls: 'no' };
+      return { hit: r, text: T(block(r) ? 'f_v_no' : 'f_v_ok', { r: nameOf(r) }) + (r.iface ? ' ' + T('f_v_if', { i: r.iface }) : ''), cls: block(r) ? 'no' : 'ok' };
+    }
+    function draw(v) {
+      const row = (r, who, gate, what) => `<li class="${r === 'else' || block(r) ? 'shut' : 'open'}${v.hit && (v.hit === r || (r.ssh && v.hit.ssh)) ? ' hit' : ''}">
+        <span class="who">${esc(who)}</span><span class="gate">${r === 'else' || block(r) ? icon('x') : ''}<span>${esc(gate)}</span></span><span class="what">${esc(what)}</span></li>`;
+      $('wall').innerHTML = `<li class="head"><span class="who">${esc(T('f_visitor'))}</span><span class="gate">${esc(T('f_fw'))}</span><span class="what">${esc(T('f_server'))}</span></li>` +
+        ordered().filter(r => r.dir === 'in').map(r => row(r, isAny(r.src) ? T('f_anyone') : r.src, portText(r), block(r) ? T('f_blocked') : serviceOf(r) + (r.iface ? ' · ' + r.iface : ''))).join('') +
+        row('else', T('f_else'), '', T('f_blocked'));
     }
 
-    function buildIptables(direction, action, protocol, port, src, dst, iface) {
-      const chain = { in: 'INPUT', out: 'OUTPUT', fwd: 'FORWARD' }[direction];
-      const useSrc = src && direction !== 'out';
-      const useDst = dst && direction !== 'in';
-      const v6 = (useSrc && ipKind(src) === 6) || (useDst && ipKind(dst) === 6);
+    // ─── The add form ─────────────────────────────────────
+    function readForm() {
+      const v = id => $(id).value.trim(), dir = v('sel-direction'), proto = v('sel-protocol'), usesPort = proto === 'tcp' || proto === 'udp';
+      const raw = { dir, act: v('sel-action'), proto, port: usesPort ? v('inp-port') : '', src: dir === 'out' ? '' : v('inp-src'), dst: dir === 'in' ? '' : v('inp-dst'), iface: v('inp-iface') };
+      const e = {}, ports = parsePorts(raw.port);
+      if (skip(raw)) e.protocol = 'x_err_ufw_icmp';
+      if (!ports) e.port = 'x_err_port';
+      else if (ports.reduce((n, p) => n + (p.includes(':') ? 2 : 1), 0) > 15) e.port = 'x_err_ports_many';
+      else raw.port = ports.join(',');
+      if (raw.src && !ipKind(raw.src)) e.src = 'x_err_ip';
+      if (raw.dst && !ipKind(raw.dst)) e.dst = 'x_err_ip';
+      if (!e.src && !e.dst && raw.src && raw.dst && ipKind(raw.src) !== ipKind(raw.dst)) e.dst = 'x_err_mix';
+      if (raw.iface && !/^[A-Za-z][\w.-]{0,14}$/.test(raw.iface)) e.iface = 'x_err_iface';
+      return { r: raw, e, usesPort };
+    }
+    function warnOf(r) {
+      if (r.dir === 'fwd') return T('f_w_fwd');
+      if (r.dir === 'out') return block(r) ? '' : T('f_w_out');
+      if (block(r) && r.src && !isAny(r.src)) return T('f_w_own');
+      if (block(r) || !isAny(r.src) || r.proto === 'icmp') return '';
+      if (!r.port) return T('f_w_all', { p: r.proto === 'all' ? 'TCP·UDP' : r.proto.toUpperCase() });
+      const p = PRIVATE.filter(p => r.proto === 'tcp' && hasPort(r.port, p));
+      return p.length ? T('f_w_db', { s: p.map(x => NAMES[x]).join(', ') }) : '';
+    }
+    const same = (a, b) => ['dir', 'act', 'proto', 'port', 'src', 'dst', 'iface'].every(k => a[k] === b[k]);
+    const describe = r => [T({ ACCEPT: 'x_allow', DROP: 'x_deny', REJECT: 'x_reject' }[r.act]), T('x_' + r.dir), portText(r) + (r.proto === 'tcp' && r.port ? '/tcp' : ''),
+      r.src || (r.dir === 'out' ? '' : T('f_anyone')), r.dst && '→ ' + r.dst, r.iface].filter(Boolean).join(' · ');
 
-      let cmd = `${v6 ? 'ip6tables' : 'iptables'} -A ${chain}`;
-      if (protocol !== 'all') cmd += ` -p ${v6 && protocol === 'icmp' ? 'ipv6-icmp' : protocol}`;
-      if (iface) cmd += ` ${direction === 'out' ? '-o' : '-i'} ${iface}`;
-      if (useSrc) cmd += ` -s ${src}`;
-      if (useDst) cmd += ` -d ${dst}`;
-      if (port && (protocol === 'tcp' || protocol === 'udp')) {
-        const ports = parsePorts(port);
-        cmd += ports.length > 1 ? ` -m multiport --dports ${ports.join(',')}` : ` --dport ${ports[0]}`;
+    function render() {
+      // SSH fields
+      const ssh = $('ssh').value.trim(), from = $('sshfrom').value.trim();
+      const eSsh = !onePort(ssh), eFrom = !!from && !ipKind(from);
+      const mark = (id, box, msg) => { $(box).textContent = msg; $(id).setAttribute('aria-invalid', String(!!msg)); $(id).setAttribute('aria-describedby', box); };
+      mark('ssh', 'e-ssh', eSsh ? T('f_e_ssh') : '');
+      mark('sshfrom', 'e-sshfrom', eFrom ? T('x_err_ip') : '');
+      $('w-sshfrom').textContent = from && !eFrom ? T('f_w_sshfrom') : '';
+      const sshBad = eSsh || eFrom;
+
+      document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.fw === fw)));
+      $('fw-say').textContent = T(fw === 'ufw' ? 'f_say_ufw' : 'f_say_ipt');
+      $('l-reset').hidden = fw !== 'ufw';
+
+      // Rule list
+      const locked = sshBad ? [] : rules.filter(locks), bad = sshBad || locked.length > 0;
+      $('rules').innerHTML = rules.map((r, i) => {
+        const e = locked.includes(r) ? T('f_e_lock', { p: +ssh }) : skip(r) ? T('f_e_skip') : '', w = e ? '' : warnOf(r);
+        return `<li><span>${esc(describe(r))}</span><button class="btn-copy" type="button" data-del="${i}" aria-label="${esc(T('f_remove') + ': ' + describe(r))}">${esc(T('f_remove'))}</button>${e ? `<p class="err" role="alert">${esc(e)}</p>` : w ? `<p class="warn">${esc(w)}</p>` : ''}</li>`;
+      }).join('') || `<li class="fix">${esc(T('f_norules'))}</li>`;
+
+      // Add form
+      const f = readForm();
+      $('field-port').hidden = !f.usesPort; $('field-src').hidden = f.r.dir === 'out'; $('field-dst').hidden = f.r.dir === 'in';
+      [['sel-protocol', 'protocol'], ['inp-port', 'port'], ['inp-src', 'src'], ['inp-dst', 'dst'], ['inp-iface', 'iface']].forEach(([id, k]) => mark(id, 'e-' + k, f.e[k] ? T(f.e[k]) : ''));
+      const formBad = Object.keys(f.e).length > 0;
+      const eRule = formBad || sshBad ? '' : locks(f.r) ? T('f_e_lock', { p: +ssh }) : rules.some(r => same(r, f.r)) ? T('f_e_dup') : '';
+      $('e-rule').textContent = eRule;
+      $('w-rule').textContent = formBad || eRule ? '' : warnOf(f.r);
+      const lineOk = !formBad && !(eRule && locks(f.r));
+      out = { one: lineOk ? single(f.r) + '\n' : '' };
+      $('o-one').textContent = out.one || T('f_fix');
+      $('add').disabled = formBad || !!eRule || sshBad;
+
+      // Answer
+      if (!bad) {
+        const s = script();
+        out.sh = `sudo bash -s -- "$SSH_CONNECTION" <<'EOF'\n${s}EOF\n`;
+        out.file = `#!/bin/bash\n# Run it with: sudo bash firewall.sh "$SSH_CONNECTION"\n${s}`;
+        out.keep = KEEP[fw];
+        const v = visit();
+        $('ansBig').textContent = openToAll();
+        draw(v); $('verdict').textContent = v.text; $('verdict').className = v.cls;
+      } else {
+        $('ansBig').textContent = '—'; $('wall').innerHTML = `<li class="head"><span class="who">${esc(T('f_fix'))}</span></li>`; $('verdict').textContent = '';
       }
-      return cmd + ` -j ${action}`;
+      $('o-sh').textContent = out.sh || T('f_fix');
+      $('o-keep').textContent = out.keep || T('f_fix');
+      $('keep-foot').textContent = T(fw === 'ufw' ? 'f_keep_ufw' : 'f_keep_ipt');
+      document.querySelectorAll('[data-copy]').forEach(b => { b.disabled = !out[b.dataset.copy]; });
+      $('dl').disabled = bad;
+      SFTool.set(T('f_label'), $('ansBig').textContent, !bad);
     }
 
-    // Full ufw syntax, so every combination is one that ufw accepts:
-    // ufw allow [out] [proto tcp] from SRC to DST [port N]
-    function buildUfw(direction, action, protocol, port, src, dst) {
-      const parts = ['ufw', action === 'ACCEPT' ? 'allow' : action === 'DROP' ? 'deny' : 'reject'];
-      if (direction === 'out') parts.push('out');
-      if (protocol !== 'all') parts.push('proto', protocol);
-      parts.push('from', (direction === 'in' && src) || 'any', 'to', (direction === 'out' && dst) || 'any');
-      if (port && protocol !== 'all') parts.push('port', parsePorts(port).join(','));
-      return parts.join(' ');
+    const press = b => document.querySelectorAll('#presets button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    function preset(b) {
+      const [r, t] = PRESETS[b.dataset.p];
+      rules = r.map(x => ({ ...x })); [$('t-ip').value, $('t-port').value, $('t-proto').value] = t;
+      press(b);
     }
+    $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { preset(b); render(); } });
+    $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { fw = b.dataset.fw; render(); } });
+    $('form').addEventListener('input', render);
+    $('answer').addEventListener('input', render);
+    $('add').addEventListener('click', () => { rules.push(readForm().r); press(null); render(); });
+    $('rules').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (b) { rules.splice(+b.dataset.del, 1); press(null); render(); } });
+    document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) SFTool.copy(b, out[b.dataset.copy]); });
+    $('dl').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([out.file], { type: 'application/octet-stream' }));
+      a.download = 'firewall.sh'; document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+    });
 
-    // ─── Copy rule ────────────────────────────────────────
-    function copyRule() {
-      const el = document.getElementById('output-rule');
-      if (el.classList.contains('placeholder')) return;
-      navigator.clipboard.writeText(el.textContent).then(() => {
-        const btn = document.getElementById('btn-copy');
-        const orig = btn.textContent;
-        btn.textContent = '✓ ' + sfT('x_copied_s');
-        setTimeout(() => { btn.textContent = orig; }, 1500);
-      });
-    }
-
-    // ─── Script builder ───────────────────────────────────
-    function addToScript() {
-      const rule = generateRule();
-      const direction = document.getElementById('sel-direction').value;
-      if (!rule || (fwType === 'ufw' && direction === 'fwd')) return;
-
-      scriptRules.push(rule);
-      renderScript();
-    }
-
-    function renderScript() {
-      const el = document.getElementById('script-output');
-      const countEl = document.getElementById('rule-count');
-
-      if (scriptRules.length === 0) {
-        const lang = document.documentElement.lang === 'ko' ? 'ko' : 'en';
-        const emptyText = lang === 'ko' ? '위에서 규칙을 추가하여 스크립트를 만드세요…' : 'Add rules above to build a script…';
-        el.innerHTML = `<span class="script-empty">${emptyText}</span>`;
-        countEl.textContent = '';
-        return;
-      }
-
-      const script = ['#!/bin/bash', '', ...scriptRules, ''].join('\n');
-      el.textContent = script;
-      countEl.textContent = sfLang.current === 'ko'
-        ? `(규칙 ${scriptRules.length}개)`
-        : `(${scriptRules.length} rule${scriptRules.length !== 1 ? 's' : ''})`;
-    }
-
-    function copyScript(btn) {
-      if (scriptRules.length === 0) return;
-      const script = ['#!/bin/bash', '', ...scriptRules, ''].join('\n');
-      navigator.clipboard.writeText(script).then(() => {
-        const orig = btn.textContent;
-        btn.textContent = '✓ ' + sfT('x_copied_s');
-        setTimeout(() => { btn.textContent = orig; }, 1500);
-      });
-    }
-
-    function clearScript() {
-      scriptRules = [];
-      renderScript();
-    }
-
-    // ─── FAQ ──────────────────────────────────────────────
     function toggleFaq(btn) {
       btn.closest('.faq-item').classList.toggle('open');
     }
 
-    // ─── Language change hook ─────────────────────────────
-    document.addEventListener('sfLangChanged', () => {
-      onFormChange();
-      renderScript();
-    });
-
-    // ─── Init ─────────────────────────────────────────────
-    setFwType('iptables');
-    onFormChange();
+    SFTool.bar({ watch: '#copyTop', text: 'Copy', copy: () => out.sh });
+    preset(document.querySelector('#presets button'));
+    render();
+    document.addEventListener('DOMContentLoaded', render);
+    document.addEventListener('sfLangChanged', render);
   </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
