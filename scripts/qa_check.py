@@ -21,6 +21,8 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
+from build_ko_pages import has_ko
+
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://tools.stackfreeks.com"
 VULTR_REF = "https://www.vultr.com/?ref=9907834-9J"
@@ -338,7 +340,13 @@ def check(slug: str) -> tuple[list[str], list[str]]:
     canon = soup.find("link", rel="canonical")
     need(canon and canon.get("href") == url, f"canonical != {url}")
     langs = {l.get("hreflang") for l in soup.find_all("link", rel="alternate") if l.get("hreflang")}
-    need({"en", "ko", "x-default"} <= langs, f"hreflang en/ko/x-default missing (have {sorted(langs)})")
+    ko_open = has_ko(d.relative_to(ROOT).parts[0])
+    if ko_open:
+        need({"en", "ko", "x-default"} <= langs, f"hreflang en/ko/x-default missing (have {sorted(langs)})")
+    else:  # Korean tool pages are closed (TOOLS_KO_OPEN in build_ko_pages.py)
+        need(not langs and not soup.select_one(".p-lang, .lang-toggle") and soup.html.get("data-force-lang") == "en"
+             and f"<loc>{url}ko/</loc>" not in (ROOT / "sitemap.xml").read_text(encoding="utf-8"),
+             "Korean tool pages are closed but hreflang, language button or sitemap entry is back (run scripts/build_ko_pages.py)")
     types = set()
     for s in soup.find_all("script", type="application/ld+json"):
         try:
@@ -356,11 +364,11 @@ def check(slug: str) -> tuple[list[str], list[str]]:
     robots = soup.find("meta", attrs={"name": "robots"})
     if robots and "noindex" in robots.get("content", ""):  # kept live, out of the index (2026-12-05)
         need(f"<loc>{url}" not in sitemap, "noindex page still in sitemap.xml (run scripts/build_ko_pages.py)")
-        need((d / "ko" / "index.html").exists() and "noindex" in (d / "ko" / "index.html").read_text(encoding="utf-8"),
+        need(not ko_open or (d / "ko" / "index.html").exists() and "noindex" in (d / "ko" / "index.html").read_text(encoding="utf-8"),
              "noindex page's /ko/ page is missing or indexable (run scripts/build_ko_pages.py)")
     else:
         need(f"<loc>{url}</loc>" in sitemap, "not in sitemap.xml (run scripts/build_ko_pages.py)")
-        need(f"<loc>{url}ko/</loc>" in sitemap and (d / "ko" / "index.html").exists(),
+        need(not ko_open or f"<loc>{url}ko/</loc>" in sitemap and (d / "ko" / "index.html").exists(),
              "no /ko/ page or sitemap entry (run scripts/build_ko_pages.py)")
 
     # Vultr affiliate
