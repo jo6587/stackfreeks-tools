@@ -420,10 +420,12 @@
   // 결과 포스터 그림: 이번 판의 탑을 그대로 작게 그린다
   function drawArt() {
     const svg = $('res-art'); svg.innerHTML = '';
-    const L = S.layers, n = L.length;
+    // 높은 탑은 다 그리면 한 단이 3px도 안 돼 뭉개진다: 아래 4단과 위 10단만 그리고 사이는 구름으로 가린다
+    const all = S.layers, cut = all.length > 20, L = cut ? all.slice(0, 4).concat(all.slice(-10)) : all, n = L.length;
+    const at = k => layerY(cut && k >= 4 ? k + 3 : k);
     const minX = Math.min(...L.map(l => l.x)), maxX = Math.max(...L.map(l => l.x + l.w));
     // 그림 칸은 16:10이고 아래쪽은 이름표가 덮는다: 땅을 높이의 74%에, 양동이 위로 여백을 둔다
-    const t = L[n - 1], bw = Math.max(16, Math.min(70, t.w * 0.55)), bx = t.x + t.w / 2, by = layerY(n - 1);
+    const t = L[n - 1], bw = Math.max(16, Math.min(70, t.w * 0.55)), bx = t.x + t.w / 2, by = at(n - 1);
     const hatTop = by - bw * 0.6;
     const vh = Math.max((R.GROUND - hatTop) / 0.64, (maxX - minX + 120) * 10 / 16), vw = vh * 16 / 10, cx = (minX + maxX) / 2;
     svg.setAttribute('viewBox', `${(cx - vw / 2).toFixed(1)} ${(R.GROUND - 0.74 * vh).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
@@ -431,7 +433,14 @@
     ground.setAttribute('d', `M${cx - vw} ${R.GROUND}H${cx + vw}V${R.GROUND + vh}H${cx - vw}Z`);
     ground.setAttribute('style', 'fill:var(--camp-sand);stroke:var(--camp-ink)'); ground.setAttribute('stroke-width', '3');
     svg.append(ground);
-    L.forEach((l, k) => svg.append(ball(l.x, layerY(k), l.w, l.perfect)));
+    L.forEach((l, k) => svg.append(ball(l.x, at(k), l.w, l.perfect)));
+    if (cut) {
+      const y = layerY(5) + R.H / 2, m = (L[3].x + L[3].w / 2 + L[4].x + L[4].w / 2) / 2;
+      const cloud = document.createElementNS(NS, 'path');
+      cloud.setAttribute('d', `M${m - 162} ${y + 50}q-45 -4 -40 -44q6 -38 52 -34q22 -40 70 -26q36 -32 78 2q54 -16 66 28q50 2 44 42q-6 32 -46 32Z`);
+      cloud.setAttribute('style', 'fill:var(--camp-ticket);stroke:var(--camp-ink)'); cloud.setAttribute('stroke-width', '3'); cloud.setAttribute('stroke-linejoin', 'round');
+      svg.append(cloud);
+    }
     // 맨 위에 양동이 모자
     const hat = document.createElementNS(NS, 'path');
     hat.setAttribute('d', `M${bx - bw / 2} ${by + 4}L${bx - bw * 0.38} ${by - bw * 0.6}H${bx + bw * 0.38}L${bx + bw / 2} ${by + 4}Z`);
