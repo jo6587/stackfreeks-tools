@@ -16,10 +16,10 @@
   <meta property="og:url" content="https://tools.stackfreeks.com/tools/fail2ban-jail-generator/" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="StackFreeks Tools" />
-  <meta property="og:image" content="https://tools.stackfreeks.com/tools/fail2ban-jail-generator/og.png" />
+  <meta property="og:image" content="https://tools.stackfreeks.com/shared/og-default.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta name="twitter:image" content="https://tools.stackfreeks.com/tools/fail2ban-jail-generator/og.png" />
+  <meta name="twitter:image" content="https://tools.stackfreeks.com/shared/og-default.png" />
   <meta name="twitter:card" content="summary_large_image" />
 
 
@@ -30,6 +30,7 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Fail2ban Jail Generator — tool-specific only; the shell lives in /shared/sf.css */
@@ -41,7 +42,7 @@
     .field select:focus, .field input[type="text"]:focus { outline: none; border-color: var(--accent); }
     .field-hint { font-size: 12px; color: var(--text-3); text-transform: none; letter-spacing: 0; font-weight: 400; }
     .section-divider { height: 1px; background: var(--border); }
-    .check-list { display: flex; flex-direction: column; gap: 10px; }
+    .check-list { display: flex; flex-direction: column; }
     .check-item { display: flex; align-items: center; gap: 10px; cursor: pointer; }
     .check-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
     .check-item span { font-size: 13px; color: var(--text-2); font-family: var(--font-mono); }
@@ -49,8 +50,6 @@
     .slider-row { display: flex; align-items: center; gap: 12px; }
     .slider-row input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
     .slider-val { font-family: var(--font-mono); font-size: 14px; color: var(--text-1); min-width: 24px; text-align: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 2px 8px; }
-    .btn-generate { background: var(--accent-strong); border: none; border-radius: var(--radius-s); color: var(--accent-fg); font-family: var(--font); font-size: 14px; font-weight: 500; padding: 10px 20px; cursor: pointer; width: 100%; transition: opacity 0.15s; margin-top: 4px; }
-    .btn-generate:hover { opacity: 0.85; }
     .output-panel { display: flex; flex-direction: column; gap: 20px; }
     .output-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
     .output-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); gap: 8px; }
@@ -67,6 +66,20 @@
     .placeholder-msg { color: var(--text-3); font-family: var(--font); font-size: 14px; font-style: italic; padding: 24px 16px; text-align: center; }
     /* sf.css gives every input 9px 12px padding; a range track must not get it */
     .tool input[type="range"] { padding: 0; }
+    #rule { margin-bottom: 16px; gap: 12px; padding: 16px; }
+    .ban-safe button { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--accent-text); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .ban-pic { display: flex; align-items: center; gap: 10px; }
+    .ban-win, .ban-out { display: grid; align-content: center; justify-items: center; gap: 6px; min-height: 84px; padding: 10px; border: 2px solid var(--line); border-radius: var(--radius-s); }
+    .ban-win { flex: 1.4; border-style: dashed; background: var(--surface-2); }
+    .ban-out { flex: 1; background: var(--btn); color: var(--btn-fg); }
+    .ban-out .ico { width: 28px; height: 28px; }
+    .ban-pic small { font-size: var(--fs-s); font-weight: 600; text-align: center; }
+    #ban-x { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+    #ban-x span { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--line); border-radius: 50%; background: var(--butter); color: var(--camp-ink); }
+    #ban-x .ico { width: 14px; height: 14px; }
+    .ban-arrow { flex: none; width: 24px; height: 24px; }
+    .ban-say { font-size: var(--fs-m); line-height: 1.5; }
+    .ban-say b { font-weight: 700; }
     .section-label { font-size: 12px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; }
   </style>
   <script type="application/ld+json">
@@ -116,9 +129,27 @@
     </div>
   </header>
 
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap">
+  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap ui44">
+    <!-- What the file will do, in one picture -->
+    <div class="form-panel" id="rule">
+      <div class="eg-row" id="presets" style="margin:0">
+        <button type="button" data-svc="sshd" data-i18n="x_eg_ssh">SSH only</button>
+        <button type="button" data-svc="sshd,nginx-http-auth,nginx-limit-req,nginx-botsearch" data-i18n="x_eg_nginx">SSH + Nginx</button>
+        <button type="button" data-svc="sshd,wordpress" data-i18n="x_eg_wp">SSH + WordPress</button>
+        <button type="button" data-svc="sshd,postfix" data-i18n="x_eg_mail">SSH + mail</button>
+      </div>
+      <div class="ban-pic" aria-hidden="true">
+        <div class="ban-win"><div id="ban-x"></div><small id="ban-win-t"></small></div>
+        <svg class="ico ban-arrow"><use href="/shared/icons.svg#i-arrow-right"/></svg>
+        <div class="ban-out"><svg class="ico"><use href="/shared/icons.svg#i-shield-ban"/></svg><small id="ban-out-t"></small></div>
+      </div>
+      <button class="btn btn-primary" type="button" id="copy-top" data-i18n="x_copy_jail">Copy jail.local</button>
+      <p class="ban-say" id="ban-say" aria-live="polite"></p>
+      <p class="ban-say ban-safe"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg> <span id="ban-safe"></span> <button type="button" id="add-ip" data-i18n="x_add_ip">Add your IP</button></p>
+    </div>
+
     <!-- Form panel -->
-    <div class="form-panel">
+    <div class="form-panel" id="form">
 
       <p class="section-label" data-i18n="f2b_services">Services to Protect</p>
       <div class="check-list">
@@ -165,7 +196,7 @@
           <input type="range" id="maxretry" min="1" max="10" value="3" oninput="document.getElementById('maxretry-val').textContent = this.value" />
           <span class="slider-val" id="maxretry-val">3</span>
         </div>
-        <span class="field-hint" data-i18n="f2b_maxretry_hint">Failed attempts before ban</span>
+        <span class="field-hint" data-i18n="f2b_maxretry_hint">Blocked at this many failed tries</span>
       </div>
 
       <div class="field">
@@ -206,8 +237,6 @@
         <span class="field-hint" data-i18n="f2b_ignoreip_hint">Space-separated IPs or CIDR — add your own IP!</span>
       </div>
 
-      <button class="btn-generate" onclick="generate()" data-i18n="f2b_generate">Generate jail.local</button>
-
     </div>
 
     <!-- Output panel -->
@@ -222,7 +251,7 @@
           </div>
         </div>
         <div id="jail-out" class="output-code">
-          <div class="placeholder-msg" data-i18n="f2b_placeholder">Select services and click "Generate jail.local"</div>
+          <div class="placeholder-msg" data-i18n="f2b_placeholder">Select at least one service to protect.</div>
         </div>
       </div>
 
@@ -241,6 +270,31 @@
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
   <div class="ad-slot"><!-- ADSENSE_SLOT_TOP --></div>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Where these lines come from</h2>
+      <p>fail2ban counts failed tries from one IP. When it sees <code>maxretry</code> of them inside <code>findtime</code>, it blocks that IP for <code>bantime</code>. The jail names, ports and log paths follow the project's own <a href="https://github.com/fail2ban/fail2ban/blob/master/config/jail.conf" target="_blank" rel="noopener">jail.conf</a>; what each setting means is in the <a href="https://manpages.debian.org/bookworm/fail2ban/jail.conf.5.en.html" target="_blank" rel="noopener">jail.conf manual</a>. fail2ban's own default is 5 tries; this page starts at 3, which is stricter.</p>
+      <h3>When this file is not enough</h3>
+      <ul>
+        <li>SSH on another port: change <code>port = ssh</code> to your port number, or the ban blocks the wrong port.</li>
+        <li>Debian 12 or later: choose the systemd journal above. fail2ban cannot start the sshd jail when <code>/var/log/auth.log</code> is missing (<a href="https://github.com/fail2ban/fail2ban/issues/3567" target="_blank" rel="noopener">issue 3567</a>).</li>
+        <li>WordPress: the two jails work only with the <a href="https://docs.wp-fail2ban.com/en/latest/" target="_blank" rel="noopener">WP fail2ban plugin</a> and its filter files. The commands above copy them.</li>
+        <li>Behind Cloudflare or another proxy: the web logs show the proxy's IP, so the web jails can block the proxy. Restore the visitor IP in the web server first.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>설정의 근거</h2>
+      <p>fail2ban은 한 IP의 실패 횟수를 셉니다. <code>findtime</code> 안에 <code>maxretry</code>번 실패하면 <code>bantime</code> 동안 막습니다. jail 이름·포트·로그 경로는 공식 <a href="https://github.com/fail2ban/fail2ban/blob/master/config/jail.conf" target="_blank" rel="noopener">jail.conf</a>를 따르고, 설정의 뜻은 <a href="https://manpages.debian.org/bookworm/fail2ban/jail.conf.5.en.html" target="_blank" rel="noopener">jail.conf 설명서</a>에 있습니다. fail2ban의 기본값은 5번이고, 이 페이지는 더 엄격한 3번에서 시작합니다.</p>
+      <h3>이 파일만으로 부족한 경우</h3>
+      <ul>
+        <li>SSH 포트를 바꿨다면 <code>port = ssh</code>를 그 번호로 바꾸세요. 그대로 두면 엉뚱한 포트를 막습니다.</li>
+        <li>Debian 12 이상이면 위에서 systemd 저널을 고르세요. <code>/var/log/auth.log</code>가 없으면 sshd jail이 시작되지 않습니다(<a href="https://github.com/fail2ban/fail2ban/issues/3567" target="_blank" rel="noopener">이슈 3567</a>).</li>
+        <li>WordPress jail 두 개는 <a href="https://docs.wp-fail2ban.com/en/latest/" target="_blank" rel="noopener">WP fail2ban 플러그인</a>과 필터 파일이 있어야 동작합니다. 위 명령에 복사하는 줄이 있습니다.</li>
+        <li>Cloudflare 같은 프록시 뒤라면 웹 로그에 프록시 IP가 남아 프록시를 막을 수 있습니다. 웹 서버에서 방문자 IP를 먼저 되살리세요.</li>
+      </ul>
+    </div>
+  </section>
 
   <!-- More in this category: previous / next tool -->
   <section class="more-tools" aria-labelledby="h-more">
@@ -285,7 +339,7 @@
         </div>
         <div class="guide-card">
           <h3>2. 차단 정책 조정</h3>
-          <p>maxretry(허용 실패 횟수), bantime(차단 유지 시간), findtime(집계 시간 창)을 설정하세요. 기본값 3 / 1h / 10m이 대부분의 서버에 적합합니다.</p>
+          <p>maxretry(차단되는 실패 횟수), bantime(차단 유지 시간), findtime(집계 시간 창)을 설정하세요. 기본값 3 / 1h / 10m이 대부분의 서버에 적합합니다.</p>
         </div>
         <div class="guide-card">
           <h3>3. 내 IP 화이트리스트</h3>
@@ -390,10 +444,25 @@
     </div>
   </footer>
 
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
     // i18n page-specific keys (must be before i18n.js)
     window.SF_PAGE_I18N = {
       en: {
+        x_add_ip: "Add your IP",
+        x_safe: "Never blocked: {ip}",
+        x_safe_none: "Never blocked: only the server itself. A few typos could lock you out.",
+        x_ip_empty: "Empty, so only the server itself (127.0.0.1/8 ::1) is written. Add your own IP too.",
+        x_eg_ssh: "SSH only",
+        x_eg_nginx: "SSH + Nginx",
+        x_eg_wp: "SSH + WordPress",
+        x_eg_mail: "SSH + mail",
+        x_copy_jail: "Copy jail.local",
+        x_pic_win: "{n} failed tries in {t}",
+        x_pic_ban: "Blocked for {t}",
+        x_pic_perm: "Blocked for good",
+        x_say: "Watching: {s}",
+        x_bar: "Ban after {n} tries in {t}",
         cat_devops: "DevOps & Config Generators",
         more_tools: "More DevOps tools",
         all_in_cat: "All DevOps & Config Generators tools",
@@ -413,14 +482,13 @@
         f2b_svc_wp: 'WP login (plugin)',
         f2b_common: 'Common Settings',
         f2b_maxretry: 'Max Retry',
-        f2b_maxretry_hint: 'Failed attempts before ban',
+        f2b_maxretry_hint: 'Blocked at this many failed tries',
         f2b_bantime: 'Ban Time',
         f2b_findtime: 'Find Time',
         f2b_findtime_hint: 'Window in which retries are counted',
         f2b_ignoreip: 'Ignore IPs (whitelist)',
         f2b_ignoreip_hint: 'Space-separated IPs or CIDR — add your own IP!',
-        f2b_generate: 'Generate jail.local',
-        f2b_placeholder: 'Select services and click "Generate jail.local"',
+        f2b_placeholder: 'Select at least one service to protect.',
         f2b_cmd_title: 'Install & apply commands',
         copy_btn: 'Copy',
         download_btn: 'Download',
@@ -440,6 +508,20 @@
         x_fix_ip: "Fix the ignore list first."
       },
       ko: {
+        x_add_ip: "내 IP 넣기",
+        x_safe: "차단하지 않는 IP: {ip}",
+        x_safe_none: "차단하지 않는 곳: 서버 자신뿐이에요. 내가 비밀번호를 틀려도 막힐 수 있어요.",
+        x_ip_empty: "비어 있어서 서버 자신(127.0.0.1/8 ::1)만 적어요. 내 IP도 넣으세요.",
+        x_eg_ssh: "SSH만",
+        x_eg_nginx: "SSH + Nginx",
+        x_eg_wp: "SSH + WordPress",
+        x_eg_mail: "SSH + 메일",
+        x_copy_jail: "jail.local 복사",
+        x_pic_win: "{t} 안에 {n}번 실패",
+        x_pic_ban: "{t} 동안 차단",
+        x_pic_perm: "영구 차단",
+        x_say: "지켜보는 서비스: {s}",
+        x_bar: "{t} 안에 {n}번 실패하면 차단",
         cat_devops: "DevOps & 설정 생성기",
         more_tools: "DevOps 툴 더 보기",
         all_in_cat: "DevOps & 설정 생성기 전체",
@@ -459,14 +541,13 @@
         f2b_svc_wp: 'WP 로그인 (플러그인)',
         f2b_common: '공통 설정',
         f2b_maxretry: '최대 재시도',
-        f2b_maxretry_hint: '차단 전 허용 실패 횟수',
+        f2b_maxretry_hint: '이만큼 실패하면 차단',
         f2b_bantime: '차단 시간',
         f2b_findtime: '집계 시간',
         f2b_findtime_hint: '실패 횟수를 집계하는 시간 창',
         f2b_ignoreip: '예외 IP (화이트리스트)',
         f2b_ignoreip_hint: '공백으로 구분된 IP/CIDR — 내 IP를 꼭 추가하세요!',
-        f2b_generate: 'jail.local 생성',
-        f2b_placeholder: '서비스 선택 후 "jail.local 생성" 클릭',
+        f2b_placeholder: '보호할 서비스를 하나 이상 선택하세요.',
         f2b_cmd_title: '설치 · 적용 명령어',
         copy_btn: '복사',
         download_btn: '다운로드',
@@ -539,14 +620,44 @@
       return Object.keys(SERVICES).filter(s => document.getElementById('svc-' + s).checked);
     }
 
+    const optText = id => { const s = document.getElementById(id); return s.options[s.selectedIndex].textContent; };
+    // The picture on top: N crosses inside the counting window, then the ban
+    function drawRule(services) {
+      const n = +document.getElementById('maxretry').value, perm = document.getElementById('bantime').value === '-1';
+      document.getElementById('ban-x').innerHTML = '<span><svg class="ico"><use href="/shared/icons.svg#i-x"/></svg></span>'.repeat(n);
+      document.getElementById('ban-win-t').textContent = sfT('x_pic_win').replace('{n}', n).replace('{t}', optText('findtime'));
+      document.getElementById('ban-out-t').textContent = perm ? sfT('x_pic_perm') : sfT('x_pic_ban').replace('{t}', optText('bantime'));
+      document.getElementById('ban-say').textContent = sfT('x_say').replace('{s}', services.join(', '));
+      document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.svc === services.join(','))));
+    }
+    // Who can never be blocked: a page about bans should warn you before you lock yourself out
+    function drawSafe(ips) {
+      const mine = ips.filter(ip => !/^(127\.|::1)/.test(ip));
+      document.getElementById('ban-safe').textContent = mine.length ? sfT('x_safe').replace('{ip}', mine.join(', ')) : sfT('x_safe_none');
+      document.getElementById('add-ip').hidden = mine.length > 0;
+    }
+    document.getElementById('add-ip').addEventListener('click', function () {
+      const box = document.getElementById('ignoreip');
+      box.scrollIntoView({ block: 'center' }); box.focus({ preventScroll: true });
+      box.setSelectionRange(box.value.length, box.value.length);
+    });
+    function setReady(ok, say) {
+      document.getElementById('copy-top').disabled = !ok;
+      if (!ok) document.getElementById('ban-say').textContent = say;
+      SFTool.set(ok ? sfT('x_bar').replace('{n}', document.getElementById('maxretry').value).replace('{t}', optText('findtime')) : say, 'jail.local', ok);
+    }
+
     function generate() {
       const services = selectedServices();
+      if (services.length) drawRule(services);
       const outEl = document.getElementById('jail-out');
 
       if (services.length === 0) {
         outEl.innerHTML = '<div class="placeholder-msg">' + sfT('x_pick_service') + '</div>';
         outEl._raw = '';
         document.getElementById('cmd-block').style.display = 'none';
+        document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+        setReady(false, sfT('x_pick_service'));
         return;
       }
 
@@ -560,13 +671,17 @@
       const errEl = document.getElementById('ignoreip-err');
       errEl.textContent = bad ? sfT('x_bad_ip') + bad : '';
       errEl.hidden = !bad;
+      document.getElementById('ignoreip').setAttribute('aria-invalid', String(!!bad));
       if (bad) {
         outEl.innerHTML = '<div class="placeholder-msg">' + sfT('x_fix_ip') + '</div>';
         outEl._raw = '';
         document.getElementById('cmd-block').style.display = 'none';
+        setReady(false, sfT('x_fix_ip'));
         return;
       }
       const ignoreip = ips.join(' ') || '127.0.0.1/8 ::1';
+      if (!ips.length) { errEl.hidden = false; errEl.textContent = sfT('x_ip_empty'); }
+      drawSafe(ips);
 
       // Build jail.local content
       const lines = [];
@@ -581,7 +696,7 @@
       lines.push('bantime  = ' + bantime);
       lines.push('# Window in which failures are counted');
       lines.push('findtime = ' + findtime);
-      lines.push('# Failures allowed before a ban');
+      lines.push('# Failed tries that trigger a ban');
       lines.push('maxretry = ' + maxretry);
 
       services.forEach(svc => {
@@ -637,6 +752,7 @@
 
       resetCopy('copy-jail');
       resetCopy('copy-cmd');
+      setReady(true);
     }
 
     // Simple ini/shell syntax highlight (no external lib)
@@ -684,8 +800,17 @@
       if (btn) { btn.textContent = sfT('x_copy'); btn.classList.remove('copied'); }
     }
 
+    const jailText = () => document.getElementById('jail-out')._raw;
+    SFTool.bar({ watch: '#copy-top', text: 'Copy', copy: jailText });
+    document.getElementById('copy-top').addEventListener('click', function () { SFTool.copy(this, jailText()); });
+    document.getElementById('presets').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const want = b.dataset.svc.split(',');
+      Object.keys(SERVICES).forEach(s => { document.getElementById('svc-' + s).checked = want.includes(s); });
+      generate();
+    });
     // Keep the output in step with the form, starting with the defaults
-    document.querySelector('.form-panel').addEventListener('input', generate);
+    document.getElementById('form').addEventListener('input', generate);
     document.addEventListener('DOMContentLoaded', generate);
     document.addEventListener('sfLangChanged', generate);
 
