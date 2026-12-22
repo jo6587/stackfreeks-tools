@@ -260,6 +260,9 @@ def build_ko_page(src_path, en_url, ko_url, slug, out_path):
     set_meta(soup, {"name": "twitter:title"}, ko_title)
     set_meta(soup, {"name": "twitter:description"}, ko_desc)
     set_meta(soup, {"property": "og:url"}, ko_url)
+    if (out_path.parent / "og.png").exists():  # scripts/og/build_pages.py가 만든 한국어 공유 그림
+        set_meta(soup, {"property": "og:image"}, ko_url + "og.png")
+        set_meta(soup, {"name": "twitter:image"}, ko_url + "og.png")
 
     can = soup.find("link", rel="canonical")
     if can:
