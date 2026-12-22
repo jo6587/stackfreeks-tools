@@ -131,6 +131,7 @@
           placeholder="Enter URL, text, email, phone..."
           rows="4"
         ></textarea>
+        <div class="error-text" id="inErr" role="alert" hidden></div>
       </div>
 
       <!-- Size -->
@@ -167,6 +168,7 @@
             <label for="bg-color" data-i18n="bg_label">Background</label>
           </div>
         </div>
+        <div class="error-text" id="colorWarn" role="status" hidden></div>
       </div>
     </div>
 
@@ -359,6 +361,10 @@
   <script>
     window.SF_PAGE_I18N = {
       en: {
+        x_too_long: "Too long for one QR code: {n} bytes, and level {ec} holds up to {max}. Shorten the text{hint}.",
+        x_hint_l: " or pick error correction L ({l} bytes)",
+        x_low_contrast: "The two colours are too close (contrast {c}:1). Many scanners will not read this code. Aim for 4:1 or more.",
+        x_inverted: "The code is lighter than its background. Some scanners cannot read inverted codes, so test it before you print it.",
         cat_image: 'Image Tools',
         more_tools: 'More image tools',
         all_in_cat: 'All Image Tools tools',
@@ -392,6 +398,10 @@
         x_type_something_to_generate_a_qr_code: "Type something to generate a QR code"
       },
       ko: {
+        x_too_long: "QR 하나에 담기에 너무 길어요. 지금 {n}바이트이고 {ec} 단계는 {max}바이트까지예요. 글을 줄이세요{hint}.",
+        x_hint_l: " (오류 복원 L은 {l}바이트까지예요)",
+        x_low_contrast: "두 색이 너무 비슷해요(대비 {c}:1). 많은 스캐너가 읽지 못해요. 4:1 이상으로 맞춰 주세요.",
+        x_inverted: "코드가 바탕보다 밝아요. 뒤집힌 색을 못 읽는 스캐너도 있으니 인쇄하기 전에 찍어 보세요.",
         cat_image: '이미지 도구',
         more_tools: '이미지 툴 더 보기',
         all_in_cat: '이미지 도구 전체',
@@ -472,22 +482,43 @@
       fgColor.addEventListener('input', generateQR);
       bgColor.addEventListener('input', generateQR);
 
+      // Bytes one code can hold (version 40, byte mode)
+      var MAX = { L: 2953, M: 2331, Q: 1663, H: 1273 };
+      var errBox = document.getElementById('inErr');
+      var warnBox = document.getElementById('colorWarn');
+
+      function lum(hex) {
+        return [1, 3, 5].reduce(function (s, i, k) {
+          var v = parseInt(hex.substr(i, 2), 16) / 255;
+          return s + [0.2126, 0.7152, 0.0722][k] * (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+        }, 0);
+      }
+      function checkColors() {
+        var f = lum(fgColor.value), b = lum(bgColor.value);
+        var c = (Math.max(f, b) + 0.05) / (Math.min(f, b) + 0.05);
+        warnBox.textContent = c < 4 ? sfT('x_low_contrast').replace('{c}', c.toFixed(1)) : f > b ? sfT('x_inverted') : '';
+        warnBox.hidden = !warnBox.textContent;
+      }
+      function noCode(msg) {
+        lastText = '';
+        canvas.style.display = 'none';
+        emptyMsg.style.display = 'flex';
+        btnPng.disabled = true;
+        btnSvg.disabled = true;
+        errBox.textContent = msg;
+        errBox.hidden = !msg;
+        input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+      }
+
       function generateQR() {
         var text = input.value.trim();
-        lastText = text;
-
-        if (!text) {
-          canvas.style.display = 'none';
-          emptyMsg.style.display = 'flex';
-          btnPng.disabled = true;
-          btnSvg.disabled = true;
-          return;
-        }
+        checkColors();
+        if (!text) { noCode(''); return; }
 
         var opts = {
           errorCorrectionLevel: currentEc,
           width: currentSize,
-          margin: 1,
+          margin: 4, // the quiet zone the QR standard asks for
           color: {
             dark: fgColor.value,
             light: bgColor.value
@@ -496,9 +527,14 @@
 
         QRCode.toCanvas(canvas, text, opts, function (err) {
           if (err) {
-            console.error('QR generation error:', err);
+            var n = new TextEncoder().encode(text).length;
+            noCode(sfT('x_too_long').replace('{n}', n.toLocaleString()).replace('{ec}', currentEc).replace('{max}', MAX[currentEc].toLocaleString())
+              .replace('{hint}', currentEc !== 'L' && n <= MAX.L ? sfT('x_hint_l').replace('{l}', MAX.L.toLocaleString()) : ''));
             return;
           }
+          lastText = text;
+          errBox.hidden = true;
+          input.setAttribute('aria-invalid', 'false');
           canvas.style.display = 'block';
           emptyMsg.style.display = 'none';
           btnPng.disabled = false;
@@ -528,7 +564,7 @@
           errorCorrectionLevel: currentEc,
           type: 'svg',
           width: currentSize,
-          margin: 1,
+          margin: 4, // the quiet zone the QR standard asks for
           color: {
             dark: fgColor.value,
             light: bgColor.value
@@ -551,10 +587,8 @@
         });
       });
 
-      // Re-render on language change (labels update via i18n, no QR re-render needed)
-      document.addEventListener('sfLangChanged', function () {
-        // i18n.js handles all text via data-i18n; nothing extra needed for the canvas
-      });
+      // The messages are written by script, so refresh them when the language changes
+      document.addEventListener('sfLangChanged', generateQR);
     })();
   </script>
   <script src="/shared/i18n.js?v=20261223a"></script>

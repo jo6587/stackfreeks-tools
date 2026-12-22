@@ -216,6 +216,7 @@
       <div class="drop-zone-hint lang-ko">.webp 파일 지원 — 여러 파일 동시 선택 가능</div>
       <input type="file" id="file-input" accept=".webp,image/webp" multiple />
     </div>
+    <div class="error-text" id="inErr" role="alert" style="margin-top:12px" hidden></div>
 
     <!-- Batch controls (shown when results exist) -->
     <div class="batch-bar" id="batch-bar" hidden>
@@ -415,7 +416,7 @@
         clear_btn: 'Clear All',
         x_drop_webp_files_here_or_click_to_select: "Drop WebP files here or click to select",
         x_jpg_quality: "JPG quality",
-        x_convert_failed: "Failed to convert"
+       
       },
       ko: {
         cat_image: "이미지 도구",
@@ -434,11 +435,12 @@
         clear_btn: '전체 삭제',
         x_drop_webp_files_here_or_click_to_select: "WebP 파일을 끌어다 놓거나 클릭해서 선택하세요",
         x_jpg_quality: "JPG 품질",
-        x_convert_failed: "변환 실패"
+       
       }
     };
   </script>
 
+  <script src="/shared/img-kind.js?v=20261223a"></script>
   <!-- Tool logic -->
   <script>
     (function () {
@@ -448,6 +450,7 @@
       var items = []; // { id, file, originalSize, jpgDataUrl, jpgSize, filename }
       var nextId = 0;
       var quality = 0.92;
+      var redoTimer = 0;
 
       // Elements
       var dropZone = document.getElementById('drop-zone');
@@ -463,10 +466,9 @@
       qualitySlider.addEventListener('input', function () {
         quality = parseInt(this.value, 10) / 100;
         updateQualityLabel();
-        // Re-convert all items with new quality
-        items.forEach(function (item) {
-          reconvertItem(item);
-        });
+        // Re-convert all items with the new quality once the slider rests
+        clearTimeout(redoTimer);
+        redoTimer = setTimeout(function () { items.forEach(convertItem); }, 150);
       });
 
       function updateQualityLabel() {
@@ -497,10 +499,7 @@
       dropZone.addEventListener('drop', function (e) {
         e.preventDefault();
         dropZone.classList.remove('drag-over');
-        var files = Array.from(e.dataTransfer.files).filter(function (f) {
-          return f.type === 'image/webp' || f.name.toLowerCase().endsWith('.webp');
-        });
-        if (files.length) processFiles(files);
+        processFiles(Array.from(e.dataTransfer.files));
       });
 
       fileInput.addEventListener('change', function () {
@@ -510,76 +509,53 @@
         }
       });
 
-      function processFiles(files) {
-        files.forEach(function (file) {
+      async function processFiles(files) {
+        var errBox = document.getElementById('inErr');
+        SF_IMG.list(errBox);
+        for (const file of files) {
+          var kind = await SF_IMG.kind(file).catch(function () { return ''; });
+          if (kind !== 'WebP') { SF_IMG.list(errBox, file.name, SF_IMG.why(kind, 'WebP')); continue; }
           var item = {
             id: nextId++,
             file: file,
             originalSize: file.size,
             jpgDataUrl: null,
             jpgSize: null,
-            filename: file.name.replace(/\.webp$/i, '.jpg')
+            filename: file.name.replace(/\.[^.]+$/, '') + '.jpg'
           };
           items.push(item);
           renderCard(item);
           convertItem(item);
-        });
+        }
         updateBatchBar();
       }
 
-      function convertItem(item) {
-        var reader = new FileReader();
-        reader.onload = function (e) {
-          var img = new Image();
-          img.onload = function () {
-            var canvas = document.createElement('canvas');
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            var ctx = canvas.getContext('2d');
-            // Fill white background (JPEG has no alpha)
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0);
-            var dataUrl = canvas.toDataURL('image/jpeg', quality);
-            // Calculate byte size of base64 data
-            var base64 = dataUrl.split(',')[1];
-            var jpgBytes = Math.round((base64.length * 3) / 4);
-            item.jpgDataUrl = dataUrl;
-            item.jpgSize = jpgBytes;
-            updateCardResult(item);
-            updateBatchBar();
-          };
-          img.onerror = function () {
-            updateCardError(item);
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(item.file);
-      }
-
-      function reconvertItem(item) {
-        if (!item.file) return;
-        var reader = new FileReader();
-        reader.onload = function (e) {
-          var img = new Image();
-          img.onload = function () {
-            var canvas = document.createElement('canvas');
-            canvas.width = img.naturalWidth;
-            canvas.height = img.naturalHeight;
-            var ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0);
-            var dataUrl = canvas.toDataURL('image/jpeg', quality);
-            var base64 = dataUrl.split(',')[1];
-            var jpgBytes = Math.round((base64.length * 3) / 4);
-            item.jpgDataUrl = dataUrl;
-            item.jpgSize = jpgBytes;
-            updateCardResult(item);
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(item.file);
+      async function convertItem(item) {
+        var run = item.run = (item.run || 0) + 1; // a newer quality setting replaces this run
+        try {
+          var bmp = await createImageBitmap(item.file);
+          var canvas = document.createElement('canvas');
+          canvas.width = bmp.width;
+          canvas.height = bmp.height;
+          var ctx = canvas.getContext('2d');
+          // Fill white background (JPEG has no alpha)
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(bmp, 0, 0);
+          bmp.close();
+          var blob = await new Promise(function (r) { canvas.toBlob(r, 'image/jpeg', quality); });
+          if (!blob) throw new Error('size');
+          if (run !== item.run || items.indexOf(item) < 0) return;
+          if (item.jpgDataUrl) URL.revokeObjectURL(item.jpgDataUrl);
+          item.jpgDataUrl = URL.createObjectURL(blob);
+          item.jpgSize = blob.size;
+          updateCardResult(item);
+          updateBatchBar();
+        } catch (e) {
+          if (run !== item.run || items.indexOf(item) < 0) return;
+          removeItem(item.id);
+          SF_IMG.list(document.getElementById('inErr'), item.file.name, SF_IMG.broken('WebP'));
+        }
       }
 
       function renderCard(item) {
@@ -642,6 +618,8 @@
 
         // Replace placeholder with actual thumbnail
         var thumbPlaceholder = document.getElementById('thumb-' + item.id);
+        var shown = card.querySelector('.result-card-thumb');
+        if (shown) shown.src = item.jpgDataUrl;
         if (thumbPlaceholder) {
           var img = document.createElement('img');
           img.className = 'result-card-thumb';
@@ -663,15 +641,6 @@
         // Enable download button
         var dlBtn = document.getElementById('dl-' + item.id);
         if (dlBtn) dlBtn.disabled = false;
-      }
-
-      function updateCardError(item) {
-        var sizeEl = document.getElementById('size-' + item.id);
-        if (sizeEl) {
-          sizeEl.innerHTML = '<span style="color:var(--danger)">' + sfT('x_convert_failed') + '</span>';
-        }
-        var card = document.getElementById('card-' + item.id);
-        if (card) card.classList.remove('processing');
       }
 
       function downloadItem(item) {

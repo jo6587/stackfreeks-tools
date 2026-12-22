@@ -356,6 +356,8 @@
         </div>
       </div>
 
+      <div class="error-text" id="inErr" role="alert" style="margin-top:12px" hidden></div>
+
       <!-- Preview area -->
       <div class="preview-area" id="previewArea">
         <img class="preview-img" id="previewImg" src="" alt="Preview" />
@@ -618,6 +620,7 @@
   </footer>
 
 <!-- Page-specific i18n -->
+<script src="/shared/img-kind.js?v=20261223a"></script>
 <script>
   window.SF_PAGE_I18N = {
     en: {
@@ -693,7 +696,7 @@
     e.preventDefault();
     dropZone.classList.remove('dragover');
     const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith('image/')) {
+    if (file) {
       processFile(file);
     }
   });
@@ -706,6 +709,7 @@
   fileInput.addEventListener('change', function() {
     if (fileInput.files[0]) {
       processFile(fileInput.files[0]);
+      fileInput.value = ''; // so the same file can be picked again
     }
   });
 
@@ -715,11 +719,27 @@
     return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
   }
 
-  function processFile(file) {
+  const MIME = { JPG: 'image/jpeg', PNG: 'image/png', WebP: 'image/webp', GIF: 'image/gif', BMP: 'image/bmp', ICO: 'image/x-icon', SVG: 'image/svg+xml', AVIF: 'image/avif' };
+  let turn = 0;
+
+  async function processFile(file) {
+    const run = ++turn;
+    const errBox = document.getElementById('inErr');
+    SF_IMG.list(errBox);
+    const kind = await SF_IMG.kind(file).catch(function() { return ''; });
+    if (run !== turn) return;
+    if (!MIME[kind]) { resetTool(); SF_IMG.list(errBox, file.name, SF_IMG.why(kind, 'JPG, PNG, GIF, WebP, SVG, ICO')); return; }
     const reader = new FileReader();
-    reader.onload = function(e) {
-      currentDataURL = e.target.result;
-      currentMime = file.type || 'image/png';
+    reader.onload = async function(e) {
+      // The type comes from the content, so a wrong file extension cannot give a wrong Data URL
+      const url = 'data:' + MIME[kind] + ';base64,' + e.target.result.split(',')[1];
+      const test = new Image();
+      test.src = url;
+      const opens = await new Promise(function(r) { test.onload = function() { r(true); }; test.onerror = function() { r(false); }; });
+      if (run !== turn) return;
+      if (!opens) { resetTool(); SF_IMG.list(errBox, file.name, SF_IMG.broken(kind)); return; }
+      currentDataURL = url;
+      currentMime = MIME[kind];
 
       // Preview
       previewImg.src = currentDataURL;
@@ -728,8 +748,7 @@
       document.getElementById('fileSize').textContent = formatBytes(file.size);
 
       const b64String = currentDataURL.split(',')[1] || '';
-      const b64Bytes = Math.ceil(b64String.length * 0.75);
-      document.getElementById('b64Size').textContent = formatBytes(b64String.length) + sfT('x_chars_suffix');
+      document.getElementById('b64Size').textContent = b64String.length.toLocaleString() + sfT('x_chars_suffix') + ' (' + formatBytes(b64String.length) + ')';
 
       previewArea.classList.add('visible');
       emptyState.style.display = 'none';
@@ -797,6 +816,8 @@
   }
 
   function resetTool() {
+    turn++;
+    SF_IMG.list(document.getElementById('inErr'));
     currentDataURL = '';
     currentMime = '';
     previewImg.src = '';
