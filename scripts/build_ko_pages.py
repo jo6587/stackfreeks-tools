@@ -230,8 +230,12 @@ def build_ko_page(src_path, en_url, ko_url, slug, out_path):
     for el in soup.select(".lang-en"):
         el.decompose()
 
-    # Korean title
-    ko_h1 = soup.select_one(".lang-ko h1")
+    # Korean title. The English page keeps one <h1>, so its hidden Korean title is a div.h1; here it is the <h1>.
+    ko_h1 = soup.select_one(".lang-ko .h1, .lang-ko h1")
+    if ko_h1 and ko_h1.name != "h1":
+        ko_h1.name = "h1"
+        for attr in ("class", "role", "aria-level"):
+            ko_h1.attrs.pop(attr, None)
     if ko_h1 and ko_h1.get_text(strip=True):
         ko_name = ko_h1.get_text(strip=True)
     else:
