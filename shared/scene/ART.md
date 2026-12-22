@@ -12,3 +12,8 @@
   - ring-front: y=314부터 아래. 4px를 겹쳐서 이음 선이 보이지 않게 했다.
   - 쌓는 순서는 뒤 돌 → 장작 → 렌 → 앞 돌이다.
   주문문: Only a ring of stones, isolated in the center on a plain flat pure white background, nothing else in the image. A neat oval ring of nine smooth rounded grey river stones lying on the ground, seen from a low three-quarter front view, with a completely EMPTY center: no wood, no logs, no sticks, no ash, no fire inside the ring, just bare empty white space in the middle. The stones in the back row sit higher in the image, the stones in the front row are lower and slightly bigger. No cast shadow, no ground texture. Flat cozy picture-book illustration: thick clean dark chocolate-brown outlines of even weight, flat warm grey colors with one soft white highlight per stone, simple rounded chunky shapes. No text, no letters.
+
+## 홈 첫 화면·만든 것 그림 (2026-12-23)
+- `play-camp-cat.webp`: 캠프 고양이 쓰다듬기를 실제로 하는 화면(390×844, 무대만 잘라 520×613). 그린 그림이 아니라 화면 찍은 것이라, 게임 화면이 바뀌면 다시 찍는다.
+- `work-shrew.webp`: 땃쥐의 일생 실제 화면(StackFreeks 홈의 `shrew-play.webp`에서 자름). `work-stackfreeks.webp`: StackFreeks 홈 v1.18.0 화면.
+- `logs`·`ring-back`·`ring-front`는 화면에 쓰는 크기의 두 배쯤(440·800px)으로 줄였다.
