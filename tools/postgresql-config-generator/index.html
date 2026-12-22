@@ -416,6 +416,7 @@
 
 
 <!-- Page-specific i18n -->
+  <script src="/shared/vultr-plans.js?v=20261223a"></script>
 <script>
 window.SF_PAGE_I18N = {
   en: {
@@ -507,18 +508,6 @@ const STORAGE = {
   san: { rpc: 1.1, ioc: 300, label: "Network / SAN" },
 };
 
-// Vultr plans (RAM GB / vCPU / approx monthly price) — for the matched-plan box
-const PLANS = [
-  { ram: 1,   cpu: 1,  price: "$6/mo"    },
-  { ram: 2,   cpu: 1,  price: "$12/mo"   },
-  { ram: 4,   cpu: 2,  price: "$24/mo"   },
-  { ram: 8,   cpu: 4,  price: "$48/mo"   },
-  { ram: 16,  cpu: 6,  price: "$96/mo"   },
-  { ram: 32,  cpu: 8,  price: "$192/mo"  },
-  { ram: 64,  cpu: 16, price: "$384/mo"  },
-  { ram: 128, cpu: 24, price: "$768/mo"  },
-];
-
 let connTouched = false;
 
 function onWorkloadChange() {
@@ -536,11 +525,6 @@ function pgUnit(kb) {
   if (kb >= MB && kb % MB === 0) return (kb / MB) + "MB";
   if (kb >= MB) return Math.round(kb / MB) + "MB";
   return Math.max(1, Math.round(kb)) + "kB";
-}
-
-function matchPlan(ramGb) {
-  for (const p of PLANS) { if (p.ram >= ramGb) return p; }
-  return PLANS[PLANS.length - 1];
 }
 
 function recalc() {
@@ -588,7 +572,7 @@ function recalc() {
   if (walBuffersKb > 14 * 1024 && walBuffersKb < 16 * 1024) walBuffersKb = 16 * 1024;
   if (walBuffersKb < 32) walBuffersKb = 32;
 
-  const plan = matchPlan(ramGb);
+  const plan = SF_VULTR.pick(ramGb);
 
   // ── Build the postgresql.conf snippet ──
   const lines = [];
@@ -625,10 +609,9 @@ function recalc() {
   document.getElementById("confOut").textContent = lines.join("\n");
 
   // Matched Vultr plan box
-  document.getElementById("planTitle").textContent =
-    plan.ram + " GB / " + plan.cpu + " vCPU (" + plan.price + ")" +
+  document.getElementById("planTitle").textContent = SF_VULTR.label(plan) +
     // sfT only exists once /shared/i18n.js has loaded; the first recalc() runs before it.
-    (plan.ram > ramGb ? " — " + (typeof sfT === "function"
+    (plan && plan.ram > ramGb ? " — " + (typeof sfT === "function"
       ? sfT("x_next_tier_up_for_headroom") : "next tier up for headroom") : "");
 }
 
