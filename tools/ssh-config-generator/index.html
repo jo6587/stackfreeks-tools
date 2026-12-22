@@ -436,6 +436,9 @@
         btn_download:  'Download',
         btn_remove:    'Remove',
         err_required:  'Host Alias and HostName are required.',
+        err_hostname:  'HostName is one address or domain name, without spaces.',
+        err_port:      'Port must be a whole number from 1 to 65535.',
+        err_alive:     'ServerAliveInterval must be a whole number of seconds, 0 or more.',
         ph_alias:      'myserver',
         ph_hostname:   '192.168.1.100 or example.com',
         ph_user:       'ubuntu',
@@ -472,6 +475,9 @@
         btn_download:  '다운로드',
         btn_remove:    '삭제',
         err_required:  'Host 별칭과 HostName은 필수입니다.',
+        err_hostname:  'HostName에는 공백 없이 주소나 도메인 하나만 넣으세요.',
+        err_port:      '포트는 1부터 65535까지의 정수여야 합니다.',
+        err_alive:     'ServerAliveInterval은 0 이상의 초 단위 정수여야 합니다.',
         ph_alias:      'myserver',
         ph_hostname:   '192.168.1.100 또는 example.com',
         ph_user:       'ubuntu',
@@ -495,10 +501,20 @@
       const errEl    = document.getElementById('form-error');
 
       if (!alias || !hostname) {
-        errEl.classList.add('visible');
-        return;
+        return fail('err_required');
       }
+      const val = id => document.getElementById(id).value.trim();
+      const whole = (s, lo, hi) => /^\d+$/.test(s) && +s >= lo && +s <= hi;
+      if (/\s/.test(hostname)) return fail('err_hostname');
+      if (val('inp-port') && !whole(val('inp-port'), 1, 65535)) return fail('err_port');
+      if (val('inp-alive') && !whole(val('inp-alive'), 0, 86400)) return fail('err_alive');
       errEl.classList.remove('visible');
+
+      function fail(key) {
+        errEl.dataset.i18n = key;
+        errEl.textContent = sfT(key);
+        errEl.classList.add('visible');
+      }
 
       const host = {
         alias,
@@ -507,7 +523,7 @@
         port:                 document.getElementById('inp-port').value.trim(),
         identityFile:         document.getElementById('inp-identity').value.trim(),
         serverAliveInterval:  document.getElementById('inp-alive').value.trim(),
-        proxyJump:            document.getElementById('inp-proxyjump').value.trim(),
+        proxyJump:            document.getElementById('inp-proxyjump').value.replace(/\s+/g, ''),
         forwardAgent:         document.getElementById('chk-forward').checked,
         strictHostKeyChecking:document.getElementById('sel-strict').value,
       };
@@ -566,6 +582,9 @@
     }
 
     // ─── Generate config string ───────────────────────────
+    // ssh reads a space as the start of a new argument, so such values need quotes
+    const quote = s => /[\s#"]/.test(s) ? '"' + s.replace(/^"(.*)"$/, '$1').replace(/"/g, '\\"') + '"' : s;
+
     function generateConfig() {
       if (hosts.length === 0) return null;
 
@@ -573,9 +592,9 @@
         const lines = [];
         lines.push('Host ' + host.alias);
         lines.push('    HostName ' + host.hostname);
-        if (host.user)                 lines.push('    User ' + host.user);
+        if (host.user)                 lines.push('    User ' + quote(host.user));
         if (host.port)                 lines.push('    Port ' + host.port);
-        if (host.identityFile)         lines.push('    IdentityFile ' + host.identityFile);
+        if (host.identityFile)         lines.push('    IdentityFile ' + quote(host.identityFile));
         if (host.serverAliveInterval)  lines.push('    ServerAliveInterval ' + host.serverAliveInterval);
         if (host.proxyJump)            lines.push('    ProxyJump ' + host.proxyJump);
         if (host.forwardAgent)         lines.push('    ForwardAgent yes');

@@ -191,8 +191,18 @@
       </div>
 
       <div class="field">
+        <label for="logsrc" data-i18n="x_logsrc">Server system</label>
+        <select id="logsrc">
+          <option value="files" data-i18n="x_log_files">Ubuntu, or logs in /var/log</option>
+          <option value="journal" data-i18n="x_log_journal">Debian 12 or later (systemd journal)</option>
+        </select>
+        <span class="field-hint" data-i18n="x_logsrc_hint">Debian 12 has no /var/log/auth.log by default, so fail2ban must read the journal.</span>
+      </div>
+
+      <div class="field">
         <label data-i18n="f2b_ignoreip">Ignore IPs (whitelist)</label>
         <input type="text" id="ignoreip" value="127.0.0.1/8 ::1" spellcheck="false" />
+        <span class="field-hint" id="ignoreip-err" role="alert" style="color:var(--danger)" hidden></span>
         <span class="field-hint" data-i18n="f2b_ignoreip_hint">Space-separated IPs or CIDR — add your own IP!</span>
       </div>
 
@@ -421,7 +431,13 @@
         x_30_minutes: "30 minutes",
         x_5_minutes: "5 minutes",
         x_permanent: "Permanent",
-        x_pick_service: "Select at least one service to protect."
+        x_pick_service: "Select at least one service to protect.",
+        x_logsrc: "Server system",
+        x_log_files: "Ubuntu, or logs in /var/log",
+        x_log_journal: "Debian 12 or later (systemd journal)",
+        x_logsrc_hint: "Debian 12 has no /var/log/auth.log by default, so fail2ban must read the journal.",
+        x_bad_ip: "Not an IP address, CIDR range or host name: ",
+        x_fix_ip: "Fix the ignore list first."
       },
       ko: {
         cat_devops: "DevOps & 설정 생성기",
@@ -461,7 +477,13 @@
         x_30_minutes: "30분",
         x_5_minutes: "5분",
         x_permanent: "영구",
-        x_pick_service: "보호할 서비스를 하나 이상 선택하세요."
+        x_pick_service: "보호할 서비스를 하나 이상 선택하세요.",
+        x_logsrc: "서버 종류",
+        x_log_files: "Ubuntu, 또는 /var/log에 로그가 있음",
+        x_log_journal: "Debian 12 이상 (systemd 저널)",
+        x_logsrc_hint: "Debian 12에는 기본으로 /var/log/auth.log가 없어 fail2ban이 저널을 읽어야 합니다.",
+        x_bad_ip: "IP 주소, CIDR 범위, 호스트 이름이 아닙니다: ",
+        x_fix_ip: "예외 IP 목록을 먼저 고치세요."
       }
     };
 
@@ -496,10 +518,22 @@
         lines: ['port    = ftp,ftp-data,ftps,ftps-data', 'logpath = %(vsftpd_log)s'],
       },
       'wordpress': {
-        comment: 'Requires the WP fail2ban plugin (writes to syslog)',
-        lines: ['filter  = wordpress', 'port    = http,https', 'logpath = /var/log/auth.log'],
+        jails: ['wordpress-hard', 'wordpress-soft'],
+        comment: 'Needs the WP fail2ban plugin and its two filter files (see the commands)',
+        lines: ['port    = http,https', 'logpath = %(syslog_authpriv)s', 'backend = %(syslog_backend)s'],
       },
     };
+
+    // 4 or 6 for a valid address (CIDR allowed), 0 when it is not one
+    function ipKind(s) {
+      const m = /^([^\/]+)(?:\/(\d{1,3}))?$/.exec(s);
+      if (!m) return 0;
+      const v4 = m[1].split('.');
+      if (v4.length === 4 && v4.every(o => /^(0|[1-9]\d{0,2})$/.test(o) && +o < 256)) return m[2] === undefined || +m[2] <= 32 ? 4 : 0;
+      if (!/^[0-9a-f:.]+$/i.test(m[1]) || !m[1].includes(':')) return 0;
+      try { new URL('http://[' + m[1] + ']/'); } catch (e) { return 0; }
+      return m[2] === undefined || +m[2] <= 128 ? 6 : 0;
+    }
 
     function selectedServices() {
       return Object.keys(SERVICES).filter(s => document.getElementById('svc-' + s).checked);
@@ -519,7 +553,20 @@
       const maxretry = document.getElementById('maxretry').value;
       const bantime = document.getElementById('bantime').value;
       const findtime = document.getElementById('findtime').value;
-      const ignoreip = document.getElementById('ignoreip').value.trim() || '127.0.0.1/8 ::1';
+      const journal = document.getElementById('logsrc').value === 'journal';
+      const ips = document.getElementById('ignoreip').value.split(/[\s,]+/).filter(Boolean);
+      const isHost = h => h === 'localhost' || /^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9]$/i.test(h);
+      const bad = ips.find(ip => !ipKind(ip) && !isHost(ip));
+      const errEl = document.getElementById('ignoreip-err');
+      errEl.textContent = bad ? sfT('x_bad_ip') + bad : '';
+      errEl.hidden = !bad;
+      if (bad) {
+        outEl.innerHTML = '<div class="placeholder-msg">' + sfT('x_fix_ip') + '</div>';
+        outEl._raw = '';
+        document.getElementById('cmd-block').style.display = 'none';
+        return;
+      }
+      const ignoreip = ips.join(' ') || '127.0.0.1/8 ::1';
 
       // Build jail.local content
       const lines = [];
@@ -539,11 +586,19 @@
 
       services.forEach(svc => {
         const def = SERVICES[svc];
-        lines.push('');
-        lines.push('# ' + def.comment);
-        lines.push('[' + svc + ']');
-        lines.push('enabled = true');
-        def.lines.forEach(l => lines.push(l));
+        (def.jails || [svc]).forEach(name => {
+          lines.push('');
+          lines.push('# ' + def.comment);
+          lines.push('[' + name + ']');
+          lines.push('enabled = true');
+          if (def.jails) lines.push('filter  = ' + name);
+          // With the systemd backend fail2ban reads the journal, so a log file path is not used
+          const usesJournal = journal && def.lines.some(l => l.startsWith('backend'));
+          def.lines.forEach(l => {
+            if (usesJournal && l.startsWith('logpath')) return;
+            lines.push(usesJournal && l.startsWith('backend') ? 'backend = systemd' : l);
+          });
+        });
       });
 
       const jail = lines.join('\n');
@@ -551,15 +606,22 @@
       outEl._raw = jail;
 
       // Build install & apply commands
-      const firstJail = services[0];
+      const wp = services.includes('wordpress');
+      const firstJail = (SERVICES[services[0]].jails || services)[0];
       const cmds = [
         '# 1. Install fail2ban (Debian / Ubuntu)',
-        'sudo apt update && sudo apt install -y fail2ban',
+        'sudo apt update && sudo apt install -y fail2ban' + (journal ? ' python3-systemd' : ''),
         '',
-        '# 2. Save the config above as:',
+        '# 2. Paste the config into this file (the download is named jail.local.txt)',
         'sudo nano /etc/fail2ban/jail.local',
         '',
-        '# 3. Restart fail2ban to apply',
+        ...(wp ? [
+          '# Copy the WP fail2ban filters (change /var/www/html to your WordPress folder)',
+          'sudo cp /var/www/html/wp-content/plugins/wp-fail2ban/filters.d/wordpress-{hard,soft}.conf /etc/fail2ban/filter.d/',
+          '',
+        ] : []),
+        '# 3. Test the config, then restart fail2ban',
+        'sudo fail2ban-client -t',
         'sudo systemctl enable --now fail2ban',
         'sudo systemctl restart fail2ban',
         '',
@@ -610,7 +672,7 @@
       const blob = new Blob([text], { type: 'text/plain' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'jail.local';
+      a.download = 'jail.local.txt'; // Chrome renames *.local files to *.download
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -621,6 +683,11 @@
       const btn = document.getElementById(btnId);
       if (btn) { btn.textContent = sfT('x_copy'); btn.classList.remove('copied'); }
     }
+
+    // Keep the output in step with the form, starting with the defaults
+    document.querySelector('.form-panel').addEventListener('input', generate);
+    document.addEventListener('DOMContentLoaded', generate);
+    document.addEventListener('sfLangChanged', generate);
 
     function toggleFaq(btn) {
       btn.closest('.faq-item').classList.toggle('open');

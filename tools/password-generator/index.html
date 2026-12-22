@@ -171,7 +171,7 @@
       </div>
       <div class="option-row">
         <input type="checkbox" id="optNoAmbig" onchange="generatePassword()" />
-        <label for="optNoAmbig" data-i18n="exclude_ambiguous_label">Exclude ambiguous characters (0, O, l, 1, I)</label>
+        <label for="optNoAmbig" data-i18n="exclude_ambiguous_label">Exclude look-alike characters (0 O o 1 I i l |)</label>
       </div>
     </div>
 
@@ -372,7 +372,9 @@
         lowercase_label: 'Lowercase (a–z)',
         numbers_label: 'Numbers (0–9)',
         symbols_label: 'Symbols (!@#$%^&*…)',
-        exclude_ambiguous_label: 'Exclude ambiguous characters (0, O, l, 1, I)',
+        exclude_ambiguous_label: 'Exclude look-alike characters (0 O o 1 I i l |)',
+        x_bits: 'bits',
+        x_pick_type: 'Pick at least one character type.',
         strength_weak: 'Weak',
         strength_fair: 'Fair',
         strength_strong: 'Strong',
@@ -405,7 +407,9 @@
         lowercase_label: '소문자 (a–z)',
         numbers_label: '숫자 (0–9)',
         symbols_label: '기호 (!@#$%^&*…)',
-        exclude_ambiguous_label: '모호한 문자 제외 (0, O, l, 1, I)',
+        exclude_ambiguous_label: '헷갈리는 문자 제외 (0 O o 1 I i l |)',
+        x_bits: '비트',
+        x_pick_type: '문자 종류를 하나 이상 고르세요.',
         strength_weak: '약함',
         strength_fair: '보통',
         strength_strong: '강함',
@@ -446,21 +450,22 @@
       if (document.getElementById('optNumbers').checked)
         charset += noAmbig ? CHARS.numbers : CHARS.numbersFull;
       if (document.getElementById('optSymbols').checked)
-        charset += CHARS.symbols;
+        charset += noAmbig ? CHARS.symbols.replace('|', '') : CHARS.symbols;
       return charset;
     }
 
-    function countActiveCharsets() {
-      let count = 0;
-      if (document.getElementById('optUpper').checked) count++;
-      if (document.getElementById('optLower').checked) count++;
-      if (document.getElementById('optNumbers').checked) count++;
-      if (document.getElementById('optSymbols').checked) count++;
-      return count;
-    }
+    const TYPES = { optUpper: /[A-Z]/, optLower: /[a-z]/, optNumbers: /[0-9]/, optSymbols: /[^A-Za-z0-9]/ };
 
+    // Draw again until every checked type appears, so all allowed passwords stay equally likely
     function generateRandom(charset, length) {
       if (!charset) return '';
+      const need = Object.keys(TYPES).filter(id => document.getElementById(id).checked).map(id => TYPES[id]);
+      let pw;
+      do { pw = drawRandom(charset, length); } while (!need.every(re => re.test(pw)));
+      return pw;
+    }
+
+    function drawRandom(charset, length) {
       const arr = new Uint32Array(length);
       crypto.getRandomValues(arr);
       let result = '';
@@ -470,7 +475,7 @@
       return result;
     }
 
-    function getStrength(length, charsetCount) {
+    function getStrength(bits) {
       const t = window.SF_PAGE_I18N
         ? (localStorage.getItem('sf-lang') === 'ko' ? window.SF_PAGE_I18N.ko : window.SF_PAGE_I18N.en)
         : {};
@@ -481,31 +486,21 @@
         veryStrong: t.strength_very_strong || 'Very Strong',
       };
 
-      if (length < 8 || charsetCount === 0) {
-        return { label: labels.weak, color: 'var(--danger)', width: '15%' };
-      }
-      if ((length >= 8 && length <= 11 && charsetCount >= 2) ||
-          (length >= 12 && length <= 15 && charsetCount === 1)) {
-        return { label: labels.fair, color: 'var(--warning)', width: '35%' };
-      }
-      if ((length >= 12 && length <= 15 && charsetCount >= 3) ||
-          (length >= 16 && charsetCount >= 2 && charsetCount < 4)) {
-        return { label: labels.strong, color: 'var(--accent-text)', width: '65%' };
-      }
-      if (length >= 16 && charsetCount >= 4) {
-        return { label: labels.veryStrong, color: 'var(--success-fg)', width: '100%' };
-      }
-      // fallback for edge cases (e.g. length >= 8 with 1 charset)
-      return { label: labels.fair, color: 'var(--warning)', width: '35%' };
+      if (bits < 45) return { label: labels.weak, color: 'var(--danger)', width: '15%' };
+      if (bits < 65) return { label: labels.fair, color: 'var(--warning)', width: '35%' };
+      if (bits < 90) return { label: labels.strong, color: 'var(--accent-text)', width: '65%' };
+      return { label: labels.veryStrong, color: 'var(--success-fg)', width: '100%' };
     }
 
-    function updateStrength(length, charsetCount) {
-      const s = getStrength(length, charsetCount);
+    function updateStrength(length, pool) {
+      const sfT = window.sfT || (k => window.SF_PAGE_I18N.en[k]);   // the first run is before i18n.js loads
+      const bits = pool ? length * Math.log2(pool) : 0;   // number of equally likely passwords, as a power of 2
+      const s = getStrength(bits);
       const bar = document.getElementById('strengthBar');
       const lbl = document.getElementById('strengthLabel');
       bar.style.width = s.width;
       bar.style.background = s.color;
-      lbl.textContent = s.label;
+      lbl.textContent = pool ? s.label + ' · ' + Math.floor(bits) + ' ' + sfT('x_bits') : sfT('x_pick_type');
       lbl.style.color = s.color;
     }
 
@@ -514,7 +509,7 @@
       const charset = buildCharset();
       const pw = charset ? generateRandom(charset, length) : '';
       document.getElementById('pwDisplay').value = pw;
-      updateStrength(length, countActiveCharsets());
+      updateStrength(length, charset.length);
       return pw;
     }
 
@@ -560,7 +555,7 @@
       container.innerHTML = '';
 
       for (let i = 0; i < 10; i++) {
-        const pw = charset ? generateRandom(charset, length) : '(no charset selected)';
+        const pw = charset ? generateRandom(charset, length) : sfT('x_pick_type');
         const item = document.createElement('div');
         item.className = 'bulk-item';
 
