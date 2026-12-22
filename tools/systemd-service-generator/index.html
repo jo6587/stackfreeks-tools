@@ -451,7 +451,8 @@
         x_restart: "Restart",
         x_simple_foreground_process: "simple (foreground process)",
         x_user: "User",
-        x_need_execstart: "ExecStart is required — enter the command that starts your app."
+        x_need_absolute: "Working directory and environment file need a full path that starts with /.",
+    x_need_execstart: "ExecStart is required — enter the command that starts your app."
       },
       ko: {
         cat_devops: "DevOps & 설정 생성기",
@@ -490,7 +491,8 @@
         x_restart: "재시작",
         x_simple_foreground_process: "simple (포그라운드 프로세스)",
         x_user: "사용자",
-        x_need_execstart: "ExecStart는 필수입니다 — 앱을 실행하는 명령어를 입력하세요."
+        x_need_absolute: "작업 디렉터리와 환경 변수 파일은 /로 시작하는 전체 경로로 적어야 합니다.",
+    x_need_execstart: "ExecStart는 필수입니다 — 앱을 실행하는 명령어를 입력하세요."
       }
     };
 
@@ -572,13 +574,24 @@
       const user = document.getElementById('svc-user').value.trim();
       const group = document.getElementById('svc-group').value.trim();
       const type = document.getElementById('svc-type').value;
-      const restart = document.getElementById('svc-restart').value;
+      let restart = document.getElementById('svc-restart').value;
+      // systemd refuses to load Type=oneshot with these two values.
+      const oneshotFix = type === 'oneshot' && (restart === 'always' || restart === 'on-success');
+      if (oneshotFix) restart = 'on-failure';
       const restartsec = document.getElementById('svc-restartsec').value;
       const envfile = document.getElementById('svc-envfile').value.trim();
 
       const outEl = document.getElementById('unit-out');
       if (!exec) {
         outEl.innerHTML = '<div class="placeholder-msg">' + sfT('x_need_execstart') + '</div>';
+        outEl._raw = '';
+        document.getElementById('cmd-block').style.display = 'none';
+        return;
+      }
+
+      const relative = p => p && !/^-?(\/|~|%)/.test(p);
+      if (relative(wd) || relative(envfile)) {
+        outEl.innerHTML = '<div class="placeholder-msg">' + sfT('x_need_absolute') + '</div>';
         outEl._raw = '';
         document.getElementById('cmd-block').style.display = 'none';
         return;
@@ -608,8 +621,9 @@
       if (group) lines.push('Group=' + group);
       if (wd) lines.push('WorkingDirectory=' + wd);
       if (envfile) lines.push('EnvironmentFile=' + envfile);
-      envPairs.forEach(p => lines.push('Environment=' + JSON.stringify(p)));
+      envPairs.forEach(p => lines.push('Environment=' + JSON.stringify(p).replace(/%/g, '%%')));
       lines.push('ExecStart=' + exec);
+      if (oneshotFix) lines.push('# Type=oneshot does not allow Restart=always or on-success');
       if (restart !== 'no') {
         lines.push('Restart=' + restart);
         lines.push('RestartSec=' + (restartsec || '5'));

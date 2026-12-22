@@ -176,7 +176,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"VPS Migration Checklist","description":"Interactive VPS migration checklist for Linux servers. Select your stack and get a tailored step-by-step migration plan. Free online tool.","url":"https://tools.stackfreeks.com/tools/vps-migration-checklist/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How long does a VPS migration typically take?","acceptedAnswer":{"@type":"Answer","text":"A simple site migration can take 1–3 hours, while a complex stack (MySQL, Docker, multiple apps) may take a full day. The biggest variable is database size — a 50GB database transfer can take 2–4 hours over a 1 Gbps link. Plan your migration during low-traffic hours."}},{"@type":"Question","name":"Should I set DNS TTL to 300s before migration?","acceptedAnswer":{"@type":"Answer","text":"Yes — do this 24–48 hours before your migration. A lower TTL means DNS changes propagate faster when you update the A record to point to your new server. After migration is stable (48h), restore TTL to 3600 or higher to reduce DNS query load."}},{"@type":"Question","name":"What's the safest way to transfer a MySQL database?","acceptedAnswer":{"@type":"Answer","text":"Use mysqldump --all-databases --single-transaction > backup.sql for InnoDB tables (no locking). Transfer via rsync or scp over SSH, then restore with mysql < backup.sql . For large databases (>10GB), consider using Percona XtraBackup for a hot backup with less downtime."}},{"@type":"Question","name":"Do I need to renew SSL certificates on the new server?","acceptedAnswer":{"@type":"Answer","text":"Yes — Let's Encrypt certificates are domain-validated. Install Certbot on the new server, then run certbot certonly --nginx -d yourdomain.com after DNS has propagated to the new IP. Do not copy the old certs; get fresh ones so the new server's IP is properly associated."}},{"@type":"Question","name":"When is it safe to delete the old server?","acceptedAnswer":{"@type":"Answer","text":"Wait at least 48 hours after DNS cutover before deleting the old server. This covers users still hitting the old IP due to cached DNS entries. Monitor your new server's access logs — when traffic to the old server drops to near zero, it's safe to decommission it."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How long does a VPS migration typically take?","acceptedAnswer":{"@type":"Answer","text":"A simple site migration can take 1–3 hours, while a complex stack (MySQL, Docker, multiple apps) may take a full day. The biggest variable is database size — a 50GB database transfer can take 2–4 hours over a 1 Gbps link. Plan your migration during low-traffic hours."}},{"@type":"Question","name":"Should I set DNS TTL to 300s before migration?","acceptedAnswer":{"@type":"Answer","text":"Yes — do this 24–48 hours before your migration. A lower TTL means DNS changes propagate faster when you update the A record to point to your new server. After migration is stable (48h), restore TTL to 3600 or higher to reduce DNS query load."}},{"@type":"Question","name":"What's the safest way to transfer a MySQL database?","acceptedAnswer":{"@type":"Answer","text":"Use mysqldump --all-databases --single-transaction > backup.sql for InnoDB tables (no locking). Transfer via rsync or scp over SSH, then restore with mysql < backup.sql . For large databases (>10GB), consider using Percona XtraBackup for a hot backup with less downtime."}},{"@type":"Question","name":"Do I need to renew SSL certificates on the new server?","acceptedAnswer":{"@type":"Answer","text":"Yes — Let's Encrypt certificates are domain-validated. Install Certbot on the new server, then run certbot certonly --nginx -d yourdomain.com after DNS has propagated to the new IP. A certificate belongs to the domain, not the IP, so copying /etc/letsencrypt also works until the next renewal."}},{"@type":"Question","name":"When is it safe to delete the old server?","acceptedAnswer":{"@type":"Answer","text":"Wait at least 48 hours after DNS cutover before deleting the old server. This covers users still hitting the old IP due to cached DNS entries. Monitor your new server's access logs — when traffic to the old server drops to near zero, it's safe to decommission it."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -422,7 +422,7 @@
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Do I need to renew SSL certificates on the new server?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Yes — Let's Encrypt certificates are domain-validated. Install Certbot on the new server, then run <code>certbot certonly --nginx -d yourdomain.com</code> after DNS has propagated to the new IP. Do not copy the old certs; get fresh ones so the new server's IP is properly associated.</div>
+          <div class="faq-a">Yes — Let's Encrypt certificates are domain-validated. Install Certbot on the new server, then run <code>certbot certonly --nginx -d yourdomain.com</code> after DNS has propagated to the new IP. A certificate belongs to the domain, not the IP, so copying /etc/letsencrypt also works until the next renewal.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>When is it safe to delete the old server?</span><span class="faq-icon">+</span></button>
@@ -446,7 +446,7 @@
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>새 서버에서 SSL 인증서를 다시 발급받아야 하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">네, Let's Encrypt 인증서는 도메인 검증 방식입니다. 새 서버에 Certbot을 설치하고, DNS가 새 IP로 전파된 후 <code>certbot certonly --nginx -d yourdomain.com</code>을 실행하세요. 기존 인증서를 복사하지 말고, 새 인증서를 발급받아 새 서버 IP와 올바르게 연결하세요.</div>
+          <div class="faq-a">네, Let's Encrypt 인증서는 도메인 검증 방식입니다. 새 서버에 Certbot을 설치하고, DNS가 새 IP로 전파된 후 <code>certbot certonly --nginx -d yourdomain.com</code>을 실행하세요. 인증서는 IP가 아니라 도메인에 묶여 있어서, 갱신 전까지는 <code>/etc/letsencrypt</code>를 복사해 써도 됩니다.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>구 서버를 언제 삭제해도 안전한가요?</span><span class="faq-icon">+</span></button>
@@ -549,7 +549,7 @@
         items: [
           { text_en: 'rsync /var/www to new server', text_ko: '/var/www를 새 서버로 rsync 전송', code: 'rsync -avz /var/www/ user@new-server:/var/www/' },
           { text_en: 'rsync /home to preserve user data', text_ko: '/home 디렉토리 rsync 전송', code: 'rsync -avz /home/ user@new-server:/home/' },
-          { text_en: 'Copy /etc to preserve system config', text_ko: '/etc 시스템 설정 복사', code: 'rsync -avz /etc/ user@new-server:/etc/' },
+          { text_en: 'Keep a copy of the old /etc for reference. Do not overwrite the new server\'s /etc: it holds its own network, disk and SSH host key settings', text_ko: '옛 /etc를 참고용으로 복사. 새 서버의 /etc에 덮어쓰지 마세요(네트워크, 디스크, SSH 호스트 키 설정이 들어 있음)', code: 'rsync -avz /etc/ user@new-server:~/old-etc/' },
           { text_en: 'Transfer any custom scripts in /usr/local/bin', text_ko: '/usr/local/bin의 커스텀 스크립트 전송' },
         ]
       },
@@ -627,12 +627,12 @@
         service: 'nodejs',
         items: [
           { text_en: 'Save PM2 process list', text_ko: 'PM2 프로세스 목록 저장', code: 'pm2 save' },
-          { text_en: 'Export PM2 ecosystem config', text_ko: 'PM2 ecosystem 설정 내보내기', code: 'pm2 ecosystem' },
+          { text_en: 'Copy the saved PM2 process list to new server', text_ko: '저장한 PM2 프로세스 목록을 새 서버로 복사', code: 'rsync -avz ~/.pm2/dump.pm2 user@new-server:~/.pm2/' },
           { text_en: 'Copy app files to new server', text_ko: '앱 파일을 새 서버로 복사', code: 'rsync -avz /path/to/app/ user@new-server:/path/to/app/' },
           { text_en: 'Install Node.js on new server (same version)', text_ko: '새 서버에 Node.js 설치 (동일 버전)' },
           { text_en: 'Install PM2 globally', text_ko: 'PM2 전역 설치', code: 'npm install -g pm2' },
-          { text_en: 'Install app dependencies', text_ko: '앱 의존성 설치', code: 'npm install --production' },
-          { text_en: 'Start apps with PM2 and save', text_ko: 'PM2로 앱 시작 및 저장', code: 'pm2 start ecosystem.config.js && pm2 save' },
+          { text_en: 'Install app dependencies', text_ko: '앱 의존성 설치', code: 'npm ci --omit=dev' },
+          { text_en: 'Start the saved apps on new server (paths must match the old server)', text_ko: '새 서버에서 저장한 앱 시작(앱 경로가 옛 서버와 같아야 함)', code: 'pm2 resurrect && pm2 save' },
           { text_en: 'Enable PM2 startup on boot', text_ko: '부팅 시 PM2 자동 실행 설정', code: 'pm2 startup' },
         ]
       },
@@ -686,9 +686,10 @@
           { text_en: 'Export iptables rules from old server', text_ko: '기존 서버에서 iptables 규칙 내보내기', code: 'iptables-save > iptables_rules.txt' },
           { text_en: 'Export ufw rules if using ufw', text_ko: 'ufw 사용 시 ufw 규칙 내보내기', code: 'ufw status verbose > ufw_rules.txt' },
           { text_en: 'Transfer rule files to new server', text_ko: '규칙 파일을 새 서버로 전송' },
-          { text_en: 'Apply iptables rules on new server', text_ko: '새 서버에서 iptables 규칙 적용', code: 'iptables-restore < iptables_rules.txt' },
-          { text_en: 'Enable and configure ufw on new server', text_ko: '새 서버에서 ufw 활성화 및 설정', code: 'ufw enable' },
-          { text_en: 'Verify SSH port is open before disconnecting', text_ko: '연결 해제 전 SSH 포트가 열려 있는지 확인', code: 'ufw status' },
+          { text_en: 'Apply iptables rules on new server. This command undoes them after 60 seconds unless you confirm, so a mistake cannot lock you out', text_ko: '새 서버에서 iptables 규칙 적용. 60초 안에 확인하지 않으면 되돌려서, 실수해도 접속이 막히지 않음', code: 'sudo iptables-apply -t 60 iptables_rules.txt' },
+          { text_en: 'If you use ufw, allow SSH first (change 22 if your SSH port is different)', text_ko: 'ufw를 쓴다면 SSH부터 허용(SSH 포트가 다르면 22를 바꾸기)', code: 'sudo ufw allow 22/tcp' },
+          { text_en: 'Add your other ufw rules, then turn it on', text_ko: '다른 ufw 규칙을 넣은 뒤 켜기', code: 'sudo ufw allow 80,443/tcp && sudo ufw enable' },
+          { text_en: 'Open a second SSH session before closing this one', text_ko: '지금 연결을 끊기 전에 SSH를 하나 더 열어 접속되는지 확인', code: 'ssh user@new-server' },
         ]
       },
       {
@@ -698,10 +699,10 @@
         service: 'ssh',
         items: [
           { text_en: 'Copy authorized_keys to new server', text_ko: 'authorized_keys를 새 서버로 복사', code: 'rsync -avz ~/.ssh/authorized_keys user@new-server:~/.ssh/' },
-          { text_en: 'Copy SSH config (sshd_config) to new server', text_ko: 'sshd_config를 새 서버로 복사', code: 'rsync -avz /etc/ssh/sshd_config user@new-server:/etc/ssh/' },
+          { text_en: 'Copy sshd_config to compare, then move over only the lines you changed', text_ko: '비교용으로 sshd_config를 복사하고, 직접 바꾼 줄만 옮기기', code: 'rsync -avz /etc/ssh/sshd_config user@new-server:~/old_sshd_config' },
           { text_en: 'Set correct permissions on new server', text_ko: '새 서버에서 올바른 권한 설정', code: 'chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys' },
           { text_en: 'Test SSH key login to new server before switching', text_ko: '전환 전 새 서버에 SSH 키 로그인 테스트' },
-          { text_en: 'Disable password auth on new server (if previously disabled)', text_ko: '새 서버에서 비밀번호 인증 비활성화 (기존에 비활성화된 경우)', code: 'sed -i "s/PasswordAuthentication yes/PasswordAuthentication no/" /etc/ssh/sshd_config' },
+          { text_en: 'Disable password auth on new server (if previously disabled)', text_ko: '새 서버에서 비밀번호 인증 비활성화 (기존에 비활성화된 경우)', code: 'sed -i "s/PasswordAuthentication yes/PasswordAuthentication no/" /etc/ssh/sshd_config && sshd -t && systemctl reload ssh' },
         ]
       },
       {
