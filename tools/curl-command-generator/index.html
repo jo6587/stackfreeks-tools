@@ -16,12 +16,13 @@
   <meta property="og:image:height" content="630" />
   <meta name="twitter:image" content="https://tools.stackfreeks.com/shared/og-default.png" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+  <link rel="preload" as="style" href="/shared/tokens.css?v=3a5ae21a">
+  <link rel="preload" as="font" type="font/woff2" href="/shared/fonts/gowun-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/shared/fonts/jua-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="/shared/fonts.css?v=003b3f00" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/shared/fonts.css?v=003b3f00"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
-  <link rel="stylesheet" href="/shared/sf.css?v=20261210b">
+  <link rel="stylesheet" href="/shared/sf.css?v=20261223b">
 
   <style>
     /* curl Command Generator — tool-specific only; the shell lives in /shared/sf.css */
@@ -56,7 +57,7 @@
     .meta-item span { color: var(--text-2); font-weight: 500; }
     @media (max-width: 768px) {
       .two-col { grid-template-columns: 1fr; }
-      .method-url-row { flex-direction: column; }
+      .method-url-row { flex-direction: column; align-items: stretch; }
       .method-wrap { width: 100%; }
       .options-row { flex-direction: column; gap: 8px; }
     }
@@ -67,6 +68,8 @@
     .tool :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { width: 100%; }
     /* sf.css gives every input 9px 12px padding; a range track must not get it */
     .tool input[type="range"] { padding: 0; }
+    .url-warn { font-size: 14px; color: var(--danger); margin: 6px 0 0; }
+    .url-warn:empty { display: none; }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"curl Command Generator","description":"Build curl commands visually. Set method, headers, auth & body — get a ready-to-run curl command. Perfect for REST APIs and VPS testing.","url":"https://tools.stackfreeks.com/tools/curl-command-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
@@ -103,7 +106,7 @@
         <p>Build a ready-to-run curl command — pick method, add headers, auth, and body. No memorising flags.</p>
       </div>
       <div class="lang-ko">
-        <h1>curl 명령어 생성기</h1>
+        <div class="h1" role="heading" aria-level="1">curl 명령어 생성기</div>
         <p>메서드, 헤더, 인증, 바디를 설정하고 즉시 실행 가능한 curl 명령어를 생성하세요.</p>
       </div>
       <ul class="badges">
@@ -141,6 +144,7 @@
               <input type="url" id="urlInput" placeholder="https://api.example.com/v1/users" oninput="generate()" />
             </div>
           </div>
+          <p class="url-warn" id="inputWarn" role="alert"></p>
         </div>
 
         <!-- Auth -->
@@ -394,6 +398,7 @@ JWT 디코더 — 토큰 클레임 확인
 </section>
 
   <div class="vultr-banner">
+    <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
     <a
       class="vultr-inner"
       href="https://www.vultr.com/?ref=9907834-9J"
@@ -480,6 +485,8 @@ window.SF_PAGE_I18N = {
         x_insecure_skip_tls_k: "Insecure / skip TLS (-k)",
         x_method: "Method",
         x_none_2: "— none —",
+        x_bad_url: "Start the URL with http:// or https://.",
+        x_bad_time: "The timeout must be 0 seconds or more.",
         x_options: "Options",
         x_password: "Password",
         x_request: "Request",
@@ -548,6 +555,8 @@ window.SF_PAGE_I18N = {
         x_insecure_skip_tls_k: "TLS 검증 건너뛰기 (-k)",
         x_method: "메서드",
         x_none_2: "— 없음 —",
+        x_bad_url: "URL은 http:// 또는 https://로 시작해야 합니다.",
+        x_bad_time: "제한 시간은 0초 이상이어야 합니다.",
         x_options: "옵션",
         x_password: "비밀번호",
         x_request: "요청",
@@ -562,7 +571,7 @@ window.SF_PAGE_I18N = {
 };
 </script>
 
-  <script src="/shared/i18n.js?v=20261209a"></script>
+  <script src="/shared/i18n.js?v=20261223a"></script>
 
   <script>
 // Methods that typically have a body
@@ -610,10 +619,14 @@ function generate() {
   const parts = ['curl'];
 
   // Method (omit if GET — curl default)
-  if (method !== 'GET') parts.push(`-X ${method}`);
+  // -X HEAD makes curl wait for a body that never comes; --head is the right flag.
+  if (method === 'HEAD') parts.push('--head');
+  else if (method !== 'GET') parts.push(`-X ${method}`);
 
   // URL
   parts.push(shell_escape(url));
+  // curl reads [] and {} in a URL as ranges unless globbing is off (bare IPv6 hosts are fine).
+  if (/[\[\]{}]/.test(url.replace(/^[a-z]+:\/\/\[[0-9a-f:.]+\]/i, ''))) parts.push('--globoff');
 
   // Flags
   if (q('optFollowRedirects').checked) parts.push('-L');
@@ -646,6 +659,7 @@ function generate() {
     const ct = q('contentType').value;
     const data = q('bodyData').value.trim();
     if (ct !== 'none') headers.push(`Content-Type: ${ct}`);
+    else if (data) headers.push('Content-Type:'); // stops curl adding its form default
     if (data) bodyStr = data;
   }
 
@@ -653,7 +667,8 @@ function generate() {
   headers.forEach(h => parts.push(`-H ${shell_escape(h)}`));
 
   // Emit body
-  if (bodyStr) parts.push(`-d ${shell_escape(bodyStr)}`);
+  // -d treats a leading @ as a file name; --data-raw sends the text as it is.
+  if (bodyStr) parts.push(`${bodyStr.startsWith('@') ? '--data-raw' : '-d'} ${shell_escape(bodyStr)}`);
 
   // Build multiline output (backslash-continuation)
   const cmd = parts.join(' \\\n  ');
@@ -661,6 +676,12 @@ function generate() {
 
   // Show/hide body card
   q('bodyCard').style.display = bodyMethod ? '' : 'none';
+
+  const badUrl = q('urlInput').value.trim() && !/^[a-z][a-z0-9+.-]*:\/\/[^\s\/]+/i.test(url);
+  const badTime = q('timeoutVal').value.trim() !== '' && !(Number(q('timeoutVal').value) >= 0);
+  q('urlInput').setAttribute('aria-invalid', badUrl ? 'true' : 'false');
+  q('timeoutVal').setAttribute('aria-invalid', badTime ? 'true' : 'false');
+  q('inputWarn').textContent = badUrl ? sfT('x_bad_url') : badTime ? sfT('x_bad_time') : '';
 
   // Meta
   q('metaMethod').textContent  = method;

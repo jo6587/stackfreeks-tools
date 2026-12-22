@@ -96,6 +96,19 @@ def token_source_fails(tokens: str, sheets: dict[str, str]) -> list[str]:
     return fails
 
 
+def font_head_fails(html: str) -> list[str]:
+    """Fonts come from /shared/fonts/, and the preloaded tokens.css / fonts.css carry the current hash (2026-12-23)."""
+    fails = []
+    if "fonts.googleapis.com" in html or "fonts.gstatic.com" in html:
+        fails.append("loads fonts from Google — copy the font <link> block from another page (/shared/fonts/)")
+    for name in ("tokens.css", "fonts.css"):
+        want = hashlib.sha1((ROOT / "shared" / name).read_text(encoding="utf-8").encode("utf-8")).hexdigest()[:8]
+        have = set(re.findall(r'href="/shared/' + re.escape(name) + r'(?:\?v=(\w+))?"', html))
+        if have != {want}:
+            fails.append(f'<head> must load /shared/{name}?v={want} (have {sorted(have)})')
+    return fails
+
+
 def is_new_page(page: Path) -> bool:
     """True if the page is not on origin/main yet. False when origin/main is unknown (CI's shallow checkout)."""
     ok = lambda *a: subprocess.run(["git", *a], cwd=ROOT, capture_output=True).returncode == 0
@@ -279,6 +292,7 @@ def check(slug: str) -> tuple[list[str], list[str]]:
             html += f"\n<style>{read_sheet(sheet)}</style>"
     url = f"{BASE}/{d.relative_to(ROOT).as_posix()}/"
     fails, warns = [], []
+    fails += font_head_fails(own)
     if d.relative_to(ROOT).parts[0] in ("test", "games"):  # EN page and its generated KO copy
         fails += touch_badge_fails(own)
         ko_page = d / "ko" / "index.html"
@@ -378,6 +392,10 @@ def check(slug: str) -> tuple[list[str], list[str]]:
     for a in vultr:
         need(a["href"] == VULTR_REF, f"Vultr link {a['href']} != {VULTR_REF}")
         need({"nofollow", "sponsored"} <= set(a.get("rel") or []), "Vultr link missing rel=\"nofollow sponsored\"")
+    note = html.find('data-i18n="aff_note"')
+    need(0 < note < html.find('rel="nofollow sponsored'),
+         'no affiliate note before the first sponsored link (<p class="aff-note" data-i18n="aff_note">, copy from another page)')
+    need(len(soup.find_all("h1")) == 1, 'exactly one <h1>: the Korean title is <div class="h1" role="heading" aria-level="1">')
     for key in ("vultr_label", "vultr_title", "vultr_sub", "vultr_cta"):
         need(f'data-i18n="{key}"' in html, f'missing data-i18n="{key}"')
 
@@ -506,6 +524,7 @@ def check_page(rel: str) -> tuple[list[str], list[str]]:
         warns += off_token_warns(html, (ROOT / "shared" / "tokens.css").read_text(encoding="utf-8"))
     if rel.startswith(("test/", "games/")):
         fails += touch_badge_fails(html)
+    fails += font_head_fails(html)
 
     def need(ok, msg):
         if not ok:
