@@ -38,52 +38,107 @@
 <link href="/shared/sf.css?v=20261223f" rel="stylesheet">
 <style>
     /* Reaction Time Test — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
+    .tool { padding-bottom: 8px; --g-gap: 20px; }
+    /* 판 크기(340/300px)와 빨강→초록 0.12초 바뀜은 보이는 빠르기, 곧 점수 조건이다. 바꾸지 않는다 */
     .stage {
-      user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+      user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
       width: 100%; min-height: 340px; border-radius: var(--radius); border: 1px solid var(--border);
       background: var(--surface-2); color: var(--text-1);
       display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px;
       padding: 32px 24px; cursor: pointer; transition: background-color 0.12s, border-color 0.12s, color 0.12s;
     }
+    .stage[hidden] { display: none; }
     .stage:hover { border-color: var(--border-2); }
     /* state wells: red = wait, green = go (tokens, so both themes hold) */
     .stage.wait, .stage.wait:hover { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
     .stage.go, .stage.go:hover { background: var(--success); border-color: var(--success-fg); color: var(--success-fg); }
-    .stage.result { background: var(--surface-2); cursor: default; }
     .stage-big { font-size: 32px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
     .stage-sub { font-size: 15px; max-width: 420px; color: var(--text-2); }
     .stage.wait .stage-sub, .stage.go .stage-sub { color: inherit; }
+    .stage.idle { padding: 14px 16px; }
+    .stage.idle .stage-sub { font-family: var(--font-d); font-size: 19px; line-height: 1.35; color: var(--text-1); }
+    .stage.caught .stage-big { font-family: var(--font-d); font-weight: 400; font-size: 44px; }
+    .stage.early { animation: rt-shake .25s ease-out; }
+    .stage.early > .ico { width: 52px; height: 52px; stroke-width: 3; }
+    .go-btn { width: min(100%, 340px); min-height: 52px; display: grid; place-items: center; font-size: 22px; }
+    /* 첫 화면 시범: 신호가 초록이 되면 누르고, 그 사이 자가 떨어진다 */
+    .demo { position: relative; width: 236px; height: 116px; }
+    .demo-box { position: absolute; left: 0; top: 8px; width: 112px; height: 100px; border: 3px solid var(--danger); border-radius: var(--radius); background: var(--danger-bg); animation: d-box 3.6s infinite; }
+    .demo > .ico { position: absolute; left: 58px; top: 54px; width: 48px; height: 48px; stroke-width: 2; color: var(--text-1); animation: d-tap 3.6s infinite; }
+    .demo-drop { position: absolute; right: 0; top: 0; width: 100px; height: 116px; overflow: hidden; border-top: 6px solid var(--text-1); }
+    .demo-ruler { position: absolute; left: 38px; top: -60px; width: 24px; height: 104px; border: 2px solid var(--camp-ink); border-radius: 3px; animation: d-fall 3.6s infinite;
+      background: repeating-linear-gradient(var(--camp-ink) 0 2px, var(--camp-mustard) 2px 12px); }
+    .demo-hand { position: absolute; top: 50px; width: 26px; height: 18px; border: 2px solid var(--camp-ink); border-radius: 9px; background: var(--camp-sand); }
+    .demo-hand:nth-of-type(2) { left: 6px; animation: d-l 3.6s infinite; }
+    .demo-hand:nth-of-type(3) { right: 6px; animation: d-r 3.6s infinite; }
+    @keyframes d-box { 0%, 50% { background: var(--danger-bg); border-color: var(--danger); } 52%, 94% { background: var(--success); border-color: var(--success-fg); } 100% { background: var(--danger-bg); border-color: var(--danger); } }
+    @keyframes d-tap { 0%, 54% { transform: translate(10px, 12px); } 60% { transform: scale(.78); } 66%, 100% { transform: none; } }
+    @keyframes d-fall { 0%, 51% { transform: none; animation-timing-function: ease-in; } 60%, 94% { transform: translateY(46px); } 95%, 100% { transform: none; } }
+    @keyframes d-l { 0%, 57% { transform: none; } 60%, 94% { transform: translateX(7px); } 100% { transform: none; } }
+    @keyframes d-r { 0%, 57% { transform: none; } 60%, 94% { transform: translateX(-7px); } 100% { transform: none; } }
+    @keyframes rt-shake { 30% { transform: translateX(-6px); } 65% { transform: translateX(5px); } }
 
-    .progress { margin-top: 12px; font-size: 13px; color: var(--text-3); text-align: center; font-variant-numeric: tabular-nums; }
-    .yourbest { margin-top: 4px; font-size: 13px; color: var(--text-3); text-align: center; }
+    /* 판 아래: 시도 다섯 칸 */
+    .tries { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
+    .tries li { padding: 6px 2px; border: 2px dashed var(--border-2); border-radius: var(--radius-s); text-align: center; font-size: 12px; line-height: 1.35; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .tries b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 19px; color: var(--text-1); }
+    .tries .done { border-style: solid; background: var(--surface); color: var(--text-2); }
+    .tries .now { border-color: var(--accent); }
+    /* 등급표: 휴대폰은 줄, 넓은 화면은 다섯 칸 */
+    .grades { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .grades[hidden] { display: none; }
+    .grades li { display: grid; gap: 2px; justify-items: center; align-content: start; }
+    .grades b { font-family: var(--font-d); font-weight: 400; font-size: 15px; color: var(--text-1); }
+    .grades i { grid-row: 1; justify-self: center; height: 10px; border: 1px solid var(--camp-ink); background: repeating-linear-gradient(90deg, var(--camp-ink) 0 1px, var(--camp-mustard) 1px 8px); }
+    .progress { margin-top: 12px; font-size: 14px; color: var(--text-2); text-align: center; font-variant-numeric: tabular-nums; }
+    .yourbest { margin-top: 2px; font-size: 13px; color: var(--text-3); text-align: center; }
+    .caveat { margin: 14px auto 0; font-size: 13px; color: var(--text-3); line-height: 1.6; max-width: 620px; text-align: center; }
 
-    .result-panel { text-align: center; }
-    .result-avg { font-size: 48px; font-weight: 650; color: var(--text-1); letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-    .result-avg span { font-size: 16px; color: var(--text-3); font-weight: 400; }
-    .result-band { margin-top: 6px; font-size: 15px; font-weight: 600; color: var(--accent-text); }
-    .result-context { margin: 10px auto 0; font-size: 14px; color: var(--text-2); max-width: 440px; }
-    .result-stats { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
-    .stat-cell { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 16px; min-width: 110px; }
-    .stat-label { font-size: 13px; color: var(--text-3); }
-    .stat-val { font-size: 17px; font-weight: 650; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .attempts-list { margin-top: 12px; font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-    .result-panel .btn { margin-top: 18px; background: var(--accent-strong); color: var(--accent-fg); }
-    .result-panel .btn:hover { background: var(--accent-hover); }
-    .caveat { margin: 12px auto 0; font-size: 13px; color: var(--text-3); line-height: 1.6; max-width: 620px; text-align: center; }
+    /* 결과 */
+    .result { max-width: 640px; margin: 0 auto; padding: 12px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: center; outline: none; }
+    .res-name { font-family: var(--font-d); font-size: 26px; line-height: 1.2; }
+    .res-score { font-family: var(--font-d); font-size: 42px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .res-score small { font-size: 17px; color: var(--text-2); }
+    .res-map { display: block; width: 100%; height: 214px; margin-top: 6px; border-radius: var(--radius-s); background: var(--camp-ticket); }
+    .res-line { margin-top: 8px; font-size: 16px; line-height: 1.45; color: var(--text-1); }
+    .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: 10px; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .scale span { padding-top: 4px; border-top: 8px solid var(--border); white-space: nowrap; }
+    .scale .on { border-color: var(--accent); color: var(--text-1); font-weight: 700; }
+    .result-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .stat-cell { padding: 5px 2px; border: 1px solid var(--border); border-radius: var(--radius-s); }
+    .stat-label { font-size: 12px; color: var(--text-3); }
+    .stat-val { font-size: 16px; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
+    .res-goal { margin-top: 8px; font-size: var(--fs-s); line-height: 1.45; color: var(--text-1); }
+    .res-src { margin-top: 12px; font-size: var(--fs-xs); line-height: 1.6; color: var(--text-2); }
+    .res-src a { color: var(--accent-text); }
+    .res-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 10px; }
+    .res-btns.hold { pointer-events: none; }  /* 마지막 누름이 이어져 단추까지 누르지 않게 0.4초 막는다 */
+    .res-btns .btn { justify-content: center; padding: 6px 4px; font-size: 16px; background: var(--surface); color: var(--text-1); }
+    .res-btns .btn-primary { grid-column: 1 / -1; min-height: 50px; font-size: 20px; background: var(--accent-strong); color: var(--accent-fg); }
+    .tool .btn-primary:hover { background: var(--accent-hover); }
+    .share-note { margin: 8px 0 0; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .share-note:empty { display: none; }
 
     .about-section p { margin-bottom: 12px; color: var(--text-2); line-height: 1.7; max-width: 72ch; }
     .about-section p:last-child { margin-bottom: 0; }
 
     @media (max-width: 768px) {
+      .tool { --g-gap: 12px; }
       .stage { min-height: 300px; padding: 28px 16px; }
       .stage-big { font-size: 26px; }
-      .result-avg { font-size: 38px; }
+      .result { padding: 10px 12px 14px; }
+      .grades { grid-template-columns: 1fr; gap: 4px; }
+      .grades li { grid-template-columns: 112px 82px 1fr; align-items: center; justify-items: start; min-height: 26px; }
+      .grades i { grid-row: auto; justify-self: start; }
     }
-      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
-</style>
+    @media (prefers-reduced-motion: reduce) {
+      .stage.early, .demo * { animation: none; }
+      .demo-box { background: var(--success); border-color: var(--success-fg); }
+      .demo-ruler { transform: translateY(46px); }
+    }
+  </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Reaction Time Test", "description": "Free online reaction time test. Click when the box turns green across 5 attempts to measure your average visual reaction time in milliseconds and see how your reflexes compare.", "url": "https://tools.stackfreeks.com/test/reaction-time/ko/", "applicationCategory": "GameApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Organization", "name": "StackFreeks", "url": "https://tools.stackfreeks.com/test/reaction-time/ko/"}}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "좋은 반응 속도는 어느 정도인가요?", "acceptedAnswer": {"@type": "Answer", "text": "이 페이지는 5번 평균을 이렇게 나눠요. 200ms 미만은 번개처럼 빠름, 200~259ms는 대부분보다 빠름, 260~319ms는 평균 수준, 320~399ms는 약간 느림, 400ms 이상은 느림이에요. 이 구간은 우리가 정한 등급이고, 사람들의 평균을 재서 만든 값은 아니에요. 화면·마우스·브라우저도 지연을 더해서, 노트북 트랙패드나 60Hz 화면에서는 유선 마우스와 빠른 모니터보다 숫자가 느리게 나와요."}}, {"@type": "Question", "name": "반응 속도를 어떻게 개선하나요?", "acceptedAnswer": {"@type": "Answer", "text": "해당 과제 자체를 반복 연습하는 것이 가장 효과적이므로 측정 전 워밍업을 하세요. 그 외에 충분한 수면, 수분 섭취, 음주 제한, 유선 마우스와 고주사율 모니터 사용, 방해 요소 제거가 도움이 돼요. 규칙적인 유산소 운동과 빠른 스포츠·게임도 작지만 실질적인 향상을 줘요. 극적인 변화보다는 조금씩 나아진다고 생각하는 게 좋아요."}}, {"@type": "Question", "name": "제 반응 속도가 왜 느린가요?", "acceptedAnswer": {"@type": "Answer", "text": "흔한 원인은 피로, 집중력 저하, 카페인 효과 감소, 그리고 워밍업 부족이에요. 하드웨어도 영향을 줘요: 무선 마우스, 60Hz 화면, 브라우저 백그라운드 부하, 터치 입력은 각각 10~50ms를 더할 수 있어요. 초록 신호를 미리 예상해 일찍 클릭하면 해당 시도가 재시작되어 평균이 나빠져요. 정신이 맑을 때 깨끗한 라운드를 여러 번 진행해 실제 기준선을 확인하세요."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "좋은 반응 속도는 어느 정도인가요?", "acceptedAnswer": {"@type": "Answer", "text": "이 페이지는 5번 평균을 이렇게 나눠요. 200ms 미만은 번개 손, 200~259ms는 날쌘 손, 260~319ms는 든든한 손, 320~399ms는 느긋한 손, 400ms 이상은 잠이 덜 깬 손이에요. 비슷한 방식인 휴먼 벤치마크가 모은 기록의 가운데값은 273ms예요(2026-12-23 확인). 이 구간은 우리가 정한 등급이고, 사람들의 평균을 재서 만든 값은 아니에요. 화면·마우스·브라우저도 지연을 더해서, 노트북 트랙패드나 60Hz 화면에서는 유선 마우스와 빠른 모니터보다 숫자가 느리게 나와요."}}, {"@type": "Question", "name": "반응 속도를 어떻게 개선하나요?", "acceptedAnswer": {"@type": "Answer", "text": "해당 과제 자체를 반복 연습하는 것이 가장 효과적이므로 측정 전 워밍업을 하세요. 그 외에 충분한 수면, 수분 섭취, 음주 제한, 유선 마우스와 고주사율 모니터 사용, 방해 요소 제거가 도움이 돼요. 규칙적인 유산소 운동과 빠른 스포츠·게임도 작지만 실질적인 향상을 줘요. 극적인 변화보다는 조금씩 나아진다고 생각하는 게 좋아요."}}, {"@type": "Question", "name": "제 반응 속도가 왜 느린가요?", "acceptedAnswer": {"@type": "Answer", "text": "흔한 원인은 피로, 집중력 저하, 카페인 효과 감소, 그리고 워밍업 부족이에요. 하드웨어도 영향을 줘요: 무선 마우스, 60Hz 화면, 브라우저 백그라운드 부하, 터치 입력은 각각 10~50ms를 더할 수 있어요. 초록색 전에 누르면 그 시도만 다시 하고, 평균에는 들어가지 않아요. 정신이 맑을 때 깨끗한 라운드를 여러 번 진행해 실제 기준선을 확인하세요."}}]}</script>
 <!-- Cloudflare Web Analytics --><script data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}' defer src="https://static.cloudflareinsights.com/beacon.min.js"></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -115,14 +170,14 @@
 </header>
 <!-- Tool body -->
 <main class="tool wrap-tool" id="main" tabindex="-1">
-<div aria-live="polite" class="stage idle" id="stage" role="button" tabindex="0">
-<div class="stage-big" data-i18n="x_reaction_time_test" id="stageBig">Reaction Time Test</div>
-<div class="stage-sub" data-i18n="x_click_or_tap_anywhere_in_this_box_to_start_w" id="stageSub">Click or tap anywhere in this box to start. When it turns green, click as fast as you can.</div>
-</div>
-<div class="progress" data-i18n="x_attempt_1_of_5" id="progress">Attempt 1 of 5</div>
+<div aria-live="polite" class="stage idle" id="stage" role="button" tabindex="0"></div>
+<div class="progress" id="progress"></div>
 <div class="yourbest" hidden id="yourBest"></div>
-<div class="rank-box" id="rankBox"></div>
+<ol class="tries" id="tries"></ol>
+<ul class="grades" id="grades"></ul>
+<section class="result" hidden id="result" tabindex="-1"></section>
 <p class="caveat" data-i18n="caveat">Your result includes about 10&ndash;50 ms of unavoidable display and input latency (monitor refresh, mouse polling, browser overhead), so treat it as a relative score, not a lab measurement.</p>
+<div class="rank-box" id="rankBox"></div>
 </main>
 <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
 <div class="ad-slot"><!-- ADSENSE_SLOT_TOP --></div>
@@ -141,7 +196,7 @@
 
 <div class="lang-ko">
 <h2 class="guide-title">반응 속도 테스트 소개</h2>
-<p>이 반응 속도 테스트는 시각 신호에 얼마나 빠르게 반응하는지를 측정해요 &mdash; "초록색이 되면 클릭" 방식의 고전적인 벤치마크예요. 1.2~4초의 무작위 지연 후 박스가 빨간색에서 초록색으로 바뀌며, 브라우저의 고정밀 <code>performance.now()</code> 타이머로 전환 시점과 클릭 사이의 밀리초를 기록해요. 5회 시도 후 평균, 최고 기록, 그리고 반사 신경 수준을 알려줘요.</p>
+<p>이 반응 속도 테스트는 시각 신호에 얼마나 빠르게 반응하는지를 측정해요 &mdash; "초록색이 되면 클릭" 방식의 고전적인 벤치마크예요. 1.2~4초의 무작위 지연 후 박스가 빨간색에서 초록색으로 바뀌며, 브라우저의 고정밀 <code>performance.now()</code> 타이머로 전환 시점과 클릭 사이의 밀리초를 기록해요. 5번 하고 나면 평균, 가장 빠른 시도와 가장 느린 시도, 이 페이지가 정한 등급을 알려줘요. 밀리초가 와닿도록 자 잡기 실험으로도 바꿔 보여 줘요. 그 시간 동안 자가 얼마나 떨어지는지예요.</p>
 <p>반응 속도는 각성 상태와 집중력의 지표로 수면 연구, 스포츠 훈련, 운전자 안전 연구에 활용돼요. 마우스가 있는 데스크톱과 터치 기반 모바일 모두에서 작동하며, 가입 없이 바로 할 수 있어요. 페이지는 개인 정보 없이 판 수(시작&middot;끝&middot;공유)만 세고, 기록을 닉네임으로 랭킹에 올리면 닉네임&middot;무작위 기기 번호&middot;점수가 랭킹 서버로 가요.</p>
 </div>
 </section>
@@ -153,7 +208,7 @@
 <div class="guide-grid">
 <div class="guide-card">
 <h3>1. 테스트 시작</h3>
-<p>박스를 클릭하거나 탭하세요. 빨간색으로 바뀌며 "초록색을 기다리세요&hellip;"가 표시돼요. 손을 준비하세요.</p>
+<p>박스를 클릭하거나 탭하세요. Space나 Enter를 눌러도 돼요. 빨간색으로 바뀌며 "초록색을 기다리세요&hellip;"가 표시돼요. 손을 준비하세요.</p>
 </div>
 <div class="guide-card">
 <h3>2. 초록색 대기</h3>
@@ -161,11 +216,11 @@
 </div>
 <div class="guide-card">
 <h3>3. 즉시 클릭</h3>
-<p>초록색으로 바뀌는 순간 클릭하세요. 밀리초 단위로 기록되고 다음 시도로 넘어가요.</p>
+<p>초록색으로 바뀌는 순간 클릭하세요. 걸린 시간(밀리초)과 떨어지는 자를 몇 cm에서 잡은 셈인지 나와요. 한 번 더 누르면 다음 시도예요.</p>
 </div>
 <div class="guide-card">
 <h3>4. 결과 확인</h3>
-<p>5회 시도 후 평균, 최고 기록, 반사 신경 수준 밴드가 표시돼요. "다시 시도"로 재도전하세요.</p>
+<p>5번 하고 나면 평균과 등급, 시도마다 자 하나씩 그린 그림이 나와요. "다시 하기"를 누르면 새 판이 바로 시작돼요.</p>
 </div>
 </div>
 </div>
@@ -178,7 +233,7 @@
 <div class="faq-list">
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>좋은 반응 속도는 어느 정도인가요?</span><span class="faq-icon">+</span></button>
-<div class="faq-a">이 페이지는 5번 평균을 이렇게 나눠요. 200ms 미만은 번개처럼 빠름, 200~259ms는 대부분보다 빠름, 260~319ms는 평균 수준, 320~399ms는 약간 느림, 400ms 이상은 느림이에요. 이 구간은 우리가 정한 등급이고, 사람들의 평균을 재서 만든 값은 아니에요. 화면&middot;마우스&middot;브라우저도 지연을 더해서, 노트북 트랙패드나 60Hz 화면에서는 유선 마우스와 빠른 모니터보다 숫자가 느리게 나와요.</div>
+<div class="faq-a">이 페이지는 5번 평균을 이렇게 나눠요. 200ms 미만은 번개 손, 200~259ms는 날쌘 손, 260~319ms는 든든한 손, 320~399ms는 느긋한 손, 400ms 이상은 잠이 덜 깬 손이에요. 비슷한 방식인 휴먼 벤치마크가 모은 기록의 가운데값은 273ms예요(2026-12-23 확인). 이 구간은 우리가 정한 등급이고, 사람들의 평균을 재서 만든 값은 아니에요. 화면&middot;마우스&middot;브라우저도 지연을 더해서, 노트북 트랙패드나 60Hz 화면에서는 유선 마우스와 빠른 모니터보다 숫자가 느리게 나와요.</div>
 </div>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>반응 속도를 어떻게 개선하나요?</span><span class="faq-icon">+</span></button>
@@ -186,7 +241,7 @@
 </div>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>제 반응 속도가 왜 느린가요?</span><span class="faq-icon">+</span></button>
-<div class="faq-a">흔한 원인은 피로, 집중력 저하, 카페인 효과 감소, 그리고 워밍업 부족이에요. 하드웨어도 영향을 줘요: 무선 마우스, 60Hz 화면, 브라우저 백그라운드 부하, 터치 입력은 각각 10~50ms를 더할 수 있어요. 초록 신호를 미리 예상해 일찍 클릭하면 해당 시도가 재시작되어 평균이 나빠져요. 정신이 맑을 때 깨끗한 라운드를 여러 번 진행해 실제 기준선을 확인하세요.</div>
+<div class="faq-a">흔한 원인은 피로, 집중력 저하, 카페인 효과 감소, 그리고 워밍업 부족이에요. 하드웨어도 영향을 줘요: 무선 마우스, 60Hz 화면, 브라우저 백그라운드 부하, 터치 입력은 각각 10~50ms를 더할 수 있어요. 초록색 전에 누르면 그 시도만 다시 하고, 평균에는 들어가지 않아요. 정신이 맑을 때 깨끗한 라운드를 여러 번 진행해 실제 기준선을 확인하세요.</div>
 </div>
 </div>
 </div>
@@ -234,85 +289,109 @@
 <script>
 window.SF_PAGE_I18N = {
   en: {
-    share_btn: "Share result",
-    share_line: "Average {n} ms",
+    share_btn: "Share",
+    share_line: "{n} ms on average, “{g}”. I would catch a falling ruler at {c}. Can you catch it sooner?",
+    share_far: "{n} ms on average, “{g}”. A falling ruler would get past me. Can you catch it?",
     share_name: "Reaction Time Test",
-        cat_fun: "Fun & Tests",
-        more_tools: "More fun & tests",
-        all_in_cat: "All Fun & Tests tools",
-        prev_tool: "Previous tool",
-        next_tool: "Next tool",
-        badge_free: "Free",
-        badge_signup: "No sign-up",
-        badge_browser: "Runs in your browser",
+    cat_fun: "Fun & Tests",
+    more_tools: "More fun & tests",
+    all_in_cat: "All Fun & Tests tools",
+    prev_tool: "Previous tool",
+    next_tool: "Next tool",
+    badge_free: "Free",
+    badge_signup: "No sign-up",
+    badge_browser: "Runs in your browser",
     caveat: "Your result includes about 10–50 ms of unavoidable display and input latency (monitor refresh, mouse polling, browser overhead), so treat it as a relative score, not a lab measurement.",
-    st_idle_big: "Reaction Time Test",
-    st_idle_sub: "Click or tap anywhere in this box to start. When it turns green, click as fast as you can.",
+    st_idle_sub: "Red: wait. Green: click right away!",
+    btn_start: "Start",
     st_wait_big: "Wait for green…",
     st_wait_sub: "Get ready — don't click until the box turns green.",
     st_go_big: "Click!",
     st_toosoon_big: "Too soon!",
     st_toosoon_sub: "You clicked before green. Click to retry this attempt.",
-    st_attempt_result_sub: "Click to continue.",
+    caught_tpl: "You would catch a falling ruler at {c}.",
+    caught_far: "A falling ruler would already be 1 m down.",
+    next_try: "Click for attempt {n} of 5",
     progress_tpl: "Attempt {n} of 5",
-    progress_done: "Done — 5 of 5",
-    result_band_label: "Reflexes",
-    result_context: "Grades on this page: under 200 ms Lightning fast, under 260 Faster than most, under 320 About average, under 400 A little slow.",
-    stat_best: "Best",
-    stat_avg: "Average",
-    stat_attempts: "Attempts",
-    btn_retry: "Try again",
     your_best_tpl: "Your best average: {n} ms",
-    band_lightning: "Lightning fast",
-    band_fast: "Faster than most",
-    band_average: "About average",
-    band_slow: "A little slow — try again warmed up",
-    band_sluggish: "Sluggish — check for lag or fatigue",
-    ms: "ms",
-        x_attempt_1_of_5: "Attempt 1 of 5",
-        x_click_or_tap_anywhere_in_this_box_to_start_w: "Click or tap anywhere in this box to start. When it turns green, click as fast as you can.",
-        x_reaction_time_test: "Reaction Time Test"
-      },
+    line_tpl: "That is like catching a falling ruler at {c}.",
+    line_far: "A falling ruler would drop more than 1 m before you caught it.",
+    map_alt: "Five rulers, one per attempt. Each shows how far a ruler falls in that reaction time.",
+    map_cap: "Shorter drop = faster",
+    map_med: "273 ms",
+    map_off: "1 m+",
+    stat_best: "Fastest",
+    stat_worst: "Slowest",
+    stat_gap: "Gap",
+    stat_early: "Too soon",
+    goal_tpl: "{d} ms to “{g}”",
+    best_old: "{d} ms faster beats your best of {p} ms",
+    best_new: "New best! {d} ms faster than {p} ms",
+    best_first: "First record saved",
+    src: "The dashed line is 273 ms, the median on <a href=\"https://humanbenchmark.com/tests/reactiontime\" target=\"_blank\" rel=\"noopener\">Human Benchmark</a>, a similar red-to-green test (read 2026-12-23). A <a href=\"https://www.frontiersin.org/articles/10.3389/fnhum.2015.00131/full\" target=\"_blank\" rel=\"noopener\">lab study</a> of 1,469 people measured 231 ms on average with its own equipment. The names and their lines are our own. Ruler distance = ½ × 9.8 m/s² × time².",
+    btn_retry: "Try again",
+    save_btn: "Save image",
+    save_done: "Saved the picture as a PNG file.",
+    rank_btn: "Ranking",
+    band_0: "Lightning hands",
+    band_1: "Quick hands",
+    band_2: "Steady hands",
+    band_3: "Easygoing hands",
+    band_4: "Sleepy hands",
+    ms: "ms"
+  },
   ko: {
-    share_btn: "결과 공유",
-    share_line: "평균 {n}ms",
+    share_btn: "공유",
+    share_line: "평균 {n}ms, ‘{g}’. 떨어지는 자를 {c}에서 잡은 셈이에요. 더 빨리 잡을 수 있어요?",
+    share_far: "평균 {n}ms, ‘{g}’. 떨어지는 자를 놓쳤어요. 잡을 수 있어요?",
     share_name: "반응 속도 테스트",
-        cat_fun: "재미 & 테스트",
-        more_tools: "재미 & 테스트 더 보기",
-        all_in_cat: "재미 & 테스트 전체",
-        prev_tool: "이전 툴",
-        next_tool: "다음 툴",
-        badge_free: "무료",
-        badge_signup: "가입 없음",
-        badge_browser: "브라우저에서 실행",
-    caveat: "결과에는 모니터 주사율, 마우스 폴링, 브라우저 오버헤드 등 약 10~50ms의 피할 수 없는 디스플레이·입력 지연이 포함되므로, 실험실 측정이 아닌 상대적 점수로 보세요.",
-    st_idle_big: "반응 속도 테스트",
-    st_idle_sub: "박스 아무 곳이나 클릭 또는 탭하여 시작하세요. 초록색으로 바뀌면 최대한 빠르게 클릭하세요.",
+    cat_fun: "재미 & 테스트",
+    more_tools: "재미 & 테스트 더 보기",
+    all_in_cat: "재미 & 테스트 전체",
+    prev_tool: "이전 툴",
+    next_tool: "다음 툴",
+    badge_free: "무료",
+    badge_signup: "가입 없음",
+    badge_browser: "브라우저에서 실행",
+    caveat: "결과에는 모니터 주사율, 마우스 폴링, 브라우저 처리 같은 피할 수 없는 지연이 약 10~50ms 들어 있어요. 실험실 측정이 아니라 견주어 보는 점수로 봐 주세요.",
+    st_idle_sub: "빨강이면 기다리고, 초록이면 바로 눌러요!",
+    btn_start: "시작",
     st_wait_big: "초록색을 기다리세요…",
     st_wait_sub: "준비하세요 — 초록색이 되기 전에 클릭하지 마세요.",
     st_go_big: "클릭!",
     st_toosoon_big: "너무 빨라요!",
-    st_toosoon_sub: "초록색 전에 클릭했어요. 클릭하여 이 시도를 다시 하세요.",
-    st_attempt_result_sub: "계속하려면 클릭하세요.",
-    progress_tpl: "{n} / 5 시도",
-    progress_done: "완료 — 5 / 5",
-    result_band_label: "반사 신경",
-    result_context: "이 페이지의 등급: 200ms 미만 번개처럼 빠름, 260 미만 대부분보다 빠름, 320 미만 평균 수준, 400 미만 약간 느림.",
-    stat_best: "최고",
-    stat_avg: "평균",
-    stat_attempts: "시도",
-    btn_retry: "다시 시도",
-    your_best_tpl: "최고 평균 기록: {n} ms",
-    band_lightning: "번개처럼 빠름",
-    band_fast: "대부분보다 빠름",
-    band_average: "평균 수준",
-    band_slow: "약간 느림 — 워밍업 후 다시 시도",
-    band_sluggish: "느림 — 지연이나 피로 확인",
-    ms: "ms",
-        x_attempt_1_of_5: "1 / 5 회",
-        x_click_or_tap_anywhere_in_this_box_to_start_w: "이 영역을 클릭하거나 탭해서 시작하세요. 초록색으로 바뀌면 최대한 빠르게 클릭하세요.",
-        x_reaction_time_test: "반응 속도 테스트"
-      }
+    st_toosoon_sub: "초록색 전에 눌렀어요. 누르면 이 시도를 다시 해요.",
+    caught_tpl: "떨어지는 자를 {c}에서 잡은 셈이에요.",
+    caught_far: "떨어지는 자라면 벌써 1m 넘게 내려갔어요.",
+    next_try: "누르면 5번 중 {n}번째 시도",
+    progress_tpl: "5번 중 {n}번째 시도",
+    your_best_tpl: "내 최고 평균: {n}ms",
+    line_tpl: "떨어지는 자를 {c}에서 잡은 셈이에요.",
+    line_far: "떨어지는 자라면 1m 넘게 내려간 뒤에 잡은 셈이에요.",
+    map_alt: "시도마다 자 하나씩 다섯 개. 그 시간 동안 자가 얼마나 떨어지는지 보여 주는 그림",
+    map_cap: "짧게 떨어질수록 빨라요",
+    map_med: "273ms",
+    map_off: "1m 넘음",
+    stat_best: "가장 빠름",
+    stat_worst: "가장 느림",
+    stat_gap: "차이",
+    stat_early: "너무 빨리",
+    goal_tpl: "‘{g}’까지 {d}ms",
+    best_old: "내 최고 {p}ms를 넘으려면 {d}ms 더 빠르게",
+    best_new: "최고 기록! 지난 최고 {p}ms보다 {d}ms 빨라요",
+    best_first: "첫 기록을 남겼어요",
+    src: "점선 273ms는 비슷한 방식(빨강→초록)인 <a href=\"https://humanbenchmark.com/tests/reactiontime\" target=\"_blank\" rel=\"noopener\">휴먼 벤치마크</a>가 모은 기록의 가운데값이에요(2026-12-23 확인). 1,469명을 잰 <a href=\"https://www.frontiersin.org/articles/10.3389/fnhum.2015.00131/full\" target=\"_blank\" rel=\"noopener\">실험실 연구</a>의 평균은 231ms인데, 장비가 달라요. 이름과 나누는 선은 이 페이지가 정했어요. 자가 떨어진 거리 = ½ × 9.8m/s² × 시간².",
+    btn_retry: "다시 하기",
+    save_btn: "그림 저장",
+    save_done: "그림을 PNG 파일로 저장했어요.",
+    rank_btn: "랭킹",
+    band_0: "번개 손",
+    band_1: "날쌘 손",
+    band_2: "든든한 손",
+    band_3: "느긋한 손",
+    band_4: "잠이 덜 깬 손",
+    ms: "ms"
+  }
 };
 </script>
 <script fetchpriority="low" src="/shared/rank.js?v=20261214a"></script>
@@ -326,24 +405,31 @@ window.SF_PAGE_I18N = {
   // Good enough for a relative score; not a lab instrument. No calibration attempted.
   var TOTAL = 5;
   var MIN_DELAY = 1200, MAX_DELAY = 4000;
+  var LIMITS = [200, 260, 320, 400];
+  var RANGES = ['&lt;200', '200–259', '260–319', '320–399', '400+'];
+  var MEDIAN = 273;  // humanbenchmark.com/tests/reactiontime 가운데값(2026-12-23 확인)
 
-  var stage = document.getElementById('stage');
-  var bigEl = document.getElementById('stageBig');
-  var subEl = document.getElementById('stageSub');
-  var progressEl = document.getElementById('progress');
-  var yourBestEl = document.getElementById('yourBest');
+  var $ = function (id) { return document.getElementById(id); };
+  var stage = $('stage'), result = $('result'), progressEl = $('progress'), triesEl = $('tries');
 
   var state = 'idle';        // idle | waiting | ready | tooSoon | attemptDone | finished
   var greenTs = 0;
   var greenTimer = null;
   var times = [];
   var attempt = 0;
+  var early = 0;             // 초록 전에 누른 횟수
+  var last = null;           // 끝난 판
 
-  function t(key) {
+  function t(key, o) {
     var lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current) || 'en';
     var dict = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang]) || window.SF_PAGE_I18N.en;
-    return dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    var s = dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    return o ? s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }) : s;
   }
+
+  // 그 시간 동안 자가 떨어지는 거리(cm): ½ × 9.8 × t²
+  function drop(ms) { return 490 * ms * ms / 1e6; }
+  function cm(ms) { return Math.round(drop(ms)) + ' cm'; }
 
   function clearGreenTimer() {
     if (greenTimer !== null) { clearTimeout(greenTimer); greenTimer = null; }
@@ -351,34 +437,26 @@ window.SF_PAGE_I18N = {
 
   function setStage(cls, big, sub) {
     stage.className = 'stage ' + cls;
-    bigEl.textContent = big;
-    subEl.innerHTML = '';
-    subEl.textContent = sub || '';
+    stage.innerHTML = '<div class="stage-big" id="stageBig"></div><div class="stage-sub" id="stageSub"></div>';
+    stage.firstChild.textContent = big;
+    stage.lastChild.textContent = sub || '';
   }
 
   function updateProgress() {
-    if (state === 'finished') { progressEl.textContent = t('progress_done'); return; }
-    var n = Math.min(attempt + 1, TOTAL);
-    progressEl.textContent = t('progress_tpl').replace('{n}', n);
+    progressEl.textContent = t('progress_tpl', { n: Math.min(attempt + 1, TOTAL) });
+    var h = '';
+    for (var i = 0; i < TOTAL; i++) h += i < times.length ? '<li class="done"><b>' + times[i] + '</b>ms</li>' : '<li' + (i === times.length && state !== 'idle' ? ' class="now"' : '') + '><b>' + (i + 1) + '</b>–</li>';
+    triesEl.innerHTML = h;
   }
 
+  function readBest() { try { return parseInt(localStorage.getItem('rt-best'), 10) || 0; } catch (e) { return 0; } }
   function showBest() {
-    try {
-      var b = localStorage.getItem('rt-best');
-      if (b) {
-        yourBestEl.hidden = false;
-        yourBestEl.textContent = t('your_best_tpl').replace('{n}', b);
-      }
-    } catch (e) { /* localStorage unavailable */ }
+    var b = readBest();
+    $('yourBest').hidden = !b;
+    $('yourBest').textContent = b ? t('your_best_tpl', { n: b }) : '';
   }
 
-  function band(avg) {
-    if (avg < 200) return { key: 'band_lightning' };
-    if (avg < 260) return { key: 'band_fast' };
-    if (avg < 320) return { key: 'band_average' };
-    if (avg < 400) return { key: 'band_slow' };
-    return { key: 'band_sluggish' };
-  }
+  function bandOf(avg) { for (var i = 0; i < LIMITS.length; i++) if (avg < LIMITS[i]) return i; return 4; }
 
   function startAttempt() {
     state = 'waiting';
@@ -403,7 +481,10 @@ window.SF_PAGE_I18N = {
       finish();
     } else {
       state = 'attemptDone';
-      setStage('result', ms + ' ' + t('ms'), t('st_attempt_result_sub'));
+      setStage('caught', ms + ' ' + t('ms'), drop(ms) > 100 ? t('caught_far') : t('caught_tpl', { c: cm(ms) }));
+      var n = document.createElement('div');
+      n.className = 'btn btn-primary go-btn'; n.textContent = t('next_try', { n: attempt + 1 });
+      stage.append(n);
       updateProgress();
     }
   }
@@ -412,45 +493,122 @@ window.SF_PAGE_I18N = {
     if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
     state = 'finished';
     clearGreenTimer();
-    updateProgress();
 
-    var sum = 0, best = Infinity;
-    for (var i = 0; i < times.length; i++) { sum += times[i]; if (times[i] < best) best = times[i]; }
+    var sum = 0;
+    for (var i = 0; i < times.length; i++) sum += times[i];
     var avg = Math.round(sum / times.length);
-    rank.show(avg);
+    // rank.show는 0.7초 뒤 랭킹 창을 스스로 띄워 결과를 덮는다. 부르는 동안만 창 여는 손잡이를 감추고, 창은 결과의 버튼으로 연다
+    var sh = window.SFSheet; window.SFSheet = null; rank.show(avg); window.SFSheet = sh;
 
-    var newBest = false;
+    var prev = readBest();
     try {
-      var prev = parseInt(localStorage.getItem('rt-best'), 10);
-      if (!prev || avg < prev) { localStorage.setItem('rt-best', String(avg)); newBest = true; }
+      if (!prev || avg < prev) localStorage.setItem('rt-best', String(avg));
     } catch (e) { /* ignore */ }
 
-    var b = band(avg);
-    stage.className = 'stage result';
-    var attemptsStr = times.join(' · ') + ' ' + t('ms');
-    stage.innerHTML =
-      '<div class="result-panel">' +
-        '<div class="result-avg">' + avg + ' <span>' + t('ms') + '</span></div>' +
-        '<div class="result-band">' + t('result_band_label') + ': ' + t(b.key) + (newBest ? ' <svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg>' : '') + '</div>' +
-        '<div class="result-context">' + t('result_context') + '</div>' +
-        '<div class="result-stats">' +
-          '<div class="stat-cell"><div class="stat-label">' + t('stat_best') + '</div><div class="stat-val">' + best + ' ' + t('ms') + '</div></div>' +
-          '<div class="stat-cell"><div class="stat-label">' + t('stat_avg') + '</div><div class="stat-val">' + avg + ' ' + t('ms') + '</div></div>' +
-        '</div>' +
-        '<div class="attempts-list">' + attemptsStr + '</div>' +
-        '<button class="btn" id="retryBtn" type="button">' + t('btn_retry') + '</button> ' +
+    last = { times: times, avg: avg, prev: prev, early: early };
+    renderResult();
+    window.scrollTo(0, 0);
+    result.focus({ preventScroll: true });
+    var btns = result.querySelector('.res-btns');
+    btns.classList.add('hold');
+    setTimeout(function () { btns.classList.remove('hold'); }, 400);
+  }
+
+  // 결과 그림: 시도마다 자 하나. 그 시간 동안 떨어진 길이만큼 내려오고 끝에서 두 손가락이 잡는다
+  function drawMap(c, w, h, L) {
+    var css = getComputedStyle(document.documentElement), col = function (n) { return css.getPropertyValue(n).trim(); };
+    var ink = col('--camp-ink'), brick = col('--camp-brick'), kraft = col('--camp-kraft'), must = col('--camp-mustard'), sand = col('--camp-sand');
+    var d = L.times.map(drop), top = 28, room = h - top - 48, s = room / Math.max(40, Math.min(100, Math.max.apply(0, d)));
+    var fast = L.times.indexOf(Math.min.apply(0, L.times)), gut = 42, cw = (w - gut - 6) / 5, rw = 28;
+    c.textAlign = 'center'; c.lineJoin = c.lineCap = 'round';
+    c.fillStyle = ink; c.fillRect(8, top - 6, w - 16, 6);
+    var my = top + drop(MEDIAN) * s;
+    c.strokeStyle = brick; c.lineWidth = 2; c.setLineDash([6, 5]); c.beginPath(); c.moveTo(8, my); c.lineTo(w - 8, my); c.stroke(); c.setLineDash([]);
+    L.times.forEach(function (ms, i) {
+      var x = gut + cw * (i + .5), miss = d[i] > 100, len = Math.max(3, Math.min(d[i], 100) * s), y = top + len;
+      c.fillStyle = i === fast ? must : sand; c.fillRect(x - rw / 2, top, rw, len);
+      c.strokeStyle = ink; c.lineWidth = 1.2; c.strokeRect(x - rw / 2, top, rw, len);
+      c.beginPath();
+      for (var k = 5; k * s < len - 2; k += 5) { c.moveTo(x - rw / 2, top + k * s); c.lineTo(x - rw / 2 + (k % 10 ? 7 : 14), top + k * s); }
+      c.stroke();
+      c.fillStyle = ink; c.font = '15px ' + col('--font-d'); c.fillText(ms + ' ms', x, 16);
+      if (miss) {  // 1m를 넘으면 놓친 것
+        c.strokeStyle = brick; c.lineWidth = 3.5; c.beginPath(); c.moveTo(x - 7, y - 16); c.lineTo(x + 7, y - 2); c.moveTo(x + 7, y - 16); c.lineTo(x - 7, y - 2); c.stroke();
+      } else {
+        c.fillStyle = col('--camp-ticket'); c.strokeStyle = ink; c.lineWidth = 2;
+        [x - rw / 2 - 10, x + rw / 2 - 6].forEach(function (hx) { c.beginPath(); c.roundRect(hx, y - 7, 16, 13, 6); c.fill(); c.stroke(); });
+      }
+      c.font = '13px ' + col('--font'); c.fillStyle = col('--camp-ticket'); c.fillRect(x - 18, y + 9, 36, 16); c.fillStyle = ink;
+      c.fillText(miss ? t('map_off') : Math.round(d[i]) + ' cm', x, y + 21);
+    });
+    c.font = '12px ' + col('--font');
+    c.fillStyle = brick; c.fillRect(2, my - 8, c.measureText(t('map_med')).width + 8, 16);
+    c.textAlign = 'left'; c.fillStyle = col('--camp-ticket'); c.fillText(t('map_med'), 6, my + 4);
+    c.textAlign = 'center'; c.fillStyle = ink; c.fillText(t('map_cap'), w / 2, h - 7);
+  }
+  function paint() {
+    var cv = $('map'); if (!cv || result.hidden) return;
+    var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = w * d; cv.height = h * d;
+    var c = cv.getContext('2d'); c.scale(d, d); drawMap(c, w, h, last);
+  }
+  function lineText(L) { return drop(L.avg) > 100 ? t('line_far') : t('line_tpl', { c: cm(L.avg) }); }
+
+  function renderResult() {
+    var L = last, b = bandOf(L.avg), lo = Math.min.apply(0, L.times), hi = Math.max.apply(0, L.times);
+    var goal = !L.prev ? t('best_first') : L.avg < L.prev ? t('best_new', { p: L.prev, d: L.prev - L.avg }) : t('best_old', { p: L.prev, d: L.avg - L.prev + 1 });
+    if (b > 0) goal += ' · ' + t('goal_tpl', { g: t('band_' + (b - 1)), d: L.avg - LIMITS[b - 1] + 1 });
+    var cell = function (k, v) { return '<div class="stat-cell"><div class="stat-label">' + t(k) + '</div><div class="stat-val">' + v + '</div></div>'; };
+    playing(false);
+    result.innerHTML =
+      '<div class="res-name">' + t('band_' + b) + '</div>' +
+      '<div class="res-score">' + L.avg + ' <small>' + t('ms') + '</small></div>' +
+      '<canvas class="res-map" id="map" role="img" aria-label="' + t('map_alt') + '"></canvas>' +
+      '<p class="res-line">' + lineText(L) + '</p>' +
+      '<div class="scale">' + RANGES.map(function (s, i) { return '<span' + (i === b ? ' class="on"' : '') + '>' + s + '</span>'; }).join('') + '</div>' +
+      '<div class="result-stats">' + cell('stat_best', lo + ' ms') + cell('stat_worst', hi + ' ms') + cell('stat_gap', hi - lo + ' ms') + cell('stat_early', L.early) + '</div>' +
+      '<p class="res-goal">' + goal + '</p>' +
+      '<div class="res-btns"><button class="btn btn-primary" id="retryBtn" type="button">' + t('btn_retry') + '</button>' +
         '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
-        '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
-      '</div>';
-    document.getElementById('shareBtn').addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      SFShare(t('share_line').replace('{n}', avg), t('share_name'), document.getElementById('shareNote'));
+        '<button class="btn" id="saveBtn" type="button">' + t('save_btn') + '</button>' +
+        '<button class="btn" id="rankBtn" type="button">' + t('rank_btn') + '</button></div>' +
+      '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
+      '<p class="res-src">' + t('src') + '</p>';
+    paint();
+    $('shareBtn').addEventListener('click', function () {
+      SFShare(t(drop(L.avg) > 100 ? 'share_far' : 'share_line', { n: L.avg, g: t('band_' + b), c: cm(L.avg) }), t('share_name'), $('shareNote'));
     });
-    document.getElementById('retryBtn').addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      reset();
+    $('saveBtn').addEventListener('click', saveImage);
+    $('rankBtn').addEventListener('click', function () { if (window.SFSheet) SFSheet.open('rankSheet'); });
+    $('retryBtn').addEventListener('click', function () { reset(); handleActivate(); stage.focus({ preventScroll: true }); window.scrollTo(0, 0); });
+  }
+
+  // 결과 그림 저장: 화면과 같은 그림에 이름·점수·한 줄을 얹은 1080x1080 PNG
+  function saveImage() {
+    var L = last, cv = document.createElement('canvas'), c = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+    var col = function (k) { return css.getPropertyValue(k).trim(); }, W = 360;
+    cv.width = cv.height = 1080; c.scale(3, 3);
+    c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, W);
+    c.strokeStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(8, 8, W - 16, W - 16);
+    function line(s, size, y, f) {
+      c.textAlign = 'center'; c.fillStyle = col('--camp-ink');
+      do { c.font = size + 'px ' + col(f || '--font-d'); size--; } while (c.measureText(s).width > W - 44 && size > 9);
+      c.fillText(s, W / 2, y);
+    }
+    line(t('share_name'), 15, 34); line(t('band_' + bandOf(L.avg)), 26, 62); line(L.avg + ' ms', 34, 96);
+    c.save(); c.translate(18, 104); drawMap(c, W - 36, 194, L); c.restore();
+    line(lineText(L), 15, 318, '--font');
+    line('tools.stackfreeks.com/test/reaction-time', 12, 339, '--font');
+    cv.toBlob(function (bl) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'reaction-time-' + L.avg + 'ms.png'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      $('shareNote').textContent = t('save_done');
     });
-    showBest();
+  }
+
+  function playing(on) {
+    stage.hidden = progressEl.hidden = triesEl.hidden = $('grades').hidden = !on; result.hidden = on;
+    if (!on) $('yourBest').hidden = true;
   }
 
   function reset() {
@@ -458,14 +616,21 @@ window.SF_PAGE_I18N = {
     clearGreenTimer();
     times = [];
     attempt = 0;
+    early = 0;
     state = 'idle';
+    playing(true);
     stage.className = 'stage idle';
     stage.innerHTML =
-      '<div class="stage-big" id="stageBig">' + t('st_idle_big') + '</div>' +
-      '<div class="stage-sub" id="stageSub">' + t('st_idle_sub') + '</div>';
-    bigEl = document.getElementById('stageBig');
-    subEl = document.getElementById('stageSub');
+      '<div class="demo" aria-hidden="true"><div class="demo-box"></div><svg class="ico"><use href="/shared/icons.svg#i-mouse-pointer-click"/></svg>' +
+        '<div class="demo-drop"><div class="demo-ruler"></div><div class="demo-hand"></div><div class="demo-hand"></div></div></div>' +
+      '<div class="stage-sub">' + t('st_idle_sub') + '</div>' +
+      '<div class="btn btn-primary go-btn">' + t('btn_start') + '</div>';
+    // 등급표: 막대 길이 = 그 등급 끝에서 자가 떨어지는 거리
+    $('grades').innerHTML = RANGES.map(function (r, i) {
+      return '<li><b>' + t('band_' + i) + '</b><span>' + r + ' ms</span><i style="width:' + Math.min(100, drop(LIMITS[i] || 1000)) + '%"></i></li>';
+    }).join('');
     updateProgress();
+    showBest();
   }
 
   function handleActivate() {
@@ -481,7 +646,10 @@ window.SF_PAGE_I18N = {
         // clicked too early
         clearGreenTimer();
         state = 'tooSoon';
-        setStage('wait', t('st_toosoon_big'), t('st_toosoon_sub'));
+        early++;
+        setStage('wait early', t('st_toosoon_big'), t('st_toosoon_sub'));
+        stage.insertAdjacentHTML('afterbegin', '<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg>');
+        if (window.SFX) SFX.play('next');  // 테스트에는 실패 소리를 따로 두지 않는다(agents/sfx-artist.md §3)
         break;
       case 'tooSoon':
         startAttempt();
@@ -502,12 +670,14 @@ window.SF_PAGE_I18N = {
     if (state === 'finished') return;
     if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); handleActivate(); }
   });
+  window.addEventListener('resize', paint);
+  if (document.fonts) document.fonts.ready.then(paint);
 
   // init labels in current language
   reset();
-  showBest();
   document.addEventListener('sfLangChanged', function () {
     if (state === 'idle') reset();
+    else if (state === 'finished') renderResult();
     else updateProgress();
   });
 })();
