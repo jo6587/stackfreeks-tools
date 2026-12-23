@@ -31,246 +31,72 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* HEIC to JPG Converter — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    /* Quality slider */
-    .quality-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .quality-label {
-      font-size: 13px;
-      color: var(--text-2);
-      white-space: nowrap;
-    }
-    .quality-label strong {
-      color: var(--text-1);
-      font-weight: 500;
-    }
-    input[type="range"] {
-      flex: 1;
-      accent-color: var(--accent);
-      cursor: pointer;
-      height: 4px;
-    }
-    .quality-value {
-      font-size: 13px;
-      color: var(--accent-text);
-      font-weight: 600;
-      min-width: 36px;
-      text-align: right;
-    }
+    .hc { display: block; padding: 16px; }
+    .drop-zone { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 14px; border: 2px dashed var(--border-2); border-radius: var(--radius); cursor: pointer; }
+    .drop-zone:hover, .drop-zone.drag-over, .drop-zone:focus-within { border-color: var(--accent); background: var(--accent-soft); }
+    .drop-zone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .drop-zone > .ico { flex: none; width: 28px; height: 28px; color: var(--accent-text); }
+    .drop-title { color: var(--text-1); font-size: var(--fs-m); }
+    .drop-sub { color: var(--text-2); font-size: var(--fs-xs); }
+    .hc .error-text { margin-top: 10px; font-size: var(--fs-s); line-height: 1.5; overflow-wrap: anywhere; }
+    #retryBtn { margin-top: 10px; }
 
-    /* Drop zone */
-    .drop-zone {
-      border: 2px dashed var(--border-2);
-      border-radius: var(--radius);
-      padding: 48px 24px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-      margin-bottom: 20px;
-    }
-    .drop-zone:hover, .drop-zone.drag-over {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-    .drop-icon {
-      display: inline-flex;
-      margin-bottom: 12px;
-      color: var(--accent-text);
-    }
-    .drop-icon .ico { width: 32px; height: 32px; }
-    .drop-title {
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--text-1);
-      margin-bottom: 6px;
-    }
-    .drop-sub {
-      font-size: 13px;
-      color: var(--text-3);
-    }
-    .drop-btn {
-      display: inline-block;
-      margin-top: 16px;
-      background: var(--accent-strong);
-      color: var(--accent-fg);
-      font-size: 14px;
-      font-weight: 600;
-      padding: 10px 20px;
-      border-radius: var(--radius-s);
-      border: none;
-      cursor: pointer;
-      font-family: var(--font);
-      transition: background-color var(--t);
-    }
-    .drop-btn:hover { background: var(--accent-hover); }
+    /* The answer: the picture, its new size, and what each quality costs */
+    .hc-out { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-areas: "pic head" "pic bars" "pic act"; gap: 10px 22px; margin-top: 14px; }
+    .hc-pic { grid-area: pic; position: relative; height: 330px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface-2); overflow: hidden; }
+    .hc-pic img { width: 100%; height: 100%; object-fit: contain; }
+    .hc-tag { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border: 2px solid var(--camp-ink); border-radius: 6px; background: var(--butter); color: var(--camp-ink); font-size: 13px; }
+    .hc-head { grid-area: head; min-width: 0; }
+    .hc-head strong { display: block; font-family: var(--font-d); font-weight: 400; font-size: 36px; line-height: 1.15; }
+    .hc-head span { display: block; color: var(--text-2); font-size: var(--fs-s); line-height: 1.4; overflow-wrap: anywhere; }
+    .hc-bars { grid-area: bars; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .hc-bars > * { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 150px; padding: 4px 4px 5px; border: 2px solid transparent; border-radius: 8px; background: none; color: var(--text-1); font: inherit; font-size: 13px; line-height: 1.25; text-align: center; }
+    .hc-bars button { cursor: pointer; border-color: var(--border-2); background: var(--surface); }
+    .hc-bars button:hover { border-color: var(--line); }
+    .hc-bars button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+    .hc-bars i { display: block; min-height: 3px; margin: 3px 6px 4px; border-radius: 3px 3px 0 0; background: var(--border-2); }
+    .hc-bars button i { background: var(--orange); }
+    .hc-bars b { font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .hc-act { grid-area: act; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .hc-info { margin-top: 12px; color: var(--text-2); font-size: var(--fs-s); line-height: 1.55; }
+    .hc-info a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+    .hc-keep { display: flex; align-items: center; gap: 10px; color: var(--text-1); font-size: var(--fs-s); cursor: pointer; }
+    .hc-keep input { width: 20px; height: 20px; accent-color: var(--accent-strong); }
 
-    /* Results grid */
-    .results-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
+    .results-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 12px; }
+    .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    .result-card { display: grid; grid-template-columns: 72px minmax(0, 1fr) 44px 44px; gap: 8px; align-items: center; padding: 8px; border: 2px solid var(--border-2); border-radius: var(--radius); background: var(--surface); }
+    .result-card.on { border-color: var(--accent); }
+    .result-card button { display: grid; place-items: center; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--text-1); cursor: pointer; }
+    .result-card button:hover { background: var(--surface-2); }
+    .result-card .pick { height: 56px; overflow: hidden; }
+    .result-card .pick img { width: 72px; height: 56px; object-fit: cover; }
+    .result-card p { margin: 0; overflow: hidden; font-size: var(--fs-s); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+    .result-card p + p { color: var(--text-2); font-size: var(--fs-xs); white-space: normal; }
+    @media (max-width: 700px) {
+      .hc { padding: 12px; }
+      .drop-zone { gap: 10px; padding: 6px 10px; }
+      .drop-zone > .ico { width: 24px; height: 24px; }
+      .drop-title { font-size: 15px; line-height: 1.4; }
+      .hc-out { grid-template-columns: 104px minmax(0, 1fr); grid-template-areas: "pic head" "bars bars" "act act"; gap: 8px 12px; margin-top: 10px; }
+      .hc-pic { height: 84px; }
+      .hc-tag { left: 0; right: 0; bottom: 0; padding: 0 2px; border-width: 2px 0 0; border-radius: 0; font-size: 12px; text-align: center; }
+      .hc-head strong { font-size: 30px; }
+      .hc-head span { font-size: 13px; }
+      .hc-bars > * { height: 100px; }
+      .hc-act .btn { flex: 1; }
     }
-    .results-count {
-      font-size: 13px;
-      color: var(--text-2);
-    }
-    .btn-download-all {
-      display: none;
-      background: var(--surface-2);
-      border: 1px solid var(--border-2);
-      color: var(--text-1);
-      font-size: 13px;
-      font-weight: 500;
-      padding: 7px 16px;
-      border-radius: var(--radius-s);
-      cursor: pointer;
-      font-family: var(--font);
-      transition: border-color var(--t), color var(--t);
-    }
-    .btn-download-all:hover { border-color: var(--accent); color: var(--accent-text); }
-    .btn-download-all.visible { display: inline-block; }
-
-    .results-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 12px;
-    }
-
-    /* Result card */
-    .result-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    .result-card.converting {
-      border-color: var(--accent);
-    }
-    .result-card.error {
-      border-color: var(--danger);
-    }
-    .result-thumb {
-      width: 100%;
-      aspect-ratio: 4/3;
-      object-fit: cover;
-      display: block;
-      background: var(--surface-2);
-    }
-    .result-thumb-placeholder {
-      width: 100%;
-      aspect-ratio: 4/3;
-      background: var(--surface-2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-3);
-      font-size: 13px;
-    }
-    .spinner {
-      width: 24px;
-      height: 24px;
-      border: 2px solid var(--border-2);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      display: inline-block;
-      margin-right: 8px;
-      vertical-align: middle;
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-    .result-body {
-      padding: 12px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .result-filename {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-1);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .result-sizes {
-      font-size: 12px;
-      color: var(--text-3);
-    }
-    .result-sizes .size-after {
-      color: var(--success-fg);
-    }
-    .result-converting {
-      font-size: 12px;
-      color: var(--accent-text);
-      display: flex;
-      align-items: center;
-    }
-    .result-error {
-      font-size: 12px;
-      color: var(--danger);
-    }
-    .result-actions {
-      display: flex;
-      gap: 6px;
-      margin-top: auto;
-    }
-    .btn-download {
-      flex: 1;
-      background: var(--accent-strong);
-      color: var(--accent-fg);
-      font-size: 13px;
-      font-weight: 600;
-      padding: 8px 10px;
-      border-radius: var(--radius-s);
-      border: none;
-      cursor: pointer;
-      font-family: var(--font);
-      text-align: center;
-      transition: background-color var(--t);
-      text-decoration: none;
-      display: inline-block;
-    }
-    .btn-download:hover { background: var(--accent-hover); }
-    .btn-remove {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-3);
-      font-size: 12px;
-      padding: 7px 9px;
-      border-radius: var(--radius);
-      cursor: pointer;
-      font-family: var(--font);
-      transition: border-color 0.15s, color 0.15s;
-      line-height: 1;
-    }
-    .btn-remove:hover { border-color: var(--danger); color: var(--danger); }
-
-    @media (max-width: 600px) {
-      .results-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
-    }
-  
-    
-    /* sf.css gives every input 9px 12px padding; a range track must not get it */
-    .tool input[type="range"] { padding: 0; }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"HEIC to JPG Converter","description":"Convert HEIC photos to JPG free online. No upload to server — works in your browser. Supports batch conversion of multiple HEIC files.","url":"https://tools.stackfreeks.com/tools/heic-to-jpg/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a HEIC file?","acceptedAnswer":{"@type":"Answer","text":"HEIC (High Efficiency Image Container) is the default photo format used by iPhones since iOS 11. It uses the HEIF standard to store images at roughly half the file size of JPG while maintaining similar visual quality. Apple adopted it to save storage on devices, but the format is not universally supported outside the Apple ecosystem."}},{"@type":"Question","name":"Why can't I open HEIC files on Windows or Android?","acceptedAnswer":{"@type":"Answer","text":"Windows and Android do not natively support the HEIC format. On Windows 10/11 you can install the optional \"HEIC Image Extensions\" codec from the Microsoft Store, but many apps still don't recognize the format. On Android, most gallery apps simply don't support HEIC. Converting HEIC to JPG is the most reliable way to ensure broad compatibility across all platforms and devices."}},{"@type":"Question","name":"Does converting HEIC to JPG reduce quality?","acceptedAnswer":{"@type":"Answer","text":"There is a small, often imperceptible quality loss when converting HEIC to JPG, because JPG uses lossy compression. At the default 92% quality setting in this tool, the output is visually nearly identical to the original HEIC. You can increase the quality slider to 100% for a lossless-looking output, though the file size will be larger. HEIC files converted at 92% quality typically produce JPGs that are 10–30% larger in file size than the original HEIC."}},{"@type":"Question","name":"Is this HEIC converter free with no file size limit?","acceptedAnswer":{"@type":"Answer","text":"Yes. This tool is completely free and there is no file size limit. Since conversion runs entirely in your browser using the heic2any library, the only limit is the available memory in your device. You can convert large RAW-quality HEIC photos from any iPhone model without restrictions and without creating an account."}},{"@type":"Question","name":"Can I convert multiple HEIC files at once?","acceptedAnswer":{"@type":"Answer","text":"Yes. Click the drop zone and select multiple files at once (hold Shift or Cmd/Ctrl to multi-select), or drag a batch of HEIC files onto the drop zone. Each file is converted in parallel and displays its own preview card. Once all conversions are done, the \"Download All\" button appears for one-click batch export."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a HEIC file?","acceptedAnswer":{"@type":"Answer","text":"HEIC (High Efficiency Image Container) is the default photo format used by iPhones since iOS 11. It uses the HEIF standard to store images at roughly half the file size of JPG while maintaining similar visual quality. Apple adopted it to save storage on devices, but the format is not universally supported outside the Apple ecosystem."}},{"@type":"Question","name":"Why can't I open HEIC files on Windows or Android?","acceptedAnswer":{"@type":"Answer","text":"Many programs and websites cannot read HEIC, and no version of Chrome, Edge or Firefox shows it. Windows needs an extension from the Microsoft Store before its Photos app can open one. Android can read HEIC since Android 9, but only if the phone maker included it. A JPG opens almost everywhere."}},{"@type":"Question","name":"Does converting HEIC to JPG reduce quality?","acceptedAnswer":{"@type":"Answer","text":"A little, because JPG throws away some detail each time it is saved. At 92% most people cannot see the difference. The JPG is often larger than the HEIC, because HEIC packs photos more tightly. The bars show the exact sizes for your own photo."}},{"@type":"Question","name":"Is this HEIC converter free with no file size limit?","acceptedAnswer":{"@type":"Answer","text":"Yes, it is free and there is no limit set by us. The photos are converted by your own device, so its memory is the real limit. A photo that is too large for your browser gets a message that says so."}},{"@type":"Question","name":"Can I convert multiple HEIC files at once?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose several files, or drag them all onto the box. They are converted one after another, and a file that fails does not stop the others. With two or more JPGs, the Download all button puts them in one ZIP file. Files with the same name get a number, so none is lost."}},{"@type":"Question","name":"Does the JPG keep the date and location of the photo?","acceptedAnswer":{"@type":"Answer","text":"The date, time and camera model stay if the box is ticked. The location of a HEIC photo is never copied. One exception: a file that was already a JPG inside is returned unchanged, so it still has everything it had, including the location."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -315,38 +141,41 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap">
-  <div class="quality-row">
-        <label class="quality-label" for="qualitySlider">
-          <span data-i18n="quality_label">JPG Quality</span>:
-        </label>
-        <input type="range" id="qualitySlider" min="0.7" max="1.0" step="0.01" value="0.92" />
-        <span class="quality-value" id="qualityDisplay">92%</span>
+  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap ui44">
+    <div class="card hc">
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".heic,.HEIC,.heif,.HEIF,.hif,image/heic,image/heif" multiple aria-label="Choose HEIC files" data-i18n-aria="convert_btn" />
+        <svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-images"/></svg>
+        <div>
+          <div class="drop-title" id="dropTitle" role="status">Choose HEIC files or drop them here</div>
+          <div class="drop-sub" data-i18n="x_drop_sub">Many at once is fine. Stays on your device.</div>
+        </div>
       </div>
+      <div class="error-text" id="inErr" role="alert" hidden></div>
+      <button type="button" class="btn btn-secondary" id="retryBtn" data-i18n="x_retry" hidden>Try again</button>
 
-      <!-- Drop zone -->
-      <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="Drop HEIC files here or click to select" data-i18n-aria="x_drop_heic_files_here_or_click_to_select">
-        <span class="drop-icon"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-images"/></svg></span>
-        <div class="lang-en">
-          <p class="drop-title">Drop HEIC files here or click to select</p>
-          <p class="drop-sub">Supports .heic and .heif files · Batch conversion supported</p>
+      <div class="hc-out">
+        <div class="hc-pic"><img id="pic" alt="" hidden /><span class="hc-tag" id="sampleTag" data-i18n="x_sample">Sample photo</span></div>
+        <div class="hc-head" aria-live="polite"><strong id="big">…</strong><span id="small"></span></div>
+        <div class="hc-bars" id="bars" role="group" aria-label="JPG quality" data-i18n-aria="quality_label"></div>
+        <div class="hc-act">
+          <button type="button" class="btn btn-primary" id="dlTop" disabled><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-download"/></svg><span data-i18n="download_btn">Download JPG</span></button>
+          <button type="button" class="btn btn-secondary" id="moreBtn" hidden></button>
         </div>
-        <div class="lang-ko">
-          <p class="drop-title">HEIC 파일을 여기 드롭하거나 클릭하여 선택</p>
-          <p class="drop-sub">.heic 및 .heif 파일 지원 · 여러 파일 일괄 변환 가능</p>
-        </div>
-        <button class="drop-btn" type="button" onclick="document.getElementById('fileInput').click()" data-i18n="convert_btn">Choose HEIC files</button>
       </div>
-      <input type="file" id="fileInput" accept=".heic,.HEIC,.heif,.HEIF,image/heic,image/heif" multiple style="display:none" />
+      <div class="hc-info">
+        <label class="hc-keep"><input type="checkbox" id="keep" checked /><span data-i18n="x_keep">Keep the date and camera in the JPG</span></label>
+        <p id="info"></p>
+      </div>
+    </div>
 
-      <!-- Results area -->
-      <div id="resultsSection" style="display:none;">
-        <div class="results-header">
-          <span class="results-count" id="resultsCount"></span>
-          <button class="btn-download-all" id="downloadAllBtn" data-i18n="download_all_btn">Download All</button>
-        </div>
-        <div class="results-grid" id="resultsGrid"></div>
+    <div id="resultsSection" hidden>
+      <div class="results-header">
+        <span id="resultsCount"></span>
+        <button type="button" class="btn btn-primary" id="downloadAllBtn"></button>
       </div>
+      <div class="results-grid" id="resultsGrid"></div>
+    </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -373,40 +202,75 @@
 
     <div class="guide-grid lang-en">
       <div class="guide-card">
-        <h3>1. Select your HEIC file(s)</h3>
-        <p>Click the drop zone or drag &amp; drop one or more .heic files from your device directly onto the page.</p>
+        <h3>1. Choose your HEIC files</h3>
+        <p>Tap the dashed box, or drag one or more .heic files onto it. The sample photo makes way for yours.</p>
       </div>
       <div class="guide-card">
-        <h3>2. Adjust quality if needed</h3>
-        <p>The default 92% quality is ideal for most uses — sharp detail with reasonable file size. Slide lower to reduce size further.</p>
+        <h3>2. Pick a quality</h3>
+        <p>The bars show the real size of your photo at each quality. 92% looks the same as the original to most eyes. Pick a lower one for a smaller file.</p>
       </div>
       <div class="guide-card">
-        <h3>3. Preview the converted JPG</h3>
-        <p>Each converted image appears as a card with a thumbnail preview and before/after file size comparison.</p>
+        <h3>3. Check the photo info</h3>
+        <p>The line under the button says what the JPG will carry. The date and camera can stay. The location of a HEIC photo is always left out.</p>
       </div>
       <div class="guide-card">
-        <h3>4. Download your files</h3>
-        <p>Click Download on each card, or use Download All for batch export. Files stay in your browser — nothing is uploaded to any server.</p>
+        <h3>4. Download</h3>
+        <p>Save one JPG, or all of them in one ZIP file. Nothing is uploaded to any server.</p>
       </div>
     </div>
 
     <div class="guide-grid lang-ko">
       <div class="guide-card">
-        <h3>1. HEIC 파일 선택</h3>
-        <p>드롭 존을 클릭하거나 .heic 파일을 드래그 앤 드롭하세요. 여러 파일을 동시에 선택할 수 있습니다.</p>
+        <h3>1. HEIC 파일 고르기</h3>
+        <p>점선 상자를 누르거나 .heic 파일을 끌어다 놓으세요. 여러 장도 돼요. 예시 사진은 사라져요.</p>
       </div>
       <div class="guide-card">
-        <h3>2. 품질 조정 (선택사항)</h3>
-        <p>기본값 92%는 선명도와 파일 크기의 균형이 좋습니다. 파일 크기를 줄이려면 슬라이더를 낮게 조정하세요.</p>
+        <h3>2. 품질 고르기</h3>
+        <p>막대는 내 사진을 그 품질로 저장했을 때의 실제 크기예요. 92%면 눈으로는 원본과 거의 같아요. 더 작은 파일이 필요하면 낮은 품질을 고르세요.</p>
       </div>
       <div class="guide-card">
-        <h3>3. 변환된 JPG 미리보기</h3>
-        <p>변환된 각 이미지가 썸네일 미리보기와 변환 전후 파일 크기 비교와 함께 카드로 표시됩니다.</p>
+        <h3>3. 사진 정보 확인</h3>
+        <p>단추 아래 줄에서 JPG에 무엇이 담기는지 볼 수 있어요. 날짜와 카메라는 남길 수 있고, HEIC 사진의 위치는 언제나 빼요.</p>
       </div>
       <div class="guide-card">
         <h3>4. 다운로드</h3>
-        <p>각 카드에서 개별 다운로드하거나 '전체 다운로드' 버튼으로 일괄 내보내기 하세요. 파일은 서버에 업로드되지 않습니다.</p>
+        <p>한 장씩 저장하거나 ZIP 하나로 모두 받으세요. 파일은 서버에 올라가지 않아요.</p>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">What happens to your photo</h2>
+      <ul>
+        <li>The file is read by its first bytes, not by its name. A JPG that was only renamed to .heic is given back unchanged with the right name.</li>
+        <li>The open-source <a href="https://github.com/alexcorvi/heic2any" target="_blank" rel="noopener">heic2any</a> package, which contains <a href="https://github.com/strukturag/libheif" target="_blank" rel="noopener">libheif</a>, opens the HEIC inside your browser. The 1.3 MB program comes from cdn.jsdelivr.net. Your photo is not sent there.</li>
+        <li>iPhones save photos in the wide <a href="https://developer.mozilla.org/en-US/docs/Web/API/ImageData/colorSpace" target="_blank" rel="noopener">Display P3</a> colours. This tool changes them to sRGB, the colours most apps expect from a JPG.</li>
+        <li>The sizes on the bars are the sizes of four real JPG files, not guesses.</li>
+      </ul>
+      <h3>When this tool is not enough</h3>
+      <ul>
+        <li>10-bit HEIF files, such as HDR photos from some cameras, are refused. Turning them into a JPG needs other software.</li>
+        <li>A JPG has no transparency and no HDR brightness. Clear areas become white. A Live Photo keeps its video in a separate file, so only the still photo is here.</li>
+        <li>Very large photos (48 megapixels) need a lot of memory. If a phone fails, use a computer.</li>
+        <li>No converting next time: on the iPhone open Settings, Camera, Formats and choose Most Compatible (<a href="https://support.apple.com/en-us/116944" target="_blank" rel="noopener">Apple Support</a>). New photos are then JPG.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>사진이 어떻게 바뀌나요</h2>
+      <ul>
+        <li>파일 이름이 아니라 앞부분의 내용으로 형식을 알아내요. 이름만 .heic로 바뀐 JPG는 내용을 그대로 두고 이름만 바로잡아 돌려줘요.</li>
+        <li>오픈소스 <a href="https://github.com/alexcorvi/heic2any" target="_blank" rel="noopener">heic2any</a>에 든 <a href="https://github.com/strukturag/libheif" target="_blank" rel="noopener">libheif</a>가 브라우저 안에서 HEIC를 열어요. 1.3MB짜리 프로그램은 cdn.jsdelivr.net에서 받아 와요. 사진은 그곳으로 보내지 않아요.</li>
+        <li>아이폰은 색 범위가 넓은 <a href="https://developer.mozilla.org/en-US/docs/Web/API/ImageData/colorSpace" target="_blank" rel="noopener">Display P3</a>로 사진을 저장해요. 이 도구는 대부분의 앱이 JPG에서 기대하는 sRGB 색으로 바꿔요.</li>
+        <li>막대에 적힌 크기는 실제로 만든 JPG 네 개의 크기예요. 어림값이 아니에요.</li>
+      </ul>
+      <h3>이 도구로 안 되는 경우</h3>
+      <ul>
+        <li>일부 카메라의 HDR 사진 같은 10비트 HEIF는 받지 않아요. 다른 프로그램으로 바꿔야 해요.</li>
+        <li>JPG에는 투명한 부분과 HDR 밝기가 없어요. 투명한 곳은 흰색이 돼요. 라이브 포토의 영상은 다른 파일에 있어서 여기서는 멈춘 사진만 바꿔요.</li>
+        <li>아주 큰 사진(4800만 화소)은 메모리가 많이 필요해요. 휴대폰에서 안 되면 컴퓨터에서 해 보세요.</li>
+        <li>다음부터 변환하지 않으려면 아이폰 설정 → 카메라 → 포맷에서 "높은 호환성"을 고르세요(<a href="https://support.apple.com/en-us/116944" target="_blank" rel="noopener">Apple 지원</a>). 새 사진이 JPG로 저장돼요.</li>
+      </ul>
     </div>
   </section>
 
@@ -424,19 +288,23 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Why can't I open HEIC files on Windows or Android?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Windows and Android do not natively support the HEIC format. On Windows 10/11 you can install the optional "HEIC Image Extensions" codec from the Microsoft Store, but many apps still don't recognize the format. On Android, most gallery apps simply don't support HEIC. Converting HEIC to JPG is the most reliable way to ensure broad compatibility across all platforms and devices.</div>
+        <div class="faq-a">Many programs and websites cannot read HEIC, and no version of Chrome, Edge or Firefox shows it. Windows needs an extension from the Microsoft Store before its Photos app can open one. Android can read HEIC since Android 9, but only if the phone maker included it. A JPG opens almost everywhere.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Does converting HEIC to JPG reduce quality?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">There is a small, often imperceptible quality loss when converting HEIC to JPG, because JPG uses lossy compression. At the default 92% quality setting in this tool, the output is visually nearly identical to the original HEIC. You can increase the quality slider to 100% for a lossless-looking output, though the file size will be larger. HEIC files converted at 92% quality typically produce JPGs that are 10–30% larger in file size than the original HEIC.</div>
+        <div class="faq-a">A little, because JPG throws away some detail each time it is saved. At 92% most people cannot see the difference. The JPG is often larger than the HEIC, because HEIC packs photos more tightly. The bars show the exact sizes for your own photo.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Is this HEIC converter free with no file size limit?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes. This tool is completely free and there is no file size limit. Since conversion runs entirely in your browser using the heic2any library, the only limit is the available memory in your device. You can convert large RAW-quality HEIC photos from any iPhone model without restrictions and without creating an account.</div>
+        <div class="faq-a">Yes, it is free and there is no limit set by us. The photos are converted by your own device, so its memory is the real limit. A photo that is too large for your browser gets a message that says so.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can I convert multiple HEIC files at once?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes. Click the drop zone and select multiple files at once (hold Shift or Cmd/Ctrl to multi-select), or drag a batch of HEIC files onto the drop zone. Each file is converted in parallel and displays its own preview card. Once all conversions are done, the "Download All" button appears for one-click batch export.</div>
+        <div class="faq-a">Yes. Choose several files, or drag them all onto the box. They are converted one after another, and a file that fails does not stop the others. With two or more JPGs, the Download all button puts them in one ZIP file. Files with the same name get a number, so none is lost.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Does the JPG keep the date and location of the photo?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">The date, time and camera model stay if the box is ticked. The location of a HEIC photo is never copied. One exception: a file that was already a JPG inside is returned unchanged, so it still has everything it had, including the location.</div>
       </div>
     </div>
 
@@ -447,19 +315,23 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Windows나 Android에서 HEIC를 열 수 없는 이유는?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Windows와 Android는 HEIC 포맷을 기본적으로 지원하지 않습니다. Windows 10/11에서는 Microsoft Store에서 'HEIC 이미지 확장' 코덱을 설치할 수 있지만, 많은 앱에서 여전히 인식하지 못합니다. Android 갤러리 앱도 대부분 HEIC를 지원하지 않습니다. HEIC를 JPG로 변환하는 것이 모든 플랫폼에서 호환성을 보장하는 가장 확실한 방법입니다.</div>
+        <div class="faq-a">많은 프로그램과 웹사이트가 HEIC를 읽지 못하고, Chrome·Edge·Firefox도 HEIC를 보여 주지 않아요. Windows는 Microsoft Store에서 확장 프로그램을 받아야 사진 앱으로 열 수 있어요. Android는 9부터 읽을 수 있지만 제조사가 넣은 폰에서만 돼요. JPG는 거의 어디서나 열려요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>HEIC를 JPG로 변환하면 화질이 떨어지나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">JPG가 손실 압축을 사용하기 때문에 약간의 화질 저하가 있을 수 있지만, 기본값 92% 품질에서는 육안으로 거의 구별할 수 없습니다. 슬라이더를 100%로 올리면 더 큰 파일 크기지만 최상의 화질을 얻을 수 있습니다. 92% 품질로 변환된 JPG는 원본 HEIC보다 파일 크기가 10~30% 정도 커지는 경향이 있습니다.</div>
+        <div class="faq-a">조금 떨어져요. JPG는 저장할 때마다 세밀한 부분을 조금 버리거든요. 92%에서는 대부분 차이를 알아보지 못해요. HEIC가 사진을 더 촘촘히 담기 때문에 JPG가 더 큰 경우가 많아요. 막대에서 내 사진의 정확한 크기를 볼 수 있어요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>파일 크기 제한 없이 무료인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네, 완전히 무료이며 파일 크기 제한이 없습니다. 변환이 heic2any 라이브러리를 사용하여 브라우저에서 직접 실행되므로, 유일한 제한은 기기의 가용 메모리입니다. 어떤 iPhone 모델의 고화질 HEIC 사진도 계정 생성 없이 제한 없이 변환할 수 있습니다.</div>
+        <div class="faq-a">네, 무료이고 우리가 정한 크기 제한은 없어요. 내 기기가 직접 변환하기 때문에 기기의 메모리가 실제 한계예요. 브라우저가 감당하지 못하는 사진은 그렇다고 알려 드려요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>여러 HEIC 파일을 한 번에 변환할 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네. 드롭 존을 클릭하고 Shift 또는 Cmd/Ctrl을 누른 채 여러 파일을 선택하거나, HEIC 파일을 드롭 존으로 일괄 드래그하세요. 각 파일이 병렬로 변환되며 개별 미리보기 카드로 표시됩니다. 모든 변환이 완료되면 '전체 다운로드' 버튼이 나타납니다.</div>
+        <div class="faq-a">네. 여러 파일을 고르거나 한꺼번에 끌어다 놓으세요. 한 장씩 차례로 변환하고, 하나가 실패해도 나머지는 계속돼요. JPG가 두 장 이상이면 "모두 다운로드"로 ZIP 하나에 담아 받아요. 이름이 같은 파일에는 번호를 붙여서 빠지는 파일이 없어요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>사진의 날짜와 위치가 JPG에 남나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">상자를 체크하면 찍은 날짜와 시각, 카메라 이름이 남아요. HEIC 사진의 위치는 절대 옮기지 않아요. 예외가 하나 있어요. 속이 이미 JPG인 파일은 그대로 돌려주기 때문에 위치를 포함해 원래 있던 정보가 모두 남아 있어요.</div>
       </div>
     </div>
   </section>
@@ -517,7 +389,6 @@
   <script>
     window.SF_PAGE_I18N = {
       en: {
-        x_was_jpg: "This file was already a JPG inside, so it was saved unchanged with the right name.",
         cat_image: "Image Tools",
         more_tools: "More image tools",
         all_in_cat: "All Image Tools tools",
@@ -527,23 +398,50 @@
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
         nav_back: '← All Tools',
-        drop_label: 'Drop HEIC files here or click to select',
-        convert_btn: 'Choose HEIC files',
-        download_btn: 'Download JPG',
-        download_all_btn: 'Download All',
-        quality_label: 'JPG Quality',
-        converting_label: 'Converting…',
-        done_label: 'Done',
         vultr_label: 'Sponsor',
         vultr_title: 'Get started on Vultr',
         vultr_sub: 'Get $300 free credit — valid for 30 days',
         vultr_cta: 'Claim your credit →',
         footer_copy: '© 2026 StackFreeks',
-        x_drop_heic_files_here_or_click_to_select: "Drop HEIC files here or click to select",
-        x_heic_fail: "Conversion failed. Please check this is a valid HEIC file."
+        convert_btn: "Choose HEIC files",
+        quality_label: "JPG quality",
+        download_btn: "Download JPG",
+        x_drop: "Choose HEIC files or drop them here",
+        x_drop_sub: "Many at once is fine. Stays on your device.",
+        x_sample: "Sample photo",
+        x_retry: "Try again",
+        x_busy: "Converting {i} of {n}…",
+        x_wait: "Converting…",
+        x_none: "No JPG yet",
+        x_jpg: "{s} JPG",
+        x_px: "{w} × {h} pixels",
+        x_was: "was {s} {k}",
+        x_keep: "Keep the date and camera in the JPG",
+        x_p_date: "date ({v})",
+        x_p_cam: "camera ({v})",
+        x_p_gps: "location",
+        x_i_in: "In this JPG: {v}.",
+        x_i_out: "Left out: {v}.",
+        x_i_no: "The original has no date, camera or location to copy.",
+        x_i_same: "Unchanged, so it still has: {v}.",
+        x_i_gps: "Remove it with the EXIF remover",
+        x_white: "Transparent areas are now white.",
+        x_was_jpg: "This file was already a JPG inside, so it is saved unchanged with the right name.",
+        x_was_other: "This file was a {k} inside, not a HEIC. It is a real JPG now.",
+        x_more: "Get the other {n} pictures in this file",
+        x_more1: "Get the other picture in this file",
+        x_all: "Download all {n} (ZIP)",
+        x_count: "{n} JPGs ready",
+        x_show: "Show",
+        x_save: "Download",
+        x_e_empty: "the file is empty (0 bytes). Copy it from the phone again. If it is in iCloud, let it finish downloading first.",
+        x_e_cut: "the file is cut off. At least {a} is missing at the end. Copy it from the phone again.",
+        x_e_video: "this is a video, not a photo. For a Live Photo, choose the .heic file next to it.",
+        x_e_ten: "this is a 10-bit HEIF, which this tool cannot convert correctly. Open it in the camera maker's app or a photo editor and export a JPG there.",
+        x_e_big: "the photo is too large for this browser. Try it on a computer.",
+        x_e_lib: "the converter (1.3 MB from cdn.jsdelivr.net) did not load. Check your connection or ad blocker, then try again."
       },
       ko: {
-        x_was_jpg: "속이 이미 JPG인 파일이라, 내용은 그대로 두고 이름만 바르게 저장해요.",
         cat_image: "이미지 도구",
         more_tools: "이미지 툴 더 보기",
         all_in_cat: "이미지 도구 전체",
@@ -553,326 +451,496 @@
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
         nav_back: '← 전체 툴',
-        drop_label: 'HEIC 파일을 여기 드롭하거나 클릭하여 선택',
-        convert_btn: 'HEIC 파일 선택',
-        download_btn: 'JPG 다운로드',
-        download_all_btn: '전체 다운로드',
-        quality_label: 'JPG 품질',
-        converting_label: '변환 중…',
-        done_label: '완료',
         vultr_label: '스폰서',
         vultr_title: 'Vultr로 시작하세요',
         vultr_sub: '$300 무료 크레딧 — 가입 후 30일 유효',
         vultr_cta: '크레딧 받기 →',
         footer_copy: '© 2026 StackFreeks',
-        x_drop_heic_files_here_or_click_to_select: "HEIC 파일을 끌어다 놓거나 클릭해서 선택하세요",
-        x_heic_fail: "변환에 실패했습니다. 올바른 HEIC 파일인지 확인하세요."
+        convert_btn: "HEIC 파일 고르기",
+        quality_label: "JPG 품질",
+        download_btn: "JPG 다운로드",
+        x_drop: "HEIC 파일을 고르거나 여기에 놓으세요",
+        x_drop_sub: "여러 장도 돼요. 사진은 내 기기에만 있어요.",
+        x_sample: "예시 사진",
+        x_retry: "다시 시도",
+        x_busy: "{n}장 중 {i}번째 변환 중…",
+        x_wait: "변환 중…",
+        x_none: "아직 JPG가 없어요",
+        x_jpg: "JPG {s}",
+        x_px: "{w} × {h} 픽셀",
+        x_was: "원래 {k} {s}",
+        x_keep: "날짜와 카메라를 JPG에 남기기",
+        x_p_date: "날짜({v})",
+        x_p_cam: "카메라({v})",
+        x_p_gps: "위치",
+        x_i_in: "이 JPG에 담긴 정보: {v}.",
+        x_i_out: "뺀 정보: {v}.",
+        x_i_no: "원본에 옮길 날짜·카메라·위치 정보가 없어요.",
+        x_i_same: "그대로 저장해서 남아 있는 정보: {v}.",
+        x_i_gps: "EXIF 제거기로 지우기",
+        x_white: "투명한 부분은 흰색이 됐어요.",
+        x_was_jpg: "속이 이미 JPG인 파일이라, 내용은 그대로 두고 이름만 바르게 저장해요.",
+        x_was_other: "속이 HEIC가 아니라 {k}인 파일이었어요. 이제 진짜 JPG예요.",
+        x_more: "이 파일에 든 다른 사진 {n}장도 받기",
+        x_more1: "이 파일에 든 다른 사진도 받기",
+        x_all: "모두 다운로드 ({n}장, ZIP)",
+        x_count: "JPG {n}장 준비됨",
+        x_show: "보기",
+        x_save: "다운로드",
+        x_e_empty: "빈 파일이에요(0바이트). 휴대폰에서 다시 복사해 주세요. iCloud 사진이면 내려받기가 끝난 뒤에 하세요.",
+        x_e_cut: "파일이 중간에 잘렸어요. 끝에서 적어도 {a}만큼 모자라요. 휴대폰에서 다시 복사해 주세요.",
+        x_e_video: "사진이 아니라 영상이에요. 라이브 포토라면 같이 있는 .heic 파일을 골라 주세요.",
+        x_e_ten: "10비트 HEIF라 이 도구로는 바르게 바꿀 수 없어요. 카메라 회사 앱이나 사진 편집 프로그램에서 열어 JPG로 내보내 주세요.",
+        x_e_big: "사진이 너무 커서 이 브라우저가 처리하지 못했어요. 컴퓨터에서 해 보세요.",
+        x_e_lib: "변환 프로그램(1.3MB, cdn.jsdelivr.net)을 받지 못했어요. 인터넷 연결이나 광고 차단기를 확인하고 다시 시도해 주세요."
       }
     };
   </script>
 
-  <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js" integrity="sha384-OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script src="/shared/img-kind.js?v=20261223a"></script>
   <script>
     (function () {
-      const dropZone = document.getElementById('dropZone');
-      const fileInput = document.getElementById('fileInput');
-      const resultsSection = document.getElementById('resultsSection');
-      const resultsGrid = document.getElementById('resultsGrid');
-      const resultsCount = document.getElementById('resultsCount');
-      const downloadAllBtn = document.getElementById('downloadAllBtn');
-      const qualitySlider = document.getElementById('qualitySlider');
-      const qualityDisplay = document.getElementById('qualityDisplay');
+      const $ = id => document.getElementById(id);
+      const fill = (key, o) => sfT(key).replace(/\{(\w+)\}/g, (m, k) => o[k]);
+      const QUALITIES = [60, 80, 92, 100];
+      let quality = 92, shown = null, waiting = [], errs = [];
+      const items = [], queue = [];
+      let done = 0, total = 0, running = false, busy = false; // busy: a file of the visitor is being converted
 
-      // Track all converted results for Download All
-      const convertedFiles = []; // { url, filename }
-
-      // Quality slider display
-      qualitySlider.addEventListener('input', function () {
-        qualityDisplay.textContent = Math.round(this.value * 100) + '%';
-      });
-
-      // Drop zone interactions
-      dropZone.addEventListener('click', function (e) {
-        if (e.target.tagName !== 'BUTTON') {
-          fileInput.click();
-        }
-      });
-      dropZone.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
-      });
-
-      dropZone.addEventListener('dragenter', function (e) { e.preventDefault(); dropZone.classList.add('drag-over'); });
-      dropZone.addEventListener('dragover', function (e) { e.preventDefault(); dropZone.classList.add('drag-over'); });
-      dropZone.addEventListener('dragleave', function (e) {
-        if (!dropZone.contains(e.relatedTarget)) dropZone.classList.remove('drag-over');
-      });
-      dropZone.addEventListener('drop', function (e) {
-        e.preventDefault();
-        dropZone.classList.remove('drag-over');
-        handleFiles(e.dataTransfer.files);
-      });
-
-      fileInput.addEventListener('change', function () {
-        if (this.files.length) handleFiles(this.files);
-        this.value = ''; // reset so same file can be re-selected
-      });
-
-      function formatBytes(bytes) {
-        if (bytes < 1024) return bytes + ' B';
-        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      function size(n) {
+        if (n < 1024) return n + ' B';
+        if (n < 1048576) return (n / 1024).toFixed(n < 102400 ? 1 : 0) + ' KB';
+        return (n / 1048576).toFixed(2) + ' MB';
       }
 
-      function getLang() {
-        return (window.sfLang && window.sfLang.current) || 'en';
-      }
-
-      function t(key) {
-        const lang = getLang();
-        const pageI18n = window.SF_PAGE_I18N || {};
-        return (pageI18n[lang] && pageI18n[lang][key]) || key;
-      }
-
-      function handleFiles(fileList) {
-        const files = Array.from(fileList);
-        if (!files.length) return;
-
-        resultsSection.style.display = 'block';
-        updateResultsCount();
-
-        files.forEach(function (file) {
-          processFile(file);
+      // ─── The decoder: libheif inside heic2any 0.0.4 ─────────────────────────
+      // heic2any itself treats every photo as limited-range BT.601 and reuses one worker for all files.
+      // iPhone photos are full range, so only its libheif is used here, in a fresh worker for each photo.
+      let lib = null;
+      function loadLib() {
+        return lib = lib || new Promise(function (ok, no) {
+          const Real = window.Worker, tag = document.createElement('script');
+          let src = '';
+          window.Worker = function (u) { src = u; };
+          tag.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+          tag.integrity = 'sha384-OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL';
+          tag.crossOrigin = 'anonymous';
+          tag.referrerPolicy = 'no-referrer';
+          tag.onload = tag.onerror = function () {
+            window.Worker = Real;
+            tag.remove();
+            if (src) ok(src); else { lib = null; no({ key: 'x_e_lib' }); }
+          };
+          document.head.append(tag);
         });
       }
 
-      async function processFile(file) {
-        const quality = parseFloat(qualitySlider.value);
-        const card = createConvertingCard(file.name, file.size);
-        resultsGrid.appendChild(card);
-        updateResultsCount();
-
-        try {
-          // Read as ArrayBuffer, create Blob for heic2any
-          const arrayBuffer = await file.arrayBuffer();
-          const kind = SF_IMG.kindOf(new Uint8Array(arrayBuffer));
-          if (kind !== 'HEIC' && kind !== 'JPG') throw { why: SF_IMG.why(kind, 'HEIC, HEIF') };
-          const blob = new Blob([arrayBuffer], { type: kind === 'JPG' ? 'image/jpeg' : 'image/heic' });
-
-          // Phones and chat apps sometimes put a plain JPG in a file named .heic
-          const jpgBlob = kind === 'JPG' ? blob : await heic2any({
-            blob: blob,
-            toType: 'image/jpeg',
-            quality: quality
-          });
-
-          // heic2any may return an array for multi-frame HEICs
-          const outputBlob = Array.isArray(jpgBlob) ? jpgBlob[0] : jpgBlob;
-          const objectUrl = URL.createObjectURL(outputBlob);
-          const baseName = file.name.replace(/\.[^.]+$/, '');
-          const downloadName = baseName + '.jpg';
-
-          // Track for Download All
-          convertedFiles.push({ url: objectUrl, filename: downloadName, card: card });
-
-          updateCardSuccess(card, objectUrl, downloadName, file.size, outputBlob.size, function () {
-            // on remove: revoke object URL and remove from convertedFiles
-            URL.revokeObjectURL(objectUrl);
-            const idx = convertedFiles.findIndex(function (f) { return f.card === card; });
-            if (idx !== -1) convertedFiles.splice(idx, 1);
-            card.remove();
-            updateResultsCount();
-            updateDownloadAllBtn();
-          });
-          if (kind === 'JPG') {
-            const note = document.createElement('p');
-            note.className = 'result-sizes';
-            note.dataset.i18n = 'x_was_jpg';
-            note.textContent = sfT('x_was_jpg');
-            card.querySelector('.result-sizes').after(note);
+      function decodeWorker() { // runs inside the worker
+        onmessage = function (e) {
+          const q = e.data;
+          importScripts(q.lib);
+          const dec = new libheif.HeifDecoder(), all = dec.decode(q.buf);
+          const ids = all.length ? libheif.heif_js_context_get_list_of_top_level_image_IDs(dec.decoder) : [];
+          const alphaAt = ids.indexOf(q.alpha), pics = ids.map((id, i) => i).filter(i => i !== alphaAt);
+          const first = Math.max(0, pics.findIndex(i => ids[i] === q.main));
+          pics.unshift(pics.splice(first, 1)[0]); // the main picture comes first
+          const im = all[pics[q.pick]], w = im.get_width(), h = im.get_height(), d = im.data;
+          let a = null;
+          if (q.pick === 0 && alphaAt >= 0) { const m = all[alphaAt]; if (m.get_width() === w && m.get_height() === h) a = m.data; }
+          const out = new Uint8ClampedArray(w * h * 4), cw = Math.ceil(w / 2), u0 = w * h, v0 = u0 + cw * Math.ceil(h / 2);
+          const c = q.color, kg = 1 - c.kr - c.kb, y0 = c.full ? 0 : 16, ys = c.full ? 1 : 255 / 219, cs = c.full ? 1 : 255 / 224;
+          const rv = 2 * (1 - c.kr) * cs, bu = 2 * (1 - c.kb) * cs, gu = bu * c.kb / kg, gv = rv * c.kr / kg;
+          let clear = false;
+          for (let y = 0, p = 0, o = 0; y < h; y++) {
+            const row = (y >> 1) * cw;
+            for (let x = 0; x < w; x++, p++, o += 4) {
+              const Y = (d[p] - y0) * ys, U = d[u0 + row + (x >> 1)] - 128, V = d[v0 + row + (x >> 1)] - 128;
+              out[o] = Y + rv * V; out[o + 1] = Y - gu * U - gv * V; out[o + 2] = Y + bu * U; out[o + 3] = 255;
+              if (a && a[p] < 255) { // a JPG has no transparency: put the picture on white
+                clear = true;
+                const k = a[p] / 255;
+                for (let j = 0; j < 3; j++) out[o + j] = out[o + j] * k + 255 * (1 - k);
+              }
+            }
           }
-
-          updateDownloadAllBtn();
-          updateResultsCount();
-        } catch (err) {
-          console.error('HEIC conversion error:', err);
-          updateCardError(card, err);
-          updateResultsCount();
-        }
+          postMessage({ out: out, w: w, h: h, count: pics.length, clear: clear }, [out.buffer]);
+        };
       }
 
-      function createConvertingCard(filename, originalSize) {
-        const card = document.createElement('div');
-        card.className = 'result-card converting';
-
-        const placeholder = document.createElement('div');
-        placeholder.className = 'result-thumb-placeholder';
-        const spin = document.createElement('span');
-        spin.className = 'spinner';
-        placeholder.appendChild(spin);
-
-        const body = document.createElement('div');
-        body.className = 'result-body';
-
-        const nameEl = document.createElement('p');
-        nameEl.className = 'result-filename';
-        nameEl.title = filename;
-        nameEl.textContent = filename;
-
-        const convertingEl = document.createElement('p');
-        convertingEl.className = 'result-converting';
-        const spinnerInline = document.createElement('span');
-        spinnerInline.className = 'spinner';
-        convertingEl.appendChild(spinnerInline);
-        convertingEl.appendChild(document.createTextNode(' ' + t('converting_label')));
-
-        body.appendChild(nameEl);
-        body.appendChild(convertingEl);
-        card.appendChild(placeholder);
-        card.appendChild(body);
-        return card;
-      }
-
-      function updateCardSuccess(card, objectUrl, downloadName, originalSize, convertedSize, onRemove) {
-        card.className = 'result-card';
-
-        // Replace placeholder with thumbnail
-        const placeholder = card.querySelector('.result-thumb-placeholder');
-        const img = document.createElement('img');
-        img.className = 'result-thumb';
-        img.src = objectUrl;
-        img.alt = downloadName;
-        img.loading = 'lazy';
-        if (placeholder) card.replaceChild(img, placeholder);
-
-        // Update body
-        const body = card.querySelector('.result-body');
-        body.innerHTML = '';
-
-        const nameEl = document.createElement('p');
-        nameEl.className = 'result-filename';
-        nameEl.title = downloadName;
-        nameEl.textContent = downloadName;
-
-        const sizesEl = document.createElement('p');
-        sizesEl.className = 'result-sizes';
-        sizesEl.innerHTML = formatBytes(originalSize) + ' → <span class="size-after">' + formatBytes(convertedSize) + '</span>';
-
-        const actions = document.createElement('div');
-        actions.className = 'result-actions';
-
-        const dlBtn = document.createElement('a');
-        dlBtn.className = 'btn-download';
-        dlBtn.href = objectUrl;
-        dlBtn.download = downloadName;
-        dlBtn.textContent = t('download_btn');
-
-        const rmBtn = document.createElement('button');
-        rmBtn.className = 'btn-remove';
-        rmBtn.type = 'button';
-        rmBtn.innerHTML = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg>';
-        rmBtn.title = sfT('x_remove');
-        rmBtn.addEventListener('click', onRemove);
-
-        actions.appendChild(dlBtn);
-        actions.appendChild(rmBtn);
-        body.appendChild(nameEl);
-        body.appendChild(sizesEl);
-        body.appendChild(actions);
-
-        // Re-translate buttons when language changes
-        document.addEventListener('sfLangChanged', function () {
-          dlBtn.textContent = t('download_btn');
+      function decode(src, buf, info, pick) {
+        return new Promise(function (ok, no) {
+          const url = URL.createObjectURL(new Blob(['(' + decodeWorker + ')()'], { type: 'text/javascript' }));
+          const w = new Worker(url), end = f => v => { clearTimeout(t); w.terminate(); URL.revokeObjectURL(url); f(v); };
+          const t = setTimeout(end(no), 180000, { key: 'x_e_big' });
+          w.onmessage = e => end(ok)(e.data);
+          w.onerror = e => { e.preventDefault(); end(no)({ key: /memory|alloc/i.test(e.message) ? 'x_e_big' : '' }); };
+          w.postMessage({ lib: src, buf: buf, main: info.main, alpha: info.alpha, color: info.color, pick: pick });
         });
       }
 
-      function updateCardError(card, err) {
-        card.className = 'result-card error';
+      // ─── What the file says about itself ────────────────────────────────────
+      const BT601 = { kr: 0.299, kb: 0.114 }, KRKB = { 1: { kr: 0.2126, kb: 0.0722 }, 9: { kr: 0.2627, kb: 0.0593 } };
 
-        const placeholder = card.querySelector('.result-thumb-placeholder');
-        if (placeholder) {
-          placeholder.innerHTML = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-circle-x"/></svg>';
-          placeholder.style.fontSize = '28px';
+      // Range and matrix from the HEVC sequence header (ITU-T H.265, 7.3.2.2 and E.2.1). null if not stated.
+      function spsColor(nal) {
+        const b = [];
+        for (let i = 2, z = 0; i < nal.length; i++) {
+          if (z >= 2 && nal[i] === 3) { z = 0; continue; }
+          b.push(nal[i]); z = nal[i] ? 0 : z + 1;
         }
-
-        const body = card.querySelector('.result-body');
-        const convertingEl = body.querySelector('.result-converting');
-        if (convertingEl) {
-          const errEl = document.createElement('p');
-          errEl.className = 'result-error';
-          errEl.textContent = (err && err.why) || sfT('x_heic_fail');
-          body.replaceChild(errEl, convertingEl);
+        let p = 0;
+        const u = n => { let v = 0; while (n--) { v = v * 2 + ((b[p >> 3] >> (7 - (p & 7))) & 1); p++; } return v; };
+        const ue = () => { let n = 0; while (!u(1) && n < 32) n++; return 2 ** n - 1 + u(n); };
+        u(4); const sub = u(3); u(1); p += 96;
+        const fl = []; for (let i = 0; i < sub; i++) fl.push([u(1), u(1)]);
+        if (sub) p += 2 * (8 - sub);
+        fl.forEach(f => { p += f[0] * 88 + f[1] * 8; });
+        ue(); if (ue() === 3) u(1);
+        ue(); ue(); if (u(1)) for (let i = 0; i < 4; i++) ue();
+        ue(); ue(); const poc = ue() + 4;
+        for (let i = u(1) ? 0 : sub; i <= sub; i++) { ue(); ue(); ue(); }
+        for (let i = 0; i < 6; i++) ue();
+        if (u(1) && u(1)) return null; // custom scaling lists: not read
+        u(2); if (u(1)) { u(8); ue(); ue(); u(1); }
+        const deltas = [];
+        for (let i = 0, n = ue(); i < n; i++) {
+          let c = 0;
+          if (i && u(1)) { u(1); ue(); for (let j = 0; j <= deltas[i - 1]; j++) if (u(1) || u(1)) c++; }
+          else { c = ue() + ue(); for (let j = 0; j < c; j++) { ue(); u(1); } }
+          deltas.push(c);
         }
-
-        const rmBtn = document.createElement('button');
-        rmBtn.className = 'btn-remove';
-        rmBtn.type = 'button';
-        rmBtn.style.marginTop = '8px';
-        rmBtn.textContent = sfT('x_remove');
-        rmBtn.addEventListener('click', function () {
-          card.remove();
-          updateResultsCount();
-          updateDownloadAllBtn();
-        });
-        body.appendChild(rmBtn);
+        if (u(1)) for (let i = 0, n = ue(); i < n; i++) u(poc + 1);
+        u(2); if (!u(1)) return null;
+        if (u(1) && u(8) === 255) u(32);
+        if (u(1)) u(1);
+        if (!u(1)) return null;
+        u(3); const r = { full: u(1) === 1, primaries: 2, matrix: 2 };
+        if (u(1)) { r.primaries = u(8); u(8); r.matrix = u(8); }
+        return r;
       }
 
-      function updateResultsCount() {
-        const total = resultsGrid.children.length;
-        if (total === 0) {
-          resultsSection.style.display = 'none';
-        } else {
-          resultsSection.style.display = 'block';
-          const lang = getLang();
-          resultsCount.textContent = lang === 'ko'
-            ? total + '개 파일'
-            : total + ' file' + (total === 1 ? '' : 's');
-        }
-      }
+      const latin = b => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return s; };
 
-      function updateDownloadAllBtn() {
-        const successCount = convertedFiles.length;
-        if (successCount >= 2) {
-          downloadAllBtn.classList.add('visible');
-          const lang = getLang();
-          downloadAllBtn.textContent = lang === 'ko'
-            ? '전체 다운로드 (' + successCount + '개)'
-            : 'Download All (' + successCount + ')';
-        } else {
-          downloadAllBtn.classList.remove('visible');
+      function heicInfo(b) {
+        const v = new DataView(b.buffer), r = { main: 0, alpha: -1, color: Object.assign({ full: false }, BT601), p3: false, bits: 8, need: 0 };
+        let meta = '', at = 0;
+        for (let i = 0; i + 8 <= b.length;) {
+          let n = v.getUint32(i); const type = latin(b.subarray(i + 4, i + 8));
+          if (n === 1 && i + 16 <= b.length) n = Number(v.getBigUint64(i + 8)); else if (n === 0) n = b.length - i;
+          if (n < 8 || i + n > b.length) { r.need = n < 8 ? 0 : i + n; break; }
+          if (type === 'meta') { meta = latin(b.subarray(i, i + n)); at = i; }
+          i += n;
         }
-      }
-
-      // Download All: sequential download with small delay
-      downloadAllBtn.addEventListener('click', async function () {
-        for (let i = 0; i < convertedFiles.length; i++) {
-          const f = convertedFiles[i];
-          const a = document.createElement('a');
-          a.href = f.url;
-          a.download = f.filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          // Small delay to prevent browser blocking multiple downloads
-          if (i < convertedFiles.length - 1) {
-            await new Promise(function (resolve) { setTimeout(resolve, 150); });
+        let m = meta.indexOf('pitm');
+        if (m > 0) r.main = meta.charCodeAt(m + 4) ? v.getUint32(at + m + 8) : v.getUint16(at + m + 8);
+        if (/auxid:1\0|auxiliary:alpha/.test(meta)) {
+          for (m = meta.indexOf('auxl'); m > 0; m = meta.indexOf('auxl', m + 4)) {
+            const from = v.getUint16(at + m + 4), n = v.getUint16(at + m + 6);
+            for (let k = 0; k < n && k < 99; k++) if (v.getUint16(at + m + 8 + k * 2) === r.main && r.alpha < 0) {
+              r.alpha = from;
+              b.set([99, 100, 115, 99], at + m); // 'auxl' to 'cdsc', so that libheif lists the alpha plane too
+            }
           }
         }
-      });
+        let c = null;
+        m = meta.indexOf('hvcC');
+        if (m > 0) {
+          r.bits = 8 + (b[at + m + 21] & 7);
+          let i = at + m + 27;
+          for (let k = b[i - 1]; k > 0; k--) {
+            const type = b[i] & 63; let n = v.getUint16(i + 1); i += 3;
+            for (; n > 0; n--) { const len = v.getUint16(i); if (type === 33 && !c) c = spsColor(b.subarray(i + 2, i + 2 + len)); i += 2 + len; }
+          }
+        }
+        m = meta.indexOf('colrnclx');
+        if (m > 0) c = { primaries: v.getUint16(at + m + 8), matrix: v.getUint16(at + m + 12), full: b[at + m + 14] > 127 };
+        if (c) r.color = Object.assign({ full: c.full }, KRKB[c.matrix] || BT601);
+        r.p3 = /colr(prof|rICC)/.test(meta) ? /Display P3|D\0i\0s\0p\0l\0a\0y\0 \0P\x003/.test(meta) : !!c && c.primaries === 12;
+        return r;
+      }
 
-      // Re-translate dynamic content on language change
-      document.addEventListener('sfLangChanged', function () {
-        updateDownloadAllBtn();
-        updateResultsCount();
-        // Update converting labels in any in-progress cards
-        document.querySelectorAll('.result-converting').forEach(function (el) {
-          // preserve spinner, update text
-          const spinner = el.querySelector('.spinner');
-          el.innerHTML = '';
-          if (spinner) el.appendChild(spinner);
-          el.appendChild(document.createTextNode(' ' + t('converting_label')));
+      // Date, camera and location from the Exif block
+      function exifInfo(b) {
+        const r = { date: '', off: '', make: '', model: '', gps: false };
+        let i = -1;
+        while ((i = b.indexOf(0x45, i + 1)) >= 0) if (b[i + 1] === 0x78 && /^Exif\0\0(II\*\0|MM\0\*)/.test(latin(b.subarray(i, i + 10)))) break;
+        if (i < 0) return r;
+        const t = i + 6, v = new DataView(b.buffer), le = b[t] === 0x49;
+        const ifd = function (o, f) {
+          if (!o || t + o + 2 > b.length) return;
+          for (let k = 0, n = v.getUint16(t + o, le); k < n; k++) {
+            const e = t + o + 2 + k * 12;
+            if (e + 12 > b.length) return;
+            const len = v.getUint32(e + 4, le), val = v.getUint32(e + 8, le), s = len > 4 ? t + val : e + 8;
+            f(v.getUint16(e, le), val, () => new TextDecoder().decode(b.subarray(s, s + Math.min(len, 99))).split('\0')[0].trim());
+          }
+        };
+        const isDate = s => /^\d{4}:\d\d:\d\d \d\d:\d\d:\d\d$/.test(s) && s[0] !== '0' ? s : '';
+        ifd(v.getUint32(t + 4, le), function (tag, val, str) {
+          if (tag === 0x10F) r.make = str();
+          if (tag === 0x110) r.model = str();
+          if (tag === 0x132) r.date = r.date || isDate(str());
+          if (tag === 0x8769) ifd(val, function (g, x, s) { if (g === 0x9003) r.date = isDate(s()) || r.date; if (g === 0x9011) r.off = s(); });
+          if (tag === 0x8825) ifd(val, function (g) { if (g === 2) r.gps = true; });
         });
+        return r;
+      }
+
+      // A small Exif block with only the date and the camera
+      function exifBlock(x) {
+        const enc = s => [...new TextEncoder().encode(s + '\0')];
+        const n4 = n => [n & 255, n >> 8 & 255, n >> 16 & 255, n >>> 24], n2 = n => [n & 255, n >> 8];
+        const ifd = function (rows, at) {
+          let more = at + 6 + rows.length * 12, data = [], out = n2(rows.length);
+          rows.forEach(function (r) {
+            const long = typeof r[1] === 'number', d = long ? n4(r[1]) : r[1];
+            out = out.concat(n2(r[0]), n2(long ? 4 : r[2] || 2), n4(long ? 1 : d.length), d.length > 4 ? n4(more + data.length) : d.concat([0, 0, 0, 0]).slice(0, 4));
+            if (d.length > 4) { data = data.concat(d); if (data.length % 2) data.push(0); }
+          });
+          return out.concat([0, 0, 0, 0], data);
+        };
+        const main = [[0x10F, x.make], [0x110, x.model], [0x132, x.date]].filter(r => r[1]).map(r => [r[0], enc(r[1])]);
+        const sub = x.date ? [[0x9000, [48, 50, 51, 50], 7], [0x9003, enc(x.date)]].concat(x.off ? [[0x9011, enc(x.off)]] : []) : null;
+        if (!main.length) return null;
+        let body = ifd(main.concat(sub ? [[0x8769, 0]] : []), 8);
+        if (sub) body = ifd(main.concat([[0x8769, 8 + body.length]]), 8).concat(ifd(sub, 8 + body.length));
+        const seg = [69, 120, 105, 102, 0, 0, 73, 73, 42, 0, 8, 0, 0, 0].concat(body), len = seg.length + 2;
+        return new Uint8Array([255, 225, len >> 8, len & 255].concat(seg));
+      }
+
+      // ─── One file ───────────────────────────────────────────────────────────
+      async function convert(job) {
+        const file = job.file;
+        if (!file.size) throw { key: 'x_e_empty' };
+        const b = new Uint8Array(await file.arrayBuffer()), kind = SF_IMG.kindOf(b);
+        const it = { file: file, kind: kind, pick: job.pick, sample: !!job.sample, more: 0, exif: exifInfo(b), jpg: {} };
+        if (kind === 'JPG') {
+          const bmp = await createImageBitmap(file).catch(() => { throw { text: SF_IMG.broken('JPG') }; });
+          it.w = bmp.width; it.h = bmp.height; bmp.close();
+          it.same = new Blob([b], { type: 'image/jpeg' });
+          return it;
+        }
+        const c = document.createElement('canvas'), ctx = c.getContext('2d');
+        if (kind === 'HEIC') {
+          const info = heicInfo(b);
+          if (info.need) throw { key: 'x_e_cut', a: size(info.need - b.length) };
+          if (info.bits > 8) throw { key: 'x_e_ten' };
+          const r = await decode(await loadLib(), b.buffer, info, job.pick);
+          c.width = it.w = r.w; c.height = it.h = r.h;
+          it.more = job.pick ? 0 : r.count - 1; it.clear = r.clear;
+          ctx.putImageData(new ImageData(r.out, r.w, r.h, { colorSpace: info.p3 ? 'display-p3' : 'srgb' }), 0, 0);
+        } else if (['PNG', 'WebP', 'AVIF', 'GIF', 'BMP'].includes(kind)) { // only the name says HEIC
+          const bmp = await createImageBitmap(new Blob([b])).catch(() => { throw { text: SF_IMG.broken(kind) }; });
+          c.width = it.w = bmp.width; c.height = it.h = bmp.height;
+          ctx.fillStyle = 'white'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(bmp, 0, 0); bmp.close();
+        } else {
+          throw latin(b.subarray(4, 8)) === 'ftyp' || latin(b.subarray(4, 8)) === 'moov' ? { key: 'x_e_video' } : { text: SF_IMG.why(kind, 'HEIC, HEIF') };
+        }
+        if (ctx.getImageData(0, 0, 1, 1).data[3] !== 255) throw { key: 'x_e_big' }; // canvas over the browser's limit stays blank
+        for (const q of QUALITIES) {
+          const j = await new Promise(r => c.toBlob(r, 'image/jpeg', q / 100));
+          if (!j) throw { key: 'x_e_big' };
+          it.jpg[q] = j;
+        }
+        c.width = c.height = 0;
+        return it;
+      }
+
+      // The file as it will be saved
+      function output(it, q) {
+        if (it.same) return it.same;
+        const j = it.jpg[q || quality], x = $('keep').checked && exifBlock(it.exif);
+        return x ? new Blob([j.slice(0, 2), x, j.slice(2)], { type: 'image/jpeg' }) : j;
+      }
+
+      function freeName(file, pick) {
+        const base = file.name.replace(/\.[^.]+$/, '') + (pick ? '-' + (pick + 1) : '');
+        const used = items.map(i => i.name.toLowerCase());
+        let n = base + '.jpg';
+        for (let k = 2; used.includes(n.toLowerCase()); k++) n = base + ' (' + k + ').jpg';
+        return n;
+      }
+
+      function add(files, pick) {
+        const jobs = Array.from(files).map(f => f.file ? f : { file: f, pick: pick || 0 });
+        if (!jobs.length) return;
+        if (!running && !jobs[0].sample) { errs = []; done = total = 0; }
+        if (!jobs[0].sample && items[0] && items[0].sample) { drop(items[0]); }
+        queue.push(...jobs); total += jobs.length;
+        waiting = [];
+        if (!running) run();
+        draw();
+      }
+
+      async function run() {
+        running = true;
+        let job, first = true;
+        while ((job = queue.shift())) {
+          done++; busy = !job.sample; draw();
+          try {
+            const it = await convert(job);
+            if (job.sample && (queue.length || items.length || total > 1)) continue; // real files came in meanwhile
+            it.name = freeName(job.file, job.pick);
+            it.thumb = URL.createObjectURL(it.same || it.jpg[QUALITIES[0]]);
+            items.push(it);
+            if (first) { shown = it; first = false; }
+          } catch (e) {
+            if (e && e.key === 'x_e_lib') waiting.push(job);
+            errs.push({ name: job.sample ? '' : job.file.name, e: e || {} });
+          }
+          draw();
+        }
+        running = busy = false;
+        draw();
+      }
+
+      function drop(it) {
+        URL.revokeObjectURL(it.thumb);
+        items.splice(items.indexOf(it), 1);
+        if (shown === it) shown = items[0] || null;
+      }
+
+      // ─── Screen ─────────────────────────────────────────────────────────────
+      const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+      const icon = n => '<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#' + n + '"/></svg>';
+
+      function draw() {
+        $('dropTitle').textContent = busy ? fill('x_busy', { i: done, n: total }) : sfT('x_drop');
+        const box = $('inErr');
+        SF_IMG.list(box);
+        errs.forEach(function (x) {
+          const why = x.e.key ? fill(x.e.key, x.e) : x.e.text || SF_IMG.broken('HEIC');
+          SF_IMG.list(box, x.name || sfT('x_sample'), why);
+        });
+        $('retryBtn').hidden = !waiting.length || running;
+        const it = shown, out = it && output(it), ko = sfLang.current === 'ko';
+        $('sampleTag').hidden = !(it && it.sample);
+        $('pic').hidden = !it;
+        if (it && $('pic').src !== it.thumb) { $('pic').src = it.thumb; $('pic').alt = it.name; }
+        $('big').textContent = it ? fill('x_jpg', { s: size(out.size) }) : sfT(running ? 'x_wait' : 'x_none');
+        $('small').textContent = it ? it.name + ', ' + fill('x_px', { w: it.w, h: it.h }) + ', ' + fill('x_was', { s: size(it.file.size), k: it.kind }) : '';
+        $('dlTop').disabled = !it;
+        $('moreBtn').hidden = !(it && it.more) || running;
+        if (it && it.more) $('moreBtn').textContent = it.more === 1 ? sfT('x_more1') : fill('x_more', { n: it.more });
+        SFTool.set(it ? it.name : 'JPG', it ? size(out.size) : '…', !!it);
+
+        const bars = $('bars');
+        bars.hidden = !!(it && it.same);
+        if (!bars.children.length) {
+          bars.append(el('div'));
+          QUALITIES.forEach(function (q) {
+            const x = el('button'); x.type = 'button';
+            x.addEventListener('click', function () { quality = q; draw(); });
+            bars.append(x);
+          });
+        }
+        const max = it && !it.same ? Math.max(it.file.size, ...QUALITIES.map(q => output(it, q).size)) : 1;
+        [...bars.children].forEach(function (x, i) {
+          const q = QUALITIES[i - 1], n = it && !it.same ? (i ? output(it, q).size : it.file.size) : 0, label = i ? q + '%' : it ? it.kind : 'HEIC';
+          x.innerHTML = '<b></b><i style="height:' + Math.round(n / max * 100) + '%"></i><span></span>';
+          x.firstChild.textContent = n ? size(n) : '';
+          x.lastChild.textContent = label;
+          if (i) { x.setAttribute('aria-pressed', String(q === quality)); x.disabled = !it; }
+        });
+
+        const info = $('info'), x = it && it.exif, parts = [];
+        info.textContent = '';
+        $('keep').parentNode.hidden = !(it && !it.same && (x.date || x.make || x.model));
+        if (it) {
+          const cam = x.model || x.make, list = [];
+          if (x.date) list.push(fill('x_p_date', { v: x.date.slice(0, 10).replace(/:/g, '-') }));
+          if (cam) list.push(fill('x_p_cam', { v: cam }));
+          const gps = x.gps ? [sfT('x_p_gps')] : [], keep = $('keep').checked;
+          if (it.kind !== 'HEIC') parts.push(it.same ? sfT('x_was_jpg') : fill('x_was_other', { k: it.kind }));
+          if (it.clear) parts.push(sfT('x_white'));
+          if (it.same) { if (list.length || gps.length) parts.push(fill('x_i_same', { v: list.concat(gps).join(', ') })); }
+          else if (!list.length && !gps.length) parts.push(sfT('x_i_no'));
+          else {
+            if (keep && list.length) parts.push(fill('x_i_in', { v: list.join(', ') }));
+            const no = (keep ? [] : list).concat(gps);
+            if (no.length) parts.push(fill('x_i_out', { v: no.join(', ') }));
+          }
+          info.textContent = parts.join(' ');
+          if (it.same && x.gps) { const a = el('a', '', sfT('x_i_gps')); a.href = '/tools/exif-remover/' + (ko ? 'ko/' : ''); info.append(' ', a); }
+        }
+
+        $('resultsSection').hidden = items.length < 2;
+        $('resultsCount').textContent = fill('x_count', { n: items.length });
+        $('downloadAllBtn').textContent = fill('x_all', { n: items.length });
+        $('downloadAllBtn').disabled = running;
+        const grid = $('resultsGrid');
+        grid.textContent = '';
+        if (items.length > 1) items.forEach(function (i) {
+          const card = el('div', 'result-card' + (i === shown ? ' on' : '')), text = el('div');
+          const btn = (cls, label, html, f) => { const x = el('button', cls); x.type = 'button'; x.innerHTML = html; x.title = label; x.setAttribute('aria-label', label + ': ' + i.name); x.addEventListener('click', f); return x; };
+          const pic = el('img'); pic.src = i.thumb; pic.alt = ''; pic.loading = 'lazy';
+          const pick = btn('pick', sfT('x_show'), '', function () { shown = i; draw(); $('big').scrollIntoView({ block: 'center' }); }); pick.append(pic);
+          const name = el('p', '', i.name); name.title = i.name;
+          text.append(name, el('p', '', size(i.file.size) + ' → ' + size(output(i).size)));
+          card.append(pick, text, btn('', sfT('x_save'), icon('i-download'), () => save(output(i), i.name)), btn('', sfT('x_remove'), icon('i-x'), function () { drop(i); draw(); }));
+          grid.append(card);
+        });
+      }
+
+      // ─── Saving ─────────────────────────────────────────────────────────────
+      function save(blob, name) {
+        const a = document.createElement('a'), url = URL.createObjectURL(blob);
+        a.href = url; a.download = name;
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+
+      // A plain ZIP without compression: JPG files do not shrink any further
+      const CRC = Uint32Array.from({ length: 256 }, (v, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+      async function zip(list) {
+        const parts = [], dir = [], now = new Date();
+        const time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, day = now.getFullYear() - 1980 << 9 | now.getMonth() + 1 << 5 | now.getDate();
+        let at = 0;
+        const head = function (sig, f, central) {
+          const v = new DataView(new ArrayBuffer(central ? 46 : 30)); let p = 0;
+          const w2 = n => { v.setUint16(p, n, true); p += 2; }, w4 = n => { v.setUint32(p, n, true); p += 4; };
+          w4(sig); if (central) w2(20); w2(20); w2(0x800); w2(0); w2(time); w2(day); w4(f.crc); w4(f.size); w4(f.size); w2(f.name.length); w2(0);
+          if (central) { w2(0); w2(0); w2(0); w4(0); w4(f.at); }
+          return v;
+        };
+        for (const i of list) {
+          const blob = output(i), b = new Uint8Array(await blob.arrayBuffer()), f = { name: new TextEncoder().encode(i.name), size: b.length, at: at };
+          let c = -1;
+          for (let k = 0; k < b.length; k++) c = CRC[(c ^ b[k]) & 255] ^ (c >>> 8);
+          f.crc = ~c >>> 0;
+          parts.push(head(0x04034B50, f), f.name, blob);
+          dir.push(head(0x02014B50, f, true), f.name);
+          at += 30 + f.name.length + b.length;
+        }
+        const end = new DataView(new ArrayBuffer(22)), n = dir.reduce((s, d) => s + d.byteLength, 0);
+        end.setUint32(0, 0x06054B50, true); end.setUint16(8, list.length, true); end.setUint16(10, list.length, true); end.setUint32(12, n, true); end.setUint32(16, at, true);
+        return new Blob(parts.concat(dir, end), { type: 'application/zip' });
+      }
+
+      // ─── Buttons ────────────────────────────────────────────────────────────
+      const zone = $('dropZone');
+      ['dragenter', 'dragover'].forEach(t => zone.addEventListener(t, function (e) { e.preventDefault(); zone.classList.add('drag-over'); }));
+      zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+      zone.addEventListener('drop', function (e) { e.preventDefault(); zone.classList.remove('drag-over'); add(e.dataTransfer.files); });
+      $('fileInput').addEventListener('change', function () { add(this.files); this.value = ''; });
+      $('keep').addEventListener('change', draw);
+      $('retryBtn').addEventListener('click', function () { const again = waiting; errs = []; done = total = 0; add(again); });
+      $('dlTop').addEventListener('click', () => shown && save(output(shown), shown.name));
+      $('moreBtn').addEventListener('click', function () {
+        const it = shown, jobs = [];
+        for (let k = 1; k <= it.more; k++) jobs.push({ file: it.file, pick: k });
+        it.more = 0;
+        add(jobs);
+      });
+      $('downloadAllBtn').addEventListener('click', async function () { this.disabled = true; save(await zip(items), 'heic-to-jpg.zip'); this.disabled = false; });
+
+      document.addEventListener('DOMContentLoaded', function () {
+        SFTool.bar({ watch: '#dlTop', text: sfT('download_btn'), click: () => $('dlTop').click() });
+        document.addEventListener('sfLangChanged', draw);
+        fetch('/tools/heic-to-jpg/sample.heic').then(r => r.ok ? r.blob() : Promise.reject()).then(function (b) {
+          if (!items.length && !running) add([{ file: new File([b], 'sample.heic'), pick: 0, sample: true }]);
+        }).catch(draw);
       });
     })();
   </script>
