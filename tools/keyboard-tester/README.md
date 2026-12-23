@@ -2,28 +2,32 @@
 
 > Live: https://tools.stackfreeks.com/tools/keyboard-tester/
 
-Test every key on your keyboard online. Press keys to light up an on-screen
-layout, track which keys you've tested, and check for a stuck key, chatter, or
-ghosting — all in the browser.
+Press every key, see which ones the browser hears, and copy a text report for a
+repair, a return or a sale post.
 
 ## Features
 
-- On-screen keyboard rendered from a JS layout array, matched on `event.code`
-  (physical position, layout-language independent)
-- Layout presets: Full (104), TKL (87), 75%, 65%, 60%
-- Live `event.key` / `event.code` / `event.keyCode` readout
-- Persistent "tested" highlight + coverage counter (`42 / 104 keys tested`)
-- Multi-key / rollover support — held keys stay active, so you can test ghosting
-- `preventDefault()` on scroll/navigation keys while the tester is focused
-- Stuck-key hint (held-too-long heuristic) and a mobile "use a physical keyboard"
-  note
-- Reset button clears tested state
-- EN/KO bilingual UI via `/shared/i18n.js`
+- 10 layouts: full (104), TKL (87), 75%, 65%, 60%, ISO (105), Korean 104
+  (한/영 = `AltRight`), Korean 106 (`Lang1` / `Lang2`), MacBook, Mac with number pad
+- Keys are matched on `event.code` (W3C UI Events code values). When Chrome on
+  Windows leaves `code` empty (한/영, 한자), `event.key` is used
+- Placed in key units, so every layout fits from 375px to the full page width
+- Report: keys with no press, most keys at once, double presses (up → down again
+  in under 30 ms), keys held over 10 s, keys not on the board. Copy or save .txt
+- "Remove missing keys" turns picking on: click a key to leave it out of the count.
+  A plain click on the keyboard only starts or goes on; "Put back all" undoes it
+- Samples are marked as samples on screen and in the copied text
+- Press Esc three times to leave the test area with the keyboard
+- Nothing is sent or saved. EN/KO via `/shared/i18n.js`
+
+## Limits
+
+- Fn, Touch ID and keys the system takes first never reach a page
+- Phones need a USB or Bluetooth keyboard
 
 ## Tech Stack
 
-- Pure HTML/CSS/JavaScript
-- No build tools, no dependencies
+- Pure HTML/CSS/JavaScript, no build tools, no dependencies
 - Deployed on Cloudflare Pages
 
 ## Part of StackFreeks Tools

@@ -34,115 +34,76 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Keyboard Tester — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    /* Hero */
-
-    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
-    .tool .card { display: block; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
-    .card-label {
-      font-size: 12px; font-weight: 500;
-      letter-spacing: 0.08em; text-transform: uppercase;
-      color: var(--text-3); margin-bottom: 16px;
+    .src-box code { overflow-wrap: anywhere; }
+    .tool .card { display: block; height: auto; margin-bottom: 16px; padding: 18px 20px; background: var(--surface); }
+    .tool .card:hover { box-shadow: none; transform: none; }
+    .card h2 { margin-bottom: 8px; font-size: var(--fs-l); }
+    .nt { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .nt:empty { display: none; }
+    .phone { display: none; margin-bottom: 10px; padding: 8px 10px; border-radius: var(--radius-s); background: var(--warning-bg); color: var(--text-1); font-size: var(--fs-s); line-height: 1.45; }
+    .phone span { flex: 1; } .phone .btn { padding: 6px 10px; font-size: var(--fs-s); width: 128px; white-space: normal; }
+    @media (hover: none) and (pointer: coarse) { .phone { display: flex; gap: 10px; align-items: center; } }
+    .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-bottom: 12px; }
+    .big { font: 400 52px/1 var(--font-d); font-variant-numeric: tabular-nums; }
+    .big small { color: var(--text-2); font-size: 24px; }
+    .set { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+    .set select { flex: 0 1 380px; min-width: 0; }
+    .top .nt { color: var(--text-1); font-size: var(--fs-m); }
+    /* the keyboard: every key is placed in key units (--u), so it fits any width */
+    .kbd { container-type: inline-size; border-radius: var(--radius); outline: none; }
+    .kbd:focus { outline: 3px solid var(--accent); outline-offset: 5px; }
+    .kb { --u: min(48px, 100cqw / var(--w)); --g: 4px; display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--u) * .25); }
+    .blk { position: relative; width: calc(var(--bw) * var(--u)); height: calc(var(--bh) * var(--v, var(--u))); }
+    .key { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--v, var(--u))); width: calc(var(--s) * var(--u) - var(--g)); height: calc(var(--h) * var(--v, var(--u)) - var(--g));
+      display: grid; place-items: center; min-width: 0; padding: 0; overflow: hidden; border: 2px solid var(--border-2); border-radius: 5px; background: var(--surface-2); color: var(--text-1);
+      font: 12px/1 var(--font); letter-spacing: -.03em; white-space: nowrap; cursor: default; }
+    .picking .key { border-style: dashed; cursor: pointer; }
+    #pick[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    .key .s { display: none; }
+    .tool.ui44 .kb .key { min-height: 0; }
+    .key.ok { border-color: var(--good-fg); background: var(--success); color: var(--success-fg); }
+    .key.dbl { border-color: var(--warning); background: var(--warning-bg); color: var(--text-1); }
+    .key.held { border-color: var(--danger); background: var(--danger-bg); color: var(--bad-fg); }
+    .key.on { border-color: var(--accent-strong); background: var(--accent-strong); color: var(--accent-fg); }
+    .key.no { border-style: dashed; border-color: var(--border-2); background: transparent; color: var(--text-3); text-decoration: line-through; }
+    .lg { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: var(--fs-s); }
+    .lg span { display: inline-flex; align-items: center; gap: 6px; }
+    .tool.ui44 .lg i { position: static; width: 16px; height: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+    .stats > div { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); }
+    .stats small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
+    .stats b { display: block; font-family: var(--font-d); font-size: 20px; font-weight: 400; overflow-wrap: anywhere; }
+    .stats .mono { font-family: var(--font-mono); font-size: var(--fs-m); }
+    .rep { margin: 8px 0 12px; padding: 12px 14px; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); font: 14px/1.65 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .acts { display: flex; flex-wrap: wrap; gap: 12px; }
+    @media (max-width: 700px) {
+      .set select { flex: 1; }
+      .tool .card { padding: 12px 10px; }
+      .tool .eg-row { gap: 6px; margin-bottom: 10px; }
+      .tool .eg-row > span { display: none; }
+      .tool .eg-row button { padding: 4px 10px; }
+      .big { font-size: 40px; } .big small { font-size: 18px; }
+      #top { display: flex; flex-direction: column; align-items: stretch; }
+      .top { gap: 6px 10px; margin-bottom: 8px; }
+      .top { justify-content: space-between; } .top .nt { width: 100%; font-size: var(--fs-s); }
+      .lg, .stats { order: 2; }
+      .kb { --u: calc(100cqw / var(--wm)); --v: 32px; --g: 1px; gap: 10px calc(var(--u) * .4); }
+      .blk + .blk { --u: calc(150cqw / var(--wm)); }
+      .key { border-width: 1px; border-radius: 4px; letter-spacing: -.08em; }
+      .key .l { display: none; } .key .s { display: block; white-space: normal; }
+      .stats { grid-template-columns: 1fr 1fr; }
     }
-
-    /* Controls */
-    .kt-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 18px; }
-    .kt-controls label { font-size: 12px; color: var(--text-2); }
-
-    .kt-count { margin-left: auto; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
-    .kt-count strong { color: var(--accent-text); }
-
-    /* Keyboard */
-    .kb-wrap {
-      position: relative;
-      overflow-x: auto;
-      padding: 18px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      outline: none;
-    }
-    .kb-wrap.active { border-color: var(--accent); }
-    .kb { display: inline-block; min-width: max-content; }
-    .kb-groups { display: flex; gap: 22px; align-items: flex-start; }
-    .kb-col { display: flex; flex-direction: column; }
-    .kb-section { margin-bottom: 12px; }
-    .kb-section:last-child { margin-bottom: 0; }
-    .kb-row { display: flex; gap: 6px; margin-bottom: 6px; }
-    .kb-row:last-child { margin-bottom: 0; }
-
-    .key {
-      min-width: 40px; height: 40px; padding: 0 6px;
-      display: flex; align-items: center; justify-content: center;
-      background: var(--surface); border: 1px solid var(--border);
-      border-bottom: 2px solid var(--border-2);
-      border-radius: 6px;
-      font-size: 12px; color: var(--text-2);
-      font-variant-numeric: tabular-nums; text-align: center;
-      line-height: 1.1; white-space: nowrap;
-      transition: background 0.05s, border-color 0.05s, color 0.05s;
-    }
-    .key.spacer { background: transparent; border: none; }
-    .key.tested { background: var(--accent-soft); color: var(--text-1); border-color: var(--accent-soft-2); }
-    .key.active { background: var(--accent-strong); color: var(--accent-fg); border-color: var(--accent); }
-    .key.u125 { min-width: 52px; }
-    .key.u15  { min-width: 64px; }
-    .key.u175 { min-width: 76px; }
-    .key.u225 { min-width: 100px; }
-    .key.u275 { min-width: 124px; }
-    .key.u625 { min-width: 280px; }
-
-    .kb-overlay {
-      position: absolute; inset: 0;
-      display: flex; align-items: center; justify-content: center;
-      background: color-mix(in srgb, var(--surface-2) 80%, transparent);
-      border-radius: var(--radius);
-      color: var(--text-1); font-size: 14px; font-weight: 500;
-      cursor: pointer; text-align: center; padding: 20px;
-    }
-
-    .kt-readout {
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      gap: 1px; background: var(--border);
-      border-radius: var(--radius); overflow: hidden;
-      margin-top: 16px;
-    }
-    .kt-ro-cell { background: var(--surface-2); padding: 12px 14px; }
-    .kt-ro-label { font-size: 12px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
-    .kt-ro-val { font-size: var(--fs-s); font-weight: 500; color: var(--text-1); font-variant-numeric: tabular-nums; word-break: break-all; }
-
-    .kt-note { font-size: 12px; color: var(--text-3); margin-top: 14px; line-height: 1.6; }
-    .kt-stuck {
-      margin-top: 12px; padding: 12px 14px;
-      background: var(--warning-bg); border: 1px solid var(--warning);
-      border-radius: var(--radius); font-size: 12px; color: var(--warning);
-    }
-    .kt-mobile-note {
-      display: none;
-      margin-bottom: 16px; padding: 12px 14px;
-      background: var(--surface-2); border: 1px solid var(--border);
-      border-radius: var(--radius); font-size: 12px; color: var(--text-2);
-    }
-
-    /* Footer */
-
-    @media (max-width: 768px) {
-
-      .kt-readout { grid-template-columns: 1fr; }
-      .kt-mobile-note { display: block; }
-      .kt-count { margin-left: 0; width: 100%; }
-    }
-    
   </style>
-
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Keyboard Tester","description":"Test every key on your keyboard online. Press keys to light up an on-screen layout, track which keys you have tested, and check for a stuck key, chatter, or ghosting across full, TKL, 75%, 65% and 60% layouts.","url":"https://tools.stackfreeks.com/tools/keyboard-tester/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I test my keyboard online?","acceptedAnswer":{"@type":"Answer","text":"Click the on-screen keyboard to start the tester, then press every key one at a time. Each key you press lights up and stays shaded as tested, and the counter shows how many of the layout's keys you have covered so far. Work across the rows systematically — letters, numbers, modifiers, function row, arrows and numpad — until the count reaches 100 percent. The live readout also shows the event.key, event.code and keyCode for the last key pressed, which is handy for debugging remaps."}},{"@type":"Question","name":"How do I check for a stuck key?","acceptedAnswer":{"@type":"Answer","text":"Press and release each key normally and watch the readout. A healthy key registers one keydown and one keyup; a stuck or chattering key either stays highlighted after you let go, repeats rapidly on its own, or fires several times from a single press. This tester flags a key held for more than about ten seconds as a possible stuck key, but that is only a software heuristic — a truly stuck switch or a debounce fault usually needs contact cleaner or a switch swap to fix."}},{"@type":"Question","name":"What is keyboard ghosting and N-key rollover?","acceptedAnswer":{"@type":"Answer","text":"Ghosting is when pressing several keys at once makes a key you did not press register, or drops a key you did press, because the keyboard matrix cannot tell that combination apart. N-key rollover (NKRO) means every key is scanned independently so any number can be pressed together. To test it, hold several keys down at once on the on-screen layout — this tester keeps every pressed key active instead of clearing the previous one, so you can see which combinations your keyboard reports correctly."}},{"@type":"Question","name":"Why doesn't a key register in the tester?","acceptedAnswer":{"@type":"Answer","text":"The browser never sees some keystrokes. Keys reserved by your operating system or browser — screenshot keys, media keys, Fn combinations handled in hardware, or shortcuts like Ctrl+W — are intercepted before the page receives them. The tester also has to be focused, so click the keyboard first. If a normal alphanumeric key still does nothing after that, it is a genuine sign of a hardware fault with that switch or the keyboard's controller."}},{"@type":"Question","name":"How do I test a 60%, 65%, TKL or full-size keyboard?","acceptedAnswer":{"@type":"Answer","text":"Use the layout selector above the keyboard to match your board — Full (104), TKL (87), 75%, 65% or 60%. The on-screen layout and the keys tested total update to match, so a 60% board is complete at 61 keys while a full-size board needs all 104 including the numpad. Pick the layout that mirrors your physical keyboard so the counter reflects real coverage."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I test my keyboard online?","acceptedAnswer":{"@type":"Answer","text":"Pick your layout and press every key one at a time. A key turns green when the browser hears it. Then copy the result, which lists every key with no press."}},{"@type":"Question","name":"How do I check for a stuck key or a double press?","acceptedAnswer":{"@type":"Answer","text":"Press and let go of the key about ten times. If it goes up and comes down again within 30 ms, it is marked as a double press (chatter). If it stays down for more than 10 seconds, it is marked as held. If you were not holding it, the key is stuck."}},{"@type":"Question","name":"What is keyboard ghosting and N-key rollover?","acceptedAnswer":{"@type":"Answer","text":"Some keyboards cannot send certain keys together. One key goes missing, or a key you did not press shows up. That is ghosting. N-key rollover means any number of keys works together. Hold several keys and look at “Most keys at once”."}},{"@type":"Question","name":"Why doesn’t a key register in the tester?","acceptedAnswer":{"@type":"Answer","text":"Fn, and keys that your system or browser takes first, never reach a page. If a normal letter key does not show, try it in a text box or on another computer. If it fails there too, the key is probably broken."}},{"@type":"Question","name":"How do I test a 60%, 65%, TKL, Mac or Korean keyboard?","acceptedAnswer":{"@type":"Answer","text":"Choose it in the list under the keyboard. If your board has fewer keys than the picture, press “Remove missing keys” and click the extra keys. They are crossed out and not counted. “Put back all” undoes it."}},{"@type":"Question","name":"Can I test a keyboard on a phone?","acceptedAnswer":{"@type":"Answer","text":"The phone’s on-screen keyboard cannot be tested, because it does not send real key signals. A USB or Bluetooth keyboard connected to the phone works."}}]}
   </script>
 
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
@@ -173,11 +134,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Keyboard Tester</h1>
-        <p>Press any key and watch it light up on an on-screen layout. Track every key you've tested and catch a stuck key, chatter, or ghosting — all in your browser.</p>
+        <p>Press every key, see which ones work, and copy the result.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">키보드 테스터</div>
-        <p>아무 키나 누르면 화면 키보드에서 해당 키가 켜져요. 테스트한 키를 추적하고 눌림 고착(stuck key), 채터링, 고스팅을 브라우저에서 바로 확인하세요.</p>
+        <p>키를 하나씩 눌러 안 되는 키를 찾고 결과를 복사하세요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -188,49 +149,50 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-  <div class="card">
-        <p class="card-label" data-i18n="kt_tool_label">On-screen keyboard</p>
-
-        <div class="kt-mobile-note" data-i18n="kt_mobile">Use a physical keyboard — on-screen and mobile keyboards don't send the physical key codes this tester needs. The layout below still renders so you can see it.</div>
-
-        <div class="kt-controls">
-          <label for="ktLayout" data-i18n="kt_layout_lbl">Layout</label>
-          <select id="ktLayout">
-            <option value="full" data-i18n="x_full_104">Full (104)</option>
-            <option value="tkl" data-i18n="x_tkl_87">TKL (87)</option>
-            <option value="75">75%</option>
-            <option value="65">65%</option>
-            <option value="60">60%</option>
-          </select>
-          <button class="btn btn-ghost" id="ktReset" data-i18n="kt_reset">Reset</button>
-          <span class="kt-count" id="ktCount"></span>
-        </div>
-
-        <div class="kb-wrap" id="kbWrap" tabindex="0">
-          <div class="kb" id="kb"></div>
-          <div class="kb-overlay" id="kbOverlay" data-i18n="kt_overlay">Click here, then press any key to start testing</div>
-        </div>
-
-        <div class="kt-readout">
-          <div class="kt-ro-cell">
-            <div class="kt-ro-label">event.key</div>
-            <div class="kt-ro-val" id="roKey">—</div>
-          </div>
-          <div class="kt-ro-cell">
-            <div class="kt-ro-label">event.code</div>
-            <div class="kt-ro-val" id="roCode">—</div>
-          </div>
-          <div class="kt-ro-cell">
-            <div class="kt-ro-label">event.keyCode</div>
-            <div class="kt-ro-val" id="roWhich">—</div>
-          </div>
-        </div>
-
-        <div class="kt-stuck" id="stuckHint" hidden><span data-i18n="kt_stuck_pre">Possible stuck key (held over 10s):</span> <span id="stuckKeys"></span></div>
-
-        <p class="kt-note" data-i18n="kt_note">Keys are matched by physical position (event.code), so layout language doesn't matter. Some keys reserved by your OS or browser (screenshot, media, Fn combos, Ctrl+W) may never reach the page and can't be tested here.</p>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card tool-section" id="top">
+      <div class="phone" id="phone"><span data-i18n="x_phone">On a phone, connect a USB or Bluetooth keyboard. The on-screen keyboard can’t be tested.</span><button type="button" class="btn btn-ghost" id="share" data-i18n="x_share">Send to my computer</button></div>
+      <div class="eg-row" id="egs"><span data-i18n="x_try">See a sample:</span>
+        <button type="button" data-eg="dead" aria-pressed="false" data-i18n="x_eg_dead">Dead keys</button>
+        <button type="button" data-eg="dbl" aria-pressed="false" data-i18n="x_eg_dbl">Double press</button>
+        <button type="button" data-eg="held" aria-pressed="false" data-i18n="x_eg_held">Stuck key</button>
       </div>
+      <div class="top">
+        <p class="big" id="big" aria-live="off"><span id="n">0</span><small> / <span id="of">104</span> <span data-i18n="x_keys">keys</span></small></p>
+        <button type="button" class="btn btn-primary" id="copyRep" data-i18n="x_copy">Copy result</button>
+        <p class="nt" id="say" role="status"></p>
+      </div>
+      <div class="kbd" id="kbWrap" tabindex="0" role="application" data-i18n-aria="x_kb" aria-label="Keyboard test area. Every key you press is recorded. Press Esc three times to leave."><div class="kb" id="kb"></div></div>
+      <div class="set"><select id="ktLayout" data-i18n-aria="kt_layout_lbl" aria-label="Keyboard layout">
+          <option value="full" data-i18n="x_full">Full size, 104 keys</option>
+          <option value="tkl" data-i18n="x_tkl">No number pad (TKL), 87 keys</option>
+          <option value="75">75%</option>
+          <option value="65">65%</option>
+          <option value="60" data-i18n="x_60">60%, 61 keys</option>
+          <option value="iso" data-i18n="x_iso">Europe (ISO), 105 keys</option>
+          <option value="kr104" data-i18n="x_kr104">Korean, 104 keys (한/영 on right Alt)</option>
+          <option value="kr106" data-i18n="x_kr106">Korean, 106 keys (own 한/영 and 한자 keys)</option>
+          <option value="mac" data-i18n="x_mac">MacBook</option>
+          <option value="macfull" data-i18n="x_macfull">Mac with number pad</option>
+        </select><button type="button" class="btn btn-ghost" id="ktReset" data-i18n="kt_reset">Start over</button><button type="button" class="btn btn-ghost" id="pick" aria-pressed="false" data-i18n="x_pick">Remove missing keys</button><button type="button" class="btn btn-ghost" id="back" hidden></button></div>
+      <div class="lg"><span><i class="key ok"></i><span data-i18n="x_l_ok">pressed</span></span><span><i class="key"></i><span data-i18n="x_l_left">not yet</span></span><span><i class="key dbl"></i><span data-i18n="x_l_dbl">double press</span></span><span><i class="key held"></i><span data-i18n="x_l_held">held over 10 s</span></span><span><i class="key no"></i><span data-i18n="x_l_no">not on my keyboard</span></span></div>
+      <div class="stats">
+        <div><small data-i18n="x_s_max">Most keys at once</small><b id="sMax">0</b></div>
+        <div><small data-i18n="x_s_dbl">Pressed twice by itself</small><b id="sDbl"></b></div>
+        <div><small data-i18n="x_s_held">Held over 10 seconds</small><b id="sHeld"></b></div>
+        <div><small>event.key</small><b class="mono" id="roKey">—</b></div>
+        <div><small>event.code</small><b class="mono" id="roCode">—</b></div>
+        <div><small>event.keyCode</small><b class="mono" id="roWhich">—</b></div>
+      </div>
+    </div>
+
+    <div class="card tool-section">
+      <h2 data-i18n="x_rep_h">Your result</h2>
+      <p class="nt" data-i18n="x_rep_say">Paste it into a repair request, a return form or a sale post.</p>
+      <pre class="rep" id="rep" tabindex="0"></pre>
+      <div class="acts"><button type="button" class="btn btn-primary" id="copyRep2" data-i18n="x_copy">Copy result</button><button type="button" class="btn btn-ghost" id="save" data-i18n="x_save">Save as .txt</button></div>
+      <p class="nt" id="note" style="margin-top:12px"></p>
+    </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -251,120 +213,92 @@
   <section class="guide about-section">
     <div class="lang-en">
       <h2 class="guide-title">About this keyboard tester</h2>
-      <p>This free online keyboard tester lets you test every key on your keyboard directly in the browser — no download, no signup. Press a key and the matching cap on the on-screen layout flashes with the accent colour, then stays lightly shaded so you can see at a glance which keys you've already checked. A running counter ("42 / 104 keys tested") tells you when you've covered the whole board.</p>
-      <p>It's the fastest way to diagnose a suspected fault before you RMA a keyboard or open it up: a dead key that never lights up points to a broken switch or controller, a key that stays lit after release or repeats on its own is a classic stuck-key or chatter symptom, and holding several keys at once shows whether your keyboard has ghosting or true N-key rollover. Layout presets for full-size, TKL, 75%, 65% and 60% boards keep the "keys tested" total honest for whatever you actually own.</p>
+      <p>Use this page before you return a keyboard, open it up or buy a used one. A key that never lights up may have a broken switch. A key that types twice has chatter. A key that stays lit after you let go is stuck. Hold several keys at once to see whether your keyboard drops any of them. Nothing you press is sent or saved.</p>
     </div>
     <div class="lang-ko">
       <h2 class="guide-title">키보드 테스터 소개</h2>
-      <p>이 무료 온라인 키보드 테스터는 다운로드나 가입 없이 브라우저에서 바로 모든 키를 테스트할 수 있어요. 키를 누르면 화면 키보드의 해당 키캡이 액센트 색으로 반짝인 뒤 옅게 표시되어, 이미 확인한 키를 한눈에 볼 수 있어요. "42 / 104 키 테스트됨" 카운터로 전체 키를 다 확인했는지 알 수 있어요.</p>
-      <p>키보드를 교환(RMA)하거나 분해하기 전에 의심되는 결함을 가장 빠르게 진단하는 방법이에요. 전혀 켜지지 않는 키는 스위치나 컨트롤러 고장, 손을 뗀 뒤에도 켜져 있거나 저절로 반복되는 키는 전형적인 눌림 고착·채터링 증상이에요. 여러 키를 동시에 누르면 고스팅인지 진짜 N키 롤오버인지 확인할 수 있어요. 풀사이즈, TKL, 75%, 65%, 60% 레이아웃 프리셋으로 실제 사용하는 키보드에 맞게 테스트 개수를 맞춰요.</p>
+      <p>키보드를 교환하거나 뜯기 전, 중고로 사기 전에 써 보세요. 한 번도 켜지지 않는 키는 스위치가 고장 났을 수 있어요. 한 번 눌렀는데 두 번 입력되면 채터링이에요. 손을 뗐는데 계속 켜져 있으면 붙어 버린 키예요. 여러 키를 함께 누르면 빠지는 키가 있는지도 볼 수 있어요. 누른 키는 보내거나 저장하지 않아요.</p>
     </div>
   </section>
 
   <!-- How to use -->
   <section class="guide">
     <div class="lang-en">
-      <h2 class="guide-title">How to use the keyboard tester</h2>
+      <h2 class="guide-title">How to use</h2>
       <div class="guide-grid">
-        <div class="guide-card">
-          <h3>1. Pick your layout</h3>
-          <div class="guide-desc">Choose Full, TKL, 75%, 65% or 60% so the on-screen keyboard and the tested count match your board.</div>
-        </div>
-        <div class="guide-card">
-          <h3>2. Click to start</h3>
-          <div class="guide-desc">Click the keyboard area to focus it. The overlay disappears and key presses now register.</div>
-        </div>
-        <div class="guide-card">
-          <h3>3. Press every key</h3>
-          <div class="guide-desc">Work row by row. Each key lights up on press and stays shaded as tested. Hold several at once to test rollover.</div>
-        </div>
-        <div class="guide-card">
-          <h3>4. Read the results</h3>
-          <div class="guide-desc">Watch the key / code / keyCode readout and the stuck-key hint. Hit Reset to clear and test again.</div>
-        </div>
+        <div class="guide-card"><h3>1. Pick your keyboard</h3><p>Choose the layout that looks most like yours. If your keyboard has fewer keys, press “Remove missing keys” and click them.</p></div>
+        <div class="guide-card"><h3>2. Press every key</h3><p>Just start pressing. Each key turns green when the browser hears it.</p></div>
+        <div class="guide-card"><h3>3. Hold several keys</h3><p>Hold the keys you use together, like W, A and Space, and watch “Most keys at once”.</p></div>
+        <div class="guide-card"><h3>4. Copy the result</h3><p>It lists keys with no press, double presses and keys held too long.</p></div>
       </div>
     </div>
     <div class="lang-ko">
-      <h2 class="guide-title">키보드 테스터 사용 방법</h2>
+      <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
-        <div class="guide-card">
-          <h3>1. 레이아웃 선택</h3>
-          <div class="guide-desc">Full, TKL, 75%, 65%, 60% 중 선택해 화면 키보드와 테스트 개수를 실제 키보드에 맞춰요.</div>
-        </div>
-        <div class="guide-card">
-          <h3>2. 클릭해서 시작</h3>
-          <div class="guide-desc">키보드 영역을 클릭해 포커스해요. 오버레이가 사라지고 키 입력이 인식돼요.</div>
-        </div>
-        <div class="guide-card">
-          <h3>3. 모든 키 누르기</h3>
-          <div class="guide-desc">한 줄씩 눌러보세요. 누른 키는 켜지고 테스트됨으로 표시돼요. 여러 키를 동시에 눌러 롤오버도 확인하세요.</div>
-        </div>
-        <div class="guide-card">
-          <h3>4. 결과 확인</h3>
-          <div class="guide-desc">key / code / keyCode 값과 눌림 고착 힌트를 확인하세요. Reset으로 초기화 후 다시 테스트해요.</div>
-        </div>
+        <div class="guide-card"><h3>1. 키보드 고르기</h3><p>내 것과 가장 닮은 배열을 고르세요. 내 키보드에 없는 키가 있으면 “없는 키 빼기”를 누르고 그 키를 클릭하세요.</p></div>
+        <div class="guide-card"><h3>2. 모든 키 누르기</h3><p>바로 누르기 시작하면 돼요. 브라우저가 알아들은 키는 초록색이 돼요.</p></div>
+        <div class="guide-card"><h3>3. 여러 키 함께 누르기</h3><p>W, A, Space처럼 같이 쓰는 키를 함께 누르고 “동시에 누른 최대 개수”를 보세요.</p></div>
+        <div class="guide-card"><h3>4. 결과 복사</h3><p>안 눌린 키, 두 번 눌린 키, 오래 눌려 있던 키가 글로 정리돼요.</p></div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How the test works</h2>
+      <ul>
+        <li><strong>Which key</strong>: we read <code>event.code</code>, the name of the key’s place on the keyboard. It is the same in every typing language. Our key names follow the <a href="https://www.w3.org/TR/uievents-code/" target="_blank" rel="noopener">W3C list of code values</a>.</li>
+        <li><strong>Double press</strong>: the key went up and came down again within 30 ms. A finger is slower than that. 30 ms is also the default of <a href="https://github.com/w2sv/KeyboardChatteringFix-Linux" target="_blank" rel="noopener">KeyboardChatteringFix</a>, a tool that hides this fault.</li>
+        <li><strong>Held over 10 seconds</strong>: the key went down and never came up. If you were not holding it, it is stuck.</li>
+        <li><strong>Most keys at once</strong>: the highest number of keys that were down together. If one key of a group never shows, your keyboard cannot send that group.</li>
+      </ul>
+      <h3>What a browser cannot see</h3>
+      <ul>
+        <li><strong>Fn</strong> usually sends nothing by itself. <strong>Touch ID</strong> and power keys do not reach a page either.</li>
+        <li><strong>Keys the system takes first</strong>: Win + L, Alt + Tab, Ctrl + W, some volume and screenshot keys. A key like this can be fine and still not show here.</li>
+        <li><strong>한/영 and 한자</strong>: on most 104-key Korean keyboards 한/영 is the right Alt key. On keyboards with their own keys, Chrome on Windows may give <a href="https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_code_values" target="_blank" rel="noopener">no code</a>, so we use <a href="https://www.w3.org/TR/uievents-key/#key-HangulMode" target="_blank" rel="noopener">the key’s name</a> instead. Those keys may send no “up” signal, so we do not test them for sticking.</li>
+        <li><strong>Mac</strong>: F1 to F12 change brightness and sound unless you hold fn. Keys pressed with ⌘ may send no “up” signal, so test them alone.</li>
+        <li>A key with no press here may be broken, taken by the system, or just not pressed yet. Try it in a text box or on another computer before you replace the keyboard.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>시험하는 방법과 근거</h2>
+      <ul>
+        <li><strong>어떤 키인지</strong>: 키의 자리 이름인 <code>event.code</code>를 읽어요. 입력 언어가 달라도 같아요. 키 이름은 <a href="https://www.w3.org/TR/uievents-code/" target="_blank" rel="noopener">W3C의 code 값 목록</a>을 따라요.</li>
+        <li><strong>두 번 눌림(채터링)</strong>: 키가 올라왔다가 30ms 안에 다시 내려간 경우예요. 손가락은 이보다 느려요. 이 고장을 가려 주는 프로그램 <a href="https://github.com/w2sv/KeyboardChatteringFix-Linux" target="_blank" rel="noopener">KeyboardChatteringFix</a>의 기본값도 30ms예요.</li>
+        <li><strong>10초 넘게 눌림</strong>: 내려간 키가 올라오지 않은 경우예요. 누르고 있지 않았다면 붙어 버린 키예요.</li>
+        <li><strong>동시에 누른 최대 개수</strong>: 함께 눌려 있던 키의 가장 큰 수예요. 여러 키를 누를 때 하나가 계속 안 나오면 그 조합은 키보드가 못 보내는 거예요.</li>
+      </ul>
+      <h3>브라우저가 알 수 없는 것</h3>
+      <ul>
+        <li><strong>Fn</strong>은 보통 혼자서는 아무 신호도 보내지 않아요. <strong>Touch ID</strong>와 전원 키도 페이지에 오지 않아요.</li>
+        <li><strong>운영체제가 먼저 잡는 키</strong>: Win + L, Alt + Tab, Ctrl + W, 일부 음량·화면 캡처 키. 이런 키는 멀쩡해도 여기 안 나올 수 있어요.</li>
+        <li><strong>한/영, 한자</strong>: 104키 한국어 키보드는 대부분 오른쪽 Alt가 한/영이에요. 전용 키가 따로 있으면 Windows의 Chrome이 <a href="https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_code_values" target="_blank" rel="noopener">code를 안 줄</a> 수 있어서 <a href="https://www.w3.org/TR/uievents-key/#key-HangulMode" target="_blank" rel="noopener">키 이름(key)</a>으로 알아봐요. 이 키들은 “뗌” 신호가 없을 수 있어 붙었는지는 보지 않아요.</li>
+        <li><strong>맥</strong>: F1~F12는 fn을 함께 눌러야 해요. 아니면 밝기와 소리가 바뀌어요. ⌘와 함께 누른 키는 “뗌” 신호가 안 올 수 있으니 하나씩 눌러 보세요.</li>
+        <li>여기서 안 눌린 키는 고장일 수도, 운영체제가 가져갔을 수도, 아직 안 눌렀을 수도 있어요. 키보드를 바꾸기 전에 글 상자나 다른 컴퓨터에서도 눌러 보세요.</li>
+      </ul>
     </div>
   </section>
 
   <!-- FAQ -->
   <section class="faq">
     <div class="lang-en">
-      <h2 class="faq-title">Frequently asked questions</h2>
-
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>How do I test my keyboard online?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Click the on-screen keyboard to start the tester, then press every key one at a time. Each key you press lights up and stays shaded as tested, and the counter shows how many of the layout's keys you have covered so far. Work across the rows systematically — letters, numbers, modifiers, function row, arrows and numpad — until the count reaches 100 percent. The live readout also shows the event.key, event.code and keyCode for the last key pressed, which is handy for debugging remaps.</div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>How do I check for a stuck key?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Press and release each key normally and watch the readout. A healthy key registers one keydown and one keyup; a stuck or chattering key either stays highlighted after you let go, repeats rapidly on its own, or fires several times from a single press. This tester flags a key held for more than about ten seconds as a possible stuck key, but that is only a software heuristic — a truly stuck switch or a debounce fault usually needs contact cleaner or a switch swap to fix.</div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>What is keyboard ghosting and N-key rollover?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Ghosting is when pressing several keys at once makes a key you did not press register, or drops a key you did press, because the keyboard matrix cannot tell that combination apart. N-key rollover (NKRO) means every key is scanned independently so any number can be pressed together. To test it, hold several keys down at once on the on-screen layout — this tester keeps every pressed key active instead of clearing the previous one, so you can see which combinations your keyboard reports correctly.</div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>Why doesn't a key register in the tester?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">The browser never sees some keystrokes. Keys reserved by your operating system or browser — screenshot keys, media keys, Fn combinations handled in hardware, or shortcuts like Ctrl+W — are intercepted before the page receives them. The tester also has to be focused, so click the keyboard first. If a normal alphanumeric key still does nothing after that, it is a genuine sign of a hardware fault with that switch or the keyboard's controller.</div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>How do I test a 60%, 65%, TKL or full-size keyboard?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Use the layout selector above the keyboard to match your board — Full (104), TKL (87), 75%, 65% or 60%. The on-screen layout and the keys tested total update to match, so a 60% board is complete at 61 keys while a full-size board needs all 104 including the numpad. Pick the layout that mirrors your physical keyboard so the counter reflects real coverage.</div>
-      </div>
+      <h2 class="faq-title">FAQ</h2>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>How do I test my keyboard online?</span><span class="faq-icon">+</span></button><div class="faq-a">Pick your layout and press every key one at a time. A key turns green when the browser hears it. Then copy the result, which lists every key with no press.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>How do I check for a stuck key or a double press?</span><span class="faq-icon">+</span></button><div class="faq-a">Press and let go of the key about ten times. If it goes up and comes down again within 30 ms, it is marked as a double press (chatter). If it stays down for more than 10 seconds, it is marked as held. If you were not holding it, the key is stuck.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>What is keyboard ghosting and N-key rollover?</span><span class="faq-icon">+</span></button><div class="faq-a">Some keyboards cannot send certain keys together. One key goes missing, or a key you did not press shows up. That is ghosting. N-key rollover means any number of keys works together. Hold several keys and look at “Most keys at once”.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Why doesn’t a key register in the tester?</span><span class="faq-icon">+</span></button><div class="faq-a">Fn, and keys that your system or browser takes first, never reach a page. If a normal letter key does not show, try it in a text box or on another computer. If it fails there too, the key is probably broken.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>How do I test a 60%, 65%, TKL, Mac or Korean keyboard?</span><span class="faq-icon">+</span></button><div class="faq-a">Choose it in the list under the keyboard. If your board has fewer keys than the picture, press “Remove missing keys” and click the extra keys. They are crossed out and not counted. “Put back all” undoes it.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Can I test a keyboard on a phone?</span><span class="faq-icon">+</span></button><div class="faq-a">The phone’s on-screen keyboard cannot be tested, because it does not send real key signals. A USB or Bluetooth keyboard connected to the phone works.</div></div>
     </div>
-
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
-
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>온라인으로 키보드를 어떻게 테스트하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">화면 키보드를 클릭해 테스터를 시작한 뒤 키를 하나씩 눌러보세요. 누른 키는 켜지고 "테스트됨"으로 옅게 표시되며, 카운터가 현재 레이아웃에서 몇 개를 확인했는지 보여줘요. 문자, 숫자, 조합키, 펑션 열, 방향키, 넘패드 순서로 체계적으로 눌러 100%가 될 때까지 진행하세요. 마지막으로 누른 키의 event.key, event.code, keyCode 값도 실시간으로 표시되어 리맵 디버깅에 유용해요.</div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>눌림 고착(stuck key)은 어떻게 확인하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">각 키를 평소처럼 눌렀다 떼면서 readout을 확인하세요. 정상 키는 keydown 한 번, keyup 한 번을 기록해요. 고착되거나 채터링되는 키는 손을 뗀 뒤에도 켜져 있거나, 저절로 빠르게 반복되거나, 한 번 눌렀는데 여러 번 입력돼요. 이 테스터는 약 10초 이상 눌려 있는 키를 고착 의심으로 표시하지만 이는 소프트웨어 휴리스틱일 뿐이며, 실제로 고착된 스위치나 디바운스 결함은 접점 세정제나 스위치 교체가 필요해요.</div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>키보드 고스팅과 N키 롤오버가 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">고스팅은 여러 키를 동시에 눌렀을 때 누르지 않은 키가 입력되거나 누른 키가 누락되는 현상으로, 키보드 매트릭스가 해당 조합을 구분하지 못해 발생해요. N키 롤오버(NKRO)는 모든 키가 독립적으로 스캔되어 몇 개든 동시에 눌러도 인식되는 것을 뜻해요. 테스트하려면 화면 레이아웃에서 여러 키를 동시에 눌러 보세요 — 이 테스터는 새 키를 누를 때 이전 키를 지우지 않고 모두 활성 상태로 유지하므로, 어떤 조합이 올바르게 인식되는지 볼 수 있어요.</div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>테스터에서 특정 키가 인식되지 않는 이유는?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">일부 키 입력은 브라우저에 전달되지 않아요. 운영체제나 브라우저가 예약한 키 — 스크린샷 키, 미디어 키, 하드웨어에서 처리되는 Fn 조합, Ctrl+W 같은 단축키 — 는 페이지에 도달하기 전에 가로채져요. 또한 테스터가 포커스되어 있어야 하므로 먼저 키보드를 클릭하세요. 그 뒤에도 일반 문자·숫자 키가 반응하지 않는다면 해당 스위치나 키보드 컨트롤러의 하드웨어 결함일 가능성이 높아요.</div>
-      </div>
-
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>60%, 65%, TKL, 풀사이즈 키보드는 어떻게 테스트하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">키보드 위의 레이아웃 선택기로 사용하는 보드에 맞추세요 — Full (104), TKL (87), 75%, 65%, 60%. 화면 레이아웃과 "테스트됨" 합계가 그에 맞게 바뀌므로, 60% 보드는 61키에서, 풀사이즈는 넘패드를 포함해 104키 전부를 눌러야 완료돼요. 실제 키보드와 같은 레이아웃을 선택해야 카운터가 실제 커버리지를 반영해요.</div>
-      </div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>온라인으로 키보드를 어떻게 테스트하나요?</span><span class="faq-icon">+</span></button><div class="faq-a">배열을 고르고 키를 하나씩 모두 눌러 보세요. 브라우저가 알아들은 키는 초록색이 돼요. 끝나면 안 눌린 키가 모두 적힌 결과를 복사하세요.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>붙어 버린 키나 두 번 눌리는 키는 어떻게 확인하나요?</span><span class="faq-icon">+</span></button><div class="faq-a">그 키를 열 번쯤 눌렀다 떼 보세요. 올라왔다가 30ms 안에 다시 내려가면 두 번 눌림(채터링)으로 표시해요. 10초 넘게 내려가 있으면 오래 눌림으로 표시해요. 누르고 있지 않았다면 붙어 버린 키예요.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>키보드 고스팅과 N키 롤오버가 무엇인가요?</span><span class="faq-icon">+</span></button><div class="faq-a">어떤 키보드는 몇몇 키를 함께 보내지 못해요. 하나가 빠지거나 누르지 않은 키가 나오는데, 이것이 고스팅이에요. N키 롤오버는 몇 개를 눌러도 모두 되는 것을 말해요. 여러 키를 함께 누르고 “동시에 누른 최대 개수”를 보세요.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>테스터에서 특정 키가 인식되지 않는 이유는?</span><span class="faq-icon">+</span></button><div class="faq-a">Fn과 운영체제·브라우저가 먼저 잡는 키는 페이지에 오지 않아요. 보통 글자 키가 안 나오면 글 상자나 다른 컴퓨터에서도 눌러 보세요. 거기서도 안 되면 고장일 가능성이 커요.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>60%, 65%, TKL, 맥, 한국어 키보드는 어떻게 테스트하나요?</span><span class="faq-icon">+</span></button><div class="faq-a">키보드 그림 아래 목록에서 고르세요. 그림에 있지만 내 키보드에 없는 키는 “없는 키 빼기”를 누른 뒤 클릭하세요. 줄이 그어지고 세지 않아요. “모두 되돌리기”로 되돌릴 수 있어요.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>휴대폰에서도 테스트할 수 있나요?</span><span class="faq-icon">+</span></button><div class="faq-a">휴대폰 화면 키보드는 진짜 키 신호를 보내지 않아서 시험할 수 없어요. USB나 블루투스로 연결한 키보드는 돼요.</div></div>
     </div>
   </section>
 
@@ -425,7 +359,8 @@
   </footer>
 
 <!-- Page-specific i18n -->
-<script>
+<script src="/shared/tool-ui.js?v=20261223a"></script>
+  <script>
 window.SF_PAGE_I18N = {
   en: {
     cat_fun: "Text & Code",
@@ -436,18 +371,65 @@ window.SF_PAGE_I18N = {
     badge_free: "Free",
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
-    kt_tool_label: "On-screen keyboard",
-    kt_layout_lbl: "Layout",
-    kt_reset: "Reset",
-    kt_overlay: "Click here, then press any key to start testing",
-    kt_mobile: "Use a physical keyboard — on-screen and mobile keyboards don't send the physical key codes this tester needs. The layout below still renders so you can see it.",
-    kt_stuck_pre: "Possible stuck key (held over 10s):",
-    kt_note: "Keys are matched by physical position (event.code), so layout language doesn't matter. Some keys reserved by your OS or browser (screenshot, media, Fn combos, Ctrl+W) may never reach the page and can't be tested here.",
-    kt_count: "{n} / {t} keys tested",
     vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)",
-        x_full_104: "Full (104)",
-        x_tkl_87: "TKL (87)"
-      },
+    x_phone: "On a phone, connect a USB or Bluetooth keyboard. The on-screen keyboard can’t be tested.",
+    x_share: "Send to my computer",
+    x_try: "See a sample:",
+    x_eg_dead: "Dead keys",
+    x_eg_dbl: "Double press",
+    x_eg_held: "Stuck key",
+    x_keys: "keys",
+    x_copy: "Copy result",
+    x_save: "Save as .txt",
+    kt_layout_lbl: "Keyboard layout",
+    kt_reset: "Start over",
+    x_full: "Full size, 104 keys",
+    x_tkl: "No number pad (TKL), 87 keys",
+    x_60: "60%, 61 keys",
+    x_iso: "Europe (ISO), 105 keys",
+    x_kr104: "Korean, 104 keys (한/영 on right Alt)",
+    x_kr106: "Korean, 106 keys (own 한/영 and 한자 keys)",
+    x_mac: "MacBook",
+    x_macfull: "Mac with number pad",
+    x_kb: "Keyboard test area. Every key you press is recorded. Press Esc three times to leave.",
+    x_l_ok: "pressed",
+    x_l_left: "not yet",
+    x_l_dbl: "double press",
+    x_l_held: "held over 10 s",
+    x_l_no: "not on my keyboard",
+    x_pick: "Remove missing keys",
+    x_back: "Put back all ({n})",
+    x_pick_on: "Click the keys you do not have. Click again to put one back. When done, press the button again.",
+    x_s_max: "Most keys at once",
+    x_s_dbl: "Pressed twice by itself",
+    x_s_held: "Held over 10 seconds",
+    x_none: "none",
+    x_rep_h: "Your result",
+    x_rep_say: "Paste it into a repair request, a return form or a sale post.",
+    x_say_start: "Press any key to start.",
+    x_say_on: "Listening. Press every key. To stop, click outside or press Esc 3 times.",
+    x_say_off: "Paused. Press a key or click the keyboard to go on.",
+    x_say_demo: "Made-up sample, not a real test.",
+    x_say_done: "Every key was heard at least once.",
+    x_left: "Left",
+    x_right: "Right",
+    x_np: "Numpad",
+    x_r_demo: "SAMPLE — not a real test",
+    x_r_title: "Keyboard test, {d}",
+    x_r_layout: "Layout: {v}",
+    x_r_ok: "Keys heard: {n} of {t}",
+    x_r_left: "No press seen ({n}): {v}",
+    x_r_max: "Most keys at once: {v}",
+    x_r_dbl: "Double press within 30 ms: {v}",
+    x_r_dbl1: "{k} x{n} (shortest gap {g} ms)",
+    x_r_held: "Held over 10 s: {v}",
+    x_r_no: "Not on this keyboard: {v}",
+    x_r_other: "Other keys heard: {v}",
+    x_r_note: "Not tested: Fn and keys the system takes first. Tested at {u}",
+    x_n_pc: "Fn never reaches a browser, and the system may take Win, PrtSc and volume keys first. If only those are missing, your keyboard can still be fine.",
+    x_n_mac: "Hold fn while you press F1 to F12. The fn and Touch ID keys never reach a browser, so they are crossed out.",
+    x_n_kr: "If 한/영 lights up a different key, choose the other Korean layout. Many 104-key boards send right Alt for 한/영 and right Ctrl for 한자."
+  },
   ko: {
     cat_fun: "텍스트 & 코드",
     more_tools: "텍스트 & 코드 툴 더 보기",
@@ -457,266 +439,292 @@ window.SF_PAGE_I18N = {
     badge_free: "무료",
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
-    kt_tool_label: "화면 키보드",
-    kt_layout_lbl: "레이아웃",
-    kt_reset: "초기화",
-    kt_overlay: "여기를 클릭한 뒤 아무 키나 눌러 테스트를 시작하세요",
-    kt_mobile: "물리 키보드를 사용하세요 — 화면·모바일 키보드는 이 테스터에 필요한 물리 키 코드를 보내지 않아요. 아래 레이아웃은 볼 수 있도록 표시돼요.",
-    kt_stuck_pre: "눌림 고착 의심 (10초 이상 눌림):",
-    kt_note: "키는 물리적 위치(event.code)로 매칭되므로 레이아웃 언어와 무관해요. OS·브라우저가 예약한 일부 키(스크린샷, 미디어, Fn 조합, Ctrl+W)는 페이지에 전달되지 않아 여기서 테스트할 수 없어요.",
-    kt_count: "{t}개 중 {n}개 키 테스트됨",
     vultr_sub: "최대 $300 무료 크레딧 — 30일 유효 (기간 한정 혜택)",
-        x_full_104: "풀배열 (104)",
-        x_tkl_87: "텐키리스 (87)"
-      }
+    x_phone: "휴대폰에서는 USB나 블루투스 키보드를 연결하세요. 화면 키보드는 시험할 수 없어요.",
+    x_share: "컴퓨터로 보내기",
+    x_try: "예시 보기:",
+    x_eg_dead: "안 눌리는 키",
+    x_eg_dbl: "두 번 눌림",
+    x_eg_held: "붙은 키",
+    x_keys: "키",
+    x_copy: "결과 복사",
+    x_save: ".txt로 저장",
+    kt_layout_lbl: "키보드 배열",
+    kt_reset: "처음부터",
+    x_full: "풀배열, 104키",
+    x_tkl: "숫자판 없음(TKL), 87키",
+    x_60: "60%, 61키",
+    x_iso: "유럽(ISO), 105키",
+    x_kr104: "한국어 104키 (오른쪽 Alt가 한/영)",
+    x_kr106: "한국어 106키 (한/영·한자 키 따로)",
+    x_mac: "맥북",
+    x_macfull: "숫자판 있는 맥 키보드",
+    x_kb: "키보드 시험 칸. 누르는 키를 모두 기록해요. Esc를 세 번 누르면 나가요.",
+    x_l_ok: "눌림",
+    x_l_left: "아직",
+    x_l_dbl: "두 번 눌림",
+    x_l_held: "10초 넘게 눌림",
+    x_l_no: "내 키보드에 없음",
+    x_pick: "없는 키 빼기",
+    x_back: "모두 되돌리기({n}개)",
+    x_pick_on: "내 키보드에 없는 키를 클릭하세요. 다시 클릭하면 되돌아와요. 다 했으면 단추를 다시 누르세요.",
+    x_s_max: "동시에 누른 최대 개수",
+    x_s_dbl: "저절로 두 번 눌림",
+    x_s_held: "10초 넘게 눌림",
+    x_none: "없음",
+    x_rep_h: "내 결과",
+    x_rep_say: "수리 신청, 교환 신청, 중고 거래 글에 붙여 넣으세요.",
+    x_say_start: "아무 키나 누르면 시작해요.",
+    x_say_on: "듣고 있어요. 모든 키를 눌러 보세요. 멈추려면 바깥을 클릭하거나 Esc를 세 번 누르세요.",
+    x_say_off: "멈췄어요. 키를 누르거나 키보드 그림을 클릭하면 이어서 해요.",
+    x_say_demo: "지어낸 예시예요. 실제 시험이 아니에요.",
+    x_say_done: "모든 키가 한 번 이상 눌렸어요.",
+    x_left: "왼쪽",
+    x_right: "오른쪽",
+    x_np: "숫자판",
+    x_r_demo: "예시 — 실제 시험이 아니에요",
+    x_r_title: "키보드 시험, {d}",
+    x_r_layout: "배열: {v}",
+    x_r_ok: "눌린 키: {t}개 중 {n}개",
+    x_r_left: "안 눌린 키({n}개): {v}",
+    x_r_max: "동시에 누른 최대 개수: {v}",
+    x_r_dbl: "30ms 안에 두 번 눌림: {v}",
+    x_r_dbl1: "{k} {n}번(가장 짧은 간격 {g}ms)",
+    x_r_held: "10초 넘게 눌림: {v}",
+    x_r_no: "이 키보드에 없는 키: {v}",
+    x_r_other: "그 밖에 눌린 키: {v}",
+    x_r_note: "시험 못 한 것: Fn, 운영체제가 먼저 잡는 키. 시험한 곳: {u}",
+    x_n_pc: "Fn은 브라우저에 오지 않고, Win·PrtSc·음량 키는 운영체제가 먼저 가져갈 수 있어요. 이런 키만 안 나왔다면 키보드는 멀쩡할 수 있어요.",
+    x_n_mac: "F1~F12는 fn을 누른 채 눌러 보세요. fn과 Touch ID는 브라우저에 오지 않아서 줄을 그어 두었어요.",
+    x_n_kr: "한/영을 눌렀는데 다른 키가 켜지면 다른 한국어 배열을 고르세요. 104키 키보드는 한/영이 오른쪽 Alt, 한자가 오른쪽 Ctrl인 것이 많아요."
+  }
 };
-</script>
+  </script>
+  <script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var T = function (k, v) {
+    var s = window.sfT ? sfT(k) : SF_PAGE_I18N.en[k];
+    return s.replace(/\{([a-z])\}/g, function (m, n) { return v && n in v ? v[n] : m; });
+  };
+  var MAC = /Mac/.test(navigator.platform), CHATTER = 30, STUCK = 10000;
 
-<script>
-// ── Keyboard Tester ──────────────────────────────────────────────
-// Keys are matched on event.code (physical position), so the tester
-// works regardless of the user's keyboard language / layout mapping.
+  // ── Layouts: "code:label:width:height", "~n" = gap, "!" = never reaches a browser. Codes: w3.org/TR/uievents-code ──
+  function seq(p, s) { return s.split('').map(function (c) { return p + c; }).join(' '); }
+  var NUM = seq('Digit', '1234567890') + ' Minus:- Equal:=', Q = seq('Key', 'QWERTYUIOP') + ' BracketLeft:[ BracketRight:]', A = seq('Key', 'ASDFGHJKL') + ' Semicolon:; Quote:\'', Z = seq('Key', 'ZXCVBNM') + ' Comma:, Period:. Slash:/';
+  var FN = 'Escape:Esc ~1 F1 F2 F3 F4 ~.5 F5 F6 F7 F8 ~.5 F9 F10 F11 F12', F12 = 'F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12';
+  var R1 = 'Backquote:` ' + NUM + ' Backspace:Bksp:2', R2 = 'Tab::1.5 ' + Q + ' Backslash:\\:1.5', R3 = 'CapsLock:Caps:1.75 ' + A + ' Enter::2.25', R4 = 'ShiftLeft:Shift:2.25 ' + Z + ' ShiftRight:Shift:2.75';
+  var L3 = 'ControlLeft:Ctrl:1.25 MetaLeft:Win:1.25 AltLeft:Alt:1.25 ', R5 = L3 + 'Space::6.25 AltRight:Alt:1.25 MetaRight:Win:1.25 ContextMenu:Menu:1.25 ControlRight:Ctrl:1.25';
+  var ESC1 = R1.replace('Backquote:`', 'Escape:Esc'), SMALL = L3 + 'Space::6.25 AltRight:Alt !Fn ControlRight:Ctrl ArrowLeft:← ArrowDown:↓ ArrowRight:→', UPROW = R4.replace(':2.75', ':1.75') + ' ArrowUp:↑ End';
+  var ARROWS = [[4.25, '~1 ArrowUp:↑'], [5.25, 'ArrowLeft:← ArrowDown:↓ ArrowRight:→']];
+  var NAV = [3, [[0, 'PrintScreen:PrtSc ScrollLock:ScrLk Pause'], [1.25, 'Insert:Ins Home PageUp:PgUp'], [2.25, 'Delete:Del End PageDown:PgDn']].concat(ARROWS)];
+  var PAD = [4, [[1.25, 'NumLock:Num NumpadDivide:/ NumpadMultiply:* NumpadSubtract:-'], [2.25, 'Numpad7 Numpad8 Numpad9 NumpadAdd:+:1:2'], [3.25, 'Numpad4 Numpad5 Numpad6'], [4.25, 'Numpad1 Numpad2 Numpad3 NumpadEnter:Enter:1:2'], [5.25, 'Numpad0::2 NumpadDecimal:.']]];
+  function five(top, rows) { return (top ? [[0, top]] : []).concat(rows.map(function (r, i) { return [i + (top ? 1.25 : 0), r]; })); }
+  var MAIN = [15, five(FN, [R1, R2, R3, R4, R5])];
+  var MR = [R1.replace('Backspace:Bksp', 'Backspace:delete'), R2, R3.replace('Enter:', 'Enter:return'), R4];
+  var LAYOUTS = {
+    full: [MAIN, NAV, PAD], tkl: [MAIN, NAV],
+    75: [[16, five('Escape:Esc ' + F12 + ' PrintScreen:PrtSc Pause Delete:Del', [R1 + ' Home', R2 + ' PageUp:PgUp', R3 + ' PageDown:PgDn', UPROW, SMALL])]],
+    65: [[16, five('', [ESC1 + ' Delete:Del', R2 + ' PageUp:PgUp', R3 + ' PageDown:PgDn', UPROW, SMALL])]],
+    60: [[15, five('', [ESC1, R2, R3, R4, R5])]],
+    iso: [[15, five(FN, [R1, 'Tab::1.5 ' + Q + ' ~.25 Enter::1.25:2', 'CapsLock:Caps:1.75 ' + A + ' Backslash:#', R4.replace(':2.25', ':1.25 IntlBackslash:\\'), R5.replace('AltRight:Alt', 'AltRight:AltGr')])], NAV, PAD],
+    kr104: [[15, five(FN, [R1, R2, R3, R4, R5.replace('AltRight:Alt', 'AltRight:한/영').replace('ControlRight:Ctrl', 'ControlRight:한자')])], NAV, PAD],
+    kr106: [[15, five(FN, [R1, R2, R3, R4, R5.replace('Space::6.25', 'Lang2:한자:1.25 Space::3.75 Lang1:한/영:1.25')])], NAV, PAD],
+    mac: [[14.5, five('Escape:esc:1.5 ' + F12 + ' !Touch:ID', [MR[0].replace(':2', ':1.5'), MR[1].replace(/1\.5$/, '1'), MR[2].replace(':2.25', ':1.75'), MR[3].replace(':2.75', ':2.25'),
+      '!Fn:fn ControlLeft:ctrl AltLeft:opt MetaLeft:cmd:1.25 Space::5 MetaRight:cmd:1.25 AltRight:opt ArrowLeft:← ArrowUp:↑:1:.5 ArrowRight:→']).concat([[5.75, '~12.5 ArrowDown:↓:1:.5']])]],
+    macfull: [[15, five('Escape:esc:1.5 ~.5 ' + F12 + ' ~1', MR.concat('ControlLeft:ctrl:1.5 AltLeft:opt:1.25 MetaLeft:cmd:1.5 Space::6.5 MetaRight:cmd:1.5 AltRight:opt:1.25 ControlRight:ctrl:1.5'))],
+      [3, [[0, 'F13 F14 F15'], [1.25, '!Fn:fn Home PageUp:PgUp'], [2.25, 'Delete:Del End PageDown:PgDn']].concat(ARROWS)],
+      [4, [[0, 'F16 F17 F18 F19'], [1.25, 'NumLock:clear NumpadEqual:= NumpadDivide:/ NumpadMultiply:*'], [2.25, 'Numpad7 Numpad8 Numpad9 NumpadSubtract:-'], [3.25, 'Numpad4 Numpad5 Numpad6 NumpadAdd:+']].concat(PAD[1].slice(3))]]
+  };
 
-const K = (code, label, cls) => ({ code, label: label || code, cls: cls || '' });
+  // ── State ──
+  var tested, held, lastUp, chatter, stuck, others, max, maxKeys, demo, absent = {}, picking = false, keys = {}, active = false, escs = [], lastPadUp = -1e9, ctrlUndo = null, fakeCtrl = false;
+  function clear() { tested = {}; held = {}; lastUp = {}; chatter = {}; stuck = {}; others = {}; max = 0; maxKeys = []; demo = ''; }
+  clear();
+  var kb = $('kb'), wrap = $('kbWrap'), sel = $('ktLayout');
 
-const FN_ROW = [
-  K('Escape','Esc'),
-  K('F1'),K('F2'),K('F3'),K('F4'),K('F5'),K('F6'),
-  K('F7'),K('F8'),K('F9'),K('F10'),K('F11'),K('F12')
-];
-const SYS_ROW = [K('PrintScreen','PrtSc'), K('ScrollLock','ScrLk'), K('Pause','Pause')];
+  var SHORT = { PrtSc: 'Prt Sc', PgUp: 'Pg Up', PgDn: 'Pg Dn', Home: 'Hm', Pause: 'Pau', Menu: 'Mnu', AltGr: 'Alt Gr', Enter: 'Ent', '한/영': '한 영' };  // phones: no room for the full name
+  function build() {
+    keys = {}; kb.innerHTML = '';
+    var L = LAYOUTS[sel.value], total = L.reduce(function (a, b) { return a + b[0]; }, (L.length - 1) * 0.25);
+    kb.style.setProperty('--w', total); kb.style.setProperty('--wm', L[0][0]);
+    L.forEach(function (block) {
+      var box = document.createElement('div'), last = block[1][block[1].length - 1][0], tall = L.length > 1 ? 6.25 : Math.ceil(last) + (last % 1 === 0.75 ? 0.25 : last % 1 ? 0.25 : 1);
+      box.className = 'blk'; box.style.setProperty('--bw', block[0]); box.style.setProperty('--bh', last === 5.75 ? 6.25 : tall);
+      block[1].forEach(function (row) {
+        var x = 0;
+        row[1].split(' ').forEach(function (tok) {
+          if (tok[0] === '~') { x += +tok.slice(1); return; }
+          var never = tok[0] === '!', p = tok.replace('!', '').split(':'), code = p[0], w = +p[2] || 1, b = document.createElement('button');
+          b.type = 'button'; b.tabIndex = -1; b.dataset.code = code; var label = p[1] || code.replace(/^(Key|Digit|Numpad)/, ''), tight = SHORT[label] && w < 2;
+          b.title = label;
+          [['l', label], ['s', tight ? SHORT[label] : label]].forEach(function (x) { var t = document.createElement('span'); t.className = x[0]; t.textContent = x[1]; b.append(t); });
+          b.style.cssText = '--x:' + x + ';--y:' + row[0] + ';--s:' + w + ';--h:' + (p[3] || 1);
+          keys[code] = { el: b, never: never, label: label }; box.append(b); x += w;
+        });
+      });
+      kb.append(box);
+    });
+    draw();
+  }
+  function name(c) {
+    var l = keys[c] ? keys[c].label : { Lang1: '한/영', Lang2: '한자' }[c] || c.replace(/^key:/, ''), m = /^(Shift|Control|Alt|Meta)(Left|Right)$/.exec(c);
+    if (m && !/[가-힣]/.test(l)) return T(m[2] === 'Left' ? 'x_left' : 'x_right') + ' ' + (keys[c] ? l : m[1]);
+    return /^Numpad./.test(c) ? T('x_np') + ' ' + l : l;
+  }
+  function counted() { return Object.keys(keys).filter(function (c) { return !keys[c].never && !absent[c]; }); }
+  function names(o) { return Object.keys(o).map(name).join(', '); }
 
-const MAIN_ROWS = [
-  [K('Backquote','`'),K('Digit1','1'),K('Digit2','2'),K('Digit3','3'),K('Digit4','4'),K('Digit5','5'),K('Digit6','6'),K('Digit7','7'),K('Digit8','8'),K('Digit9','9'),K('Digit0','0'),K('Minus','-'),K('Equal','='),K('Backspace','Backspace','u2')],
-  [K('Tab','Tab','u15'),K('KeyQ','Q'),K('KeyW','W'),K('KeyE','E'),K('KeyR','R'),K('KeyT','T'),K('KeyY','Y'),K('KeyU','U'),K('KeyI','I'),K('KeyO','O'),K('KeyP','P'),K('BracketLeft','['),K('BracketRight',']'),K('Backslash','\\','u15')],
-  [K('CapsLock','Caps','u175'),K('KeyA','A'),K('KeyS','S'),K('KeyD','D'),K('KeyF','F'),K('KeyG','G'),K('KeyH','H'),K('KeyJ','J'),K('KeyK','K'),K('KeyL','L'),K('Semicolon',';'),K('Quote','\''),K('Enter','Enter','u225')],
-  [K('ShiftLeft','Shift','u225'),K('KeyZ','Z'),K('KeyX','X'),K('KeyC','C'),K('KeyV','V'),K('KeyB','B'),K('KeyN','N'),K('KeyM','M'),K('Comma',','),K('Period','.'),K('Slash','/'),K('ShiftRight','Shift','u275')],
-  [K('ControlLeft','Ctrl','u125'),K('MetaLeft','Win','u125'),K('AltLeft','Alt','u125'),K('Space','Space','u625'),K('AltRight','Alt','u125'),K('MetaRight','Win','u125'),K('ContextMenu','Menu','u125'),K('ControlRight','Ctrl','u125')]
-];
+  function report() {
+    var all = counted(), left = all.filter(function (c) { return !tested[c]; }), none = T('x_none');
+    var gone = Object.keys(absent).filter(function (c) { return keys[c]; }), d = new Date(), z = function (n) { return ('0' + n).slice(-2); };
+    return [demo && T('x_r_demo'),
+      T('x_r_title', { d: d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()) }),
+      T('x_r_layout', { v: sel.options[sel.selectedIndex].textContent }),
+      T('x_r_ok', { n: all.length - left.length, t: all.length }),
+      T('x_r_left', { n: left.length, v: left.map(name).join(', ') || none }),
+      T('x_r_max', { v: max + (max > 1 ? ' (' + maxKeys.map(name).join(' + ') + ')' : '') }),
+      T('x_r_dbl', { v: Object.keys(chatter).map(function (c) { return T('x_r_dbl1', { k: name(c), n: chatter[c].n, g: chatter[c].min.toFixed(0) }); }).join(', ') || none }),
+      T('x_r_held', { v: names(stuck) || none }),
+      gone.length ? T('x_r_no', { v: gone.map(name).join(', ') }) : '',
+      Object.keys(others).length ? T('x_r_other', { v: names(others) }) : '',
+      T('x_r_note', { u: 'tools.stackfreeks.com/tools/keyboard-tester/' })
+    ].filter(Boolean).join('\n');
+  }
 
-const EDIT_ROWS   = [[K('Insert','Ins'),K('Home','Home'),K('PageUp','PgUp')],[K('Delete','Del'),K('End','End'),K('PageDown','PgDn')]];
-const EDIT65_ROWS = [[K('Delete','Del')],[K('PageUp','PgUp')],[K('PageDown','PgDn')]];
-const ARROW_ROWS  = [[null,K('ArrowUp','↑'),null],[K('ArrowLeft','←'),K('ArrowDown','↓'),K('ArrowRight','→')]];
-const NUMPAD_ROWS = [
-  [K('NumLock','Num'),K('NumpadDivide','/'),K('NumpadMultiply','*'),K('NumpadSubtract','-')],
-  [K('Numpad7','7'),K('Numpad8','8'),K('Numpad9','9'),K('NumpadAdd','+')],
-  [K('Numpad4','4'),K('Numpad5','5'),K('Numpad6','6')],
-  [K('Numpad1','1'),K('Numpad2','2'),K('Numpad3','3'),K('NumpadEnter','Ent')],
-  [K('Numpad0','0'),K('NumpadDecimal','.')]
-];
+  function draw() {
+    var all = counted(), n = all.filter(function (c) { return tested[c]; }).length, any = Object.keys(tested).length > 0, none = T('x_none');
+    Object.keys(keys).forEach(function (c) {
+      keys[c].el.className = 'key' + (keys[c].never || absent[c] ? ' no' : held[c] !== undefined && !stuck[c] ? ' on' : stuck[c] ? ' held' : chatter[c] ? ' dbl' : tested[c] ? ' ok' : '');
+    });
+    var gone = Object.keys(absent).filter(function (c) { return keys[c]; }).length;
+    $('back').hidden = !gone; $('back').textContent = T('x_back', { n: gone });
+ kb.classList.toggle('picking', picking);
+    Object.keys(keys).forEach(function (c) { keys[c].el.tabIndex = picking && !keys[c].never ? 0 : -1; });
+    $('n').textContent = n; $('of').textContent = all.length;
+    $('sMax').textContent = max; $('sDbl').textContent = names(chatter) || none; $('sHeld').textContent = names(stuck) || none;
+    $('say').textContent = T(picking ? 'x_pick_on' : demo ? 'x_say_demo' : any && n === all.length ? 'x_say_done' : active ? 'x_say_on' : any ? 'x_say_off' : 'x_say_start');
+    $('note').textContent = T(/^mac/.test(sel.value) ? 'x_n_mac' : /^kr/.test(sel.value) ? 'x_n_kr' : 'x_n_pc');
+    $('rep').textContent = any ? report() : T('x_say_start');
+    $('copyRep').disabled = $('copyRep2').disabled = $('save').disabled = !any;
+    SFTool.set(T('x_l_ok'), n + ' / ' + all.length, any);
+  }
 
-// Which sections each layout preset renders.
-const PRESETS = {
-  full: { fn:true,  sys:true,  edit:EDIT_ROWS,   arrows:true,  numpad:true  },
-  tkl:  { fn:true,  sys:true,  edit:EDIT_ROWS,   arrows:true,  numpad:false },
-  '75': { fn:true,  sys:false, edit:EDIT_ROWS,   arrows:true,  numpad:false },
-  '65': { fn:false, sys:false, edit:EDIT65_ROWS, arrows:true,  numpad:false },
-  '60': { fn:false, sys:false, edit:null,        arrows:false, numpad:false }
-};
+  // ── Keys ──
+  // Chrome on Windows can leave code empty for 한/영, 한자 and Alt+PrtSc, so fall back to the key's own name
+  function idOf(e) {
+    var c = e.code || { HangulMode: 'Lang1', HanjaMode: 'Lang2', PrintScreen: 'PrintScreen' }[e.key] || 'key:' + e.key;
+    if (sel.value === 'kr104') c = { Lang1: 'AltRight', Lang2: 'ControlRight' }[c] || c;
+    return c;
+  }
+  // These may never send keyup, so they are not kept as "down"
+  function noUp(e, c) { return c === 'Lang1' || c === 'Lang2' || /^H(angul|anja)Mode$/.test(e.key) || (MAC && c === 'CapsLock'); }
+  function mark(c) { tested[c] = (tested[c] || 0) + 1; if (!keys[c]) others[c] = 1; }
 
-// Keys we swallow while the tester is focused so testing them doesn't
-// scroll or navigate the page.
-const PREVENT = new Set([
-  'Tab','Space','Backspace','Enter',
-  'ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
-  'PageUp','PageDown','Home','End','ContextMenu',
-  "'" // no-op guard
-]);
-
-const kb = document.getElementById('kb');
-const kbWrap = document.getElementById('kbWrap');
-const kbOverlay = document.getElementById('kbOverlay');
-const layoutSel = document.getElementById('ktLayout');
-const countEl = document.getElementById('ktCount');
-const stuckHint = document.getElementById('stuckHint');
-const stuckKeysEl = document.getElementById('stuckKeys');
-
-const tested = new Set();        // event.code values pressed at least once
-const heldSince = {};            // code -> timestamp of current keydown
-let active = false;
-
-function t(key) {
-  const l = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && sfLang.current) || 'en';
-  const tbl = window.SF_PAGE_I18N || {};
-  return (tbl[l] && tbl[l][key]) || (tbl.en && tbl.en[key]) || key;
-}
-
-function makeRow(row) {
-  const el = document.createElement('div');
-  el.className = 'kb-row';
-  row.forEach(function (k) {
-    const d = document.createElement('div');
-    if (!k) { d.className = 'key spacer'; d.textContent = ''; }
-    else {
-      d.className = 'key' + (k.cls ? ' ' + k.cls : '');
-      d.dataset.code = k.code;
-      d.textContent = k.label;
-      if (tested.has(k.code)) d.classList.add('tested');
+  function down(e) {
+    var c = idOf(e), t = e.timeStamp;
+    if (demo) { clear(); chip(); }
+    if (picking) pick(false);  // pressing real keys means the picking is over
+    $('roKey').textContent = e.key === ' ' ? 'Space' : e.key; $('roCode').textContent = e.code || '""'; $('roWhich').textContent = e.keyCode;
+    if (c === 'Escape' && !e.repeat) { escs = escs.concat(t).slice(-3); if (escs.length === 3 && t - escs[0] < 1000) setTimeout(function () { wrap.blur(); }); }
+    if (held[c] !== undefined) return;                 // auto-repeat
+    if (e.repeat) { if (!noUp(e, c)) held[c] = t; if (!tested[c]) mark(c); draw(); return; }  // was already down when we started listening
+    var gap = t - lastUp[c], fakeShift = /^Shift/.test(c) && t - lastPadUp < 50;  // Windows lifts Shift around number pad keys
+    if (gap < CHATTER && !fakeShift && !noUp(e, c)) chatter[c] = { n: (chatter[c] ? chatter[c].n : 0) + 1, min: Math.min(gap, chatter[c] ? chatter[c].min : 1e9) };
+    if (e.key === 'AltGraph' && ctrlUndo && t - ctrlUndo.t < 10) {  // Windows sends a made-up left Ctrl before AltGr
+      delete held.ControlLeft; fakeCtrl = true; max = ctrlUndo.max; maxKeys = ctrlUndo.keys;
+      if (!--tested.ControlLeft) { delete tested.ControlLeft; delete others.ControlLeft; }
     }
-    el.appendChild(d);
-  });
-  return el;
-}
-
-function makeSection(rows) {
-  const sec = document.createElement('div');
-  sec.className = 'kb-section';
-  rows.forEach(function (r) { sec.appendChild(makeRow(r)); });
-  return sec;
-}
-
-function render() {
-  const cfg = PRESETS[layoutSel.value] || PRESETS.full;
-  kb.innerHTML = '';
-
-  const groups = document.createElement('div');
-  groups.className = 'kb-groups';
-
-  // Left column: function row + main block
-  const left = document.createElement('div');
-  left.className = 'kb-col';
-  if (cfg.fn) left.appendChild(makeSection([FN_ROW]));
-  // 60% and 65% boards have no function row: Esc sits where ` is on bigger boards
-  left.appendChild(makeSection(cfg.fn ? MAIN_ROWS : [[K('Escape', 'Esc')].concat(MAIN_ROWS[0].slice(1))].concat(MAIN_ROWS.slice(1))));
-  groups.appendChild(left);
-
-  // Middle column: sys row + edit cluster + arrows
-  if (cfg.sys || cfg.edit || cfg.arrows) {
-    const mid = document.createElement('div');
-    mid.className = 'kb-col';
-    if (cfg.sys) mid.appendChild(makeSection([SYS_ROW]));
-    if (cfg.edit) mid.appendChild(makeSection(cfg.edit));
-    if (cfg.arrows) mid.appendChild(makeSection(ARROW_ROWS));
-    groups.appendChild(mid);
+    ctrlUndo = c === 'ControlLeft' ? { t: t, max: max, keys: maxKeys } : null;
+    mark(c);
+    if (noUp(e, c)) { held[c] = t; draw(); setTimeout(function () { delete held[c]; draw(); }, 150); }
+    else held[c] = t;
+    var h = Object.keys(held); if (h.length > max) { max = h.length; maxKeys = h; }
+    draw();
   }
-
-  // Right column: numpad
-  if (cfg.numpad) {
-    const right = document.createElement('div');
-    right.className = 'kb-col';
-    right.appendChild(makeSection(NUMPAD_ROWS));
-    groups.appendChild(right);
+  function up(e) {
+    var c = idOf(e);
+    if (c === 'ControlLeft' && fakeCtrl) { fakeCtrl = false; return; }
+    if (held[c] === undefined && !tested[c]) mark(c);  // PrtSc on Windows only sends keyup
+    delete held[c]; lastUp[c] = e.timeStamp;
+    if (/^Numpad/.test(c)) lastPadUp = e.timeStamp;
+    if (MAC && /^Meta/.test(c)) Object.keys(held).forEach(function (k) { if (!/^(Shift|Control|Alt|Meta)/.test(k)) delete held[k]; });
+    draw();
   }
-
-  kb.appendChild(groups);
-  updateCount();
-  fit();
-}
-
-// Shrink the keyboard until it fits the box (60% of full size at most; below that it scrolls)
-function fit() {
-  kb.style.zoom = 1;
-  const cs = getComputedStyle(kbWrap);
-  const room = kbWrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  kb.style.zoom = Math.max(0.6, Math.min(1, Math.floor(room / kb.offsetWidth * 100) / 100));
-}
-window.addEventListener('resize', fit);
-
-function totalKeys() {
-  return kb.querySelectorAll('.key[data-code]').length;
-}
-
-function testedInLayout() {
-  let n = 0;
-  tested.forEach(function (code) {
-    if (kb.querySelector('.key[data-code="' + (window.CSS && CSS.escape ? CSS.escape(code) : code) + '"]')) n++;
-  });
-  return n;
-}
-
-function updateCount() {
-  countEl.innerHTML = t('kt_count')
-    .replace('{n}', '<strong>' + testedInLayout() + '</strong>')
-    .replace('{t}', totalKeys());
-}
-
-function keyEl(code) {
-  const sel = '.key[data-code="' + (window.CSS && CSS.escape ? CSS.escape(code) : code) + '"]';
-  return kb.querySelector(sel);
-}
-
-function setActive(on) {
-  active = on;
-  kbWrap.classList.toggle('active', on);
-  kbOverlay.hidden = on;
-}
-
-function readout(e) {
-  document.getElementById('roKey').textContent = e.key === ' ' ? 'Space' : e.key;
-  document.getElementById('roCode').textContent = e.code || '(none)';
-  document.getElementById('roWhich').textContent = e.keyCode;
-}
-
-window.addEventListener('keydown', function (e) {
-  if (!active) return;
-  if (PREVENT.has(e.code) || /^F([1-9]|1[0-9]|2[0-4])$/.test(e.code)) e.preventDefault();
-  readout(e);
-  const el = keyEl(e.code);
-  if (el) {
-    el.classList.add('active');
-    if (!e.repeat) {
-      tested.add(e.code);
-      el.classList.add('tested');
-      heldSince[e.code] = performance.now();
-      updateCount();
+  function seen() { var r = wrap.getBoundingClientRect(); return r.bottom > 80 && r.top < innerHeight - 40; }
+  window.addEventListener('keydown', function (e) {
+    if (!active) {
+      if (e.key === 'Tab' || e.isComposing || !seen() || e.target.closest('select, input, textarea') || (e.target.closest('button, a') && /^(Enter| )$/.test(e.key))) return;
+      wrap.focus({ preventScroll: true });
     }
+    // Keep the page still, but leave real shortcuts (Ctrl+C, Cmd+R…) alone
+    if (!e.ctrlKey && !e.metaKey || /^(Control|Alt)/.test(e.code)) e.preventDefault();
+    down(e);
+  });
+  window.addEventListener('keyup', function (e) { if (active) { if (/^Alt/.test(e.code)) e.preventDefault(); up(e); } });
+  function letGo() { held = {}; draw(); }
+  window.addEventListener('blur', letGo);
+  wrap.addEventListener('focus', function () { active = true; draw(); });
+  wrap.addEventListener('blur', function () { active = false; escs = []; letGo(); });
+  setInterval(function () {
+    var now = performance.now(), hit = false;
+    Object.keys(held).forEach(function (c) { if (now - held[c] > STUCK && !stuck[c]) { stuck[c] = 1; hit = true; } });
+    if (hit) draw();
+  }, 500);
+
+  // ── Mouse: keep focus on the test area; a click crosses a key out ──
+  kb.addEventListener('mousedown', function (e) { e.preventDefault(); if (!picking) wrap.focus({ preventScroll: true }); });
+  kb.addEventListener('click', function (e) {
+    var b = e.target.closest('.key'), c = b && b.dataset.code; if (!picking || !c || keys[c].never) return;
+    if (absent[c]) delete absent[c]; else absent[c] = 1; draw();
+  });
+  function pick(on) { picking = on; $('pick').setAttribute('aria-pressed', String(on)); draw(); }
+  $('pick').addEventListener('click', function () { pick(!picking); });
+  $('back').addEventListener('click', function () { absent = {}; draw(); $('pick').focus({ preventScroll: true }); });
+  var byMouse = false;
+  sel.addEventListener('pointerdown', function () { byMouse = true; });
+  sel.addEventListener('change', function () { absent = {}; if (demo) sample(demo); else { others = {}; build(); Object.keys(tested).forEach(function (c) { if (!keys[c]) others[c] = 1; }); draw(); } if (byMouse) wrap.focus({ preventScroll: true }); byMouse = false; });
+  $('ktReset').addEventListener('click', function () {
+    clear(); absent = {}; chip(); picking = false; $('pick').setAttribute('aria-pressed', 'false'); ['roKey', 'roCode', 'roWhich'].forEach(function (i) { $(i).textContent = '—'; }); draw(); wrap.focus({ preventScroll: true });
+  });
+
+  // ── Samples: made-up results, marked as such on screen and in the copied text ──
+  function chip(k) { document.querySelectorAll('#egs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.eg === k)); }); }
+  function sample(k) {
+    clear(); build(); demo = k; chip(k);
+    counted().forEach(function (c) { tested[c] = 1; });
+    max = 6; maxKeys = ['ShiftLeft', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space'];
+    if (k === 'dead') ['KeyE', 'KeyD', 'KeyC'].forEach(function (c) { delete tested[c]; });
+    if (k === 'dbl') chatter = { KeyE: { n: 4, min: 9 }, Space: { n: 1, min: 17 } };
+    if (k === 'held') stuck = { ShiftLeft: 1 };
+    if (k === 'dead') { max = 2; maxKeys = ['KeyW', 'KeyA']; }
+    draw();
   }
-});
+  $('egs').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) sample(b.dataset.eg); });
 
-window.addEventListener('keyup', function (e) {
-  if (!active) return;
-  const el = keyEl(e.code);
-  if (el) el.classList.remove('active');
-  delete heldSince[e.code];
-});
+  function copyRep() { SFTool.copy(this, report()); }
+  $('copyRep').addEventListener('click', copyRep); $('copyRep2').addEventListener('click', copyRep);
+  $('save').addEventListener('click', function () {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([report() + '\n'], { type: 'text/plain;charset=utf-8' })); a.download = 'keyboard-test.txt'; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+  });
+  $('share').addEventListener('click', function () {
+    var b = this, url = 'https://tools.stackfreeks.com/tools/keyboard-tester/';
+    if (navigator.share) navigator.share({ title: 'Keyboard Tester', url: url }).catch(function () { /* closed by the user */ }); else SFTool.copy(b, url);
+  });
+  document.addEventListener('sfLangChanged', draw);
+  document.addEventListener('DOMContentLoaded', function () {
+    SFTool.bar({ watch: '#big', text: T('x_copy'), copy: report });
+    if (MAC) sel.value = 'mac';
+    build();
+    // A phone cannot start a test by itself, so show what a result looks like
+    if (matchMedia('(hover: none) and (pointer: coarse)').matches) sample('dead');
+  });
+})();
+function toggleFaq(b) { b.closest('.faq-item').classList.toggle('open'); }
+  </script>
 
-// Drop the visual "active" state if focus leaves the window mid-press
-window.addEventListener('blur', function () {
-  kb.querySelectorAll('.key.active').forEach(function (el) { el.classList.remove('active'); });
-  for (const c in heldSince) delete heldSince[c];
-});
-
-kbWrap.addEventListener('focus', function () { setActive(true); });
-kbWrap.addEventListener('blur', function () { setActive(false); });
-kbOverlay.addEventListener('click', function () { kbWrap.focus(); });
-
-document.getElementById('ktReset').addEventListener('click', function () {
-  tested.clear();
-  for (const c in heldSince) delete heldSince[c];
-  render();
-  document.getElementById('roKey').textContent = '—';
-  document.getElementById('roCode').textContent = '—';
-  document.getElementById('roWhich').textContent = '—';
-  stuckHint.hidden = true;
-  kbWrap.focus();
-});
-
-layoutSel.addEventListener('change', render);
-
-// ponytail: stuck-key detection is a crude "held too long" heuristic —
-// real stuck switches / key chatter need a hardware probe, not a browser.
-setInterval(function () {
-  const now = performance.now();
-  const stuck = Object.keys(heldSince).filter(function (c) { return now - heldSince[c] > 10000; });
-  if (stuck.length) {
-    stuckKeysEl.textContent = stuck.join(', ');
-    stuckHint.hidden = false;
-  } else {
-    stuckHint.hidden = true;
-  }
-}, 1000);
-
-document.addEventListener('sfLangChanged', updateCount);
-
-// FAQ accordion
-function toggleFaq(btn) {
-  btn.closest('.faq-item').classList.toggle('open');
-}
-
-render();
-</script>
-
-<!-- i18n -->
+  <!-- i18n -->
 <script src="/shared/i18n.js?v=20261223b"></script>
 </body>
 </html>
