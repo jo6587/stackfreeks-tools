@@ -2,14 +2,15 @@
 
 > Live: https://tools.stackfreeks.com/tools/ssh-config-generator/
 
-Generate a ready-to-paste `~/.ssh/config` file by filling in a simple form — no manual SSH syntax lookup needed.
+Fill in a few boxes and get a `~/.ssh/config` that ssh reads the way you meant.
 
 ## Features
 
-- Add multiple SSH host entries via form
-- Supports Host, HostName, User, Port, IdentityFile, ServerAliveInterval, ProxyJump, ForwardAgent, StrictHostKeyChecking
-- Live config preview with copy and download buttons
-- EN/KO bilingual (i18n)
+- Several servers, a `Host *` defaults block, jump hosts, and a picture of the path ssh takes
+- A table of the values ssh will really use and where each comes from (the first value wins)
+- Quotes names with spaces, `#` and quotes; checks aliases, ports and jump loops
+- A command that adds to an existing config: backup, duplicate check, `ssh -G` test, 700/600
+- EN/KO
 
 ## Tech Stack
 
