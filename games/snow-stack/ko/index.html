@@ -56,39 +56,60 @@
       .controls { padding-inline: 12px; }
       .key-hint { display: none; }
     }
-    /* 내리는 눈(그림). 움직임을 줄인 화면에선 멈춘다 */
-    @keyframes snow-fall { from { transform: translateY(-60px); } to { transform: translateY(860px); } }
+    /* 눈 내리는 무대: 단이 오르면 하늘이 낮 → 해 질 녘 → 밤 → 구름 위 → 오로라로 바뀐다 */
+    .stage .scene { overflow: visible; }
+    .stage .chip { border: 2px solid var(--camp-ticket); }
+    .stage .chip.time { border-color: var(--line); }
+    /* 세로로 긴 휴대폰: 남는 자리까지 무대를 늘려 땅과 산을 더 보여 준다(크기와 판정은 그대로) */
+    @media (max-width: 520px) { .stage { aspect-ratio: auto; flex: 1 0 auto; min-height: 133.4vw; } .stage > svg.scene { height: auto; aspect-ratio: 3 / 4; bottom: auto; } .controls { margin-top: 0; } }
+    .scene .sky { fill: var(--water); transition: fill .9s; }
+    .scene .lv { opacity: 0; transition: opacity .9s; }
+    [data-lv="1"] .sky { fill: var(--camp-kraft); }
+    [data-lv="2"] .sky, [data-lv="3"] .sky, [data-lv="4"] .sky { fill: var(--camp-ink); }
+    [data-lv="0"] .lv0, [data-lv="1"] .lv1, [data-lv="2"] .lv2, [data-lv="3"] .lv2, [data-lv="4"] .lv2,
+    [data-lv="3"] .lv3, [data-lv="4"] .lv3, [data-lv="4"] .lv4, .stage:not([data-lv="0"]) .lit { opacity: 1; }
+    @keyframes snow-fall { from { transform: translateY(-60px); } to { transform: translateY(1180px); } }
     .flake { animation: snow-fall linear infinite; }
-    @media (prefers-reduced-motion: reduce) { .flake { animation: none; } }
+    @keyframes sway { 50% { transform: translateX(22px); } }
+    .lv4 path { animation: sway 5s ease-in-out infinite; }
+    .lv4 path + path { animation-duration: 7s; animation-direction: reverse; }
+    @keyframes bird-in { from { transform: translate(260px, -90px); } }
+    [data-lv="2"] .bird { animation: bird-in 1.1s cubic-bezier(.2, .7, .3, 1) both; }
+    /* 떨어진 눈덩이: 눌렸다 펴진다. 딱!은 크게, 깎이면 기우뚱 */
+    .ball { transform-box: fill-box; transform-origin: 50% 100%; }
+    @keyframes land-ok { 0% { transform: translateY(-16px); } 30% { transform: rotate(var(--tilt, 2deg)) scale(1.03, .92); } 65% { transform: rotate(calc(var(--tilt, 2deg) * -.6)); } 100% { transform: none; } }
+    @keyframes land-hit { 0% { transform: translateY(-16px); } 25% { transform: scale(1.12, .8); } 55% { transform: scale(.95, 1.08); } 100% { transform: none; } }
+    .ball.ok { animation: land-ok .32s ease-out; }
+    .ball.hit { animation: land-hit .36s ease-out; }
+    @keyframes tower-shake { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+    .shake { animation: tower-shake .45s ease-out; }
+    @keyframes hat-on { from { transform: translateY(-220px) rotate(-24deg); } 70% { transform: translateY(6px); } }
+    .hat-in { transform-box: fill-box; transform-origin: 50% 100%; animation: hat-on .42s cubic-bezier(.5, 0, .8, 1) both; }
+    @media (prefers-reduced-motion: reduce) { .flake, .lv4 path, .bird, .ball.ok, .ball.hit, .shake, .hat-in { animation: none !important; } .scene .sky, .scene .lv { transition: none; } }
 
-    #resultSheet { width: min(480px, 100% - 20px); }
-    /* 결과: 캠핑 포스터 한 장(test/year-end와 같은 틀). 종이색은 낮밤 고정 */
-    .poster { position: relative; isolation: isolate; padding: 14px 14px 22px; color: var(--camp-ink-2); }
-    .poster::before, .poster::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--line); border-radius: 8px; }
-    .poster::before { z-index: -2; background: var(--camp-kraft); transform: rotate(-1.6deg) translate(-3px, 8px); }
-    .poster::after { z-index: -1; background: var(--camp-sand); box-shadow: var(--shade); }
-    .p-art { position: relative; aspect-ratio: 16 / 10; border: 2px solid var(--camp-ink); border-radius: 4px; overflow: hidden; background: var(--camp-ticket); }
+    #resultSheet { width: min(460px, 100% - 20px); }
+    #resultSheet .sheet-head { position: absolute; right: 0; left: auto; padding: 14px 14px 0; background: none; }
+    #resultSheet .sheet-body { padding: 14px 16px 24px; }
+    .p-art { position: relative; aspect-ratio: 16 / 11; max-height: 38dvh; width: 100%; border: 2px solid var(--camp-ink); border-radius: var(--r); overflow: hidden; background: var(--camp-ink); }
     .p-art svg { display: block; width: 100%; height: 100%; }
-    .p-stamp { position: absolute; top: 12px; left: 12px; padding: 4px 10px; font-family: var(--font-d); font-size: 20px; color: var(--camp-ink);
-      background: var(--camp-mustard); border: 2px solid var(--camp-ink); border-radius: 4px; transform: rotate(-4deg); }
-    .p-tag { margin: -26px 12px 0; position: relative; padding: 18px 16px 16px; text-align: center; background: var(--camp-ticket); border: 2px solid var(--camp-ink); border-radius: 4px; }
-    .p-kicker { font-size: 14px; color: var(--camp-ink-2); }
-    .p-name { margin-top: 2px; font-family: var(--font-d); font-size: 30px; color: var(--camp-brick); line-height: 1.25; word-break: keep-all; text-wrap: balance; }
-    .p-line { margin-top: 8px; font-family: var(--font-d); font-size: 20px; color: var(--camp-ink); line-height: 1.45; word-break: keep-all; }
-    .p-box { margin-top: 14px; padding: 12px 14px; background: var(--camp-ticket); border: 2px dashed var(--camp-ink-2); border-radius: 6px; }
-    .p-box p { font-size: 16px; color: var(--camp-ink); line-height: 1.55; word-break: keep-all; font-variant-numeric: tabular-nums; }
-    .p-box p + p { margin-top: 4px; }
-    .p-box b { font-family: var(--font-d); font-weight: 400; color: var(--camp-brick); }
-    .res-actions { margin-top: 28px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-    .res-actions .btn { padding-inline: 10px; }
+    .p-stamp { position: absolute; top: 10px; left: 10px; padding: 2px 12px; font-family: var(--font-d); font-size: 30px; line-height: 1.25; color: var(--camp-ink);
+      background: var(--camp-mustard); border: 2px solid var(--camp-ink); border-radius: 6px; }
+    .p-name { margin-top: 10px; font-family: var(--font-d); font-weight: 400; font-size: 30px; color: var(--accent-text, var(--ink)); line-height: 1.2; word-break: keep-all; }
+    .sheet-body .p-name { margin-bottom: 0; }
+    .p-line { margin-top: 2px; font-size: 16px; color: var(--ink); line-height: 1.45; word-break: keep-all; }
+    .p-why { margin-top: 6px; font-size: 14px; color: var(--ink-2); line-height: 1.5; word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .p-next { margin-top: 8px; padding: 6px 12px; font-family: var(--font-d); font-size: 16px; color: var(--camp-ink); background: var(--camp-ticket); border: 2px solid var(--camp-ink); border-radius: 8px; word-break: keep-all; }
+    .res-actions { margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+    .res-actions .btn { padding-inline: 6px; font-size: 16px; }
+    .res-actions .wide { grid-column: 1 / -1; font-size: 20px; min-height: 50px; }
     .btn .ico { width: 20px; height: 20px; flex: none; stroke-width: 2; }
-    .note { margin-top: 10px; min-height: 1.4em; font-size: 14px; color: var(--ink-2); }
+    .note { margin-top: 10px; font-size: 14px; color: var(--ink-2); }
+    #note:empty { display: none; }
     .note.ok { background: var(--good); color: var(--good-fg); padding: 8px 12px; border-radius: var(--r-s); }
     .note.no { background: var(--bad); color: var(--bad-fg); padding: 8px 12px; border-radius: var(--r-s); }
     /* 랭킹에 올리기: 닉네임 칸 + 버튼(회원증 닉네임이 있으면 rank.js가 칸을 숨기고 이름만 보여 준다) */
-    .submit { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .submit { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
     .submit input { flex: 1; min-width: 0; min-height: 48px; font: inherit; font-size: 17px; padding: 6px 14px; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
-    .res-actions .wide { grid-column: 1 / -1; }
     .more { margin-top: 18px; padding-top: 12px; border-top: 2px dashed var(--line-2); }
     .more h3 { font-size: 20px; margin-bottom: 6px; }
     .more ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
@@ -111,40 +132,53 @@
   </nav>
 
   <main id="main" tabindex="-1" class="g-main">
-    <div class="stage" id="stage">
+    <div class="stage" id="stage" data-lv="0">
       <svg class="scene" viewBox="0 0 600 800" aria-hidden="true">
-        <!-- 하늘: 해(낮)·달과 별(밤) -->
-        <circle cx="480" cy="260" r="34" style="fill:var(--butter);stroke:var(--line)" stroke-width="3"/>
-        <g class="dark-only" style="fill:var(--butter)">
-          <circle cx="210" cy="96" r="3"/><circle cx="330" cy="140" r="2.5"/><circle cx="470" cy="84" r="3"/><circle cx="545" cy="180" r="2.5"/><circle cx="150" cy="230" r="2"/>
+        <rect class="sky" width="600" height="1500"/>
+        <!-- 낮 해, 지는 해, 달과 별 -->
+        <circle class="lv lv0" cx="490" cy="230" r="36" style="fill:var(--camp-mustard);stroke:var(--camp-ink)" stroke-width="3"/>
+        <circle class="lv lv1" cx="470" cy="440" r="64" style="fill:var(--orange);stroke:var(--camp-ink)" stroke-width="3"/>
+        <g class="lv lv2" style="fill:var(--camp-mustard)">
+          <path d="M508 190a38 38 0 1 0 30 58a32 32 0 0 1-30-58z"/>
+          <circle cx="60" cy="250" r="4"/><circle cx="150" cy="330" r="3"/><circle cx="330" cy="210" r="4"/><circle cx="420" cy="320" r="3"/><circle cx="556" cy="370" r="4"/><circle cx="90" cy="460" r="3"/><circle cx="250" cy="270" r="3"/><circle cx="520" cy="520" r="3"/>
+        </g>
+        <g class="lv lv4" fill="none" stroke-linecap="round">
+          <path d="M-40 330C90 250 190 380 320 290S520 250 660 320" stroke="#9cc28a" stroke-width="34" opacity=".85"/>
+          <path d="M-40 410C110 350 220 450 350 370S540 340 660 390" style="stroke:var(--water)" stroke-width="22" opacity=".8"/>
+        </g>
+        <!-- 먼 산: 카메라보다 천천히 내려간다 -->
+        <g id="far">
+          <path d="M-20 640L110 500L190 590L300 450L420 580L500 510L620 640V1500H-20Z" style="fill:var(--steel);stroke:var(--camp-ink)" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M84 528L110 500L134 527L118 536L104 526ZM264 496L300 450L338 491L316 504L298 490L282 504Z" style="fill:var(--camp-ticket)"/>
+          <path d="M-20 660Q160 610 330 650T620 640V1500H-20Z" style="fill:var(--camp-sand);stroke:var(--camp-ink)" stroke-width="3"/>
+          <g style="stroke:var(--camp-ink)" stroke-width="3" stroke-linejoin="round">
+            <path d="M400 640V606H468V640Z" style="fill:var(--camp-ink-2)"/><path d="M390 608L434 574L478 608Z" style="fill:var(--camp-ticket)"/>
+            <path class="lv lit" d="M412 616H428V632H412ZM440 616H456V632H440Z" style="fill:var(--camp-mustard)"/>
+          </g>
+        </g>
+        <!-- 밤: 전구 줄과 새 -->
+        <g class="lv lv2">
+          <path d="M-10 128Q150 196 300 150T610 128" fill="none" style="stroke:var(--camp-kraft)" stroke-width="4"/>
+          <g style="fill:var(--camp-mustard);stroke:var(--camp-ink)" stroke-width="2"><circle cx="60" cy="162" r="9"/><circle cx="140" cy="178" r="9"/><circle cx="220" cy="176" r="9"/><circle cx="300" cy="162" r="9"/><circle cx="380" cy="150" r="9"/><circle cx="460" cy="149" r="9"/><circle cx="540" cy="146" r="9"/></g>
+          <g transform="translate(262 -14)"><g class="bird"><path d="M88 150q4-26 30-24q20 2 20 20q-2 16-24 16q-14 0-20-6l-22 8q4-12 16-20z" style="fill:var(--camp-brick);stroke:var(--camp-ink)" stroke-width="3" stroke-linejoin="round"/><path d="M137 140l12 4l-12 5z" style="fill:var(--camp-mustard);stroke:var(--camp-ink)" stroke-width="2"/><circle cx="124" cy="138" r="3" style="fill:var(--camp-ink)"/></g></g>
+        </g>
+        <!-- 구름 위 -->
+        <g class="lv lv3" style="fill:var(--camp-ticket);stroke:var(--camp-ink)" stroke-width="3" stroke-linejoin="round">
+          <path d="M-20 1500V700q10-50 66-44q30-58 92-26q52-6 56 40q30 0 44 30q40-24 70 0q36-26 70-4q16-40 52-34q4-50 60-44q40-44 90-10q40-6 60 30V1500z"/>
         </g>
         <!-- 세계: 카메라가 탑을 따라 올라가면 통째로 내려간다 -->
         <g id="world">
-          <!-- 뒤 산 -->
-          <path d="M-20 700L110 560L190 640L300 520L420 630L500 570L620 700Z" style="fill:var(--steel);stroke:var(--line)" stroke-width="3" stroke-linejoin="round"/>
-          <!-- 텐트(왼쪽) -->
-          <g style="stroke:var(--line)" stroke-width="3" stroke-linejoin="round">
-            <path d="M18 702L78 604L138 702Z" style="fill:var(--orange)"/>
-            <path d="M78 604L64 702H92Z" style="fill:var(--wood)"/>
-            <path d="M78 604V590" stroke-linecap="round"/>
+          <g style="stroke:var(--camp-ink)" stroke-width="3" stroke-linejoin="round">
+            <path d="M18 702L78 604L138 702Z" style="fill:var(--orange)"/><path d="M78 604L64 702H92Z" style="fill:var(--camp-ink-2)"/>
+            <g fill="#7d9a6a"><path d="M530 520L490 600H570Z"/><path d="M530 570L480 650H580Z"/><path d="M530 620L470 702H590Z"/></g>
           </g>
-          <!-- 모닥불 -->
-          <g transform="translate(150 700)">
-            <path d="M-12 -2l24-8M-12 -10l24 8" style="stroke:var(--wood)" stroke-width="7" stroke-linecap="round"/>
-            <path d="M0 -12q-10-8-4-22q4 8 8 4q6 10-4 18z" style="fill:var(--orange);stroke:var(--line)" stroke-width="2.5"/>
-          </g>
-          <!-- 소나무(오른쪽) -->
-          <g style="fill:var(--good);stroke:var(--line)" stroke-width="3" stroke-linejoin="round">
-            <path d="M530 520L490 600H570Z"/><path d="M530 570L480 650H580Z"/><path d="M530 620L470 702H590Z"/>
-          </g>
-          <!-- 눈 덮인 땅 -->
-          <path d="M-20 700Q150 684 300 692T620 696V1400H-20Z" style="fill:var(--camp-ticket);stroke:var(--line)" stroke-width="3"/>
-          <g id="stack"></g>
+          <path d="M-20 700Q150 688 300 694T620 696V1500H-20Z" style="fill:var(--camp-ticket);stroke:var(--camp-ink)" stroke-width="3"/>
+          <g id="tower"><g id="stack"></g><g id="top-hat"></g></g>
           <g id="fx"></g>
-          <rect id="piece" x="0" y="0" width="0" height="0" rx="18" style="fill:var(--camp-ticket);stroke:var(--camp-ink)" stroke-width="3"/>
+          <g id="piece"></g>
         </g>
         <!-- 내리는 눈 -->
-        <g style="fill:var(--camp-ticket);stroke:var(--line)" stroke-width="1.5" opacity=".9">
+        <g style="fill:var(--camp-ticket);stroke:var(--camp-ink)" stroke-width="1.5" opacity=".9">
           <circle class="flake" cx="60" cy="0" r="5" style="animation-duration:9s;animation-delay:-2s"/>
           <circle class="flake" cx="180" cy="0" r="4" style="animation-duration:11s;animation-delay:-7s"/>
           <circle class="flake" cx="270" cy="0" r="6" style="animation-duration:10s;animation-delay:-4s"/>
@@ -172,10 +206,11 @@
   <section class="guide" aria-labelledby="how-h">
     <h2 id="how-h">이렇게 해요</h2>
     <ol class="steps">
-      <li>눈덩이가 탑 위를 좌우로 지나가요. 바로 아래 눈덩이와 겹칠 때 눌러서 떨어뜨려요.</li>
+      <li>눈덩이가 탑 위를 좌우로 지나가요. 바로 아래 눈덩이와 겹칠 때 눌러서 떨어뜨려요. 맨 아래 눈 더미는 세지 않고, 그 위 첫 눈덩이가 1단이에요.</li>
       <li>어긋난 만큼은 깎여서 떨어지고, 겹친 부분만 남아요. 그래서 위로 갈수록 눈덩이가 작아질 수 있어요.</li>
       <li>거의 딱 맞추면 "딱!"이 뜨고 눈덩이가 조금 다시 커져요.</li>
-      <li>높이 쌓을수록 눈덩이가 빨라져요. 30초가 지나거나 완전히 빗나가면 판이 끝나요.</li>
+      <li>높이 쌓을수록 눈덩이가 빨라져요. 5·10·15·22단에 닿으면 하늘이 해 질 녘, 밤, 구름 위, 오로라로 바뀌어요.</li>
+      <li>30초가 지나거나 완전히 빗나가면 판이 끝나요. "다시 하기"를 누르면 새 판이 바로 시작돼요.</li>
     </ol>
     <h2 id="grade-h">등급</h2>
     <ol class="steps">
@@ -196,32 +231,26 @@
   <dialog class="sheet" id="resultSheet" aria-labelledby="res-h">
     <div class="sheet-head"><button class="sheet-x g-icon" id="res-x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg><span class="sr-only">닫기</span></button></div>
     <div class="sheet-body">
-      <div class="poster">
         <div class="p-art">
-          <svg id="res-art" viewBox="0 0 400 300" aria-hidden="true"></svg>
+          <svg id="res-art" viewBox="0 0 400 275" preserveAspectRatio="xMidYMax slice" role="img" aria-label=""></svg>
           <span class="p-stamp num" id="res-count">0단</span>
         </div>
-        <div class="p-tag">
-          <p class="p-kicker">내가 쌓은 눈사람은</p>
-          <h2 class="p-name" id="res-h">눈덩이 굴리는 중</h2>
-          <p class="p-line" id="res-line"></p>
-        </div>
-        <div class="p-box">
-          <p><b>이번 판</b> <span id="res-stat"></span></p>
-          <p><b>다음 등급</b> <span id="res-next"></span></p>
-        </div>
+        <h2 class="p-name" id="res-h">눈덩이 굴리는 중</h2>
+        <p class="p-line" id="res-line"></p>
+        <p class="p-why" id="res-stat"></p>
+        <p class="p-next" id="res-next"></p>
+      <div class="res-actions">
+        <button class="btn btn-s wide" id="again" type="button"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-refresh-cw"/></svg>다시 하기</button>
+        <button class="btn btn-2 btn-s" id="share" type="button" data-share>친구에게</button>
+        <button class="btn btn-2 btn-s" id="save" type="button">그림 저장</button>
+        <button class="btn btn-2 btn-s" id="to-rank" type="button">랭킹 보기</button>
       </div>
+      <p class="note" id="note" aria-live="polite"></p>
       <form class="submit" id="submit-form" hidden>
         <label class="sr-only" for="nick">닉네임</label>
         <input id="nick" name="nick" maxlength="12" autocomplete="nickname" placeholder="닉네임 (한글·영문·숫자 12자)" required>
         <button class="btn btn-s" type="submit">랭킹에 올리기</button>
       </form>
-      <div class="res-actions">
-        <button class="btn btn-s" id="again" type="button"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-refresh-cw"/></svg>다시 하기</button>
-        <button class="btn btn-2 btn-s" id="share" type="button" data-share><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-share-2"/></svg>결과 공유</button>
-        <button class="btn btn-2 btn-s wide" id="to-rank" type="button"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg>랭킹 보기</button>
-      </div>
-      <p class="note" id="note" aria-live="polite"></p>
       <div class="more">
         <h3>다른 놀이</h3>
         <ul><li><a href="/games/ramen/ko/">라면 물 맞추기</a></li><li><a href="/test/reaction-time/ko/">반응 속도 테스트</a></li><li><a href="/test/click-speed/ko/">클릭 속도 테스트</a></li><li><a href="/games/ko/">게임 모두 보기</a></li></ul>
@@ -277,37 +306,81 @@
   let S;                 // 한 판 상태
   let raf = 0, last = 0, round = 0;
 
-  const layerY = k => R.GROUND - R.H * (k + 1);   // k=0 받침, 1부터 쌓은 단
+  // ── 그림만 정하는 숫자(판정·속도·폭과 상관없다) ──
+  // 눈덩이는 폭에 맞춰 둥글게 부푼다. 위아래로 조금 겹쳐 앉는다
+  const ballH = w => Math.max(w * 0.5, Math.min(w * 0.95, 30));
+  const SIT = 0.88, HOVER = 16;
+  const PILE = 56;  // 받침은 세지 않는다. 눈덩이와 헷갈리지 않게 땅에 붙은 눈 더미로 그린다(윗면 폭은 규칙의 받침 폭)
+  const topY = () => S.layers[S.layers.length - 1].y;
+  const seatY = w => topY() + (1 - SIT) * ballH(w) - ballH(w);
   function fresh() {
-    const base = { x: (600 - R.W0) / 2, w: R.W0, perfect: false };
-    return { phase: 'ready', layers: [base], piece: { x: R.MARGIN, w: R.W0, dir: 1 }, left: R.TIME, cam: 0, perfects: 0, end: '', drops: [], token: null };
+    const base = { x: (600 - R.W0) / 2, w: R.W0, perfect: false, y: R.GROUND - PILE, cut: 0 };
+    return { phase: 'ready', layers: [base], piece: { x: R.MARGIN, w: R.W0, dir: 1 }, left: R.TIME, cam: 0, perfects: 0, combo: 0, chain: 0, end: '', side: '', mood: 'happy', drops: [], token: null, demo: 0 };
   }
   const count = () => S.layers.length - 1;
   const speed = () => Math.min(R.SPEED_MAX, R.SPEED0 + R.SPEED_UP * count());
 
   function say(title, text) { $('say').innerHTML = '<b></b>'; $('say').firstChild.textContent = title; $('say').append(text); }
 
-  function ball(x, y, w, perfect) {
-    const g = document.createElementNS(NS, 'g');
-    const r = document.createElementNS(NS, 'rect');
-    r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', R.H);
-    r.setAttribute('rx', Math.min(R.H / 2, w / 2));
-    r.setAttribute('style', 'fill:var(--camp-ticket);stroke:var(--camp-ink)'); r.setAttribute('stroke-width', '3');
-    g.append(r);
-    if (perfect && w > 20) {  // 딱 맞춘 단에는 단추 하나
-      const c = document.createElementNS(NS, 'circle');
-      c.setAttribute('cx', x + w / 2); c.setAttribute('cy', y + R.H / 2); c.setAttribute('r', 5);
-      c.setAttribute('style', 'fill:var(--camp-ink)');
-      g.append(c);
-    }
-    return g;
+  // 눈덩이 한 개. o: 단추(perfect), 깃발(flag), 노란 칸(worst)
+  function ball(x, y, w, o) {
+    const h = ballH(w), cx = x + w / 2, f = v => v.toFixed(1);
+    let s = `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${f(w * 0.36)}" ry="${f(h / 2)}" style="fill:var(${o && o.worst ? '--camp-mustard' : '--camp-ticket'});stroke:var(--camp-ink)" stroke-width="3"/>`;
+    if (w > 24) s += `<path d="M${f(cx + w * 0.16)} ${f(y + h * 0.87)}Q${f(x + w * 0.88)} ${f(y + h * 0.84)} ${f(x + w * 0.92)} ${f(y + h * 0.5)}" fill="none" style="stroke:var(--camp-kraft)" stroke-width="${f(Math.min(6, h * 0.08))}" stroke-linecap="round" opacity=".6"/>`;
+    if (o && o.perfect && w > 20) s += `<circle cx="${f(cx)}" cy="${f(y + h * 0.56)}" r="${f(Math.min(8, h * 0.13))}" style="fill:var(--camp-brick);stroke:var(--camp-ink)" stroke-width="2.5"/>`;
+    if (o && o.flag) s += `<path d="M${f(x + w - 6)} ${f(y + h * 0.4)}h40" style="stroke:var(--camp-ink)" stroke-width="4"/><rect x="${f(x + w + 20)}" y="${f(y + h * 0.4 - 17)}" width="46" height="34" rx="5" style="fill:var(--camp-mustard);stroke:var(--camp-ink)" stroke-width="3"/><text x="${f(x + w + 43)}" y="${f(y + h * 0.4 + 9)}" text-anchor="middle" font-size="24" style="fill:var(--camp-ink);font-family:Jua,sans-serif">${o.flag}</text>`;
+    return s;
   }
+  function pile(l) {
+    const a = l.x, b = l.x + l.w, y = l.y, g = R.GROUND + 8;
+    return `<path d="M${a - 46} ${g}Q${a - 30} ${g - 26} ${a - 8} ${g - 28}Q${a - 6} ${y + 6} ${a + 22} ${y}H${b - 22}Q${b + 6} ${y + 6} ${b + 8} ${g - 28}Q${b + 30} ${g - 26} ${b + 46} ${g}Z" style="fill:var(--camp-ticket);stroke:var(--camp-ink)" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="M${a + 34} ${g - 20}h26M${a + 96} ${g - 32}h20M${b - 104} ${g - 18}h30M${b - 48} ${g - 32}h18" style="stroke:var(--camp-kraft)" stroke-width="4" stroke-linecap="round"/>`;
+  }
+  // 얼굴: 눈 폭에 맞춰 커진다. look(-1~1)만큼 눈동자가 옆을 본다
+  function face(x, y, w, mood, look) {
+    const h = ballH(w), u = Math.min(w, h * 2) / 100, e = mood === 'shock' ? 7 : 5.5;
+    const mouth = mood === 'happy' ? '<path d="M-13 14Q0 25 13 14" fill="none"/>' : mood === 'worry' ? '<path d="M-10 19Q0 11 10 19" fill="none"/>' : '<ellipse cx="0" cy="18" rx="6" ry="6.5"/>';
+    return `<g transform="translate(${(x + w / 2).toFixed(1)} ${(y + h * 0.5).toFixed(1)}) scale(${u.toFixed(3)})" style="fill:var(--camp-ink);stroke:var(--camp-ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">` +
+      `<g class="eyes" transform="translate(${((look || 0) * 6).toFixed(1)} 0)"><circle cx="-16" cy="-8" r="${e}" stroke="none"/><circle cx="16" cy="-8" r="${e}" stroke="none"/></g>` +
+      `<path d="M-4 -2L${(look || 0) < 0 ? -26 : 26} 4L-4 8Z" style="fill:var(--orange)" stroke-width="2.5"/>${mouth}</g>`;
+  }
+  // 양동이 모자: 손잡이와 테가 보이게 머리 폭의 6할로 씌운다
+  function hat(x, y, w) {
+    const b = Math.max(14, w * 0.6), k = b / 100;
+    return `<g transform="translate(${(x + w / 2).toFixed(1)} ${(y + ballH(w) * 0.14).toFixed(1)}) rotate(-7) scale(${k.toFixed(3)})" style="stroke:var(--camp-ink)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">` +
+      '<path d="M-44 -8C-64 -78 64 -78 44 -8" fill="none"/><path d="M-50 0L-36 -62H36L50 0Z" style="fill:var(--camp-brick)"/><path d="M-46 -20H46" fill="none" style="stroke:var(--camp-mustard)" stroke-width="9"/><path d="M-56 2H56" stroke-width="12"/></g>';
+  }
+  function group(html, cls) { const g = document.createElementNS(NS, 'g'); g.innerHTML = html; if (cls) g.setAttribute('class', cls); return g; }
 
+  // 맨 위 눈덩이의 얼굴만 다시 그린다. 눈은 움직이는 눈덩이를 따라간다
+  function drawFace() {
+    const t = S.layers[S.layers.length - 1];
+    $('face').innerHTML = count() < 1 ? '' : face(t.x, t.y, t.w, S.mood, 0);
+  }
   function drawPiece() {
     const p = $('piece');
-    if (S.phase !== 'play' && S.phase !== 'ready') { p.setAttribute('width', 0); return; }
-    p.setAttribute('x', S.piece.x); p.setAttribute('y', layerY(count() + 1));
-    p.setAttribute('width', S.piece.w); p.setAttribute('height', R.H); p.setAttribute('rx', Math.min(R.H / 2, S.piece.w / 2));
+    if (S.phase === 'ready') { drawDemo(p); return; }
+    if (S.phase !== 'play') { p.innerHTML = ''; p.dataset.w = ''; return; }
+    if (p.dataset.w !== String(S.piece.w)) { p.dataset.w = String(S.piece.w); p.innerHTML = ball(0, 0, S.piece.w); }
+    p.setAttribute('transform', `translate(${S.piece.x.toFixed(1)} ${(seatY(S.piece.w) - HOVER).toFixed(1)})`);
+    look(S.piece.x);
+  }
+  function look(px) {
+    const t = S.layers[S.layers.length - 1], e = $('face').querySelector('.eyes');
+    if (e) e.setAttribute('transform', `translate(${(Math.max(-1, Math.min(1, (px - t.x) / 160)) * 6).toFixed(1)} 0)`);
+  }
+  // 시작 전 시범: 눈덩이가 지나가다 겹치면 손가락이 누르고 톡 떨어진다(판 상태는 그대로 둔다)
+  function drawDemo(p) {
+    const T = 3, t = calm.matches ? 1.2 : S.demo % T, w = R.W0, x0 = R.MARGIN, x1 = (600 - w) / 2, y = seatY(w);
+    if (p.dataset.w !== 'demo') {
+      p.dataset.w = 'demo';
+      p.innerHTML = `<g>${ball(0, 0, w)}${face(0, 0, w, 'happy', 0)}</g><g id="demo-hand"><path d="M0 0V-34a9 9 0 0 1 18 0V-12l20 6a10 10 0 0 1 8 11l-4 24a10 10 0 0 1-10 8H8a10 10 0 0 1-8-4L-16 10a8 8 0 0 1 12-10z" style="fill:var(--camp-ticket);stroke:var(--camp-ink)" stroke-width="4" stroke-linejoin="round"/></g>`;
+    }
+    const go = Math.min(1, t / 1.5), fall = Math.max(0, Math.min(1, (t - 1.65) / 0.12)), x = x0 + (x1 - x0) * go, out = t > 2.7 ? 1 - (t - 2.7) / 0.3 : 1;
+    p.firstChild.setAttribute('transform', `translate(${x.toFixed(1)} ${(y - HOVER * (1 - fall)).toFixed(1)})`);
+    p.setAttribute('transform', ''); p.setAttribute('opacity', out.toFixed(2));
+    p.lastChild.setAttribute('transform', `translate(400 ${(y - 26 + (t > 1.5 && t < 1.8 ? 14 : 0)).toFixed(1)})`);
+    look(x);
   }
   function drawHud() {
     $('chip').textContent = count() + '단';
@@ -316,13 +389,24 @@
     $('clock').classList.toggle('low', S.phase === 'play' && S.left <= 5);
   }
 
-  // 떨어지는 조각과 "딱!" 글씨
+  // 떨어지는 조각, 눈가루, "딱!" 글씨
   function chunk(x, y, w) {
-    const g = ball(x, y, w, false);
+    const g = group(ball(-w / 2, -ballH(w) / 2, w));
+    const d = { g, x: x + w / 2, y: y + ballH(w) / 2, vx: 0, vy: 0, t: 0, dir: x + w / 2 < 300 ? -1 : 1, spin: 120 };
+    d.vx = d.dir * 60; place(d);
     $('fx').append(g);
     if (calm.matches) { setTimeout(() => g.remove(), 250); return; }
-    S.drops.push({ g, x, y, vy: 0, t: 0, dir: x < 300 ? -1 : 1 });
+    S.drops.push(d);
   }
+  function powder(x, y, w, n) {
+    if (calm.matches) return;
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? 1 : -1, g = group(`<circle r="${4 + i % 3 * 2}" style="fill:var(--camp-ticket);stroke:var(--camp-ink)" stroke-width="2"/>`);
+      const d = { g, x: x + w / 2 + side * w * 0.45, y, vx: side * (70 + i * 26), vy: -160 - i * 24, t: 0, dir: side, spin: 0, life: 0.6 };
+      place(d); $('fx').append(g); S.drops.push(d);
+    }
+  }
+  function place(d) { d.g.setAttribute('transform', `translate(${d.x.toFixed(1)} ${d.y.toFixed(1)}) rotate(${(d.dir * d.t * d.spin).toFixed(1)})`); }
   function pop(x, y, text) {
     const t = document.createElementNS(NS, 'text');
     t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', 'middle');
@@ -341,12 +425,19 @@
         if (d.t > 0.7) { d.g.remove(); S.drops.splice(i, 1); }
         continue;
       }
-      d.vy += 1600 * dt; d.y += d.vy * dt;
-      d.g.firstChild.setAttribute('y', d.y.toFixed(1));
-      d.g.setAttribute('transform', `rotate(${(d.dir * d.t * 120).toFixed(1)} ${d.x} ${d.y.toFixed(1)})`);
-      if (d.y > R.GROUND + 900) { d.g.remove(); S.drops.splice(i, 1); }
+      d.vy += (d.life ? 700 : 1600) * dt; d.y += d.vy * dt; d.x += d.vx * dt; place(d);
+      if (d.y > R.GROUND + 900 || (d.life && d.t > d.life)) { d.g.remove(); S.drops.splice(i, 1); }
     }
   }
+  // 딱!이 이어질수록 뒤에 붙는 소리가 하나씩 늘어난다(이름은 모두 공용 sfx.js 것)
+  const sfx = name => { if (window.SFX) SFX.play(name); };
+  function chime(combo) {
+    const r = round;
+    sfx('perfect');
+    ['tap', 'ok', 'perfect'].slice(0, combo - 1).forEach((n, i) => setTimeout(() => { if (r === round && S.phase === 'play') sfx(n); }, 90 * (i + 1)));
+  }
+  // 5·10·15·22단에 처음 닿으면 하늘이 바뀐다. 보이는 것과 소리만 달라진다
+  const SKY = [null, ['해가 져요', '먼 오두막에 불이 켜졌어요.'], ['밤이 됐어요', '전구 줄에 새가 앉았어요.'], ['구름 위예요', '산이 발밑에 있어요.'], ['오로라예요!', '여기부터는 전설이에요.']];
 
   function tick(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;  // 탭 전환 뒤 한 번에 건너뛰지 않게 자른다
@@ -357,11 +448,12 @@
       if (p.x <= R.MARGIN) { p.x = R.MARGIN; p.dir = 1; }
       S.left = Math.max(0, S.left - dt);
       if (S.left <= 0) end('time');
-    }
+    } else if (S.phase === 'ready') S.demo += dt;
     // 카메라: 움직이는 눈덩이가 화면 위쪽 VIEW_Y 근처에 머물게
-    const want = Math.max(0, R.VIEW_Y - layerY(count() + 1));
+    const want = Math.max(0, R.VIEW_Y - seatY(S.piece.w));
     S.cam = calm.matches ? want : S.cam + (want - S.cam) * Math.min(1, dt * 8);
     $('world').setAttribute('transform', `translate(0 ${S.cam.toFixed(1)})`);
+    $('far').setAttribute('transform', `translate(0 ${(S.cam * 0.12).toFixed(1)})`);
     moveFx(dt);
     drawPiece(); drawHud();
     if (S.phase !== 'done' || S.drops.length) raf = requestAnimationFrame(tick);
@@ -370,8 +462,9 @@
   function act() {
     if (!S || S.phase === 'over' || S.phase === 'done') return;
     if (S.phase === 'ready') {
-      if (window.SFX) SFX.play('tap');
+      sfx('tap');
       S.phase = 'play';
+      $('piece').removeAttribute('opacity');
       const r = round;  // 랭킹 일회용 표는 판이 실제로 시작될 때 받는다(서버가 한 판 시간을 잰다)
       SFRank.start(GAME).then(t => { if (r === round) S.token = t; });
       $('drop').textContent = '눌러서 떨어뜨리기';
@@ -382,29 +475,42 @@
   }
 
   function drop() {
-    const top = S.layers[S.layers.length - 1], p = S.piece;
-    const y = layerY(count() + 1);
+    const top = S.layers[S.layers.length - 1], p = S.piece, y0 = seatY(p.w) - HOVER;
     const off = p.x - top.x;
-    let x = p.x, w = p.w, perfect = false;
+    let x = p.x, w = p.w, perfect = false, cut = 0;
     if (Math.abs(off) <= R.PERFECT) {
       perfect = true;
       const nw = Math.min(R.W0, top.w + R.REGROW);
       x = top.x - (nw - top.w) / 2; w = nw;
-      S.perfects++;
-      if (window.SFX) SFX.play('perfect');
-      pop(x + w / 2, y - 14, '딱!');
-      say('딱!', '눈덩이가 조금 커졌어요.');
+      S.perfects++; S.combo++; S.chain = Math.max(S.chain, S.combo);
+      S.mood = 'happy';
     } else {
       const l = Math.max(p.x, top.x), r = Math.min(p.x + p.w, top.x + top.w);
-      if (r - l <= 0) { if (window.SFX) SFX.play('miss'); chunk(p.x, y, p.w); end('miss'); return; }
-      if (window.SFX) SFX.play('ok');
-      if (p.x < l) chunk(p.x, y, l - p.x);
-      if (p.x + p.w > r) chunk(r, y, p.x + p.w - r);
-      x = l; w = r - l;
-      say(w < 60 ? '조심조심' : '좋아요', w < 60 ? '눈덩이가 많이 작아졌어요.' : '겹친 만큼 남았어요.');
+      if (r - l <= 0) {
+        sfx('miss'); chunk(p.x, y0, p.w); S.side = off > 0 ? '오른쪽' : '왼쪽'; S.mood = 'shock';
+        $('tower').setAttribute('class', 'shake'); drawFace(); end('miss'); return;
+      }
+      if (p.x < l) chunk(p.x, y0, l - p.x);
+      if (p.x + p.w > r) chunk(r, y0, p.x + p.w - r);
+      x = l; w = r - l; cut = p.w - w;
+      S.combo = 0; S.mood = w < 60 ? 'worry' : 'happy';
     }
-    S.layers.push({ x, w, perfect });
-    $('stack').append(ball(x, y, w, perfect));
+    const y = seatY(w), n = count() + 1;
+    S.layers.push({ x, w, perfect, y, cut });
+    const flag = n % 5 === 0 ? n : 0;
+    const g = group(ball(x, y, w, { perfect, flag }), 'ball ' + (perfect ? 'hit' : 'ok'));
+    if (!perfect) g.style.setProperty('--tilt', (off > 0 ? 3 : -3) + 'deg');
+    $('face').remove();
+    $('stack').append(g);
+    const f = group('', ''); f.id = 'face'; g.append(f); drawFace();
+    const lv = gradeOf(n), up = lv > gradeOf(n - 1);
+    if (perfect) { chime(S.combo); pop(x + w / 2, y - 14, S.combo > 1 ? `딱! ×${S.combo}` : '딱!'); powder(x, y + ballH(w), w, 6); }
+    else { sfx('ok'); powder(x, y + ballH(w), w, 2); }
+    if (up) {
+      $('stage').dataset.lv = lv; say(SKY[lv][0], SKY[lv][1]);
+      const r = round; setTimeout(() => { if (r === round) sfx('purr'); }, 160);
+    } else if (perfect) say(S.combo > 1 ? `딱! ${S.combo}번째 연속` : '딱!', w < R.W0 ? '눈덩이가 조금 커졌어요.' : '처음 크기 그대로예요.');
+    else say(w < 60 ? '조심조심' : '좋아요', w < 60 ? '눈덩이가 많이 작아졌어요.' : '겹친 만큼 남았어요.');
     // 다음 눈덩이: 번갈아 왼쪽·오른쪽에서 나온다
     const fromLeft = count() % 2 === 0;
     S.piece = { x: fromLeft ? R.MARGIN : 600 - R.MARGIN - w, w, dir: fromLeft ? 1 : -1 };
@@ -414,60 +520,78 @@
     if (S.phase !== 'play') return;
     S.phase = 'over'; S.end = why;
     say(why === 'miss' ? '앗, 빗나갔어요!' : '시간 끝!', `${count()}단까지 쌓았어요.`);
+    if (why === 'time') { const t = S.layers[S.layers.length - 1]; $('top-hat').innerHTML = `<g class="hat-in">${hat(t.x, t.y, t.w)}</g>`; }
     $('drop').disabled = true;
     const r = round;
     setTimeout(() => { if (r === round) showResult(); }, why === 'miss' ? 900 : 500);
   }
 
-  // 결과 포스터 그림: 이번 판의 탑을 그대로 작게 그린다
-  function drawArt() {
-    const svg = $('res-art'); svg.innerHTML = '';
-    // 높은 탑은 다 그리면 한 단이 3px도 안 돼 뭉개진다: 아래 4단과 위 10단만 그리고 사이는 구름으로 가린다
-    const all = S.layers, cut = all.length > 20, L = cut ? all.slice(0, 4).concat(all.slice(-10)) : all, n = L.length;
-    const at = k => layerY(cut && k >= 4 ? k + 3 : k);
-    const minX = Math.min(...L.map(l => l.x)), maxX = Math.max(...L.map(l => l.x + l.w));
-    // 그림 칸은 16:10이고 아래쪽은 이름표가 덮는다: 땅을 높이의 74%에, 양동이 위로 여백을 둔다
-    const t = L[n - 1], bw = Math.max(16, Math.min(70, t.w * 0.55)), bx = t.x + t.w / 2, by = at(n - 1);
-    const hatTop = by - bw * 0.6;
-    const vh = Math.max((R.GROUND - hatTop) / 0.64, (maxX - minX + 120) * 10 / 16), vw = vh * 16 / 10, cx = (minX + maxX) / 2;
-    svg.setAttribute('viewBox', `${(cx - vw / 2).toFixed(1)} ${(R.GROUND - 0.74 * vh).toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
-    const ground = document.createElementNS(NS, 'path');
-    ground.setAttribute('d', `M${cx - vw} ${R.GROUND}H${cx + vw}V${R.GROUND + vh}H${cx - vw}Z`);
-    ground.setAttribute('style', 'fill:var(--camp-sand);stroke:var(--camp-ink)'); ground.setAttribute('stroke-width', '3');
-    svg.append(ground);
-    L.forEach((l, k) => svg.append(ball(l.x, at(k), l.w, l.perfect)));
-    if (cut) {
-      const y = layerY(5) + R.H / 2, m = (L[3].x + L[3].w / 2 + L[4].x + L[4].w / 2) / 2;
-      const cloud = document.createElementNS(NS, 'path');
-      cloud.setAttribute('d', `M${m - 162} ${y + 50}q-45 -4 -40 -44q6 -38 52 -34q22 -40 70 -26q36 -32 78 2q54 -16 66 28q50 2 44 42q-6 32 -46 32Z`);
-      cloud.setAttribute('style', 'fill:var(--camp-ticket);stroke:var(--camp-ink)'); cloud.setAttribute('stroke-width', '3'); cloud.setAttribute('stroke-linejoin', 'round');
-      svg.append(cloud);
-    }
-    // 맨 위에 양동이 모자
-    const hat = document.createElementNS(NS, 'path');
-    hat.setAttribute('d', `M${bx - bw / 2} ${by + 4}L${bx - bw * 0.38} ${by - bw * 0.6}H${bx + bw * 0.38}L${bx + bw / 2} ${by + 4}Z`);
-    hat.setAttribute('style', 'fill:var(--camp-mustard);stroke:var(--camp-ink)'); hat.setAttribute('stroke-width', '3'); hat.setAttribute('stroke-linejoin', 'round');
-    svg.append(hat);
-    // 탑이 높아 작게 그려져도 펜 선 굵기는 그대로
-    svg.querySelectorAll('[stroke-width]').forEach(e => { e.setAttribute('vector-effect', 'non-scaling-stroke'); e.setAttribute('stroke-width', '2'); });
+  // ── 결과 그림(400x275): 왼쪽은 맨 위 세 덩이를 크게, 오른쪽은 이번 탑 전체 ──
+  // 폭과 어긋난 자리는 판에서 나온 그대로다. 저장 그림도 이 그림을 쓴다
+  function worstAt(L) { let k = 0; L.forEach((l, i) => { if (l.cut > 0 && l.cut > (L[k].cut || 0)) k = i; }); return k; }
+  function artSvg(L) {
+    const n = L.length - 1, lv = gradeOf(n), night = lv > 1, bad = worstAt(L);
+    const sky = ['--water', '--camp-kraft', '--camp-ink', '--camp-ink', '--camp-ink'][lv];
+    let s = `<rect width="400" height="275" style="fill:var(${sky})"/>`;
+    if (!night) s += `<circle cx="${lv ? 262 : 268}" cy="${lv ? 150 : 48}" r="${lv ? 34 : 20}" style="fill:var(${lv ? '--orange' : '--camp-mustard'});stroke:var(--camp-ink)" stroke-width="2"/>`;
+    else s += '<g style="fill:var(--camp-mustard)"><path d="M262 28a19 19 0 1 0 15 29a16 16 0 0 1-15-29z"/><circle cx="24" cy="90" r="2.5"/><circle cx="96" cy="70" r="2"/><circle cx="222" cy="86" r="2"/><circle cx="286" cy="110" r="2.5"/><circle cx="380" cy="60" r="2"/></g>';
+    if (lv === 4) s += '<g fill="none" stroke-linecap="round"><path d="M-10 118C60 84 120 140 200 104S330 90 420 116" stroke="#9cc28a" stroke-width="16" opacity=".85"/><path d="M-10 146C70 120 140 164 220 134S340 124 420 140" style="stroke:var(--water)" stroke-width="10" opacity=".8"/></g>';
+    s += '<g style="stroke:var(--camp-ink)" stroke-width="2" stroke-linejoin="round"><path d="M-10 224L40 172L78 206L140 160L206 214L262 176L330 218L410 180V290H-10Z" style="fill:var(--steel)"/>' +
+      (lv === 3 || lv === 4 ? '<path d="M-10 290V214q18-18 38-4q22-22 48 0q26-16 44 4q30-14 50 2q24-18 52 0q26-16 52 0q26-20 56-2q28-14 50 2q18-10 40 0V290z" style="fill:var(--camp-ticket)"/>' :
+      '<path d="M-10 232Q100 216 210 230T410 226V290H-10Z" style="fill:var(--camp-ticket)"/><path d="M12 240L40 196L68 240Z" style="fill:var(--orange)"/><path d="M40 196L34 240H47Z" style="fill:var(--camp-ink-2)"/><path d="M262 188L246 216H278ZM262 206L240 240H284Z" fill="#7d9a6a"/>') + '</g>';
+    // 옆 작은 탑: 모든 단. 받침까지 n+1개
+    const low = R.GROUND + 8, high = L[n].y - Math.max(14, L[n].w * 0.6) * 0.8;
+    const minX = Math.min(L[0].x - 46, ...L.map(l => l.x)), maxX = Math.max(L[0].x + L[0].w + 46, ...L.map(l => l.x + l.w)), k = Math.min(156 / (low - high), 72 / (maxX - minX));
+    s += '<rect x="302" y="72" width="88" height="193" rx="8" style="fill:var(--camp-sand);stroke:var(--camp-ink)" stroke-width="2"/>' +
+      `<text x="346" y="259" text-anchor="middle" font-size="${n > 99 ? 17 : 20}" style="fill:var(--camp-ink);font-family:Jua,sans-serif">전체 ${n}단</text>` +
+      `<g id="mini" class="thin" transform="translate(${(346 - (minX + maxX) / 2 * k).toFixed(2)} ${(238 - low * k).toFixed(2)}) scale(${k.toFixed(4)})">${pile(L[0])}${L.slice(1).map((l, i) => `<g class="u">${ball(l.x, l.y, l.w, { worst: i + 1 === bad })}</g>`).join('')}${hat(L[n].x, L[n].y, L[n].w)}</g>`;
+    // 큰 눈사람: 맨 위 세 단. 세 단이 안 되면 눈 더미까지
+    if (n > 3) s += '<text x="48" y="265" text-anchor="middle" font-size="20" style="fill:var(--camp-ink);font-family:Jua,sans-serif">맨 위 3단</text>';
+    const T = L.slice(1).slice(-3), low3 = n < 3, t = L[n], bl = low3 ? R.GROUND + 8 : T[0].y + ballH(T[0].w), bh = t.y - Math.max(14, t.w * 0.6) * 0.72;
+    const W3 = low3 ? [{ x: L[0].x - 46, w: L[0].w + 92 }].concat(T) : T, x0 = Math.min(...W3.map(l => l.x)), x1 = Math.max(...W3.map(l => l.x + l.w)), z = Math.min(212 / (bl - bh), 176 / (x1 - x0));
+    s += `<g class="big" transform="translate(${(176 - (x0 + x1) / 2 * z).toFixed(2)} ${(256 - bl * z).toFixed(2)}) scale(${z.toFixed(4)})">`;
+    if (low3) s += pile(L[0]);
+    T.forEach(l => { s += ball(l.x, l.y, l.w, { perfect: l.perfect && l !== t }); });
+    const h = ballH(t.w), sx = t.x + t.w * 0.16, sw = t.w * 0.68, sy = t.y + h * 1.03, q = t.w / 100;
+    if (n) s += `<path d="M${(sx + sw * 0.72).toFixed(1)} ${sy.toFixed(1)}l${(8 * q).toFixed(1)} ${(30 * q).toFixed(1)}h${(14 * q).toFixed(1)}l${(-6 * q).toFixed(1)} ${(-32 * q).toFixed(1)}z" style="fill:var(--camp-brick);stroke:var(--camp-ink)" stroke-width="3" stroke-linejoin="round"/><rect x="${sx.toFixed(1)}" y="${(sy - 5 * q).toFixed(1)}" width="${sw.toFixed(1)}" height="${(11 * q).toFixed(1)}" rx="${(5 * q).toFixed(1)}" style="fill:var(--camp-brick);stroke:var(--camp-ink)" stroke-width="3"/>`;
+    return s + (n ? face(t.x, t.y, t.w, 'happy', 0) : '') + hat(t.x, t.y, t.w) + '</g>';
+  }
+  function fixLines(svg) {  // 크게·작게 그려도 펜 선 굵기는 그대로
+    svg.querySelectorAll('.big [stroke-width], #mini [stroke-width]').forEach(e => {
+      e.setAttribute('vector-effect', 'non-scaling-stroke');
+      e.setAttribute('stroke-width', e.closest('#mini') ? '1' : e.getAttribute('stroke-width') > 5 ? '4' : '2');
+    });
   }
 
   function readBest() { try { return +localStorage.getItem(BEST_KEY) || 0; } catch (e) { return 0; } }
   function saveBest(n) { try { localStorage.setItem(BEST_KEY, String(n)); } catch (e) {} }
 
+  // 결과 글: 화면, 공유 글, 저장 그림이 모두 이 값을 쓴다
+  function words(L, o) {
+    const n = L.length - 1, g = gradeOf(n), bad = worstAt(L), next = GRADES[g + 1];
+    return {
+      n, name: GRADES[g].name, line: GRADES[g].line,
+      why: [o.end === 'miss' ? `${o.side}으로 완전히 빗나가서 끝났어요.` : '30초를 다 쓰고 끝났어요.',
+        o.perfects ? `딱! ${o.perfects}번${o.chain > 1 ? `(이어서 ${o.chain}번)` : ''}.` : '',
+        bad > 0 ? `가장 많이 깎인 곳은 ${bad}단, 작은 탑의 노란 칸이에요.` : ''].filter(Boolean).join(' '),
+      best: o.prev > n ? `내 최고 ${o.prev}단까지 ${o.prev - n}단 남았어요.` : n && o.prev === n ? `내 최고 ${n}단과 같아요.` : n ? `내 최고 기록이에요${o.prev ? `. 전보다 ${n - o.prev}단 높아요` : ''}.` : '',
+      next: next ? `${next.min - n}단 더 쌓으면 「${next.name}」` : '가장 높은 등급! 이제 내 기록을 넘어요',
+    };
+  }
+
   function showResult() {
     if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('result');
     S.phase = 'done';
-    const n = count(), g = gradeOf(n), G = GRADES[g];
-    const prev = readBest(), best = Math.max(prev, n);
+    const n = count(), prev = readBest();
     if (n > prev) saveBest(n);
-    S.out = { n, name: G.name };
+    const o = S.out = words(S.layers, { end: S.end, side: S.side, perfects: S.perfects, chain: S.chain, prev });
     $('res-count').textContent = n + '단';
-    $('res-h').textContent = G.name;
-    $('res-line').textContent = G.line;
-    $('res-stat').textContent = `딱! ${S.perfects}번 · ${S.end === 'miss' ? '빗나가서 끝' : '30초 다 씀'} · 내 최고 ${best}단`;
-    $('res-next').textContent = g < GRADES.length - 1 ? `${GRADES[g + 1].min - n}단 더 쌓으면 ${GRADES[g + 1].name}` : '가장 높은 등급이에요.';
-    drawArt();
+    $('res-h').textContent = o.name;
+    $('res-line').textContent = o.line;
+    $('res-stat').textContent = o.why + (o.best ? ' ' + o.best : '');
+    $('res-next').textContent = o.next;
+    $('res-art').innerHTML = artSvg(S.layers); fixLines($('res-art'));
+    $('res-art').setAttribute('aria-label', n ? `양동이를 쓴 눈사람과 ${n}단짜리 전체 탑` : '양동이를 얹은 눈 더미');
     $('note').textContent = ''; $('note').className = 'note';
     // 1단 이상이고 표를 받은 판만 랭킹에 올릴 수 있다
     $('submit-form').hidden = !(n >= 1 && S.token);
@@ -495,10 +619,52 @@
 
   $('share').addEventListener('click', async () => {
     const o = S.out; if (!o) return;
-    const line = `${o.n}단 ${o.name}${o.pct ? `, 상위 ${o.pct}%` : ''} — 눈사람 쌓기`;
+    const line = `${o.n}단 ${o.name}${o.pct ? `, 상위 ${o.pct}%` : ''} — 눈사람 쌓기. 너는 몇 단까지 쌓을 수 있어?`;
     if (navigator.share) { try { await navigator.share({ title: '눈사람 쌓기', text: line, url: URL_KO }); return; } catch (err) { if (err.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(line + ' ' + URL_KO); $('note').className = 'note ok'; $('note').textContent = '결과 문구를 복사했어요. 붙여 넣어 자랑해 봐요.'; }
     catch (err) { $('note').className = 'note'; $('note').textContent = line + ' ' + URL_KO; }
+  });
+
+  // 그림 저장: 1080x1350 PNG. 이 기기에서만 만든다
+  function load(src) { return new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = src; }); }
+  $('save').addEventListener('click', async () => {
+    const o = S.out; if (!o) return;
+    const root = getComputedStyle(document.documentElement), col = v => root.getPropertyValue(v).trim();
+    const note = (cls, s) => { $('note').className = 'note' + cls; $('note').textContent = s; };
+    try {
+      const W = 360, H = 450, foot = '눈사람 쌓기 · tools.stackfreeks.com/games/snow-stack/ko';
+      // 숫자 글씨는 그림 밖 캔버스에서 쓴다(그림 속 SVG는 웹 글꼴을 못 쓴다)
+      const el = document.createElementNS(NS, 'svg'); el.innerHTML = artSvg(S.layers); fixLines(el);
+      const labels = [...el.querySelectorAll('text')].map(e => { e.remove(); return [e.textContent, +e.getAttribute('x'), +e.getAttribute('y')]; });
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 275" width="1200" height="825">${el.innerHTML}</svg>`.replace(/var\((--[\w-]+)\)/g, (m, v) => col(v));
+      const all = [o.n + '단', o.name, o.line, o.why, o.next, foot].concat(labels.map(q => q[0])).join('');
+      const [im] = await Promise.all([load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)), document.fonts.load('20px Jua', all), document.fonts.load('20px "Gowun Dodum"', all)]);
+      const cv = document.createElement('canvas'), c = cv.getContext('2d');
+      cv.width = W * 3; cv.height = H * 3; c.scale(3, 3);
+      c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, H);
+      c.drawImage(im, 14, 14, 332, 332 * 275 / 400);
+      c.strokeStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(14, 14, 332, 332 * 275 / 400); c.strokeRect(6, 6, W - 12, H - 12);
+      c.textAlign = 'center';
+      const text = (s, size, x, y, w, rows, body, fill) => {
+        let out;
+        for (c.fillStyle = col(fill); size > 9; size--) {
+          c.font = `${size}px ${body ? '"Gowun Dodum"' : 'Jua'}, sans-serif`; out = [''];
+          s.split(' ').forEach(q => { const z = out[out.length - 1], nx = z ? z + ' ' + q : q; if (z && c.measureText(nx).width > w) out.push(q); else out[out.length - 1] = nx; });
+          if (out.length <= rows && out.every(q => c.measureText(q).width <= w)) break;
+        }
+        out.forEach((q, i) => c.fillText(q, x, y + i * size * 1.3));
+      };
+      labels.forEach(q => text(q[0], 15, 14 + q[1] * 0.83, 14 + q[2] * 0.83, 70, 1, 0, '--camp-ink'));
+      text(o.n + '단', 34, W / 2, 280, 300, 1, 0, '--camp-ink');
+      text(o.name, 28, W / 2, 314, 320, 1, 0, '--camp-brick');
+      text(o.why, 13, W / 2, 340, 310, 3, 1, '--camp-ink');
+      text(o.next, 15, W / 2, 404, 316, 1, 0, '--camp-ink');
+      text(foot, 11, W / 2, 431, 320, 1, 1, '--camp-ink-2');
+      const b = await new Promise(r => cv.toBlob(r)); if (!b) throw 0;
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `snow-stack-${o.n}.png`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      note(' ok', '이 기기에 그림을 저장했어요.');
+    } catch (e) { note(' no', '그림을 만들지 못했어요. 화면을 캡처해 주세요.'); }
   });
 
   const sheet = $('resultSheet');
@@ -529,13 +695,15 @@
     const retry = !!S;
     S = fresh();
     if (sheet.open) sheet.close();
-    $('stack').innerHTML = ''; $('fx').innerHTML = '';
-    $('stack').append(ball(S.layers[0].x, layerY(0), R.W0, false));
-    $('controls').innerHTML = '<button class="btn drop-btn" id="drop" type="button">' + (retry ? '다시 시작하기' : '시작하기') + '</button><p class="key-hint">무대를 눌러도 되고, 키보드는 스페이스 바예요.</p>';
+    $('fx').innerHTML = ''; $('top-hat').innerHTML = ''; $('piece').innerHTML = ''; $('piece').dataset.w = '';
+    $('tower').removeAttribute('class'); $('stage').dataset.lv = 0;
+    $('stack').innerHTML = pile(S.layers[0]) + '<g id="face"></g>'; drawFace();
+    $('controls').innerHTML = '<button class="btn drop-btn" id="drop" type="button">시작하기</button><p class="key-hint">무대를 눌러도 되고, 키보드는 스페이스 바예요.</p>';
     bindDrop();
     if (retry) $('drop').focus({ preventScroll: true });
-    say(retry ? '다시 해 봐요!' : '준비됐어요?', '눈덩이가 탑 위에 올 때 눌러요.');
+    say('준비됐어요?', '눈덩이가 탑 위에 올 때 눌러요.');
     last = performance.now(); raf = requestAnimationFrame(tick);
+    if (retry) act();  // 다시 하기는 시작 단추를 또 누르지 않고 바로 판으로
   }
   start(); loadTop();
   </script>
