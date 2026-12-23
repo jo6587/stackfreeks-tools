@@ -1,50 +1,26 @@
 # Cron Expression Builder
 
-A free, browser-based visual cron expression builder and validator with real-time next-run previews.
+> Live: https://tools.stackfreeks.com/tools/cron-builder/
 
-**Live tool:** [tools.stackfreeks.com/tools/cron-builder/](https://tools.stackfreeks.com/tools/cron-builder/)
+Shows when a cron schedule really runs, warns about the usual traps, and writes the crontab line or systemd timer.
 
 ## Features
 
-- **Visual Builder** — configure each cron field (minute, hour, day-of-month, month, day-of-week) using dropdowns with common presets, or enter custom values
-- **Manual Input** — paste any cron expression to validate and preview it instantly
-- **Human-readable description** — converts `0 9 * * 1-5` to "At 9:00 AM, Monday through Friday"
-- **Next 5 run times** — calculated client-side in the user's local timezone using a pure JS cron parser
-- **Quick presets** — one-click chips for the 6 most common schedules
-- **Copy to clipboard** — copies the expression with a single click
-- **EN/KO bilingual** — full English and Korean interface with toggle
+- Type five fields, paste a whole crontab line, use `@daily` and friends, or build it field by field
+- Plain description, 24-hour bar and 4-week calendar; next 10 runs in server time and your time
+- Time zone of the server, with clock changes handled the way cron(8) describes
+- Warnings: date and weekday together means "or", `* 9 * * *` runs 60 times, uneven steps, short months, clock changes
+- "Run only when both match" adds a weekday test that covers the whole command, also with `;`, `||`, `|` or `&`
+- Refuses `fri-sun` and `6-0`: Debian's cron saves them but never runs them
+- Copy: crontab line (flock, log file, `%` escaped), a test command with cron's small environment, a log check, and a systemd service + timer
+- The systemd script names its units `cronjob-<name>` (you can change the name), stops if a unit it did not make has that name, tests the files before installing them, on a second run replaces only `ExecStart` and `OnCalendar` in its own units (your `User=` stays), and prints how to undo and remove. Run for real on Debian 13, systemd 257
+- The wrong field is marked, and copying is off until it is fixed
 
-## Cron Syntax Supported
+## Syntax
 
-| Syntax    | Example     | Meaning                |
-|-----------|-------------|------------------------|
-| `*`       | `*`         | Every unit             |
-| `n`       | `5`         | Specific value         |
-| `*/n`     | `*/15`      | Every n units          |
-| `n-m`     | `1-5`       | Range                  |
-| `n,m`     | `0,30`      | List                   |
-| `n-m/s`   | `0-12/2`    | Range with step        |
-
-## Quick Presets
-
-| Expression    | Schedule               |
-|---------------|------------------------|
-| `* * * * *`   | Every minute           |
-| `0 * * * *`   | Every hour             |
-| `0 9 * * 1-5` | Weekdays at 9 AM       |
-| `0 0 * * *`   | Daily at midnight      |
-| `0 0 * * 0`   | Weekly on Sunday       |
-| `0 0 1 * *`   | Monthly on the 1st     |
+`*`, `n`, `n-m`, `n,m`, `*/s`, `n-m/s`, names (`MON`, `JAN`), 0 and 7 for Sunday. `5/15`, `?`, `L`, `W`, `#` are refused, because Linux cron does not know them.
 
 ## Tech Stack
 
-- Pure HTML, CSS, JavaScript — no frameworks, no build tools
-- Cron parser implemented from scratch in vanilla JS
-- Runs entirely in the browser — no server, no API calls
+- Pure HTML, CSS and JavaScript; time zones from the browser's `Intl`
 - Deployed on Cloudflare Pages
-
-## Related
-
-- [StackFreeks Blog](https://stackfreeks.com) — server, VPS, and developer guides
-- [VPS Cost Calculator](https://tools.stackfreeks.com/tools/vps-cost-calculator/) — compare Vultr, Hetzner, DigitalOcean pricing
-- [VPS Bandwidth Calculator](https://tools.stackfreeks.com/tools/vps-bandwidth-calculator/) — estimate bandwidth overage costs

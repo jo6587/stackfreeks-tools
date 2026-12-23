@@ -31,69 +31,84 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Cron Expression Builder — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
-    .preset-chip { background: var(--surface); border: 1px solid var(--border-2); color: var(--text-2); font-family: var(--font); font-size: 12px; padding: 5px 12px; border-radius: 100px; cursor: pointer; transition: border-color 0.15s, color 0.15s; white-space: nowrap; }
-    .preset-chip:hover { border-color: var(--accent); color: var(--text-1); }
-    .tab-bar { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px; margin-bottom: 24px; width: fit-content; }
-    .tab-btn { background: transparent; border: none; color: var(--text-2); font-family: var(--font); font-size: 13px; font-weight: 500; padding: 7px 16px; border-radius: var(--radius-s); cursor: pointer; transition: background 0.15s, color 0.15s; white-space: nowrap; }
-    .tab-btn.active { background: var(--surface-2); color: var(--text-1); border: 1px solid var(--border-2); }
-    .input-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
-    .fields-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
-    .field-group { display: flex; flex-direction: column; gap: 6px; }
-    .field-label { font-size: 12px; font-weight: 500; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.06em; }
-    .field-group select, .field-group input[type="text"] { background: var(--bg); border: 1px solid var(--border-2); color: var(--text-1); font-family: var(--font); font-size: 13px; padding: 8px 12px; border-radius: var(--radius-s); width: 100%; transition: border-color 0.15s; }
-    .field-group select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23a1a1aa' d='M1 1l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px; cursor: pointer; }
-    .field-group select:focus, .field-group input[type="text"]:focus { outline: none; border-color: var(--accent); }
-    .custom-input { margin-top: 6px; display: none; }
-    .custom-input.visible { display: block; }
-    .manual-input-wrap { display: flex; gap: 10px; align-items: flex-start; }
-    .manual-input-wrap input[type="text"] { background: var(--bg); border: 1px solid var(--border-2); color: var(--text-1); font-family: var(--font-mono); font-size: 16px; padding: 10px 14px; border-radius: var(--radius-s); flex: 1; transition: border-color 0.15s; letter-spacing: 0.04em; }
-    .manual-input-wrap input[type="text"]:focus { outline: none; border-color: var(--accent); }
-    .manual-input-wrap input.valid { border-color: var(--success); }
-    .manual-input-wrap input.invalid { border-color: var(--danger); }
-    .output-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 16px; }
-    .output-label { font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
-    .cron-expression { font-family: var(--font-mono); font-size: 22px; font-weight: 500; color: var(--accent-text); letter-spacing: 0.06em; margin-bottom: 12px; word-break: break-all; }
-    .human-desc { font-size: 13px; color: var(--text-2); margin-bottom: 16px; min-height: 20px; }
-    .copy-btn { background: var(--surface-2); border: 1px solid var(--border-2); color: var(--text-1); font-family: var(--font); font-size: 13px; font-weight: 500; padding: 7px 16px; border-radius: var(--radius-s); cursor: pointer; transition: border-color 0.15s, background 0.15s; display: inline-flex; align-items: center; gap: 6px; }
-    .copy-btn:hover { border-color: var(--accent); }
-    .copy-btn.copied { border-color: var(--success); color: var(--success-fg); }
-    .validation-msg { margin-top: 10px; font-size: 13px; padding: 8px 14px; border-radius: var(--radius-s); display: none; }
-    .validation-msg.show { display: block; }
-    .validation-msg.success { background: var(--success); color: var(--success-fg); border: 1px solid var(--success); }
-    .validation-msg.error { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
-    .next-runs { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 24px; }
-    .next-runs-label { font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
-    .tz-badge { background: var(--surface-2); border: 1px solid var(--border-2); font-size: 12px; color: var(--text-3); padding: 2px 8px; border-radius: 100px; font-weight: 400; letter-spacing: 0.02em; }
-    .run-list { display: flex; flex-direction: column; gap: 6px; }
-    .run-item { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-s); }
-    .run-index { font-size: 12px; color: var(--text-3); width: 20px; flex-shrink: 0; text-align: right; }
-    .run-time { font-family: var(--font-mono); font-size: 13px; color: var(--text-1); }
-    .run-relative { font-size: 12px; color: var(--text-3); margin-left: auto; }
-    .runs-error { font-size: 13px; color: var(--text-3); padding: 12px; text-align: center; }
-    @media (max-width: 768px) {
-      .tab-bar { width: 100%; }
-      .tab-btn { flex: 1; text-align: center; }
-      .input-panel { padding: 16px; }
-      .fields-grid { grid-template-columns: 1fr 1fr; }
-      .output-section { padding: 16px; }
-      .next-runs { padding: 16px; }
-      .cron-expression { font-size: 18px; }
-      .manual-input-wrap { flex-direction: column; }
-      .next-runs-label { flex-direction: column; align-items: flex-start; gap: 4px; }
+    [hidden] { display: none !important; }
+    .panel { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 14px 16px 16px; margin-bottom: 16px; }
+    .panel h2 { font-size: var(--fs-l); margin-bottom: 4px; }
+    .panel h3 { margin: 14px 0 4px; font-size: var(--fs-s); }
+    .panel p, .say { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .lab { display: block; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-s); line-height: 1.35; }
+    .panel :is(input[type="text"], select) { width: 100%; }
+    #expr { padding: 6px 8px; font-family: var(--font-mono); font-size: 24px; text-align: center; letter-spacing: .04em; }
+    .parts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 4px; text-align: center; color: var(--text-2); font-size: 12px; line-height: 1.35; }
+    .parts b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-1); font-family: var(--font-mono); font-size: 14px; }
+    .parts .bad, .parts .bad b { color: var(--danger); font-weight: 700; }
+    .parts .bad { border-bottom: 2px solid var(--danger); }
+    .panel .err { margin-top: 4px; color: var(--danger); font-size: var(--fs-s); line-height: 1.4; }
+    [aria-invalid="true"] { border-color: var(--danger) !important; }
+    #big { display: block; margin-top: 10px; font-family: var(--font-d); font-weight: 400; font-size: 27px; line-height: 1.18; }
+    #next { margin-top: 3px; }
+    #next b { color: var(--text-1); font-weight: 600; }
+
+    /* picture: 24 hours of a run day, then 4 weeks */
+    .pics { display: grid; gap: 8px; margin-top: 8px; }
+    .hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); height: 24px; border: 2px solid var(--line); border-radius: var(--radius-s); overflow: hidden; background: var(--surface-2); }
+    .hours i { display: flex; align-items: flex-end; border-right: 1px solid var(--border); }
+    .hours i:last-child { border: 0; }
+    .hours i::after { content: ""; width: 100%; height: var(--h, 0); background: var(--water); }
+    .ticks { display: flex; justify-content: space-between; color: var(--text-2); font-size: 12px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; text-align: center; font-size: 13px; line-height: 20px; font-variant-numeric: tabular-nums; }
+    .cal span { color: var(--text-2); font-size: 12px; line-height: 15px; }
+    .cal i { font-style: normal; border-radius: 5px; background: var(--surface-2); color: var(--text-2); white-space: nowrap; overflow: hidden; }
+    .cal .on { background: var(--butter); color: var(--ink-on, #3b2418); font-weight: 700; } /* content-color */
+    .cal .dom { background: var(--orange); }
+    .cal .now { box-shadow: inset 0 0 0 2px var(--accent-text); }
+    .key { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; border: 1px solid var(--line); border-radius: 3px; background: var(--butter); }
+    .key .k2 { background: var(--orange); }
+    #cp { width: 100%; margin-top: 10px; }
+    .panel .eg-row { margin: 12px 0 0; }
+
+    .facts { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+    .facts li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; color: var(--text-1); font-size: var(--fs-s); line-height: 1.5; }
+    .facts .ico { width: 18px; height: 18px; margin-top: 2px; color: var(--accent-text); }
+    .chk { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; margin-top: 12px; }
+    .chk label { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); cursor: pointer; font-size: var(--fs-s); line-height: 1.4; }
+    .chk label:has(:checked) { border-color: var(--line); background: var(--accent-soft); }
+    .chk input { width: 18px; height: 18px; accent-color: var(--accent-strong); }
+    .chk small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
+
+    .runs { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+    .runs th { padding: 4px 6px 4px 0; text-align: left; color: var(--text-2); font-weight: 600; }
+    .runs td { padding: 6px 6px 6px 0; border-top: 1px solid var(--border); vertical-align: top; }
+    .runs td:last-child, .runs th:last-child { padding-right: 0; text-align: right; color: var(--text-2); }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 12px; margin-top: 10px; }
+    .fields select { margin-bottom: 6px; }
+    .fields input { font-family: var(--font-mono); }
+    .code { margin-top: 12px; }
+    .code .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .code h3 { margin: 0; overflow-wrap: anywhere; }
+    .code pre { margin: 0; padding: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
+    .code pre.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .plain { flex: none; padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    @media (max-width: 600px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 14px; padding-bottom: 14px; }
     }
-    @media (max-width: 480px) {
-      .fields-grid { grid-template-columns: 1fr; }
+    @media (min-width: 760px) {
+      .pics { grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
+      .hours { height: 74px; }
+      #big { font-size: 32px; }
     }
   </style>  <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Cron Expression Builder","description":"Cron expression builder with a visual editor. Validate cron syntax and see the next 5 run times instantly. Free for Linux and VPS.","url":"https://tools.stackfreeks.com/tools/cron-builder/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is cron syntax and how do the 5 fields work?","acceptedAnswer":{"@type":"Answer","text":"A standard cron expression has 5 fields separated by spaces: minute hour day-of-month month day-of-week . Each field can be a specific number, a wildcard * (meaning \"every\"), a step value */n (every n units), a list 1,5,10 , or a range 1-5 . For example, 30 9 * * 1-5 runs at 9:30 AM every weekday."}},{"@type":"Question","name":"What is the difference between day-of-month and day-of-week?","acceptedAnswer":{"@type":"Answer","text":"Day-of-month (field 3) targets specific dates in a month — like the 1st or 15th. Day-of-week (field 5) targets specific weekdays — like Monday (1) or Friday (5). If both are set to non-wildcard values, most cron implementations run the job when either condition is true (OR logic). To avoid confusion, it's common practice to set one to * and only use the other."}},{"@type":"Question","name":"How do I run a cron job on a VPS or Linux server?","acceptedAnswer":{"@type":"Answer","text":"SSH into your server and run crontab -e to open the cron editor. Add a line with your expression followed by the command to run, for example: 0 2 * * * /home/user/backup.sh . Save and exit — cron will start scheduling immediately. You can verify active jobs with crontab -l . Make sure your script has execute permissions ( chmod +x script.sh ) and uses absolute paths for commands."}},{"@type":"Question","name":"Does cron use UTC or my server's local timezone?","acceptedAnswer":{"@type":"Answer","text":"By default, cron uses the system timezone of your server — which may be UTC, especially on cloud VPS instances. You can check with timedatectl or date . To set a specific timezone for a crontab, add CRON_TZ=America/New_York at the top of your crontab file (supported by most modern cron implementations). This tool shows run times in your browser's local timezone, not your server's timezone."}},{"@type":"Question","name":"What are the most common cron mistakes to avoid?","acceptedAnswer":{"@type":"Answer","text":"1. Wrong timezone — your server likely runs UTC; schedule accordingly. 2. Relative paths — always use absolute paths like /usr/bin/python3 instead of just python3 . 3. Missing execute permission — run chmod +x yourscript.sh . 4. No output logging — redirect output to a log file: command >> /var/log/myjob.log 2>&1 . 5. Forgetting the newline — crontab files must end with a newline or the last entry may be ignored."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is cron syntax and how do the 5 fields work?","acceptedAnswer":{"@type":"Answer","text":"The fields are minute, hour, day of the month, month and weekday, with spaces between them. Each one can be a number, * for every value, a list like 1,15, a range like 1-5, or a step like */10. For example, 30 9 * * 1-5 runs at 09:30 from Monday to Friday. In the weekday field both 0 and 7 mean Sunday."}},{"@type":"Question","name":"What is the difference between day-of-month and day-of-week?","acceptedAnswer":{"@type":"Answer","text":"The third field is a date, such as the 13th. The fifth is a weekday, such as Friday (5). If you fill in both, cron runs when either one matches, so 0 9 13 * 5 runs on every 13th and on every Friday. To run only on Friday the 13th, tick \"Run only when both match\" above. It adds a weekday test to the command."}},{"@type":"Question","name":"How do I run a cron job on a VPS or Linux server?","acceptedAnswer":{"@type":"Answer","text":"Log in, run crontab -e, paste the line at the end and save. crontab -l shows what is saved. Use full paths, because cron searches only a few folders, and make the script executable with chmod +x script.sh. \"See if cron started it\" above gives the command to check the log."}},{"@type":"Question","name":"Does cron use UTC or my server's local timezone?","acceptedAnswer":{"@type":"Answer","text":"The server's own time zone. Run timedatectl to see it. The cron in Debian and Ubuntu has no time zone setting for each user: a TZ line changes only what the command sees. The cronie package, used by Fedora and RHEL, reads CRON_TZ. A systemd timer can name the zone in the schedule, and the timer on this page does."}},{"@type":"Question","name":"What are the most common cron mistakes to avoid?","acceptedAnswer":{"@type":"Answer","text":"Leaving the minute as *, so * 9 * * * runs 60 times between 09:00 and 09:59. Filling in both the date and the weekday. Forgetting that the server runs on UTC. Using short command names or relative paths. Writing % without a backslash. Saving no output: add >> \"$HOME/job.log\" 2>&1 to the end of the line."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -122,11 +137,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Cron Expression Builder</h1>
-        <p>Build, validate, and preview cron expressions with a visual editor. See the next 5 scheduled run times instantly in your local timezone — perfect for Linux servers, VPS cron jobs, and CI/CD pipelines.</p>
+        <p>See the days and hours it really runs, then copy the line.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">크론 표현식 빌더</div>
-        <p>비주얼 에디터로 크론 표현식을 만들고 검증하세요. 다음 5번의 실행 시간을 내 현지 시간대 기준으로 즉시 확인할 수 있습니다. Linux 서버, VPS cron 작업, CI/CD 파이프라인에 완벽합니다.</p>
+        <p>진짜 도는 날과 시간을 보고 줄을 복사해요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -136,151 +151,75 @@
     </div>
   </header>
 
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-    <!-- Quick Presets -->
-    <div class="presets" id="presets-strip">
-      <span class="lang-en" style="font-size:12px;color:var(--text-3);display:flex;align-items:center;margin-right:4px;">Quick presets:</span>
-      <span class="lang-ko" style="font-size:12px;color:var(--text-3);display:flex;align-items:center;margin-right:4px;">빠른 프리셋:</span>
-      <button class="preset-chip" onclick="applyPreset('* * * * *')" data-i18n="preset_every_min">Every minute</button>
-      <button class="preset-chip" onclick="applyPreset('0 * * * *')" data-i18n="preset_every_hour">Every hour</button>
-      <button class="preset-chip" onclick="applyPreset('0 9 * * 1-5')" data-i18n="preset_weekdays_9am">Weekdays 9 AM</button>
-      <button class="preset-chip" onclick="applyPreset('0 0 * * *')" data-i18n="preset_daily_midnight">Daily midnight</button>
-      <button class="preset-chip" onclick="applyPreset('0 0 * * 0')" data-i18n="preset_weekly_sun">Weekly Sunday</button>
-      <button class="preset-chip" onclick="applyPreset('0 0 1 * *')" data-i18n="preset_monthly_1st">Monthly 1st</button>
-    </div>
+<main id="main" tabindex="-1" class="tool wrap-tool ui44">
 
-    <!-- Tab bar -->
-    <div class="tab-bar" role="tablist">
-      <button class="tab-btn active" id="tab-visual" role="tab" aria-selected="true" onclick="switchTab('visual')" data-i18n="tab_visual">Visual Builder</button>
-      <button class="tab-btn" id="tab-manual" role="tab" aria-selected="false" onclick="switchTab('manual')" data-i18n="tab_manual">Manual Input</button>
-    </div>
-
-    <!-- Tab 1: Visual Builder -->
-    <div id="panel-visual" class="input-panel">
-      <div class="fields-grid">
-        <!-- Minute -->
-        <div class="field-group">
-          <label class="field-label" data-i18n="field_minute">Minute</label>
-          <select id="sel-minute" onchange="onSelectChange('minute')">
-            <option value="*" data-i18n="opt_every_min">Every minute (*)</option>
-            <option value="*/5" data-i18n="x_every_5_min_5">Every 5 min (*/5)</option>
-            <option value="*/10" data-i18n="x_every_10_min_10">Every 10 min (*/10)</option>
-            <option value="*/15" data-i18n="x_every_15_min_15">Every 15 min (*/15)</option>
-            <option value="*/30" data-i18n="x_every_30_min_30">Every 30 min (*/30)</option>
-            <option value="0" data-i18n="x_at_00_0">At :00 (0)</option>
-            <option value="15" data-i18n="x_at_15_15">At :15 (15)</option>
-            <option value="30" data-i18n="x_at_30_30">At :30 (30)</option>
-            <option value="45" data-i18n="x_at_45_45">At :45 (45)</option>
-            <option value="__custom__" data-i18n="opt_custom">Custom...</option>
-          </select>
-          <input type="text" class="custom-input" id="custom-minute" placeholder="e.g. 0,15,30" data-i18n-placeholder="x_min_ph" oninput="onCustomChange('minute')" />
-        </div>
-
-        <!-- Hour -->
-        <div class="field-group">
-          <label class="field-label" data-i18n="field_hour">Hour</label>
-          <select id="sel-hour" onchange="onSelectChange('hour')">
-            <option value="*" data-i18n="opt_every_hour">Every hour (*)</option>
-            <option value="*/2" data-i18n="x_every_2h_2">Every 2h (*/2)</option>
-            <option value="*/6" data-i18n="x_every_6h_6">Every 6h (*/6)</option>
-            <option value="*/12" data-i18n="x_every_12h_12">Every 12h (*/12)</option>
-            <option value="0" data-i18n="x_at_midnight_0">At midnight (0)</option>
-            <option value="6" data-i18n="x_at_6_am_6">At 6 AM (6)</option>
-            <option value="9" data-i18n="x_at_9_am_9">At 9 AM (9)</option>
-            <option value="12" data-i18n="x_at_noon_12">At noon (12)</option>
-            <option value="18" data-i18n="x_at_6_pm_18">At 6 PM (18)</option>
-            <option value="__custom__" data-i18n="opt_custom">Custom...</option>
-          </select>
-          <input type="text" class="custom-input" id="custom-hour" placeholder="e.g. 9,17" data-i18n-placeholder="x_hour_ph" oninput="onCustomChange('hour')" />
-        </div>
-
-        <!-- Day of Month -->
-        <div class="field-group">
-          <label class="field-label" data-i18n="field_dom">Day of Month</label>
-          <select id="sel-dom" onchange="onSelectChange('dom')">
-            <option value="*" data-i18n="opt_every_day">Every day (*)</option>
-            <option value="1" data-i18n="x_1st_of_month_1">1st of month (1)</option>
-            <option value="15" data-i18n="x_15th_of_month_15">15th of month (15)</option>
-            <option value="28" data-i18n="x_last_day_28">Last ~day (28)</option>
-            <option value="__custom__" data-i18n="opt_custom">Custom...</option>
-          </select>
-          <input type="text" class="custom-input" id="custom-dom" placeholder="e.g. 1,15" data-i18n-placeholder="x_dom_ph" oninput="onCustomChange('dom')" />
-        </div>
-
-        <!-- Month -->
-        <div class="field-group">
-          <label class="field-label" data-i18n="field_month">Month</label>
-          <select id="sel-month" onchange="onSelectChange('month')">
-            <option value="*" data-i18n="opt_every_month">Every month (*)</option>
-            <option value="1" data-i18n="x_january_1">January (1)</option>
-            <option value="2" data-i18n="x_february_2">February (2)</option>
-            <option value="3" data-i18n="x_march_3">March (3)</option>
-            <option value="4" data-i18n="x_april_4">April (4)</option>
-            <option value="5" data-i18n="x_may_5">May (5)</option>
-            <option value="6" data-i18n="x_june_6">June (6)</option>
-            <option value="7" data-i18n="x_july_7">July (7)</option>
-            <option value="8" data-i18n="x_august_8">August (8)</option>
-            <option value="9" data-i18n="x_september_9">September (9)</option>
-            <option value="10" data-i18n="x_october_10">October (10)</option>
-            <option value="11" data-i18n="x_november_11">November (11)</option>
-            <option value="12" data-i18n="x_december_12">December (12)</option>
-            <option value="__custom__" data-i18n="opt_custom">Custom...</option>
-          </select>
-          <input type="text" class="custom-input" id="custom-month" placeholder="e.g. 1,7" data-i18n-placeholder="x_month_ph" oninput="onCustomChange('month')" />
-        </div>
-
-        <!-- Day of Week -->
-        <div class="field-group">
-          <label class="field-label" data-i18n="field_dow">Day of Week</label>
-          <select id="sel-dow" onchange="onSelectChange('dow')">
-            <option value="*" data-i18n="opt_every_dow">Every day (*)</option>
-            <option value="1-5" data-i18n="x_mon_fri_1_5">Mon–Fri (1-5)</option>
-            <option value="0,6" data-i18n="x_weekends_0_6">Weekends (0,6)</option>
-            <option value="1" data-i18n="x_monday_1">Monday (1)</option>
-            <option value="2" data-i18n="x_tuesday_2">Tuesday (2)</option>
-            <option value="3" data-i18n="x_wednesday_3">Wednesday (3)</option>
-            <option value="4" data-i18n="x_thursday_4">Thursday (4)</option>
-            <option value="5" data-i18n="x_friday_5">Friday (5)</option>
-            <option value="6" data-i18n="x_saturday_6">Saturday (6)</option>
-            <option value="0" data-i18n="x_sunday_0">Sunday (0)</option>
-            <option value="__custom__" data-i18n="opt_custom">Custom...</option>
-          </select>
-          <input type="text" class="custom-input" id="custom-dow" placeholder="e.g. 1,3,5" data-i18n-placeholder="x_dow_ph" oninput="onCustomChange('dow')" />
-        </div>
+    <div class="panel" id="calc">
+      <label class="lab" for="expr" data-i18n="c_expr">Cron schedule</label>
+      <input type="text" id="expr" value="0 9 * * 1-5" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="parts err">
+      <div class="parts" id="parts"></div>
+      <p class="err" id="err" role="alert" hidden></p>
+      <strong id="big" aria-live="polite">…</strong>
+      <p id="next"></p>
+      <div class="pics" id="pics">
+        <div><div class="hours" id="hours" role="img"></div><div class="ticks" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>
+        <div><div class="cal" id="cal" role="img"></div></div>
+      </div>
+      <div class="key" id="key" hidden><span><i class="k2"></i><span data-i18n="k_dom">because of the date</span></span><span><i></i><span data-i18n="k_dow">because of the weekday</span></span></div>
+      <button type="button" class="btn btn-primary" id="cp" data-i18n="c_cp">Copy crontab line</button>
+      <div class="eg-row" id="eg">
+        <span data-i18n="c_eg">Try:</span>
+        <button type="button" data-eg="0 9 * * 1-5" aria-pressed="true" data-i18n="eg_week">Weekdays 09:00</button>
+        <button type="button" data-eg="*/15 * * * *" data-i18n="eg_15">Every 15 minutes</button>
+        <button type="button" data-eg="30 2 * * *" data-i18n="eg_night">Nightly backup</button>
+        <button type="button" data-eg="0 0 1 * *" data-i18n="eg_month">First of the month</button>
+        <button type="button" data-eg="0 9 13 * 5" data-i18n="eg_13">Friday the 13th</button>
       </div>
     </div>
 
-    <!-- Tab 2: Manual Input -->
-    <div id="panel-manual" class="input-panel" style="display:none;">
-      <div class="field-group" style="margin-bottom:10px;">
-        <label class="field-label" data-i18n="label_manual_input">Cron Expression</label>
-      </div>
-      <div class="manual-input-wrap">
-        <input type="text" id="manual-input" placeholder="* * * * *" value="* * * * *" oninput="onManualInput()" spellcheck="false" autocomplete="off" />
-      </div>
-      <div id="validation-msg" class="validation-msg"></div>
+    <div class="panel" id="notes" hidden>
+      <h2 data-i18n="c_watch">Watch out</h2>
+      <ul class="facts" id="facts"></ul>
+      <div class="chk" id="bothBox"><label><input type="checkbox" id="both"><span><span data-i18n="c_both">Run only when both match</span><small data-i18n="c_both_s">Adds a weekday test in front of the command.</small></span></label></div>
     </div>
 
-    <!-- Output: expression + description + copy -->
-    <div class="output-section">
-      <p class="output-label" data-i18n="output_label">Generated Expression</p>
-      <div class="cron-expression" id="cron-output">* * * * *</div>
-      <div class="human-desc" id="human-desc" data-i18n="x_every_minute">Every minute</div>
-      <button class="copy-btn" id="copy-btn" onclick="copyExpression()">
-        
-        <span id="copy-text" data-i18n="btn_copy">Copy</span>
-      </button>
+    <div class="panel" id="when">
+      <h2 data-i18n="c_runs">Next 10 runs</h2>
+      <label class="lab" for="tz" data-i18n="c_tz">Time zone of the server</label>
+      <select id="tz"></select>
+      <p class="say" data-i18n="c_tz_s">Cron follows the server's clock. Run timedatectl on the server to see its zone.</p>
+      <table class="runs"><thead><tr><th scope="col" data-i18n="c_srv">Server time</th><th scope="col" id="thMe" data-i18n="c_me">Your time</th><th scope="col" data-i18n="c_in">In</th></tr></thead><tbody id="runs"></tbody></table>
     </div>
 
-    <!-- Next 5 Run Times -->
-    <div class="next-runs">
-      <div class="next-runs-label">
-        <span data-i18n="next_runs_label">Next 5 Run Times</span>
-        <span class="tz-badge" id="tz-badge">Local Time</span>
-      </div>
-      <div class="run-list" id="run-list"></div>
+    <div class="panel" id="build">
+      <h2 data-i18n="c_build">Build it field by field</h2>
+      <p data-i18n="c_build_s">* means every, a comma makes a list, a dash makes a range, and */5 means every 5.</p>
+      <div class="fields" id="fields"></div>
     </div>
-  </main>
+
+    <div class="panel" id="out">
+      <h2 data-i18n="c_out">Put it on the server</h2>
+      <label class="lab" for="cmd" data-i18n="c_cmd">Command to run</label>
+      <input type="text" id="cmd" value="/usr/local/bin/backup.sh" maxlength="700" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="e-cmd">
+      <p class="err" id="e-cmd" role="alert" hidden></p>
+      <label class="lab" for="job" style="margin-top:12px" data-i18n="c_job">Name for this job</label>
+      <input type="text" id="job" maxlength="60" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="e-job s-job">
+      <p class="err" id="e-job" role="alert" hidden></p>
+      <p class="say" id="s-job" data-i18n="c_job_s">Used for the lock, the log and the timer, always after cronjob-. Two jobs need two names.</p>
+      <div class="chk">
+        <label><input type="checkbox" id="lock" checked><span><span data-i18n="c_lock">Skip a run while the last one still works</span><small data-i18n="c_lock_s">Uses flock, so two copies never overlap.</small></span></label>
+        <label><input type="checkbox" id="log" checked><span><span data-i18n="c_log">Save the output to a log file</span><small data-i18n="c_log_s">Without this, cron tries to send it by mail.</small></span></label>
+      </div>
+      <div class="code"><div class="row"><h3 data-i18n="c_line">Crontab line</h3><button type="button" class="plain" data-cp="line" data-i18n="copy_btn">Copy</button></div><p data-i18n="c_line_s">Run crontab -e, paste this at the end, and save.</p><pre class="wrap" id="line" tabindex="0"></pre></div>
+      <div class="code"><div class="row"><h3 data-i18n="c_try">Test the command the way cron runs it</h3><button type="button" class="plain" data-cp="try" data-i18n="copy_btn">Copy</button></div><p data-i18n="c_try_s">Cron has a short PATH and none of your shell settings.</p><pre class="wrap" id="try" tabindex="0"></pre></div>
+      <div class="code"><div class="row"><h3 data-i18n="c_seen">See if cron started it</h3><button type="button" class="plain" data-cp="seen" data-i18n="copy_btn">Copy</button></div><pre class="wrap" id="seen" tabindex="0"></pre></div>
+    </div>
+
+    <div class="panel" id="sysd">
+      <h2 data-i18n="c_sysd">The same as a systemd timer</h2>
+      <p data-i18n="c_sysd_s">It never overlaps, logs to the journal, and catches up after the server was off. Paste this into a shell on the server.</p>
+      <div class="code"><div class="row"><h3 id="sysdName"></h3><button type="button" class="plain" data-cp="unit" data-i18n="copy_btn">Copy</button></div><pre id="unit" tabindex="0"></pre></div>
+    </div>
+</main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
   <div class="ad-slot"><!-- ADSENSE_SLOT_TOP --></div>
@@ -298,23 +237,23 @@
 
   <section class="guide">
     <div class="lang-en">
-      <h2 class="guide-title">How to use this tool</h2>
+      <h2 class="guide-title">How to use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Choose a mode</h3>
-          <p>Use <strong>Visual Builder</strong> to pick cron fields from dropdown menus — great for beginners. Switch to <strong>Manual Input</strong> if you already have an expression to validate.</p>
+          <h3>1. Type or paste a schedule</h3>
+          <p>Paste five fields, or a whole crontab line. You can also build it field by field below.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Configure each field</h3>
-          <p>Set Minute, Hour, Day of Month, Month, and Day of Week. Each dropdown offers common options. Pick "Custom..." to type any value like <code>0,30</code> or <code>*/15</code>.</p>
+          <h3>2. Look at the picture</h3>
+          <p>The bar is one day with 24 hours. The calendar shows the days it runs. Read "Watch out" if it appears.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Verify the next runs</h3>
-          <p>The "Next 5 Run Times" section shows exactly when your job will execute, displayed in your browser's local timezone. No surprises on your server.</p>
+          <h3>3. Set the server time zone</h3>
+          <p>Many servers use UTC. The table shows each run in server time and in your time.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Copy and deploy</h3>
-          <p>Click <strong>Copy</strong> to copy the expression to your clipboard. Paste it directly into your crontab (<code>crontab -e</code>) or CI/CD config.</p>
+          <h3>4. Copy the line</h3>
+          <p>Type your command, then copy the crontab line or the systemd timer.</p>
         </div>
       </div>
     </div>
@@ -322,70 +261,124 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 모드 선택</h3>
-          <p>드롭다운으로 설정하려면 <strong>비주얼 빌더</strong>를 사용하세요. 초보자에게 적합합니다. 이미 표현식이 있다면 <strong>직접 입력</strong>으로 검증하세요.</p>
+          <h3>1. 일정을 적거나 붙여 넣기</h3>
+          <p>다섯 칸이나 crontab 한 줄을 통째로 붙여 넣으세요. 아래에서 칸마다 만들 수도 있어요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 각 필드 설정</h3>
-          <p>분, 시, 일(월), 월, 요일을 설정하세요. 드롭다운에서 일반적인 옵션을 선택하거나 "직접 입력..."을 골라 <code>0,30</code> 또는 <code>*/15</code> 같은 값을 직접 입력하세요.</p>
+          <h3>2. 그림 보기</h3>
+          <p>막대는 하루 24시간이고, 달력은 도는 날이에요. "조심할 것"이 나오면 읽어 보세요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 다음 실행 시간 확인</h3>
-          <p>"다음 5회 실행 시간" 섹션에서 작업이 언제 실행될지 정확히 확인하세요. 브라우저의 현지 시간대 기준으로 표시됩니다.</p>
+          <h3>3. 서버 시간대 고르기</h3>
+          <p>UTC를 쓰는 서버가 많아요. 표에 서버 시각과 내 시각이 같이 나와요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 복사 후 배포</h3>
-          <p><strong>복사</strong> 버튼으로 클립보드에 복사하세요. crontab(<code>crontab -e</code>)이나 CI/CD 설정에 바로 붙여넣으면 됩니다.</p>
+          <h3>4. 줄 복사하기</h3>
+          <p>명령을 적고 crontab 줄이나 systemd 타이머를 복사하세요.</p>
         </div>
       </div>
     </div>
   </section>
 
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">The rules this page follows</h2>
+      <div class="tbl"><table>
+        <tr><th>Rule</th><th>What cron does</th><th>From</th></tr>
+        <tr><td>Two day fields</td><td>With a date and a weekday, it runs when either one matches. If one of them starts with *, both must match.</td><td><a href="https://manpages.debian.org/trixie/cron/crontab.5.en.html" target="_blank" rel="noopener">crontab(5)</a></td></tr>
+        <tr><td>Steps</td><td>*/7 counts from 0 again each hour, so the last gap is shorter. 5/15 is refused; write 5-59/15.</td><td>crontab(5), checked with crontab -n on Ubuntu 26.04</td></tr>
+        <tr><td>Ranges that end on Sunday</td><td>fri-sun and 6-0 are saved without an error, but never run, because Sunday is read as 0. This page refuses them; write 5-7 or fri,sat,sun.</td><td>Source and parser of cron in Debian 13</td></tr>
+        <tr><td>Clock moves forward</td><td>A job at a fixed time inside the skipped hour runs soon after the change. A job with * in the minute or hour follows the new time.</td><td><a href="https://manpages.debian.org/trixie/cron/cron.8.en.html" target="_blank" rel="noopener">cron(8)</a></td></tr>
+        <tr><td>Clock moves back</td><td>A job at a fixed time does not run again. A job with * does.</td><td>cron(8)</td></tr>
+        <tr><td>% in a command</td><td>Means a line break, so this page writes \%.</td><td>crontab(5)</td></tr>
+        <tr><td>No overlap</td><td>flock -n gives up at once when the lock is taken.</td><td><a href="https://man7.org/linux/man-pages/man1/flock.1.html" target="_blank" rel="noopener">flock(1)</a></td></tr>
+        <tr><td>systemd timer</td><td>A date and a weekday must both match. A service that still runs is not started twice. A time that the clock jumps over is skipped that day.</td><td><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.time.html" target="_blank" rel="noopener">systemd.time(7)</a>, <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html" target="_blank" rel="noopener">systemd.timer(5)</a>; clock change checked with systemd 259</td></tr>
+      </table></div>
+      <h3>Limits</h3>
+      <ul>
+        <li>This is for cron on Linux. Quartz, Spring and AWS use other formats with 6 or 7 fields, and signs such as ? and L.</li>
+        <li>Clock changes come from your browser's time zone data. An old browser can be wrong about a country that changed its rules.</li>
+        <li>Cron does not make up for runs missed while the server was off.</li>
+      </ul>
+      <h3>Check it yourself</h3>
+      <p>Debian and Ubuntu can test a crontab file without installing it: <code>crontab -n file</code>. For a timer, <code>systemd-analyze calendar --iterations=5 'Mon..Fri *-*-* 09:00:00'</code> prints the next runs.</p>
+      <h3>What we ran</h3>
+      <p>We ran the timer script on Debian 13 (systemd 257) in a container. It made and started the timer, kept a User= line on a second run, and stopped without changes when the name was taken or the command was missing. Not tried on Fedora or RHEL, or with SELinux on.</p>
+      <p>We also ran 27 shapes of command (; &amp;&amp; || | &amp; quotes $ % comments) with every mix of the lock, log and "both match" boxes in Debian's cron. On the wrong weekday none of them ran.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>이 쪽이 따르는 규칙</h2>
+      <div class="tbl"><table>
+        <tr><th>규칙</th><th>cron이 하는 일</th><th>근거</th></tr>
+        <tr><td>날짜 칸 두 개</td><td>날짜와 요일을 같이 쓰면 둘 중 하나만 맞아도 돌아요. 하나가 *로 시작하면 둘 다 맞아야 해요.</td><td><a href="https://manpages.debian.org/trixie/cron/crontab.5.en.html" target="_blank" rel="noopener">crontab(5)</a></td></tr>
+        <tr><td>간격</td><td>*/7은 시간마다 0분부터 다시 세서 마지막 간격이 짧아요. 5/15는 안 받아요. 5-59/15로 쓰세요.</td><td>crontab(5), Ubuntu 26.04의 crontab -n으로 확인</td></tr>
+        <tr><td>일요일로 끝나는 범위</td><td>fri-sun이나 6-0은 오류 없이 저장되지만, 일요일을 0으로 읽어서 한 번도 안 돌아요. 이 쪽은 안 받아요. 5-7이나 fri,sat,sun으로 쓰세요.</td><td>Debian 13 cron의 소스와 해석기로 확인</td></tr>
+        <tr><td>시계가 앞으로 갈 때</td><td>건너뛴 시간에 정해 둔 작업은 바뀐 직후에 돌아요. 분이나 시에 *가 있으면 새 시각을 따라요.</td><td><a href="https://manpages.debian.org/trixie/cron/cron.8.en.html" target="_blank" rel="noopener">cron(8)</a></td></tr>
+        <tr><td>시계가 뒤로 갈 때</td><td>시각을 정해 둔 작업은 다시 돌지 않아요. *가 있으면 다시 돌아요.</td><td>cron(8)</td></tr>
+        <tr><td>명령 속 %</td><td>줄바꿈으로 읽어서, 이 쪽은 \%로 적어요.</td><td>crontab(5)</td></tr>
+        <tr><td>겹침 막기</td><td>flock -n은 잠겨 있으면 바로 그만둬요.</td><td><a href="https://man7.org/linux/man-pages/man1/flock.1.html" target="_blank" rel="noopener">flock(1)</a></td></tr>
+        <tr><td>systemd 타이머</td><td>날짜와 요일이 둘 다 맞아야 해요. 아직 도는 서비스는 또 켜지 않아요. 시계가 건너뛴 시각은 그날 돌지 않아요.</td><td><a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.time.html" target="_blank" rel="noopener">systemd.time(7)</a>, <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html" target="_blank" rel="noopener">systemd.timer(5)</a>, 시계 바뀜은 systemd 259로 확인</td></tr>
+      </table></div>
+      <h3>한계</h3>
+      <ul>
+        <li>리눅스 cron용이에요. Quartz, Spring, AWS는 칸이 6~7개이고 ?나 L 같은 기호를 쓰는 다른 형식이에요.</li>
+        <li>시계가 바뀌는 날은 브라우저의 시간대 자료로 알아내요. 오래된 브라우저는 규칙이 바뀐 나라에서 틀릴 수 있어요.</li>
+        <li>서버가 꺼져 있던 동안의 실행은 cron이 나중에 해 주지 않아요.</li>
+      </ul>
+      <h3>직접 확인하기</h3>
+      <p>Debian과 Ubuntu는 설치하지 않고 crontab 파일을 검사할 수 있어요: <code>crontab -n file</code>. 타이머는 <code>systemd-analyze calendar --iterations=5 'Mon..Fri *-*-* 09:00:00'</code>이 다음 실행을 보여 줘요.</p>
+      <h3>실제로 돌려 본 것</h3>
+      <p>타이머 스크립트를 컨테이너 속 Debian 13(systemd 257)에서 돌렸어요. 타이머를 만들어 켰고, 다시 돌려도 직접 넣은 User= 줄이 남았고, 이름이 이미 있거나 명령이 없으면 아무것도 안 바꾸고 멈췄어요. Fedora와 RHEL, SELinux를 켠 서버에서는 안 해 봤어요.</p>
+      <p>명령 모양 27가지(; &amp;&amp; || | &amp; 따옴표 $ % 주석)를 잠금, 로그 칸을 켜고 끄며 "둘 다 맞을 때만"으로 Debian의 cron에서도 돌렸어요. 요일이 안 맞는 날에는 하나도 안 돌았어요.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
   <section class="faq">
     <div class="lang-en">
       <h2 class="faq-title">Frequently Asked Questions</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is cron syntax and how do the 5 fields work?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">A standard cron expression has 5 fields separated by spaces: <code>minute hour day-of-month month day-of-week</code>. Each field can be a specific number, a wildcard <code>*</code> (meaning "every"), a step value <code>*/n</code> (every n units), a list <code>1,5,10</code>, or a range <code>1-5</code>. For example, <code>30 9 * * 1-5</code> runs at 9:30 AM every weekday.</div>
+        <div class="faq-a">The fields are minute, hour, day of the month, month and weekday, with spaces between them. Each one can be a number, * for every value, a list like 1,15, a range like 1-5, or a step like */10. For example, <code>30 9 * * 1-5</code> runs at 09:30 from Monday to Friday. In the weekday field both 0 and 7 mean Sunday.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is the difference between day-of-month and day-of-week?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Day-of-month (field 3) targets specific dates in a month — like the 1st or 15th. Day-of-week (field 5) targets specific weekdays — like Monday (1) or Friday (5). If both are set to non-wildcard values, most cron implementations run the job when <em>either</em> condition is true (OR logic). To avoid confusion, it's common practice to set one to <code>*</code> and only use the other.</div>
+        <div class="faq-a">The third field is a date, such as the 13th. The fifth is a weekday, such as Friday (5). If you fill in both, cron runs when either one matches, so <code>0 9 13 * 5</code> runs on every 13th and on every Friday. To run only on Friday the 13th, tick "Run only when both match" above. It adds a weekday test to the command.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I run a cron job on a VPS or Linux server?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">SSH into your server and run <code>crontab -e</code> to open the cron editor. Add a line with your expression followed by the command to run, for example: <code>0 2 * * * /home/user/backup.sh</code>. Save and exit — cron will start scheduling immediately. You can verify active jobs with <code>crontab -l</code>. Make sure your script has execute permissions (<code>chmod +x script.sh</code>) and uses absolute paths for commands.</div>
+        <div class="faq-a">Log in, run <code>crontab -e</code>, paste the line at the end and save. <code>crontab -l</code> shows what is saved. Use full paths, because cron searches only a few folders, and make the script executable with <code>chmod +x script.sh</code>. "See if cron started it" above gives the command to check the log.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Does cron use UTC or my server's local timezone?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">By default, cron uses the system timezone of your server — which may be UTC, especially on cloud VPS instances. You can check with <code>timedatectl</code> or <code>date</code>. To set a specific timezone for a crontab, add <code>CRON_TZ=America/New_York</code> at the top of your crontab file (supported by most modern cron implementations). This tool shows run times in your <em>browser's</em> local timezone, not your server's timezone.</div>
+        <div class="faq-a">The server's own time zone. Run <code>timedatectl</code> to see it. The cron in Debian and Ubuntu has no time zone setting for each user: a TZ line changes only what the command sees. The cronie package, used by Fedora and RHEL, reads CRON_TZ. A systemd timer can name the zone in the schedule, and the timer on this page does.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What are the most common cron mistakes to avoid?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">1. <strong>Wrong timezone</strong> — your server likely runs UTC; schedule accordingly. 2. <strong>Relative paths</strong> — always use absolute paths like <code>/usr/bin/python3</code> instead of just <code>python3</code>. 3. <strong>Missing execute permission</strong> — run <code>chmod +x yourscript.sh</code>. 4. <strong>No output logging</strong> — redirect output to a log file: <code>command >> /var/log/myjob.log 2&gt;&amp;1</code>. 5. <strong>Forgetting the newline</strong> — crontab files must end with a newline or the last entry may be ignored.</div>
+        <div class="faq-a">Leaving the minute as *, so <code>* 9 * * *</code> runs 60 times between 09:00 and 09:59. Filling in both the date and the weekday. Forgetting that the server runs on UTC. Using short command names or relative paths. Writing % without a backslash. Saving no output: add <code>&gt;&gt; "$HOME/job.log" 2&gt;&amp;1</code> to the end of the line.</div>
       </div>
     </div>
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>크론 문법과 5개 필드는 어떻게 동작하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">표준 크론 표현식은 공백으로 구분된 5개 필드로 구성됩니다: <code>분 시 일(월) 월 요일</code>. 각 필드에는 특정 숫자, 와일드카드 <code>*</code>("모든"을 의미), 스텝 값 <code>*/n</code>(n 단위마다), 목록 <code>1,5,10</code>, 또는 범위 <code>1-5</code>를 사용할 수 있습니다. 예를 들어 <code>30 9 * * 1-5</code>는 평일 오전 9시 30분에 실행됩니다.</div>
+        <div class="faq-a">분, 시, 날짜, 월, 요일을 빈칸으로 나눠 적어요. 칸마다 숫자, 모든 값인 *, 1,15 같은 목록, 1-5 같은 범위, */10 같은 간격을 쓸 수 있어요. <code>30 9 * * 1-5</code>는 월요일부터 금요일까지 09:30에 돌아요. 요일 칸의 0과 7은 둘 다 일요일이에요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>일(월)과 요일 필드의 차이는 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">일(월) 필드(3번째)는 1일 또는 15일처럼 특정 날짜를 지정합니다. 요일 필드(5번째)는 월요일(1) 또는 금요일(5)처럼 특정 요일을 지정합니다. 두 필드 모두 와일드카드가 아닌 값으로 설정하면, 대부분의 크론 구현체는 두 조건 중 하나라도 맞으면 실행합니다(OR 로직). 혼란을 피하려면 하나를 <code>*</code>로 두고 다른 하나만 사용하는 것이 일반적입니다.</div>
+        <div class="faq-a">셋째 칸은 13일 같은 날짜, 다섯째 칸은 금요일(5) 같은 요일이에요. 둘 다 적으면 하나만 맞아도 돌아서 <code>0 9 13 * 5</code>는 매달 13일과 모든 금요일에 돌아요. 13일의 금요일에만 돌리려면 위에서 "둘 다 맞을 때만"을 켜세요. 명령 앞에 요일 검사를 넣어 줘요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>VPS 또는 Linux 서버에서 크론 작업을 어떻게 실행하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">서버에 SSH로 접속한 후 <code>crontab -e</code>를 실행해 크론 편집기를 엽니다. 표현식과 실행 명령을 한 줄에 추가하세요. 예: <code>0 2 * * * /home/user/backup.sh</code>. 저장 후 종료하면 즉시 스케줄링이 시작됩니다. <code>crontab -l</code>로 현재 작업을 확인할 수 있습니다. 스크립트에 실행 권한(<code>chmod +x script.sh</code>)을 부여하고 명령어에 절대 경로를 사용하세요.</div>
+        <div class="faq-a">서버에 들어가 <code>crontab -e</code>를 실행하고 맨 끝에 줄을 붙여 넣은 뒤 저장하세요. <code>crontab -l</code>로 저장된 것을 봐요. cron은 폴더 몇 곳만 찾으니 전체 경로를 쓰고, <code>chmod +x script.sh</code>로 실행 권한을 주세요. 위의 "cron이 켰는지 보기"에 로그 확인 명령이 있어요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>크론은 UTC를 사용하나요, 서버 현지 시간대를 사용하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">기본적으로 크론은 서버의 시스템 시간대를 사용합니다 — 클라우드 VPS 인스턴스는 보통 UTC입니다. <code>timedatectl</code> 또는 <code>date</code> 명령으로 확인할 수 있습니다. crontab 파일 맨 위에 <code>CRON_TZ=Asia/Seoul</code>을 추가하면 해당 크론탭만 다른 시간대로 실행할 수 있습니다. 이 도구는 서버가 아닌 <em>브라우저</em>의 현지 시간대를 기준으로 실행 시간을 표시합니다.</div>
+        <div class="faq-a">서버의 시간대를 써요. <code>timedatectl</code>로 볼 수 있어요. Debian과 Ubuntu의 cron은 사용자마다 시간대를 정할 수 없고, TZ 줄은 명령이 보는 값만 바꿔요. Fedora와 RHEL의 cronie는 CRON_TZ를 읽어요. systemd 타이머는 일정에 시간대를 적을 수 있고, 이 쪽의 타이머도 그렇게 해요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>크론 설정 시 자주 하는 실수는 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">1. <strong>시간대 오류</strong> — 서버는 보통 UTC로 동작합니다. 그에 맞춰 스케줄하세요. 2. <strong>상대 경로 사용</strong> — <code>python3</code> 대신 <code>/usr/bin/python3</code>처럼 절대 경로를 사용하세요. 3. <strong>실행 권한 누락</strong> — <code>chmod +x yourscript.sh</code>를 실행하세요. 4. <strong>출력 로깅 없음</strong> — 로그 파일로 리다이렉션하세요: <code>command >> /var/log/myjob.log 2&gt;&amp;1</code>. 5. <strong>개행 문자 누락</strong> — crontab 파일은 반드시 개행으로 끝나야 합니다. 그렇지 않으면 마지막 항목이 무시될 수 있습니다.</div>
+        <div class="faq-a">분을 *로 두면 <code>* 9 * * *</code>은 09:00부터 09:59까지 60번 돌아요. 날짜와 요일을 둘 다 적는 것, 서버가 UTC인 걸 잊는 것, 짧은 명령 이름이나 상대 경로를 쓰는 것, %를 역슬래시 없이 쓰는 것도 흔해요. 출력을 남기려면 줄 끝에 <code>&gt;&gt; "$HOME/job.log" 2&gt;&amp;1</code>을 붙이세요.</div>
       </div>
     </div>
   </section>
@@ -444,640 +437,433 @@ stackfreeks.com에서 서버·VPS 가이드 보기 →
   <script>
     window.SF_PAGE_I18N = {
       en: {
-        cat_devops: "DevOps & Config Generators",
-        more_tools: "More DevOps tools",
-        all_in_cat: "All DevOps & Config Generators tools",
-        prev_tool: "Previous tool",
-        next_tool: "Next tool",
-        badge_free: "Free",
-        badge_signup: "No sign-up",
-        badge_browser: "Runs in your browser",
-        nav_back:           '← All Tools',
-        tab_visual:         'Visual Builder',
-        tab_manual:         'Manual Input',
-        field_minute:       'Minute',
-        field_hour:         'Hour',
-        field_dom:          'Day of Month',
-        field_month:        'Month',
-        field_dow:          'Day of Week',
-        opt_every_min:      'Every minute (*)',
-        opt_every_hour:     'Every hour (*)',
-        opt_every_day:      'Every day (*)',
-        opt_every_month:    'Every month (*)',
-        opt_every_dow:      'Every day (*)',
-        opt_custom:         'Custom...',
-        label_manual_input: 'Cron Expression',
-        output_label:       'Generated Expression',
-        btn_copy:           'Copy',
-        btn_copied:         'Copied!',
-        next_runs_label:    'Next 5 Run Times',
-        preset_every_min:   'Every minute',
-        preset_every_hour:  'Every hour',
-        preset_weekdays_9am:'Weekdays 9 AM',
-        preset_daily_midnight: 'Daily midnight',
-        preset_weekly_sun:  'Weekly Sunday',
-        preset_monthly_1st: 'Monthly 1st',
-        valid_ok:           'Valid cron expression',
-        valid_err_fields:   'A cron expression must have exactly 5 fields.',
-        valid_err_minute:   'Minute: use 0–59, a list (1,3), a range (1-5) or a step (*/2).',
-        valid_err_hour:     'Hour: use 0–23, a list (1,3), a range (1-5) or a step (*/2).',
-        valid_err_dom:      'Day of month: use 1–31, a list (1,3), a range (1-5) or a step (*/2).',
-        valid_err_month:    'Month: use 1–12 or JAN–DEC, a list (1,3), a range (1-5) or a step (*/2).',
-        valid_err_dow:      'Day of week: use 0–7 or SUN–SAT, a list (1,3), a range (1-5) or a step (*/2).',
-        valid_err_syntax:   'Invalid syntax in expression.',
-        err_no_runs:        'Could not calculate run times. Check your expression.',
-        x_min_ph:          'e.g. 0,15,30',
-        x_hour_ph:         'e.g. 9,17',
-        x_dom_ph:          'e.g. 1,15',
-        x_month_ph:        'e.g. 1,7',
-        x_dow_ph:          'e.g. 1,3,5',
-        vultr_label:        'Sponsor',
-        vultr_title:        'Running cron jobs? You need a reliable VPS.',
-        vultr_sub:          'Vultr gives you $300 free credit to get started — deploy in seconds.',
-        vultr_cta:          'Try Vultr Free →',
-        footer_copy:        '© 2026 StackFreeks',
-        x_15th_of_month_15: "15th of month (15)",
-        x_1st_of_month_1: "1st of month (1)",
-        x_april_4: "April (4)",
-        x_at_00_0: "At :00 (0)",
-        x_at_15_15: "At :15 (15)",
-        x_at_30_30: "At :30 (30)",
-        x_at_45_45: "At :45 (45)",
-        x_at_6_am_6: "At 6 AM (6)",
-        x_at_6_pm_18: "At 6 PM (18)",
-        x_at_9_am_9: "At 9 AM (9)",
-        x_at_midnight_0: "At midnight (0)",
-        x_at_noon_12: "At noon (12)",
-        x_august_8: "August (8)",
-        x_december_12: "December (12)",
-        x_every_10_min_10: "Every 10 min (*/10)",
-        x_every_12h_12: "Every 12h (*/12)",
-        x_every_15_min_15: "Every 15 min (*/15)",
-        x_every_2h_2: "Every 2h (*/2)",
-        x_every_30_min_30: "Every 30 min (*/30)",
-        x_every_5_min_5: "Every 5 min (*/5)",
-        x_every_6h_6: "Every 6h (*/6)",
-        x_every_minute: "Every minute",
-        x_february_2: "February (2)",
-        x_friday_5: "Friday (5)",
-        x_january_1: "January (1)",
-        x_july_7: "July (7)",
-        x_june_6: "June (6)",
-        x_last_day_28: "Last ~day (28)",
-        x_local_time: "Local Time",
-        x_march_3: "March (3)",
-        x_may_5: "May (5)",
-        x_mon_fri_1_5: "Mon–Fri (1-5)",
-        x_monday_1: "Monday (1)",
-        x_november_11: "November (11)",
-        x_october_10: "October (10)",
-        x_saturday_6: "Saturday (6)",
-        x_september_9: "September (9)",
-        x_sunday_0: "Sunday (0)",
-        x_thursday_4: "Thursday (4)",
-        x_tuesday_2: "Tuesday (2)",
-        x_wednesday_3: "Wednesday (3)",
-        x_weekends_0_6: "Weekends (0,6)"
+        cat_devops: "DevOps & Config Generators", more_tools: "More DevOps tools", all_in_cat: "All DevOps & Config Generators tools", prev_tool: "Previous tool", next_tool: "Next tool",
+        badge_free: "Free", badge_signup: "No sign-up", badge_browser: "Runs in your browser", nav_back: "← All Tools", copy_btn: "Copy",
+        vultr_label: "Sponsor", vultr_title: "Running cron jobs? You need a reliable VPS.", vultr_sub: "Vultr gives you $300 free credit to get started — deploy in seconds.", vultr_cta: "Try Vultr Free →",
+        c_expr: "Cron schedule", c_cp: "Copy crontab line", c_eg: "Try:", eg_week: "Weekdays 09:00", eg_15: "Every 15 minutes", eg_night: "Nightly backup", eg_month: "First of the month", eg_13: "Friday the 13th",
+        k_dom: "because of the date", k_dow: "because of the weekday", c_watch: "Watch out", c_both: "Run only when both match", c_both_s: "Adds a weekday test in front of the command.",
+        c_runs: "Next 10 runs", c_tz: "Time zone of the server", c_tz_s: "Cron follows the server's clock. Run timedatectl on the server to see its zone.", c_srv: "Server time", c_me: "Your time", c_in: "In",
+        c_build: "Build it field by field", c_build_s: "* means every, a comma makes a list, a dash makes a range, and */5 means every 5.",
+        c_out: "Put it on the server", c_cmd: "Command to run", c_job: "Name for this job", c_job_s: "Used for the lock, the log and the timer, always after cronjob-. Two jobs need two names.", e_job: "Use letters, digits, - and _ only, up to 40, starting with a letter or digit.", c_lock: "Skip a run while the last one still works", c_lock_s: "Uses flock, so two copies never overlap.", c_log: "Save the output to a log file", c_log_s: "Without this, cron tries to send it by mail.",
+        c_line: "Crontab line", c_line_s: "Run crontab -e, paste this at the end, and save.", c_try: "Test the command the way cron runs it", c_try_s: "Cron has a short PATH and none of your shell settings.", c_seen: "See if cron started it",
+        c_sysd: "The same as a systemd timer", c_sysd_s: "It never overlaps, logs to the journal, and catches up after the server was off. Paste this into a shell on the server. It stops if another unit already has the name. Run it again after a change: lines you added, such as User=, stay.",
+        f_min: "Minute", f_hour: "Hour", f_dom: "Date", f_mon: "Month", f_dow: "Weekday", o_own: "Your own value", o_every: "Every (*)", o_n: "Every {n} ({v})", o_wd: "Mon–Fri (1-5)", o_we: "Sat, Sun (0,6)",
+        d_every: "Every minute", d_n: "Every {n} minutes", d_mins: "At minute {l} of every hour", d_hourly: "Every hour at :{m}", d_hn: "Every {n} hours at :{m}", d_range: ", {a} to {b}", d_in: ", during hour {l}", d_at: "At {l}", d_minsH: "At minute {l}",
+        d_day: ", every day", d_dow: ", {l}", d_dows: ", {a} to {b}", d_dom: ", on day {l} of the month", d_domn: ", every {n} days from day {a}", d_or: ", and on {l}", d_and: ", only if it is {l}", d_mon: ", in {l}", d_and1: " and ", d_orw: " or ",
+        next: "Next: ", then: ", then ",
+        p_hours: "Hours of a run day: {l}", p_cal: "Run days in these 4 weeks: {l}", p_all: "all",
+        w_or: "The date and the weekday are both set, so cron runs when either one matches: on day {a} and on {b}.", w_and: "One of the day fields starts with *, so cron needs both to match: the date in {a} and {b}.",
+        w_min: "The minute is *, so it runs {n} times in each hour. For one run per hour, set the minute to 0.",
+        w_step: "{v} does not divide {t} evenly. It starts again at {z}, so the last gap is only {g} {u}.", w_big: "{v} is a step longer than the field, so only {z} matches.", u_min: "minutes", u_hour: "hours",
+        w_leap: "February 29 exists only in leap years, so it runs every 4 years.", w_short: "Months without day {l} are skipped.", w_dstep: "{v} starts again on the 1st of each month, so runs can fall on the 31st and the 1st in a row.",
+        w_gap: "On {d} the clock in {z} jumps from {a} to {b}. The run at {t} happens right after the jump.", w_gapw: "On {d} the clock in {z} jumps from {a} to {b}. Runs in between do not happen.",
+        w_back: "On {d} the clock in {z} goes back from {a} to {b}. The run at {t} happens once, not twice.", w_backw: "On {d} the clock in {z} goes back from {a} to {b}. Runs in that time happen twice.",
+        e_empty: "Type five fields, like 0 9 * * 1-5.", e_few: "This has {n} of 5 fields: minute, hour, date, month, weekday.", e_many: "This has {n} fields, and cron takes 5. If the first one is seconds, delete it.", e_reboot: "@reboot runs once when the server starts, so it has no clock times.", e_at: "\"{v}\" is not known. Use @hourly, @daily, @weekly, @monthly or @yearly.",
+        e_blank: "{f}: there is an empty part. Check the commas and dashes.", e_quartz: "{f}: {v} is not for Linux cron. Use * or a number.", e_word: "{f}: \"{v}\" is not a number{h}.", e_h_mon: " or a name like JAN", e_h_dow: " or a name like MON",
+        e_high: "{f}: {v} is outside {a} to {b}.", e_order: "{f}: {v} goes backwards, so cron would never run it. Write the small number first, or use a list.", e_sun: "{f}: Debian's cron reads Sunday as 0 here, so {v} would never run. Write {r} or {l}.", e_zero: "{f}: a step cannot be 0.", e_alone: "{f}: a step needs a range. Write {v}.", e_never: "Date: no month you picked has this date, so it never runs.",
+        big_bad: "Fix the schedule", e_cmd: "Type the command cron should run.", in_m: "{n} min", in_h: "{n} h", in_d: "{n} days", s_same: "same", bar_bad: "Not valid", bar_next: "Next run"
       },
       ko: {
-        cat_devops: "DevOps & 설정 생성기",
-        more_tools: "DevOps 툴 더 보기",
-        all_in_cat: "DevOps & 설정 생성기 전체",
-        prev_tool: "이전 툴",
-        next_tool: "다음 툴",
-        badge_free: "무료",
-        badge_signup: "가입 없음",
-        badge_browser: "브라우저에서 실행",
-        nav_back:           '← 모든 도구',
-        tab_visual:         '비주얼 빌더',
-        tab_manual:         '직접 입력',
-        field_minute:       '분',
-        field_hour:         '시',
-        field_dom:          '일 (월 기준)',
-        field_month:        '월',
-        field_dow:          '요일',
-        opt_every_min:      '매분 (*)',
-        opt_every_hour:     '매시간 (*)',
-        opt_every_day:      '매일 (*)',
-        opt_every_month:    '매월 (*)',
-        opt_every_dow:      '매일 (*)',
-        opt_custom:         '직접 입력...',
-        label_manual_input: '크론 표현식',
-        output_label:       '생성된 표현식',
-        btn_copy:           '복사',
-        btn_copied:         '복사됨!',
-        next_runs_label:    '다음 5회 실행 시간',
-        preset_every_min:   '매분',
-        preset_every_hour:  '매시간',
-        preset_weekdays_9am:'평일 오전 9시',
-        preset_daily_midnight: '매일 자정',
-        preset_weekly_sun:  '매주 일요일',
-        preset_monthly_1st: '매월 1일',
-        valid_ok:           '유효한 크론 표현식입니다',
-        valid_err_fields:   '크론 표현식은 정확히 5개의 필드가 필요합니다.',
-        valid_err_minute:   '분 칸에는 0~59, 목록(1,3), 범위(1-5), 간격(*/2)을 쓸 수 있습니다.',
-        valid_err_hour:     '시 칸에는 0~23, 목록(1,3), 범위(1-5), 간격(*/2)을 쓸 수 있습니다.',
-        valid_err_dom:      '일 칸에는 1~31, 목록(1,3), 범위(1-5), 간격(*/2)을 쓸 수 있습니다.',
-        valid_err_month:    '월 칸에는 1~12 또는 JAN~DEC, 목록(1,3), 범위(1-5), 간격(*/2)을 쓸 수 있습니다.',
-        valid_err_dow:      '요일 칸에는 0~7 또는 SUN~SAT, 목록(1,3), 범위(1-5), 간격(*/2)을 쓸 수 있습니다.',
-        valid_err_syntax:   '표현식 문법이 올바르지 않습니다.',
-        err_no_runs:        '실행 시간을 계산할 수 없습니다. 표현식을 확인하세요.',
-        x_min_ph:          '예: 0,15,30',
-        x_hour_ph:         '예: 9,17',
-        x_dom_ph:          '예: 1,15',
-        x_month_ph:        '예: 1,7',
-        x_dow_ph:          '예: 1,3,5',
-        vultr_label:        '스폰서',
-        vultr_title:        '크론 작업을 실행하나요? 안정적인 VPS가 필요합니다.',
-        vultr_sub:          'Vultr에서 $300 무료 크레딧으로 시작하세요 — 수초 만에 배포.',
-        vultr_cta:          'Vultr 무료 체험 →',
-        footer_copy:        '© 2026 StackFreeks',
-        x_15th_of_month_15: "매월 15일 (15)",
-        x_1st_of_month_1: "매월 1일 (1)",
-        x_april_4: "4월 (4)",
-        x_at_00_0: ":00에 (0)",
-        x_at_15_15: ":15에 (15)",
-        x_at_30_30: ":30에 (30)",
-        x_at_45_45: ":45에 (45)",
-        x_at_6_am_6: "오전 6시에 (6)",
-        x_at_6_pm_18: "오후 6시에 (18)",
-        x_at_9_am_9: "오전 9시에 (9)",
-        x_at_midnight_0: "자정에 (0)",
-        x_at_noon_12: "정오에 (12)",
-        x_august_8: "8월 (8)",
-        x_december_12: "12월 (12)",
-        x_every_10_min_10: "10분마다 (*/10)",
-        x_every_12h_12: "12시간마다 (*/12)",
-        x_every_15_min_15: "15분마다 (*/15)",
-        x_every_2h_2: "2시간마다 (*/2)",
-        x_every_30_min_30: "30분마다 (*/30)",
-        x_every_5_min_5: "5분마다 (*/5)",
-        x_every_6h_6: "6시간마다 (*/6)",
-        x_every_minute: "매분",
-        x_february_2: "2월 (2)",
-        x_friday_5: "금요일 (5)",
-        x_january_1: "1월 (1)",
-        x_july_7: "7월 (7)",
-        x_june_6: "6월 (6)",
-        x_last_day_28: "월말 무렵 (28)",
-        x_local_time: "현지 시각",
-        x_march_3: "3월 (3)",
-        x_may_5: "5월 (5)",
-        x_mon_fri_1_5: "월–금 (1-5)",
-        x_monday_1: "월요일 (1)",
-        x_november_11: "11월 (11)",
-        x_october_10: "10월 (10)",
-        x_saturday_6: "토요일 (6)",
-        x_september_9: "9월 (9)",
-        x_sunday_0: "일요일 (0)",
-        x_thursday_4: "목요일 (4)",
-        x_tuesday_2: "화요일 (2)",
-        x_wednesday_3: "수요일 (3)",
-        x_weekends_0_6: "주말 (0,6)"
+        cat_devops: "DevOps & 설정 생성기", more_tools: "DevOps 툴 더 보기", all_in_cat: "DevOps & 설정 생성기 전체", prev_tool: "이전 툴", next_tool: "다음 툴",
+        badge_free: "무료", badge_signup: "가입 없음", badge_browser: "브라우저에서 실행", nav_back: "← 모든 도구", copy_btn: "복사",
+        vultr_label: "스폰서", vultr_title: "크론 작업을 실행하나요? 안정적인 VPS가 필요합니다.", vultr_sub: "Vultr에서 $300 무료 크레딧으로 시작하세요 — 수초 만에 배포.", vultr_cta: "Vultr 무료 체험 →",
+        c_expr: "크론 일정", c_cp: "crontab 줄 복사", c_eg: "예시:", eg_week: "평일 09:00", eg_15: "15분마다", eg_night: "밤 백업", eg_month: "매달 1일", eg_13: "13일의 금요일",
+        k_dom: "날짜 때문에", k_dow: "요일 때문에", c_watch: "조심할 것", c_both: "둘 다 맞을 때만 돌리기", c_both_s: "명령 앞에 요일 검사를 넣어요.",
+        c_runs: "다음 실행 10번", c_tz: "서버 시간대", c_tz_s: "cron은 서버 시계를 따라요. 서버에서 timedatectl을 실행하면 시간대가 나와요.", c_srv: "서버 시각", c_me: "내 시각", c_in: "남은 시간",
+        c_build: "칸마다 만들기", c_build_s: "*는 모든 값, 쉼표는 목록, 줄표는 범위, */5는 5마다예요.",
+        c_out: "서버에 넣기", c_cmd: "실행할 명령", c_job: "작업 이름", c_job_s: "잠금, 로그, 타이머 이름에 쓰고 앞에 늘 cronjob-이 붙어요. 작업이 둘이면 이름도 둘이어야 해요.", e_job: "영문자, 숫자, -, _만 40자까지 쓰고, 영문자나 숫자로 시작하세요.", c_lock: "앞 작업이 아직 돌면 건너뛰기", c_lock_s: "flock을 써서 두 개가 겹치지 않아요.", c_log: "출력을 로그 파일에 남기기", c_log_s: "없으면 cron이 메일로 보내려 해요.",
+        c_line: "crontab 줄", c_line_s: "crontab -e를 실행하고 맨 끝에 붙여 넣은 뒤 저장하세요.", c_try: "cron처럼 명령 시험하기", c_try_s: "cron은 PATH가 짧고 내 셸 설정을 읽지 않아요.", c_seen: "cron이 켰는지 보기",
+        c_sysd: "같은 일을 systemd 타이머로", c_sysd_s: "겹치지 않고, 저널에 로그가 남고, 서버가 꺼져 있던 뒤에도 따라잡아요. 서버의 셸에 붙여 넣으세요. 같은 이름의 유닛이 이미 있으면 멈춰요. 일정을 바꿔 다시 돌려도 직접 넣은 User= 같은 줄은 남아요.",
+        f_min: "분", f_hour: "시", f_dom: "날짜", f_mon: "월", f_dow: "요일", o_own: "직접 적은 값", o_every: "모두 (*)", o_n: "{n}마다 ({v})", o_wd: "월~금 (1-5)", o_we: "토, 일 (0,6)",
+        d_every: "1분마다", d_n: "{n}분마다", d_mins: "매시간 {l}분", d_hourly: "매시간 {m}분", d_hn: "{n}시간마다 {m}분", d_range: ", {a}~{b}", d_in: ", {l}시에", d_at: "{l}", d_minsH: "{l}분",
+        d_day: ", 매일", d_dow: ", {l}", d_dows: ", {a}~{b}", d_dom: ", 매달 {l}일", d_domn: ", {a}일부터 {n}일마다", d_or: ", 그리고 {l}", d_and: ", {l}일 때만", d_mon: ", {l}에", d_and1: ", ", d_orw: ", ",
+        next: "다음: ", then: ", 그다음 ",
+        p_hours: "도는 날의 시간: {l}", p_cal: "이 4주에서 도는 날: {l}", p_all: "모두",
+        w_or: "날짜와 요일을 둘 다 적어서 하나만 맞아도 돌아요. {a}일에도, {b}에도 돌아요.", w_and: "날짜 칸 하나가 *로 시작해서 둘 다 맞아야 돌아요. 날짜 {a} 중에서 {b}만이에요.",
+        w_min: "분이 *라서 한 시간에 {n}번 돌아요. 한 번만 돌리려면 분을 0으로 적으세요.",
+        w_step: "{t}에 {v} 간격은 딱 나눠지지 않아요. {z}부터 다시 세서 마지막 간격은 {g}{u}뿐이에요.", w_big: "간격 {v}: 칸보다 커서 {z}만 맞아요.", u_min: "분", u_hour: "시간",
+        w_leap: "2월 29일은 윤년에만 있어서 4년에 한 번 돌아요.", w_short: "{l}일이 없는 달은 건너뛰어요.", w_dstep: "간격 {v}: 매달 1일부터 다시 세서 31일과 1일에 잇달아 돌 수 있어요.",
+        w_gap: "{d}에 {z} 시계가 {a}에서 {b}로 뛰어요. {t} 실행은 바뀐 직후에 돌아요.", w_gapw: "{d}에 {z} 시계가 {a}에서 {b}로 뛰어요. 그 사이 실행은 없어요.",
+        w_back: "{d}에 {z} 시계가 {a}에서 {b}로 돌아가요. {t} 실행은 두 번이 아니라 한 번만 돌아요.", w_backw: "{d}에 {z} 시계가 {a}에서 {b}로 돌아가요. 그 시간의 실행은 두 번 돌아요.",
+        e_empty: "0 9 * * 1-5처럼 다섯 칸을 적으세요.", e_few: "5칸 중 {n}칸만 있어요: 분, 시, 날짜, 월, 요일.", e_many: "{n}칸이에요. cron은 5칸이에요. 첫 칸이 초라면 지우세요.", e_reboot: "@reboot는 서버가 켜질 때 한 번 돌아서 정해진 시각이 없어요.", e_at: "\"{v}\" 표현은 없어요. @hourly, @daily, @weekly, @monthly, @yearly를 쓰세요.",
+        e_blank: "{f}: 빈 곳이 있어요. 쉼표와 줄표를 확인하세요.", e_quartz: "{f}: {v} 기호는 리눅스 cron에 없어요. *나 숫자를 쓰세요.", e_word: "{f}: \"{v}\" 값은 숫자가 아니에요{h}.", e_h_mon: "(JAN 같은 이름도 돼요)", e_h_dow: "(MON 같은 이름도 돼요)",
+        e_high: "{f}: {v} 값이 {a}~{b} 밖이에요.", e_order: "{f}: {v} 순서가 거꾸로라서 cron이 한 번도 안 돌려요. 작은 수를 먼저 쓰거나 목록으로 적으세요.", e_sun: "{f}: 여기서 Debian의 cron은 일요일을 0으로 읽어서 {v} 일정은 한 번도 안 돌아요. {r} 또는 {l}처럼 적으세요.", e_zero: "{f}: 간격은 0이 될 수 없어요.", e_alone: "{f}: 간격에는 범위가 있어야 해요. {v}처럼 적으세요.", e_never: "날짜: 고른 달에 이 날짜가 없어서 한 번도 돌지 않아요.",
+        big_bad: "일정을 고치세요", e_cmd: "cron이 실행할 명령을 적으세요.", in_m: "{n}분", in_h: "{n}시간", in_d: "{n}일", s_same: "같음", bar_bad: "틀린 일정", bar_next: "다음 실행"
       }
     };
-  </script>
 
-  <script src="/shared/i18n.js?v=20261223b"></script>
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      function t(k, o) { return sfT(k).replace(/\{(\w+)\}/g, function (m, n) { return o && n in o ? o[n] : m; }); }
+      function ko() { return document.documentElement.lang === 'ko'; }
+      function p2(n) { return (n < 10 ? '0' : '') + n; }
+      var MON = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '), DOW = 'SUN MON TUE WED THU FRI SAT'.split(' ');
+      var F = [{ k: 'min', a: 0, b: 59 }, { k: 'hour', a: 0, b: 23 }, { k: 'dom', a: 1, b: 31 }, { k: 'mon', a: 1, b: 12, names: MON }, { k: 'dow', a: 0, b: 7, names: DOW }];
+      var AT = { '@hourly': '0 * * * *', '@daily': '0 0 * * *', '@midnight': '0 0 * * *', '@weekly': '0 0 * * 0', '@monthly': '0 0 1 * *', '@yearly': '0 0 1 1 *', '@annually': '0 0 1 1 *' };
+      var now = null, both = false;
 
-  <script>
-    // ─── State ───────────────────────────────────────────────────────────────
-    let activeTab = 'visual';
-
-    // Visual builder field values
-    const fieldValues = {
-      minute: '*',
-      hour:   '*',
-      dom:    '*',
-      month:  '*',
-      dow:    '*',
-    };
-
-    // ─── Utilities ────────────────────────────────────────────────────────────
-    function getLang() {
-      return document.documentElement.lang === 'ko' ? 'ko' : 'en';
-    }
-
-    function t(key) {
-      const lang = getLang();
-      const map = window.SF_PAGE_I18N;
-      return (map && map[lang] && map[lang][key]) ||
-             (map && map.en  && map.en[key])  || key;
-    }
-
-    // ─── Tab switching ────────────────────────────────────────────────────────
-    function switchTab(tab) {
-      activeTab = tab;
-      document.getElementById('panel-visual').style.display = tab === 'visual' ? 'block' : 'none';
-      document.getElementById('panel-manual').style.display = tab === 'manual' ? 'block' : 'none';
-      document.getElementById('tab-visual').classList.toggle('active', tab === 'visual');
-      document.getElementById('tab-manual').classList.toggle('active', tab === 'manual');
-      document.getElementById('tab-visual').setAttribute('aria-selected', tab === 'visual' ? 'true' : 'false');
-      document.getElementById('tab-manual').setAttribute('aria-selected', tab === 'manual' ? 'true' : 'false');
-      updateOutput();
-    }
-
-    // ─── Visual Builder handlers ──────────────────────────────────────────────
-    function onSelectChange(field) {
-      const sel = document.getElementById('sel-' + field);
-      const customEl = document.getElementById('custom-' + field);
-      const val = sel.value;
-
-      if (val === '__custom__') {
-        customEl.classList.add('visible');
-        customEl.focus();
-        fieldValues[field] = customEl.value.trim() || '*';
-      } else {
-        customEl.classList.remove('visible');
-        fieldValues[field] = val;
-      }
-      updateOutput();
-    }
-
-    function onCustomChange(field) {
-      const customEl = document.getElementById('custom-' + field);
-      fieldValues[field] = customEl.value.trim() || '*';
-      updateOutput();
-    }
-
-    // ─── Manual Input handler ─────────────────────────────────────────────────
-    function onManualInput() {
-      updateOutput();
-    }
-
-    // ─── Build expression from visual fields ───────────────────────────────────
-    function buildExpression() {
-      return [
-        fieldValues.minute,
-        fieldValues.hour,
-        fieldValues.dom,
-        fieldValues.month,
-        fieldValues.dow,
-      ].join(' ');
-    }
-
-    // ─── Preset application ───────────────────────────────────────────────────
-    function applyPreset(expr) {
-      // Switch to visual tab and update fields
-      const parts = expr.trim().split(/\s+/);
-      if (parts.length !== 5) return;
-
-      const fieldOrder = ['minute', 'hour', 'dom', 'month', 'dow'];
-      const selIds     = ['sel-minute', 'sel-hour', 'sel-dom', 'sel-month', 'sel-dow'];
-
-      fieldOrder.forEach((field, i) => {
-        fieldValues[field] = parts[i];
-        const sel = document.getElementById(selIds[i]);
-        const customEl = document.getElementById('custom-' + field);
-
-        // Try to select from existing options
-        let found = false;
-        for (const opt of sel.options) {
-          if (opt.value === parts[i]) {
-            sel.value = parts[i];
-            found = true;
-            break;
-          }
+      // ---- one field, by the rules of crontab(5)
+      function field(txt, i) {
+        var f = F[i], set = {}, err = null;
+        function bad(k, o) { if (!err) err = Object.assign({ k: k }, o); return NaN; }
+        function one(s) {
+          if (/^\d+$/.test(s)) { var n = +s; return n < f.a || n > f.b ? bad('e_high', { v: s, a: f.a, b: f.b }) : n; }
+          if (!s || s === '_') return bad('e_blank');
+          var x = f.names ? f.names.indexOf(s.toUpperCase()) : -1;
+          return x >= 0 ? x + f.a : bad('e_word', { v: s });
         }
-        if (!found) {
-          sel.value = '__custom__';
-          customEl.value = parts[i];
-          customEl.classList.add('visible');
-        } else {
-          customEl.classList.remove('visible');
-        }
-      });
-
-      // Also update manual input
-      document.getElementById('manual-input').value = expr;
-
-      // Switch to visual tab to show the fields
-      if (activeTab !== 'visual') switchTab('visual');
-      else updateOutput();
-    }
-
-    // ─── Cron Validation ──────────────────────────────────────────────────────
-    // Returns { valid: bool, error: string|null }
-    function validateCron(expr) {
-      const parts = toNumbers(expr.trim().split(/\s+/));
-      if (parts.length !== 5) {
-        return { valid: false, error: 'valid_err_fields' };
-      }
-
-      const ranges = [
-        { min: 0,  max: 59, key: 'valid_err_minute' },
-        { min: 0,  max: 23, key: 'valid_err_hour'   },
-        { min: 1,  max: 31, key: 'valid_err_dom'    },
-        { min: 1,  max: 12, key: 'valid_err_month'  },
-        { min: 0,  max: 7,  key: 'valid_err_dow'    },
-      ];
-
-      for (let i = 0; i < 5; i++) {
-        const r = validateField(parts[i], ranges[i].min, ranges[i].max);
-        if (!r) return { valid: false, error: ranges[i].key };
-      }
-
-      return { valid: true, error: null };
-    }
-
-    // Month and weekday names, as crontab(5) allows (JAN, mon...).
-    const NAMES = {
-      month: ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
-      dow:   ['sun','mon','tue','wed','thu','fri','sat'],
-    };
-    function toNumbers(parts) {
-      const swap = (f, list, base) => f.replace(/[a-z]+/gi, w => {
-        const i = list.indexOf(w.toLowerCase());
-        return i < 0 ? w : i + base;
-      });
-      return parts.map((f, i) => i === 3 ? swap(f, NAMES.month, 1) : i === 4 ? swap(f, NAMES.dow, 0) : f);
-    }
-
-    // Splits a field into [from, to, step] parts, or returns null when cron would refuse it.
-    // A step needs * or a range before it: Debian and RHEL cron refuse "5/15".
-    function parseField(val, min, max) {
-      const out = [];
-      for (const part of val.split(',')) {
-        const m = part.match(/^(?:(\*)|(\d+)(?:-(\d+))?)(?:\/(\d+))?$/);
-        if (!m) return null;
-        const from = m[1] ? min : +m[2];
-        const to   = m[1] ? max : m[3] !== undefined ? +m[3] : from;
-        const step = m[4] !== undefined ? +m[4] : 1;
-        if (m[4] !== undefined && (step < 1 || (!m[1] && m[3] === undefined))) return null;
-        if (from < min || to > max || from > to) return null;
-        out.push([from, to, step]);
-      }
-      return out;
-    }
-
-    function validateField(val, min, max) { return parseField(val, min, max) !== null; }
-
-    // ─── Cron Parser: Check if a given Date matches the expression ────────────
-    // Returns true if the date matches
-    function matchesCron(parts, date) {
-      const minute = date.getMinutes();
-      const hour   = date.getHours();
-      const dom    = date.getDate();
-      const month  = date.getMonth() + 1; // 1-12
-      const dow    = date.getDay();       // 0=Sun, 6=Sat
-
-      const minuteMatch = matchField(parts[0], minute, 0, 59);
-      const hourMatch   = matchField(parts[1], hour,   0, 23);
-      const domMatch    = matchField(parts[2], dom,    1, 31);
-      const monthMatch  = matchField(parts[3], month,  1, 12);
-
-      // Day of week: 0 and 7 both mean Sunday
-      let dowVal = matchField(parts[4], dow, 0, 7);
-      if (!dowVal && dow === 0) dowVal = matchField(parts[4], 7, 0, 7);
-
-      // crontab(5): either day field may match, unless one of them starts with *
-      const domWild = parts[2][0] === '*';
-      const dowWild = parts[4][0] === '*';
-
-      const dayMatch = !domWild && !dowWild ? domMatch || dowVal : domMatch && dowVal;
-
-      return minuteMatch && hourMatch && monthMatch && dayMatch;
-    }
-
-    function matchField(field, value, min, max) {
-      return parseField(field, min, max).some(([from, to, step]) => value >= from && value <= to && (value - from) % step === 0);
-    }
-
-    // ─── Calculate next N run times ───────────────────────────────────────────
-    function getNextRuns(expr, count, fromDate) {
-      const parts = toNumbers(expr.trim().split(/\s+/));
-      if (parts.length !== 5) return [];
-
-      const results = [];
-      const cursor = new Date(fromDate);
-      cursor.setSeconds(0, 0);
-      cursor.setMinutes(cursor.getMinutes() + 1);
-      // 8 years covers Feb 29. Days that cannot match are skipped whole.
-      const limit = new Date(cursor.getTime() + 8 * 366 * 24 * 60 * 60 * 1000);
-      const anyTime = ['*', '*', parts[2], parts[3], parts[4]];
-
-      while (results.length < count && cursor < limit) {
-        if (!matchesCron(anyTime, cursor)) {
-          cursor.setDate(cursor.getDate() + 1);
-          cursor.setHours(0, 0, 0, 0);
-          continue;
-        }
-        if (matchesCron(parts, cursor)) results.push(new Date(cursor));
-        cursor.setMinutes(cursor.getMinutes() + 1);
-      }
-
-      return results;
-    }
-
-    // ─── Human-readable description ───────────────────────────────────────────
-    const DOW_NAMES_EN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-    const DOW_NAMES_KO = ['일요일','월요일','화요일','수요일','목요일','금요일','토요일'];
-    const MONTH_NAMES_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-
-    function describe(expr) {
-      const ko = getLang() === 'ko';
-      const parts = toNumbers(expr.trim().split(/\s+/));
-      if (parts.length !== 5) return ko ? '잘못된 표현식' : 'Invalid expression';
-      const [min, hr, dom, mon, dow] = parts;
-      const pad = v => String(v).padStart(2, '0');
-      const isNum = f => /^\d+$/.test(f);
-      const join = a => a.length < 2 ? a.join('') : ko ? a.join(', ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
-      const clock = (h, m) => {
-        const h12 = h % 12 || 12;
-        return ko ? `${h < 12 ? '오전' : '오후'} ${h12}:${pad(m)}` : `${h12}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
-      };
-      // "1-5" -> "Monday through Friday", "1,3,5" -> a list. Steps other than a plain */n are spelled out value by value.
-      const words = (field, lo, hi, name, stepName) => {
-        if (/^\*\/\d+$/.test(field)) return stepName(+field.slice(2));
-        const list = parseField(field, lo, hi);
-        if (field.includes('/') || field.includes('*')) {
-          const all = [];
-          for (let v = lo; v <= hi; v++) if (matchField(field, v, lo, hi)) all.push(name(v));
-          return join(all);
-        }
-        return join(list.map(([f, t]) => f === t ? name(f) : ko ? `${name(f)}~${name(t)}` : `${name(f)} through ${name(t)}`));
-      };
-      const hourName = v => ko ? v + '시' : `${v % 12 || 12} ${v < 12 ? 'AM' : 'PM'}`;
-
-      let time;
-      if (isNum(min) && /^\d+(,\d+)*$/.test(hr)) {
-        time = join(hr.split(',').map(h => clock(+h, +min)));
-        if (!ko) time = 'At ' + time;
-      } else {
-        const minute = min === '*' ? (ko ? '매분' : 'Every minute')
-          : /^\*\/\d+$/.test(min) ? (ko ? `${min.slice(2)}분마다` : `Every ${min.slice(2)} minutes`)
-          : isNum(min) ? (ko ? `매시 ${+min}분` : `At :${pad(min)}`)
-          : ko ? `매시 ${words(min, 0, 59, v => v + '분', n => `${n}분마다`)}` : `At minutes ${words(min, 0, 59, v => v, n => n)}`;
-        let hour = '';
-        if (hr === '*') hour = isNum(min) || !/^\*/.test(min) ? (ko ? '' : 'of every hour') : '';
-        else if (/^\*\/\d+$/.test(hr)) hour = ko ? `${hr.slice(2)}시간마다` : `every ${hr.slice(2)} hours, starting at midnight`;
-        else if (/^\d+-\d+$/.test(hr)) { const [x, y] = hr.split('-'); hour = ko ? `${clock(+x, 0)}부터 ${clock(+y, 0)}까지 매시간` : `every hour from ${clock(+x, 0)} to ${clock(+y, 0)}`; }
-        else hour = ko ? `${words(hr, 0, 23, hourName, n => n)}에` : `during the ${words(hr, 0, 23, hourName, n => n)} hour${/^\d+$/.test(hr) ? '' : 's'}`;
-        time = ko ? [hour, minute].filter(Boolean).join(' ') : [minute, hour].filter(Boolean).join(', ').replace(', of every', ' of every');
-      }
-
-      const dowText = dow === '*' ? '' : /^(0,6|6,0|6,7|6-7)$/.test(dow) ? (ko ? '주말(토, 일)' : 'on weekends')
-        : dow === '1-5' ? (ko ? '평일(월~금)' : 'Monday through Friday')
-        : (ko ? '매주 ' : 'on ') + words(dow, 0, 6 + (/7/.test(dow) ? 1 : 0), v => (ko ? DOW_NAMES_KO : DOW_NAMES_EN)[v % 7], n => ko ? `일요일부터 ${n}일 간격` : `every ${n} days of the week from Sunday`);
-      const domText = dom === '*' ? '' : ko ? `매월 ${words(dom, 1, 31, v => v + '일', n => `1일부터 ${n}일 간격`)}`
-        : isNum(dom) ? `on day ${+dom} of the month` : `${/^\*\/\d+$/.test(dom) ? '' : 'on days '}${words(dom, 1, 31, v => v, n => `every ${n} days from day 1`)} of the month`;
-      const monText = mon === '*' ? '' : ko ? words(mon, 1, 12, v => v + '월', n => `1월부터 ${n}달 간격`)
-        : 'in ' + words(mon, 1, 12, v => MONTH_NAMES_EN[v - 1], n => `every ${n} months from January`);
-      // Cron runs when either day field matches, if both are set.
-      const both = domText && dowText && dom[0] !== '*' && dow[0] !== '*';
-      const day = both ? (ko ? `${domText} 또는 ${dowText}` : `${domText} or ${dowText}`) : [domText, dowText].filter(Boolean).join(', ');
-      return [time, day, monText].filter(Boolean).join(', ');
-    }
-
-    // ─── Relative time string ─────────────────────────────────────────────────
-    function relativeTime(futureDate, now) {
-      const diff = Math.round((futureDate - now) / 1000); // seconds
-      if (diff < 60) return diff + 's';
-      const mins = Math.round(diff / 60);
-      if (mins < 60) return `in ${mins}m`;
-      const hrs = Math.round(mins / 60);
-      if (hrs < 24) return `in ${hrs}h`;
-      const days = Math.round(hrs / 24);
-      return `in ${days}d`;
-    }
-
-    // ─── Main update function ─────────────────────────────────────────────────
-    function updateOutput() {
-      let expr;
-      const isManual = activeTab === 'manual';
-
-      if (isManual) {
-        expr = document.getElementById('manual-input').value.trim();
-        updateValidation(expr);
-      } else {
-        expr = buildExpression();
-        // Sync manual input too
-        document.getElementById('manual-input').value = expr;
-        hideValidation();
-      }
-
-      // Show expression
-      document.getElementById('cron-output').textContent = expr || '* * * * *';
-
-      // Human description
-      const v = validateCron(expr);
-      if (v.valid) {
-        document.getElementById('human-desc').textContent = describe(expr);
-      } else {
-        document.getElementById('human-desc').textContent = '';
-      }
-
-      // Next runs
-      renderNextRuns(expr, v.valid);
-    }
-
-    function updateValidation(expr) {
-      const msgEl = document.getElementById('validation-msg');
-      const inputEl = document.getElementById('manual-input');
-      const v = validateCron(expr);
-
-      msgEl.classList.remove('success', 'error');
-      inputEl.classList.remove('valid', 'invalid');
-
-      if (!expr) {
-        msgEl.classList.remove('show');
-        return;
-      }
-
-      if (v.valid) {
-        msgEl.textContent = t('valid_ok');
-        msgEl.classList.add('show', 'success');
-        inputEl.classList.add('valid');
-      } else {
-        msgEl.textContent = t(v.error || 'valid_err_syntax');
-        msgEl.classList.add('show', 'error');
-        inputEl.classList.add('invalid');
-      }
-    }
-
-    function hideValidation() {
-      const msgEl = document.getElementById('validation-msg');
-      msgEl.classList.remove('show', 'success', 'error');
-    }
-
-    function renderNextRuns(expr, isValid) {
-      const listEl = document.getElementById('run-list');
-
-      if (!isValid) {
-        listEl.innerHTML = `<div class="runs-error">${t('err_no_runs')}</div>`;
-        return;
-      }
-
-      const now = new Date();
-      const runs = getNextRuns(expr, 5, now);
-
-      if (runs.length === 0) {
-        listEl.innerHTML = `<div class="runs-error">${t('err_no_runs')}</div>`;
-        return;
-      }
-
-      const lang = getLang();
-      const locale = lang === 'ko' ? 'ko-KR' : 'en-US';
-
-      listEl.innerHTML = runs.map((d, i) => {
-        const timeStr = d.toLocaleString(locale, {
-          weekday: 'short',
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: lang !== 'ko',
+        txt.split(',').forEach(function (part) {
+          if (err) return;
+          if (/[?LW#~]/.test(part) && !(f.names && /^[A-Z,\-\/\d]+$/i.test(part))) return bad('e_quartz', { v: part.match(/[?LW#~]/)[0] });
+          var m = part.split('/'), r = m[0], lo, hi, step = 1;
+          if (m.length > 2) return bad('e_word', { v: part });
+          if (r === '*') { lo = f.a; hi = i === 4 ? 6 : f.b; }
+          else if (r.indexOf('-') >= 0) {
+            var e = r.split('-'); if (e.length > 2) return bad('e_word', { v: part });
+            lo = one(e[0]); hi = one(e[1]);
+            if (i === 4 && hi === 0 && lo > 0 && lo < 7) return bad('e_sun', { v: r, r: lo + '-7', l: DOW.slice(lo).concat('SUN').join(',').toLowerCase() }); // cron accepts fri-sun and 5-0, and never runs them
+            if (lo > hi) return bad('e_order', { v: r });
+          } else { lo = hi = one(r); if (m.length > 1 && !err) return bad('e_alone', { v: r + '-' + (i === 4 ? 6 : f.b) + '/' + (m[1] || 1) }); }
+          if (m.length > 1) { if (!m[1]) return bad('e_blank'); if (!/^\d+$/.test(m[1])) return bad('e_word', { v: m[1], plain: 1 }); step = +m[1]; if (!step) return bad('e_zero'); }
+          if (!err) for (var n = lo; n <= hi; n += step) set[i === 4 ? n % 7 : n] = 1;
         });
-        const rel = relativeTime(d, now);
-        return `
-          <div class="run-item">
-            <span class="run-index">${i + 1}</span>
-            <span class="run-time">${timeStr}</span>
-            <span class="run-relative">${rel}</span>
-          </div>`;
-      }).join('');
-    }
-
-    // ─── Copy button ──────────────────────────────────────────────────────────
-    function copyExpression() {
-      const expr = document.getElementById('cron-output').textContent;
-      navigator.clipboard.writeText(expr).then(() => {
-        const btn  = document.getElementById('copy-btn');
-        const text = document.getElementById('copy-text');
-        btn.classList.add('copied');
-        text.textContent = t('btn_copied');
-        setTimeout(() => {
-          btn.classList.remove('copied');
-          text.textContent = t('btn_copy');
-        }, 1800);
-      });
-    }
-
-    // ─── Timezone badge ───────────────────────────────────────────────────────
-    function setTzBadge() {
-      try {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        document.getElementById('tz-badge').textContent = tz;
-      } catch (e) {
-        document.getElementById('tz-badge').textContent = 'Local Time';
+        return { txt: txt, err: err, star: txt[0] === '*', set: Object.keys(set).map(Number).sort(function (a, b) { return a - b; }) };
       }
-    }
+      function parse(raw) {
+        var s = raw.trim().replace(/\s+/g, ' '), r = { src: s, f: [], bad: -1, err: '' };
+        if (!s) { r.err = t('e_empty'); return r; }
+        var x = s;
+        if (s[0] === '@') {
+          if (s.toLowerCase() === '@reboot') { r.err = t('e_reboot'); return r; }
+          x = AT[s.toLowerCase()]; if (!x) { r.err = t('e_at', { v: s }); return r; }
+        }
+        var p = x.split(' '); r.tok = p;
+        if (p.length !== 5) { r.err = t(p.length < 5 ? 'e_few' : 'e_many', { n: p.length }); return r; }
+        r.f = p.map(field);
+        r.bad = r.f.findIndex(function (f) { return f.err; });
+        if (r.bad >= 0) { var e = r.f[r.bad].err; r.err = t(e.k, { f: t('f_' + F[r.bad].k), v: e.v, r: e.r, l: e.l, a: e.a, b: e.b, h: !e.plain && F[r.bad].names ? t('e_h_' + F[r.bad].k) : '' }); return r; }
+        r.min = r.f[0].set; r.hour = r.f[1].set; r.dom = r.f[2].set; r.mon = r.f[3].set; r.dow = r.f[4].set;
+        r.anyDom = r.dom.length === 31; r.anyDow = r.dow.length === 7;
+        r.trap = !r.f[2].star && !r.f[4].star;                      // both restricted: cron says OR
+        r.and = !r.trap || both; r.wild = r.f[0].star || r.f[1].star;
+        return r;
+      }
+      function dayHit(r, y, m, d) { // 0 no, 1 date, 2 weekday, 3 both
+        if (r.mon.indexOf(m) < 0) return 0;
+        var a = r.dom.indexOf(d) >= 0 ? 1 : 0, b = r.dow.indexOf(new Date(Date.UTC(y, m - 1, d)).getUTCDay()) >= 0 ? 2 : 0;
+        return r.and ? (a && b ? 3 : 0) : a + b;
+      }
 
-    // ─── Init ─────────────────────────────────────────────────────────────────
-    setTzBadge();
-    updateOutput();
+      // ---- time zones: wall clock of a zone <-> real time
+      var DF = {};
+      function wall(ms, z) { // wall clock written as if it were UTC
+        var df = DF[z] || (DF[z] = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })), o = {};
+        df.formatToParts(ms).forEach(function (p) { o[p.type] = +p.value; });
+        return Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute, o.second);
+      }
+      function off(ms, z) { ms = Math.floor(ms / 1000) * 1000; return wall(ms, z) - ms; } // wall() has no milliseconds, so they must not count as an offset
+      function jump(lo, hi, z) { lo = Math.floor(lo / 1000) * 1000; hi = Math.floor(hi / 1000) * 1000; var a = off(lo, z); while (hi - lo > 1000) { var m = Math.floor((lo + hi) / 2000) * 1000; if (off(m, z) === a) lo = m; else hi = m; } return hi; }
+      function real(w, z) { // wall clock -> real times: none in a gap, two when the hour repeats
+        var a = off(w - 864e5, z), b = off(w + 864e5, z), l = [];
+        [a, b].forEach(function (o) { if (off(w - o, z) === o && l.indexOf(w - o) < 0) l.push(w - o); });
+        return { l: l.sort(function (x, y) { return x - y; }), gap: l.length ? 0 : jump(w - 864e5 - a, w + 864e5 - b, z) };
+      }
+      function runs(r, z, from, want) {
+        var out = [], w0 = wall(from, z), d0 = Date.UTC(new Date(w0).getUTCFullYear(), new Date(w0).getUTCMonth(), new Date(w0).getUTCDate());
+        for (var i = 0; i < 366 * 41 && out.length < want; i++) {
+          var day = new Date(d0 + i * 864e5);
+          if (!dayHit(r, day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate())) continue;
+          var o1 = off(+day - 864e5, z), quiet = o1 === off(+day + 2 * 864e5, z), got = [];
+          r.hour.forEach(function (h) {
+            r.min.forEach(function (m) {
+              var w = +day + h * 36e5 + m * 6e4;
+              if (quiet) { got.push(w - o1); return; }
+              var x = real(w, z);
+              if (x.gap) { if (!r.wild) got.push(x.gap); } else if (r.wild) got = got.concat(x.l); else got.push(x.l[0]);
+            });
+          });
+          got.filter(function (x, k, a) { return x > from && a.indexOf(x) === k; }).sort(function (a, b) { return a - b; }).forEach(function (x) { if (out.length < want) out.push(x); });
+        }
+        return out;
+      }
 
-    // Re-render when language changes
-    document.addEventListener('sfLangChanged', updateOutput);
-  
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
-    }
+      // ---- words
+      function dowName(n, len) { return new Intl.DateTimeFormat(ko() ? 'ko' : 'en', { weekday: len || 'long', timeZone: 'UTC' }).format(Date.UTC(2023, 0, 1 + n)); }
+      function monName(n) { return new Intl.DateTimeFormat(ko() ? 'ko' : 'en', { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2023, n - 1, 1)); }
+      function list(a, w) { return a.length < 2 ? String(a[0]) : a.slice(0, -1).join(', ') + (w || t('d_and1')) + a[a.length - 1]; }
+      function stepOf(set, lo, hi) { // the set is lo, lo+n, lo+2n … to the end of the field
+        if (set.length < 2) return 0; var n = set[1] - set[0];
+        for (var i = 1; i < set.length; i++) if (set[i] - set[i - 1] !== n) return 0;
+        return set[0] === lo && set[set.length - 1] + n > hi ? n : 0;
+      }
+      function run(set) { return set.length > 2 && set[set.length - 1] - set[0] === set.length - 1; }
+      function days(set) { var m = set.map(function (d) { return d || 7; }).sort(function (a, b) { return a - b; }); return run(m) && m.length < 7 ? { a: dowName(m[0] % 7), b: dowName(m[m.length - 1] % 7) } : { l: list(m.map(function (d) { return dowName(d % 7); })) }; }
+      function words(r) {
+        var M = r.min, H = r.hour, s, m0 = p2(M[0]), n = stepOf(M, 0, 59), hn = stepOf(H, 0, 23), last = p2(M[M.length - 1]);
+        if (M.length * H.length <= 4) { var l = []; H.forEach(function (h) { M.forEach(function (m) { l.push(p2(h) + ':' + p2(m)); }); }); s = t('d_at', { l: list(l) }); }
+        else if (M.length === 1) {
+          s = H.length === 24 ? t('d_hourly', { m: m0 }) : hn > 1 && 24 % hn === 0 ? t('d_hn', { n: hn, m: m0 }) : run(H) ? t('d_hourly', { m: m0 }) + t('d_range', { a: p2(H[0]) + ':' + m0, b: p2(H[H.length - 1]) + ':' + m0 }) : t('d_at', { l: list(H.map(function (h) { return p2(h) + ':' + m0; })) });
+        } else {
+          s = M.length === 60 ? t('d_every') : n && 60 % n === 0 ? t('d_n', { n: n }) : t(H.length === 24 ? 'd_mins' : 'd_minsH', { l: list(M) });
+          if (H.length < 24) s += run(H) || H.length === 1 ? t('d_range', { a: p2(H[0]) + ':' + m0, b: p2(H[H.length - 1]) + ':' + last }) : t('d_in', { l: list(H.map(p2)) });
+        }
+        var dw = days(r.dow), dn = stepOf(r.dom, 1, 31), dt = dn > 1 && r.dom.length > 3 ? t('d_domn', { n: dn, a: 1 }) : t('d_dom', { l: run(r.dom) ? r.dom[0] + '–' + r.dom[r.dom.length - 1] : list(r.dom) }), dws = dw.l || t('d_dows', dw).slice(2);
+        if (r.anyDom && r.anyDow || r.trap && !r.and && (r.anyDom || r.anyDow)) s += H.length === 24 && M.length > 1 ? '' : t('d_day');
+        else if (r.anyDom) s += t('d_dow', { l: dws });
+        else if (r.anyDow) s += dt;
+        else s += dt + t(r.and ? 'd_and' : 'd_or', { l: r.and && dw.l && r.dow.length > 1 ? list(r.dow.map(function (d) { return dowName(d); }), t('d_orw')) : dws });
+        if (r.mon.length < 12) s += t('d_mon', { l: run(r.mon) ? monName(r.mon[0]) + '–' + monName(r.mon[r.mon.length - 1]) : list(r.mon.map(monName)) });
+        return s;
+      }
+      function stamp(ms, z) { var d = new Date(wall(ms, z)); return dowName(d.getUTCDay(), 'short') + ' ' + d.toISOString().slice(0, 16).replace('T', ' '); }
+      function hm(w) { return new Date(w).toISOString().slice(11, 16); }
+
+      // ---- things people get wrong
+      function warnings(r, z, from) {
+        var w = [], dw = days(r.dow), dws = dw.l || dw.a + '–' + dw.b;
+        if (r.trap) w.push(['triangle-alert', t('w_or', { a: list(r.dom), b: dws })]);
+        else if (!r.anyDom && !r.anyDow) w.push(['triangle-alert', t('w_and', { a: r.f[2].txt, b: dws })]);
+        if (r.min.length === 60 && r.hour.length < 24) w.push(['triangle-alert', t('w_min', { n: 60 })]);
+        [[0, 60, 'u_min', ':00'], [1, 24, 'u_hour', '00:00']].forEach(function (x) {
+          var m = /^\*\/(\d+)$/.exec(r.f[x[0]].txt), n = m && +m[1]; if (!m || x[1] % n === 0) return;
+          w.push(['timer', n > x[1] ? t('w_big', { v: '*/' + n, z: x[3] }) : t('w_step', { v: '*/' + n, t: x[1], z: x[3], g: x[1] % n, u: t(x[2]) })]);
+        });
+        if (/^\*\/(\d+)$/.test(r.f[2].txt) && r.dom.length > 1 && r.dom.length < 31 && r.dom.indexOf(31) >= 0) w.push(['timer', t('w_dstep', { v: r.f[2].txt })]);
+        if (r.dom[0] > 28 && (r.anyDow || r.and)) w.push(['calendar-clock', r.mon.length === 1 && r.mon[0] === 2 ? t('w_leap') : t('w_short', { l: list(r.dom, t('d_orw')) })]);
+        for (var i = 0, a = off(from, z), seen = 0; i < 366 && seen < 2; i++) { // clock changes in the next year
+          var lo = from + i * 864e5, b = off(lo + 864e5, z); if (b === a) continue;
+          var j = jump(lo, lo + 864e5, z), w1 = j + a, w2 = j + b, s = Math.min(w1, w2), e = Math.max(w1, w2), hit = []; seen++;
+          for (var x = s; x < e; x += 6e4) { var d = new Date(x); if (r.min.indexOf(d.getUTCMinutes()) >= 0 && r.hour.indexOf(d.getUTCHours()) >= 0 && dayHit(r, d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())) hit.push(hm(x)); }
+          if (hit.length) w.push(['clock', t((b > a ? 'w_gap' : 'w_back') + (r.wild ? 'w' : ''), { d: new Date(w1).toISOString().slice(0, 10), z: z, a: hm(w1), b: hm(w2), t: hit.length > 4 ? hit[0] + '–' + hit[hit.length - 1] : list(hit) })]);
+          a = b;
+        }
+        return w;
+      }
+
+      // ---- text to copy
+      function csq(s) { return sq(s).replace(/\\(?=[\\%])/g, "\\''"); } // for a crontab: Debian's cron turns \\\\ into \\, cronie does not, so never write the pair
+      function sq(s) { return "'" + s.replace(/'/g, "'\\''") + "'"; }
+      function jobName(c) { // backup.sh → backup, "docker system prune -af" → docker-system-prune, "cd /srv/app && …" → app
+        var tok = c.split(/\s+/), x = tok.find(function (s) { return /\.(sh|bash|py|php|js|pl|rb)$/.test(s); }) || (tok[0] === 'cd' ? tok[1] : ''), w = 0;
+        if (!x) { while (w < 3 && /^[a-z][\w-]*$/i.test(tok[w] || '')) w++; x = w ? tok.slice(0, w).join('-') : tok[0]; }
+        return x.replace(/\/+$/, '').split('/').pop().replace(/\.\w+$/, '').replace(/[^\w-]/g, '').replace(/^[-_]+/, '').slice(0, 40) || 'job';
+      }
+      // Needs a shell of its own: more than one command, a comment, a line-end backslash, a variable first, or a word only the shell knows
+      var RICH = /[;&|<>(){}#`]|\\$|\\[\\%]|^\w+=|^([.!:]|cd|export|exec|eval|set|unset|umask|ulimit|trap|wait|exit|return|read|shift|command|type|alias|times)(\s|$)/;
+      function texts(r, cmd, z) {
+        var o = {}, job = $('job').value.trim() || jobName(cmd), name = 'cronjob-' + job, rich = RICH.test(cmd), c = cmd;
+        if ($('lock').checked) c = 'flock -n "$HOME/' + name + '.lock" ' + (rich ? 'sh -c ' + csq(cmd) : cmd);
+        else if (rich && ($('log').checked || r.trap && both || /\\[\\%]/.test(cmd))) c = 'sh -c ' + csq(cmd); // one unit, so the log and the weekday test cover all of it
+        if ($('log').checked) c += ' >> "$HOME/' + name + '.log" 2>&1';
+        o.try = 'env -i HOME="$HOME" LOGNAME="$USER" PATH=/usr/bin:/bin SHELL=/bin/sh /bin/sh -c ' + sq(c);
+        var sched = r.src;
+        if (r.trap && both) { sched = r.tok.slice(0, 4).join(' ') + ' *'; c = "date +%u | grep -q '[" + r.dow.map(function (d) { return d || 7; }).sort().join('') + "]' && " + c; }
+        o.line = '# ' + words(r) + (ko() ? ' (서버 시각)' : ' (server time)') + '\n' + sched + ' ' + c.replace(/%/g, '\\%') + '\n';
+        o.seen = 'crontab -l\njournalctl -t CRON --since today | grep -F ' + sq(cmd.split(/\s+/)[0]) + ($('log').checked ? '\ntail "$HOME/' + name + '.log"' : '');
+        function part(s, lo, hi, pad) {
+          var n = stepOf(s, lo, hi), f = pad ? p2 : String;
+          return s.length === hi - lo + 1 ? '*' : n > 1 && s.length > 2 ? f(lo) + '/' + n : run(s) ? f(s[0]) + '..' + f(s[s.length - 1]) : s.map(f).join(',');
+        }
+        var wd = r.dow.map(function (d) { return d || 7; }).sort(), nm = function (d) { return 'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[d - 1]; };
+        var W = run(wd) ? nm(wd[0]) + '..' + nm(wd[wd.length - 1]) : wd.map(nm).join(','), D = part(r.dom, 1, 31, 1), tm = part(r.hour, 0, 23, 1) + ':' + part(r.min, 0, 59, 1) + ':00 ' + z, mo = part(r.mon, 1, 12, 1);
+        o.cal = r.trap && !both ? [W + ' *-' + mo + '-* ' + tm, '*-' + mo + '-' + D + ' ' + tm] : [(r.anyDow ? '' : W + ' ') + '*-' + mo + '-' + D + ' ' + tm];
+        if (r.trap && !both && (r.anyDom || r.anyDow)) o.cal = ['*-' + mo + '-* ' + tm];
+        var home = /~|\$\{?HOME\b/.test(cmd); // cron sets HOME; systemd does so only with User=
+        var ex = cmd.replace(/%/g, '%%').replace(/\$/g, '$$$$');
+        if (rich || /["'\\$*?~`]/.test(cmd) || cmd[0] !== '/') ex = "/bin/sh -c '" + ex.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+        if (/(^|[^&<>])&(?!&)/.test(cmd)) ex = ex.slice(0, -1) + "\\nr=$$?; wait; exit $$r'"; // systemd kills what is left in the background
+        if (home) ex = ex.replace("-c '", "-c 'export HOME=\"$${HOME:-/root}\"\\n");
+        o.name = name;
+        o.unit = UNIT.replace(/@(\w+)@/g, function (x, k) { return { N: name, EXEC: ex, CAL: o.cal.map(function (y) { return 'OnCalendar=' + y; }).join('\n') }[k]; });
+        return o;
+      }
+
+      // Never replaces a unit it did not write, and checks the files before they go live. Tried for real: see the source box.
+      var UNIT = String.raw`sudo bash <<'SCRIPT'
+set -eu
+N=@N@
+D=/etc/systemd/system
+MARK="# Made with the StackFreeks cron builder"
+stop() { echo "STOPPED: $*" >&2; echo "Nothing was changed." >&2; exit 1; }
+[ -d /run/systemd/system ] || stop "systemd is not running here."
+
+# Stop if this name belongs to something else
+old=
+for u in $N.service $N.timer; do
+  if [ -L $D/$u ]; then stop "$D/$u is a link to another unit. Choose another name."; fi
+  if [ -e $D/$u ] || systemctl cat $u >/dev/null 2>&1; then
+    grep -qxF "$MARK" $D/$u 2>/dev/null || stop "$u already exists. Choose another name."
+    old=yes
+  fi
+done
+one() { [ "$(grep -c "^$1" $D/$2)" = 1 ] && ! grep -q "^$1.*\\\\$" $D/$2; }
+if [ -e $D/$N.service ]; then one ExecStart= $N.service || stop "you changed ExecStart in $D/$N.service. Edit that file by hand."; fi
+
+# Write both files to a temporary folder and check them
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+cat > $T/$N.service <<'EOF'
+# Made with the StackFreeks cron builder
+[Unit]
+Description=@N@
+
+[Service]
+Type=oneshot
+# Without a User= line it runs as root
+#User=www-data
+# Start in the home folder, like cron
+WorkingDirectory=~
+ExecStart=@EXEC@
+EOF
+cat > $T/$N.timer <<'EOF'
+# Made with the StackFreeks cron builder
+[Unit]
+Description=@N@ timer
+
+[Timer]
+@CAL@
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+# Your own lines stay: only the command and the times are replaced
+keep() { # file, key
+  [ -e $D/$1 ] || return 0
+  awk -v k="$2=" 'NR == FNR { if (index($0, k) == 1) n = n $0 "\n"; next } index($0, k) == 1 { printf "%s", n; n = ""; next } { print }' $T/$1 $D/$1 > $T/new
+  mv $T/new $T/$1
+  grep -q "^$2=" $T/$1 || stop "$D/$1 has no $2= line. Edit that file by hand."
+}
+keep $N.service ExecStart
+keep $N.timer OnCalendar
+systemd-analyze verify $T/$N.service $T/$N.timer || stop "systemd found the error above. Is the command there? If it names another unit, fix that one first."
+
+# Put them in place. An older version from this page is kept as .old
+for u in $N.service $N.timer; do
+  if [ -e $D/$u ]; then echo "Replacing $D/$u:"; diff $D/$u $T/$u || true; cp -p $D/$u $D/$u.old; fi
+  install -m 644 $T/$u $D/$u
+done
+systemctl daemon-reload
+systemctl enable $N.timer
+systemctl restart $N.timer
+systemctl list-timers --no-pager $N.timer
+echo "Runs as: $(systemctl show -p User --value $N.service | grep . || echo root)"
+echo "Log:    journalctl -u $N.service"
+if [ -n "$old" ]; then echo "Undo:   cd $D; for u in $N.service $N.timer; do sudo mv \$u.old \$u; done; sudo systemctl daemon-reload; sudo systemctl restart $N.timer"; fi
+echo "Remove: sudo systemctl disable --now $N.timer; sudo rm -f $D/$N.service $D/$N.timer $D/$N.service.old $D/$N.timer.old; sudo systemctl daemon-reload"
+SCRIPT
+`;
+
+      // ---- screen
+      function builder() { // selects + own value, made once per language
+        var EV = [['0', '*/5', '*/10', '*/15', '*/30', '30'], ['0', '*/2', '*/6', '*/12', '6', '9', '12', '18'], ['1', '15', '1,15', '*/2'], ['*/3', '1', '4', '7', '10'], ['1-5', '0,6', '1', '2', '3', '4', '5', '6', '0']];
+        $('fields').textContent = '';
+        F.forEach(function (f, i) {
+          var d = document.createElement('div'), l = document.createElement('label'), s = document.createElement('select'), x = document.createElement('input');
+          l.className = 'lab'; l.htmlFor = 's-' + f.k; l.textContent = t('f_' + f.k); s.id = 's-' + f.k; x.id = 'x-' + f.k; x.type = 'text'; x.spellcheck = false; x.autocomplete = 'off'; x.setAttribute('aria-label', t('f_' + f.k) + ': ' + t('o_own'));
+          s.append(new Option(t('o_every'), '*'));
+          EV[i].forEach(function (v) {
+            var m = /^\*\/(\d+)$/.exec(v), n = +v;
+            s.append(new Option(m ? t('o_n', { n: m[1], v: v }) : v === '1-5' && i === 4 ? t('o_wd') : v === '0,6' && i === 4 ? t('o_we') : i === 0 ? ':' + p2(n) + ' (' + v + ')' : i === 1 ? p2(n) + ':00 (' + v + ')' : i === 3 ? monName(n) + ' (' + v + ')' : i === 4 ? dowName(n) + ' (' + v + ')' : v, v));
+          });
+          s.append(new Option(t('o_own'), ''));
+          s.onchange = function () { if (s.value) { x.value = s.value; join(); } else x.focus(); };
+          x.oninput = join; d.append(l, s, x); $('fields').append(d);
+        });
+      }
+      function join() { $('expr').value = F.map(function (f) { return $('x-' + f.k).value.trim().replace(/\s+/g, '') || '_'; }).join(' '); press(); draw(true); }
+
+      function draw(fromFields) {
+        var r = parse($('expr').value), z = $('tz').value, from = Date.now(), n10 = [];
+        if (!r.err) { n10 = runs(r, z, from, 10); if (!n10.length) { r.err = t('e_never'); r.bad = 2; } }
+        now = r.err ? null : r;
+        $('expr').setAttribute('aria-invalid', String(!!r.err)); $('err').hidden = !r.err; $('err').textContent = r.err;
+        $('parts').textContent = '';
+        F.forEach(function (f, i) {
+          var s = document.createElement('span'), b = document.createElement('b'), v = r.tok && r.tok[i], bad = r.err && (r.bad === i || r.bad < 0 && !v);
+          b.textContent = v || '–'; s.append(b, t('f_' + f.k)); s.classList.toggle('bad', !!bad); $('parts').append(s);
+          var x = $('x-' + f.k), sel = $('s-' + f.k);
+          if (!fromFields) x.value = v || '';
+          x.setAttribute('aria-invalid', String(!!bad)); if (r.err) x.setAttribute('aria-describedby', 'err'); else x.removeAttribute('aria-describedby');
+          sel.value = x.value; if (sel.selectedIndex < 0) sel.value = '';
+        });
+        ['next', 'pics', 'when', 'out', 'sysd'].forEach(function (k) { $(k).hidden = !!r.err && k !== 'out'; });
+        var cmd = $('cmd').value.trim(), badName = !/^([A-Za-z0-9][\w-]{0,39})?$/.test($('job').value.trim()), noCmd = !cmd || badName;
+        $('job').placeholder = cmd ? jobName(cmd) : ''; $('e-job').hidden = !badName; $('e-job').textContent = badName ? t('e_job') : ''; $('job').setAttribute('aria-invalid', String(badName));
+        $('e-cmd').hidden = !!cmd; $('e-cmd').textContent = cmd ? '' : t('e_cmd'); $('cmd').setAttribute('aria-invalid', String(!cmd));
+        $('cp').disabled = !!r.err || noCmd;
+        ['line', 'try', 'seen', 'unit'].forEach(function (k) { $(k).textContent = ''; });
+        if (r.err) { $('big').textContent = t('big_bad'); $('notes').hidden = $('key').hidden = true; SFTool.set(t('c_expr'), t('bar_bad'), false); return; }
+
+        $('big').textContent = words(r);
+        var b1 = stamp(n10[0], z), yr = b1.match(/\d{4}/)[0]; // narrow screens: the year goes to the small line, and only when it is another year
+        SFTool.set(t('bar_next') + (yr === String(new Date(wall(from, z)).getUTCFullYear()) ? '' : ', ' + yr), b1.replace(/ \d{4}-/, ' '), !noCmd);
+        var nx = $('next'); nx.textContent = t('next'); var nb = document.createElement('b'); nb.textContent = stamp(n10[0], z); nx.append(nb); if (n10[1]) nx.append(t('then') + n10.slice(1, 3).map(function (x) { return stamp(x, z).replace(/ \d{4}-/, ' '); }).join(', '));
+
+        // 24 hours
+        var h = $('hours'); h.textContent = '';
+        for (var i = 0; i < 24; i++) { var c = document.createElement('i'), on = r.hour.indexOf(i) >= 0; c.title = p2(i) + ':00'; if (on) c.style.setProperty('--h', Math.max(35, r.min.length / 60 * 100) + '%'); h.append(c); }
+        h.setAttribute('aria-label', t('p_hours', { l: r.hour.length === 24 ? t('p_all') : r.hour.map(p2).join(', ') }));
+        // 4 weeks from the Monday of this week, or of the next run when that is later
+        var today = wall(from, z), first = wall(n10[0], z), start = first - today > 21 * 864e5 ? first : today;
+        start = Math.floor(start / 864e5) * 864e5; start -= (new Date(start).getUTCDay() + 6) % 7 * 864e5;
+        var cal = $('cal'), hits = []; cal.textContent = '';
+        for (i = 1; i < 8; i++) { var sp = document.createElement('span'); sp.textContent = dowName(i % 7, 'short'); cal.append(sp); }
+        for (i = 0; i < 28; i++) {
+          var d = new Date(start + i * 864e5), q = dayHit(r, d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()), el = document.createElement('i'), iso = d.toISOString().slice(0, 10);
+          el.textContent = d.getUTCDate() === 1 || !i ? ko() ? d.getUTCMonth() + 1 + '/' + d.getUTCDate() : new Intl.DateTimeFormat(ko() ? 'ko' : 'en', { month: 'short', timeZone: 'UTC' }).format(d) + ' ' + d.getUTCDate() : d.getUTCDate();
+          if (+d < Math.floor(today / 864e5) * 864e5) q = 0; // the past is over
+          if (q) { el.className = 'on' + (r.trap && !both && (q & 1) ? ' dom' : ''); hits.push(iso); }
+          if (+d === Math.floor(today / 864e5) * 864e5) el.classList.add('now');
+          el.title = iso; cal.append(el);
+        }
+        cal.setAttribute('aria-label', t('p_cal', { l: hits.length === 28 ? t('p_all') : hits.join(', ') }));
+        $('key').hidden = !r.trap || both;
+
+        var w = warnings(r, z, from), fx = $('facts'); fx.textContent = '';
+        w.forEach(function (x) { var li = document.createElement('li'); li.innerHTML = '<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-' + x[0] + '"/></svg>'; var s = document.createElement('span'); s.textContent = x[1]; li.append(s); fx.append(li); });
+        $('notes').hidden = !w.length; $('bothBox').hidden = !r.trap;
+
+        var me = Intl.DateTimeFormat().resolvedOptions().timeZone, tb = $('runs'); tb.textContent = '';
+        $('thMe').title = me;
+        n10.forEach(function (x) {
+          var tr = document.createElement('tr'), a = Math.round((x - from) / 6e4), v = stamp(x, me);
+          [stamp(x, z), v === stamp(x, z) ? t('s_same') : v, a < 60 ? t('in_m', { n: Math.max(1, a) }) : a < 2880 ? t('in_h', { n: Math.round(a / 60) }) : t('in_d', { n: Math.round(a / 1440) })].forEach(function (y) { var td = document.createElement('td'); td.textContent = y; tr.append(td); });
+          tb.append(tr);
+        });
+        if (noCmd) { $('sysd').hidden = true; return; }
+        var o = r.out = texts(r, cmd, z);
+        ['line', 'try', 'seen', 'unit'].forEach(function (k) { $(k).textContent = o[k]; });
+        $('sysdName').textContent = o.name + '.timer';
+      }
+
+      function press(v) { document.querySelectorAll('[data-eg]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.eg === v)); }); }
+      function zones() {
+        var me = Intl.DateTimeFormat().resolvedOptions().timeZone, l = Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [];
+        var NEW = { 'Asia/Calcutta': 'Asia/Kolkata', 'Asia/Saigon': 'Asia/Ho_Chi_Minh', 'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Rangoon': 'Asia/Yangon', 'Europe/Kiev': 'Europe/Kyiv', 'America/Buenos_Aires': 'America/Argentina/Buenos_Aires', 'America/Godthab': 'America/Nuuk', 'Atlantic/Faeroe': 'Atlantic/Faroe' }; // Chrome still lists the old names
+        ['UTC', me].concat(l).map(function (x) { try { new Intl.DateTimeFormat('en', { timeZone: NEW[x] || x }); return NEW[x] || x; } catch (e) { return x; } }).filter(function (x, i, a) { return x && a.indexOf(x) === i; }).forEach(function (x) { $('tz').append(new Option(x.replace(/_/g, ' '), x)); });
+      }
+      zones();
+      $('expr').addEventListener('input', function () { both = $('both').checked = false; press(); draw(); });
+      $('expr').addEventListener('paste', function () { // a whole crontab line: the command goes to its own box
+        setTimeout(function () { var m = /^\s*((?:\S+\s+){5}|@[a-z]+\s+)(\S.*)$/.exec($('expr').value); if (m && !parse(m[1]).err && !/^[\d*,\/?\-]+$/.test(m[2])) { $('expr').value = m[1].trim(); $('cmd').value = m[2].trim().replace(/\\%/g, '%'); $('lock').checked = $('log').checked = false; draw(); } }, 0);
+      });
+      document.querySelectorAll('[data-eg]').forEach(function (b) { b.onclick = function () { $('expr').value = b.dataset.eg; both = $('both').checked = false; press(b.dataset.eg); draw(); }; });
+      $('both').onchange = function () { both = this.checked; draw(); };
+      ['cmd', 'job'].forEach(function (k) { $(k).addEventListener('input', function () { draw(); }); });
+      ['tz', 'lock', 'log'].forEach(function (k) { $(k).addEventListener('change', function () { draw(); }); });
+      document.querySelectorAll('[data-cp]').forEach(function (b) { b.onclick = function () { SFTool.copy(b, $(b.dataset.cp).textContent); }; });
+      function line() { return now && now.out ? now.out.line : ''; }
+      $('cp').onclick = function () { SFTool.copy(this, line()); };
+      document.addEventListener('DOMContentLoaded', function () { SFTool.bar({ watch: '#big', text: ko() ? '줄 복사' : 'Copy line', copy: line }); builder(); draw(); });
+      document.addEventListener('sfLangChanged', function () { builder(); draw(); });
+      setInterval(function () { if (now && !document.hidden) draw(); }, 60000);
+    })();
+
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
-
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
+  <script src="/shared/i18n.js?v=20261223b"></script>
   <script src="/shared/card.js?v=20261209d" defer></script>
-
 </body>
 </html>
