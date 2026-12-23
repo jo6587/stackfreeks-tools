@@ -31,46 +31,74 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Hex/RGB/HSL Color Converter — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .color-swatch { width: 100%; height: 160px; border-radius: var(--radius); border: 1px solid var(--border-2); display: flex; align-items: center; justify-content: center; margin-bottom: 24px; transition: background-color 0.15s; position: relative; overflow: hidden; }
-    .swatch-label { font-size: 20px; font-weight: 600; letter-spacing: 0.06em; font-family: var(--font-mono); color: #fff; pointer-events: none; user-select: none; }
-    .picker-row { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
-    .picker-label { font-size: 12px; color: var(--text-2); font-weight: 500; }
-    input[type="color"] { -webkit-appearance: none; appearance: none; width: 48px; height: 36px; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); cursor: pointer; padding: 3px; }
-    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
-    .format-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-bottom: 28px; }
-    .format-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; transition: border-color 0.15s; }
-    .format-card:focus-within { border-color: var(--border-2); }
-    .format-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .format-tag { font-size: 12px; font-weight: 600; color: var(--accent-text); text-transform: uppercase; letter-spacing: 0.08em; }
-    .copy-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); font-family: var(--font); font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 6px; cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s; }
-    .copy-btn:hover { border-color: var(--accent); color: var(--text-1); }
-    .copy-btn.copied { background: var(--success); border-color: var(--success); color: var(--success-fg); }
-    .format-inputs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .input-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 56px; }
-    .input-group label { font-size: 12px; color: var(--text-3); }
-    .format-input { width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-1); font-family: var(--font-mono); font-size: 13px; padding: 7px 10px; transition: border-color 0.15s; outline: none; }
-    .format-input:focus { border-color: var(--accent); }
-    .format-input.wide { font-size: 14px; }
-    .presets-label { font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
-    .preset-palette { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 0; }
-    .preset-swatch { width: 36px; height: 36px; border-radius: var(--radius-s); border: 2px solid transparent; cursor: pointer; transition: transform 0.1s, border-color 0.15s; }
-    .preset-swatch:hover { transform: scale(1.12); border-color: var(--border-2); }
-    .preset-swatch.active { border-color: var(--text-1); }
-    body.lang-ko .lang-ko { display: block; }
-    body.lang-ko .lang-en { display: none; }
+    [hidden] { display: none !important; }
+    .panel { margin-bottom: 16px; padding: 14px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .panel h2 { margin-bottom: 4px; font-size: var(--fs-l); }
+    .panel p, .say { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .lab { display: block; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-s); line-height: 1.35; }
+    .panel .err { margin-top: 4px; color: var(--danger); font-size: var(--fs-s); line-height: 1.45; }
+    [aria-invalid="true"] { border-color: var(--danger) !important; }
+    .plain { flex: none; padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .plain:disabled { opacity: .5; cursor: not-allowed; }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .panel .eg-row { margin: 0 0 12px; }
+    .code pre { margin: 8px 0 0; padding: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .rows { display: grid; margin-top: 8px; }
+    .rows > div { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 5px 0; border-top: 1px solid var(--border); }
+    .rows span { color: var(--text-2); font-size: var(--fs-s); }
+    .rows b { font-family: var(--font-mono); font-weight: 400; font-size: 14px; overflow-wrap: anywhere; }
     @media (max-width: 600px) {
-      .format-grid { grid-template-columns: 1fr; }
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 14px; padding-bottom: 14px; }
+      .rows > div { grid-template-columns: minmax(0, 1fr) auto; }
+      .rows > div > span { grid-column: 1; } .rows > div > b { grid-column: 1; grid-row: 2; } .rows > div > button { grid-column: 2; grid-row: 1 / 3; }
     }
-  </style>  <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"WebApplication","name":"Color Converter","description":"Convert colors between HEX, RGB, and HSL instantly. Live three-way sync, color picker, preset palette, and one-click copy for each format.","url":"https://tools.stackfreeks.com/tools/color-converter/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
+    .panel input[type="text"] { width: 100%; font-family: var(--font-mono); }
+    .in2 { display: grid; grid-template-columns: minmax(0, 1fr) 56px; gap: 10px; align-items: end; }
+    .in2 :is(input) { height: 46px; }
+    .panel input[type="color"] { width: 56px; padding: 3px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); cursor: pointer; }
+    #big { display: block; margin-top: 12px; font-family: var(--font-d); font-weight: 400; font-size: 36px; line-height: 1.15; overflow-wrap: anywhere; }
+    #sub { margin-top: 2px; }
+    #sw { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 10px 0; overflow: hidden; border: 2px solid var(--line); border-radius: var(--radius); }
+    #sw > div { padding: 12px 14px; background: var(--c); }
+    #sw b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 26px; line-height: 1.1; }
+    #sw span { display: block; font-size: 14px; line-height: 1.4; }
+    #sw .see { grid-column: 1 / -1; height: 22px; padding: 0; background: linear-gradient(var(--p), var(--p)), repeating-conic-gradient(#fff 0 25%, #999 0 50%) 0 0 / 14px 14px; /* content-color */ }
+    #sw.none > div { background: var(--surface-2); color: var(--text-2) !important; }
+    #cp { width: 100%; }
+    .note { margin-top: 10px; padding: 8px 12px; border: 2px dashed var(--border-2); border-radius: var(--radius-s); color: var(--text-1) !important; }
+    .rows small { grid-column: 2 / 3; color: var(--text-2); font-size: 13px; line-height: 1.4; }
+    .chk { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: var(--fs-s); }
+    .eg-row i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border: 1px solid var(--line); border-radius: 3px; vertical-align: -2px; background: var(--c); }
+    .eg-row button { font-family: var(--font-mono); font-size: 13px; }
+    .tune { display: grid; grid-template-columns: 92px minmax(0, 1fr) 84px; gap: 0 12px; align-items: center; margin-top: 6px; }
+    .tune label { font-size: var(--fs-s); font-weight: 600; }
+    .tune input[type="range"] { width: 100%; padding: 0; }
+    .tune input[type="number"] { width: 100%; padding-inline: 8px; }
+    .tune .err { grid-column: 1 / -1; margin: 0 0 6px; }
+    .tune > :nth-child(4n+3) { margin: 3px 0; }
+    #try { margin-top: 12px; padding: 14px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--b); color: var(--c); }
+    #try b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 24px; line-height: 1.2; }
+    #try span { font-size: 16px; }
+    #ratio { display: block; margin-top: 12px; font-family: var(--font-d); font-weight: 400; font-size: 32px; line-height: 1.15; }
+    .checks { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+    .checks li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; font-size: var(--fs-s); line-height: 1.5; }
+    .checks .ico { width: 18px; height: 18px; margin-top: 2px; }
+    .checks .ok .ico { color: var(--success-fg); } .checks .no .ico { color: var(--danger); }
+    #fix i { display: inline-block; width: 18px; height: 18px; margin-right: 8px; border: 1px solid var(--line); border-radius: 4px; vertical-align: -4px; background: var(--c); }
+    @media (max-width: 600px) { .rows small { grid-column: 1; } .rows > div > small { grid-row: 3; } .rows > div > button { grid-row: 1 / 4 !important; } .tune { grid-template-columns: 74px minmax(0, 1fr) 92px; } }
+    @media (min-width: 760px) { #big { font-size: 48px; } #cp { width: auto; } #sw > div { padding: 18px 20px; } }
+  </style>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Color Converter","description":"Convert colors between HEX, RGB, HSL, HWB and OKLCH, with opacity. Check text contrast and copy each format.","url":"https://tools.stackfreeks.com/tools/color-converter/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What's the difference between HEX, RGB, and HSL?","acceptedAnswer":{"@type":"Answer","text":"HEX is a hexadecimal notation widely used in CSS (e.g. #ff0000 ). RGB specifies the red, green, and blue channels as numbers from 0 to 255. HSL stands for Hue, Saturation, and Lightness — it's more intuitive for designers because you can shift the hue or adjust brightness independently."}},{"@type":"Question","name":"Why use HSL over HEX or RGB?","acceptedAnswer":{"@type":"Answer","text":"HSL is easier to reason about. Want a lighter shade? Increase L. Want a more muted tone? Lower S. Shifting the hue to a complementary color is as simple as adding 180 to H — without touching saturation or lightness at all."}},{"@type":"Question","name":"Does this tool support alpha / opacity?","acceptedAnswer":{"@type":"Answer","text":"Not currently. This tool handles fully opaque RGB colors only. Support for RGBA and HSLA formats is planned for a future update."}},{"@type":"Question","name":"Are the conversions exact?","acceptedAnswer":{"@type":"Answer","text":"HEX ↔ RGB conversion is lossless. HSL is shown with one decimal, because whole numbers cannot tell all 16.7 million colours apart. With one decimal, HEX → HSL → HEX gives back the original HEX. If another tool rounds HSL to whole numbers, a channel can move by up to 5 steps."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What's the difference between HEX, RGB, and HSL?","acceptedAnswer":{"@type":"Answer","text":"They are three ways to write the same screen color. HEX and RGB give the amount of red, green and blue: #ff0000 is rgb(255 0 0). HSL gives the hue as an angle, then how strong and how light it is, so it is easier to change by hand."}},{"@type":"Question","name":"What is OKLCH, and when should I use it?","acceptedAnswer":{"@type":"Answer","text":"OKLCH also has lightness, strength and hue, but equal steps look equal to the eye. In HSL, yellow and blue with the same L look very different in brightness. OKLCH is handy for building a set of shades. It can also write colors that HEX cannot."}},{"@type":"Question","name":"Does this tool support alpha / opacity?","acceptedAnswer":{"@type":"Answer","text":"Yes. Use #6366f180, rgb(99 102 241 / 50%), hsla(239, 84%, 67%, 0.5) and so on. Two HEX digits have only 256 steps, so 50% becomes 80, which is really 50.2%."}},{"@type":"Question","name":"Are the conversions exact?","acceptedAnswer":{"@type":"Answer","text":"HEX and RGB hold the same numbers, so nothing is lost. For HSL, HWB and OKLCH the page writes the shortest form that turns back into the same HEX. When whole numbers would give another color, it says so."}},{"@type":"Question","name":"Why does my HSL give a different HEX in another tool?","acceptedAnswer":{"@type":"Answer","text":"Because of rounding. hsl(210, 100%, 50%) has a green value of exactly 127.5. Chrome rounds it up to 128, so it is #0080ff. Some tools cut it down to #007fff. This page rounds the way your browser does."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -99,11 +127,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Color Converter</h1>
-        <p>Convert colors between HEX, RGB, and HSL in real time. Use the picker, type a value, or click a preset — all three formats stay in sync.</p>
+        <p>Paste any CSS color, get the others.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">색상 변환기</div>
-        <p>HEX, RGB, HSL 색상을 실시간으로 변환하세요. 색상 피커, 직접 입력, 프리셋 클릭 — 세 가지 형식이 항상 동기화됩니다.</p>
+        <p>CSS 색을 하나 넣으면 나머지로 바꿔 줘요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -113,96 +141,59 @@
     </div>
   </header>
 
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap">
-    <!-- Color Swatch Preview -->
-    <div class="color-swatch" id="colorSwatch">
-      <span class="swatch-label" id="swatchLabel">#6366f1</span>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="panel" id="answer">
+      <div class="in2">
+        <div><label class="lab" for="col" data-i18n="l_col">Color, in any CSS form</label><input type="text" id="col" value="#6366f1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e-col"></div>
+        <input type="color" id="pick" value="#6366f1" aria-label="Pick a color" data-i18n-aria="l_pick">
+      </div>
+      <p class="err" id="e-col" role="alert" hidden></p>
+      <strong id="big" aria-live="polite">rgb(99 102 241)</strong>
+      <p id="sub"></p>
+      <div id="sw">
+        <div id="onW" style="color:#fff"><b>Aa <span id="rW" style="display:inline;font-size:inherit"></span></b><span id="vW"></span></div>
+        <div id="onB" style="color:#000"><b>Aa <span id="rB" style="display:inline;font-size:inherit"></span></b><span id="vB"></span></div>
+        <div class="see" id="see" hidden></div>
+      </div>
+      <button type="button" class="btn btn-primary" id="cp">Copy RGB</button>
+      <div class="eg-row" id="eg" style="margin:12px 0 0">
+        <button type="button" data-v="#6366f1" aria-pressed="true"><i style="--c:#6366f1"></i>#6366f1</button>
+        <button type="button" data-v="tomato"><i style="--c:tomato"></i>tomato</button>
+        <button type="button" data-v="hsl(210, 100%, 50%)"><i style="--c:hsl(210 100% 50%)"></i>hsl(210, 100%, 50%)</button>
+        <button type="button" data-v="rgb(0 170 255 / 50%)"><i style="--c:rgb(0 170 255 / 50%)"></i>rgb(0 170 255 / 50%)</button>
+        <button type="button" data-v="oklch(0.7 0.15 180)"><i style="--c:oklch(0.7 0.15 180)"></i>oklch(0.7 0.15 180)</button>
+      </div>
     </div>
 
-    <!-- Color Picker Row -->
-    <div class="picker-row">
-      <span class="picker-label lang-en">Pick a color:</span>
-      <span class="picker-label lang-ko">색상 선택:</span>
-      <input type="color" id="colorPicker" value="#6366f1" title="Color Picker"  data-i18n-title="x_color_picker"/>
+    <div class="panel" id="forms">
+      <h2 data-i18n="h_forms">The same color, every way</h2>
+      <p class="note" id="gamut" hidden></p>
+      <div class="rows" id="rows"></div>
+      <label class="chk"><input type="checkbox" id="old"> <span data-i18n="l_old">Write rgb() and hsl() with commas, for old code</span></label>
     </div>
 
-    <!-- Format Cards -->
-    <div class="format-grid">
-
-      <!-- HEX Card -->
-      <div class="format-card">
-        <div class="format-card-header">
-          <span class="format-tag" data-i18n="hex_label">HEX</span>
-          <button class="copy-btn" id="copyHex" onclick="copyFormat('hex')" data-i18n="copy">Copy</button>
-        </div>
-        <div class="format-inputs">
-          <div class="input-group" style="flex:1; min-width:100%;">
-            <label for="hexInput">#rrggbb</label>
-            <input type="text" id="hexInput" class="format-input wide" value="#6366f1" maxlength="9" spellcheck="false" autocomplete="off" placeholder="#rrggbb" />
-          </div>
-        </div>
-      </div>
-
-      <!-- RGB Card -->
-      <div class="format-card">
-        <div class="format-card-header">
-          <span class="format-tag" data-i18n="rgb_label">RGB</span>
-          <button class="copy-btn" id="copyRgb" onclick="copyFormat('rgb')" data-i18n="copy">Copy</button>
-        </div>
-        <div class="format-inputs">
-          <div class="input-group">
-            <label for="rInput">R</label>
-            <input type="number" id="rInput" class="format-input" value="99" min="0" max="255" />
-          </div>
-          <div class="input-group">
-            <label for="gInput">G</label>
-            <input type="number" id="gInput" class="format-input" value="102" min="0" max="255" />
-          </div>
-          <div class="input-group">
-            <label for="bInput">B</label>
-            <input type="number" id="bInput" class="format-input" value="241" min="0" max="255" />
-          </div>
-        </div>
-      </div>
-
-      <!-- HSL Card -->
-      <div class="format-card">
-        <div class="format-card-header">
-          <span class="format-tag" data-i18n="hsl_label">HSL</span>
-          <button class="copy-btn" id="copyHsl" onclick="copyFormat('hsl')" data-i18n="copy">Copy</button>
-        </div>
-        <div class="format-inputs">
-          <div class="input-group">
-            <label for="hInput">H°</label>
-            <input type="number" id="hInput" class="format-input" value="238.7" min="0" max="360" step="any" />
-          </div>
-          <div class="input-group">
-            <label for="sInput">S%</label>
-            <input type="number" id="sInput" class="format-input" value="83.5" min="0" max="100" step="any" />
-          </div>
-          <div class="input-group">
-            <label for="lInput">L%</label>
-            <input type="number" id="lInput" class="format-input" value="66.7" min="0" max="100" step="any" />
-          </div>
-        </div>
-      </div>
-
+    <div class="panel" id="contrast">
+      <h2 data-i18n="h_con">Can people read it as text?</h2>
+      <label class="lab" for="bg" style="margin-top:8px" data-i18n="l_bg">Background behind it</label>
+      <input type="text" id="bg" value="#ffffff" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e-bg">
+      <p class="err" id="e-bg" role="alert" hidden></p>
+      <div id="try"><b data-i18n="s_big">Large title text</b><span data-i18n="s_small">Normal text, the size of this line.</span></div>
+      <strong id="ratio" aria-live="polite"></strong>
+      <ul class="checks" id="checks"></ul>
+      <div id="fix"></div>
     </div>
 
-    <div class="error-text" id="inErr" role="alert" style="margin-bottom:16px" hidden></div>
+    <div class="panel" id="tune">
+      <h2 data-i18n="h_tune">Change it a little</h2>
+      <p data-i18n="p_tune">The box at the top changes with it.</p>
+      <div class="tune" id="tuneRows"></div>
+    </div>
 
-    <!-- Preset Palette -->
-    <div class="presets-label lang-en">Preset colors</div>
-    <div class="presets-label lang-ko">프리셋 색상</div>
-    <div class="preset-palette" id="presetPalette">
-      <div class="preset-swatch" style="background:#ef4444;" title="#ef4444" onclick="loadPreset('#ef4444')"></div>
-      <div class="preset-swatch" style="background:#f97316;" title="#f97316" onclick="loadPreset('#f97316')"></div>
-      <div class="preset-swatch" style="background:#eab308;" title="#eab308" onclick="loadPreset('#eab308')"></div>
-      <div class="preset-swatch" style="background:#22c55e;" title="#22c55e" onclick="loadPreset('#22c55e')"></div>
-      <div class="preset-swatch" style="background:#06b6d4;" title="#06b6d4" onclick="loadPreset('#06b6d4')"></div>
-      <div class="preset-swatch" style="background:#6366f1;" title="#6366f1" onclick="loadPreset('#6366f1')" class="active"></div>
-      <div class="preset-swatch" style="background:#a855f7;" title="#a855f7" onclick="loadPreset('#a855f7')"></div>
-      <div class="preset-swatch" style="background:#ec4899;" title="#ec4899" onclick="loadPreset('#ec4899')"></div>
+    <div class="panel code" id="css">
+      <h2 data-i18n="h_css">Put it in your CSS</h2>
+      <pre id="snip" tabindex="0"></pre>
+      <p style="margin-top:6px" data-i18n="p_css">Paste it at the top of your stylesheet. Then write background: var(--brand); color: var(--on-brand);</p>
+      <div class="acts"><button type="button" class="plain" id="cpSnip" data-i18n="cp_css">Copy CSS</button></div>
     </div>
   </main>
 
@@ -222,79 +213,129 @@
   </section>
 
   <section class="guide">
-    <div class="guide-title lang-en">How to use</div>
-    <div class="guide-title lang-ko">사용 방법</div>
-    <div class="guide-grid">
-      <div class="guide-card">
-        <h3 class="lang-en">1. Enter a color value</h3>
-        <h3 class="lang-ko">1. 색상 값 입력</h3>
-        <p class="lang-en">Type a HEX, RGB, or HSL value in any field — the other two formats update instantly.</p>
-        <p class="lang-ko">HEX, RGB, HSL 중 어느 필드에나 값을 입력하면 나머지 두 형식이 즉시 업데이트됩니다.</p>
+    <div class="lang-en">
+      <h2 class="guide-title">How to use this tool</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. Paste a color</h3>
+          <p>HEX, a CSS name, rgb(), hsl(), hwb(), oklab() or oklch(), with or without opacity. Every other form appears as you type.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. Look at the two halves</h3>
+          <p>The big box shows white and black text on your color, with the contrast number for each.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. Check it as text</h3>
+          <p>Type the background. If your color is too weak, the page finds the closest shade that is readable.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. Copy</h3>
+          <p>Copy one line, or take the CSS block with a matching text color.</p>
+        </div>
       </div>
-      <div class="guide-card">
-        <h3 class="lang-en">2. Use the color picker</h3>
-        <h3 class="lang-ko">2. 색상 피커 사용</h3>
-        <p class="lang-en">Click the color picker for a visual selection. All three format fields sync automatically.</p>
-        <p class="lang-ko">색상 피커를 클릭해 시각적으로 선택하세요. 세 가지 형식이 자동으로 동기화됩니다.</p>
+    </div>
+    <div class="lang-ko">
+      <h2 class="guide-title">사용 방법</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. 색 넣기</h3>
+          <p>HEX, CSS 이름, rgb(), hsl(), hwb(), oklab(), oklch()를 투명도까지 읽어요. 치는 대로 다른 형식이 나와요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. 두 칸 보기</h3>
+          <p>큰 색 칸에 흰 글자와 검은 글자를 올려 보고, 대비 숫자를 같이 보여 줘요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. 글자색으로 확인하기</h3>
+          <p>배경색을 넣어 보세요. 너무 흐리면 읽히는 색 가운데 가장 가까운 색을 찾아 줘요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. 복사하기</h3>
+          <p>한 줄만 복사하거나, 어울리는 글자색이 든 CSS를 가져가세요.</p>
+        </div>
       </div>
-      <div class="guide-card">
-        <h3 class="lang-en">3. Click a preset swatch</h3>
-        <h3 class="lang-ko">3. 프리셋 클릭</h3>
-        <p class="lang-en">Choose from 8 common web colors to load them instantly into all three format fields.</p>
-        <p class="lang-ko">8가지 대표 웹 색상 중 하나를 클릭하면 모든 형식에 즉시 로드됩니다.</p>
-      </div>
-      <div class="guide-card">
-        <h3 class="lang-en">4. Copy any format</h3>
-        <h3 class="lang-ko">4. 형식 복사</h3>
-        <p class="lang-en">Click the Copy button next to HEX, RGB, or HSL to copy the formatted string to your clipboard.</p>
-        <p class="lang-ko">HEX, RGB, HSL 옆의 복사 버튼을 클릭해 형식화된 문자열을 클립보드에 복사하세요.</p>
-      </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Where the math comes from</h2>
+      <ul>
+        <li>The formulas for HSL, HWB and OKLCH are the ones in <a href="https://www.w3.org/TR/css-color-4/" target="_blank" rel="noopener">CSS Color 4</a>, the W3C standard browsers follow. When a value lands on an exact half, your own browser decides the rounding, so the answer matches what it paints.</li>
+        <li>Contrast = (L1 + 0.05) / (L2 + 0.05), where L1 is the lighter of the two. That is the <a href="https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio" target="_blank" rel="noopener">WCAG 2.2 definition</a>. The number is cut, not rounded, so 4.499 never shows as 4.5.</li>
+        <li>WCAG asks for <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html" target="_blank" rel="noopener">4.5 for normal text and 3 for large text</a>. Large means 24px, or 18.66px (14pt) in bold.</li>
+      </ul>
+      <h3>Where it does not fit</h3>
+      <ul>
+        <li>CSS quietly pulls <code>rgb(300 0 0)</code> back to 255. This page stops and tells you instead.</li>
+        <li>lab(), lch() and color(display-p3 …) are not read. CMYK is not here either: print colors depend on the ink and paper profile.</li>
+        <li>Colors outside sRGB are cut per channel. Another tool may move the color a different way and give another HEX. Even inside sRGB, OKLCH can differ by 1 out of 255 when a value sits almost on a half.</li>
+        <li>Contrast says nothing about thin fonts, photos behind the text or color blindness. Look at the real page too.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>계산식의 근거</h2>
+      <ul>
+        <li>HSL, HWB, OKLCH 식은 브라우저가 따르는 W3C 표준 <a href="https://www.w3.org/TR/css-color-4/" target="_blank" rel="noopener">CSS Color 4</a>의 식이에요. 값이 딱 절반에 걸리면 지금 쓰는 브라우저의 반올림을 그대로 따라서, 화면에 칠해지는 색과 같아요.</li>
+        <li>대비 = (L1 + 0.05) / (L2 + 0.05)이고, 밝은 쪽이 L1이에요. <a href="https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio" target="_blank" rel="noopener">WCAG 2.2의 정의</a>예요. 숫자는 반올림하지 않고 잘라서, 4.499가 4.5로 보이지 않아요.</li>
+        <li>WCAG는 <a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html" target="_blank" rel="noopener">보통 글자 4.5, 큰 글자 3</a>을 요구해요. 큰 글자는 24px, 굵은 글자는 18.66px(14pt)부터예요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>CSS는 <code>rgb(300 0 0)</code>을 말없이 255로 고쳐요. 이 페이지는 멈추고 알려 줘요.</li>
+        <li>lab(), lch(), color(display-p3 …)는 읽지 않아요. CMYK도 없어요. 인쇄 색은 잉크와 종이 프로파일에 따라 달라져요.</li>
+        <li>sRGB 밖의 색은 채널마다 잘라요. 다른 방법으로 옮기는 도구는 다른 HEX를 줄 수 있어요. sRGB 안에서도 OKLCH 값이 거의 절반에 걸리면 255단계 중 1만큼 다를 수 있어요.</li>
+        <li>대비 숫자는 가는 글꼴, 글자 뒤의 사진, 색각 차이까지 말해 주지 않아요. 실제 화면도 꼭 보세요.</li>
+      </ul>
     </div>
   </section>
 
   <section class="faq">
     <div class="lang-en">
       <h2 class="faq-title">Frequently Asked Questions</h2>
-      
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>What's the difference between HEX, RGB, and HSL?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">HEX is a hexadecimal notation widely used in CSS (e.g. <code>#ff0000</code>). RGB specifies the red, green, and blue channels as numbers from 0 to 255. HSL stands for Hue, Saturation, and Lightness — it's more intuitive for designers because you can shift the hue or adjust brightness independently.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Why use HSL over HEX or RGB?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">HSL is easier to reason about. Want a lighter shade? Increase L. Want a more muted tone? Lower S. Shifting the hue to a complementary color is as simple as adding 180 to H — without touching saturation or lightness at all.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Does this tool support alpha / opacity?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Not currently. This tool handles fully opaque RGB colors only. Support for RGBA and HSLA formats is planned for a future update.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Are the conversions exact?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">HEX ↔ RGB conversion is lossless. HSL is shown with one decimal, because whole numbers cannot tell all 16.7 million colours apart. With one decimal, HEX → HSL → HEX gives back the original HEX. If another tool rounds HSL to whole numbers, a channel can move by up to 5 steps.</div>
-        </div>
-      
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What's the difference between HEX, RGB, and HSL?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">They are three ways to write the same screen color. HEX and RGB give the amount of red, green and blue: <code>#ff0000</code> is <code>rgb(255 0 0)</code>. HSL gives the hue as an angle, then how strong and how light it is, so it is easier to change by hand.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What is OKLCH, and when should I use it?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">OKLCH also has lightness, strength and hue, but equal steps look equal to the eye. In HSL, yellow and blue with the same L look very different in brightness. OKLCH is handy for building a set of shades. It can also write colors that HEX cannot.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Does this tool support alpha / opacity?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Yes. Use <code>#6366f180</code>, <code>rgb(99 102 241 / 50%)</code>, <code>hsla(239, 84%, 67%, 0.5)</code> and so on. Two HEX digits have only 256 steps, so 50% becomes 80, which is really 50.2%.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Are the conversions exact?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">HEX and RGB hold the same numbers, so nothing is lost. For HSL, HWB and OKLCH the page writes the shortest form that turns back into the same HEX. When whole numbers would give another color, it says so.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Why does my HSL give a different HEX in another tool?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Because of rounding. <code>hsl(210, 100%, 50%)</code> has a green value of exactly 127.5. Chrome rounds it up to 128, so it is <code>#0080ff</code>. Some tools cut it down to <code>#007fff</code>. This page rounds the way your browser does.</div>
+      </div>
     </div>
-
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
-      
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>HEX, RGB, HSL의 차이는 무엇인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">HEX는 CSS에서 널리 사용되는 16진수 표기법입니다 (예: <code>#ff0000</code>). RGB는 빨강, 초록, 파랑 채널을 0~255 숫자로 지정합니다. HSL은 색상(Hue), 채도(Saturation), 밝기(Lightness)의 약자로, 색조나 밝기를 독립적으로 조정할 수 있어 디자이너에게 직관적입니다.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>HEX나 RGB 대신 HSL을 쓰는 이유는?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">HSL은 직관적입니다. 더 밝은 색을 원하면 L을 높이고, 채도를 낮추려면 S를 줄이면 됩니다. 보색으로 이동하려면 H에 180만 더하면 되며 채도나 밝기를 건드릴 필요가 없습니다.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>투명도(알파)를 지원하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">현재는 지원하지 않습니다. 이 툴은 불투명한 RGB 색상만 처리합니다. RGBA 및 HSLA 형식 지원은 향후 업데이트에서 추가될 예정입니다.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>변환 결과가 정확한가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">HEX ↔ RGB 변환은 손실 없이 정확합니다. HSL은 소수 한 자리까지 보여 줘요. 정수로는 1,670만 가지 색을 모두 구분할 수 없기 때문이에요. 소수 한 자리면 HEX → HSL → HEX로 바꿔도 원래 HEX가 그대로 나와요. 다른 도구가 HSL을 정수로 반올림하면 채널 값이 5까지 달라질 수 있어요.</div>
-        </div>
-      
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>HEX, RGB, HSL의 차이는 무엇인가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">같은 화면 색을 적는 세 가지 방법이에요. HEX와 RGB는 빨강·초록·파랑의 양이에요. <code>#ff0000</code>과 <code>rgb(255 0 0)</code>은 같아요. HSL은 색상을 각도로, 그다음 진하기와 밝기를 적어서 손으로 바꾸기 쉬워요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>OKLCH는 무엇이고 언제 쓰나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">OKLCH도 밝기·진하기·색상으로 적지만, 같은 만큼 바꾸면 눈에도 같은 만큼 달라 보여요. HSL에서는 L이 같아도 노랑과 파랑의 밝기가 아주 달라 보여요. 한 색에서 밝기별 색을 여러 개 만들 때 편하고, HEX로 못 적는 색도 적을 수 있어요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>투명도(알파)를 지원하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">네. <code>#6366f180</code>, <code>rgb(99 102 241 / 50%)</code>, <code>hsla(239, 84%, 67%, 0.5)</code>처럼 넣으면 돼요. HEX 두 자리는 256단계뿐이라 50%는 80이 되고, 실제로는 50.2%예요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>변환 결과가 정확한가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">HEX와 RGB는 같은 숫자라서 잃는 것이 없어요. HSL, HWB, OKLCH는 같은 HEX로 되돌아오는 가장 짧은 값을 적어요. 정수로 줄이면 다른 색이 될 때는 그렇다고 알려 줘요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>다른 도구에서는 왜 같은 HSL이 다른 HEX로 나오나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">반올림 때문이에요. <code>hsl(210, 100%, 50%)</code>의 초록 값은 딱 127.5예요. Chrome은 128로 올려서 <code>#0080ff</code>가 되고, 버리는 도구에서는 <code>#007fff</code>가 돼요. 이 페이지는 지금 쓰는 브라우저와 똑같이 반올림해요.</div>
+      </div>
     </div>
   </section>
 
@@ -340,10 +381,6 @@
   <script>
     window.SF_PAGE_I18N = {
       en: {
-        x_bad_hex: "HEX needs 3 or 6 digits from 0-9 and A-F, such as #6366f1.",
-        x_bad_alpha: "This HEX has an alpha part (4 or 8 digits). This tool handles solid colours only, so use 3 or 6 digits.",
-        x_bad_rgb: "R, G and B go from 0 to 255.",
-        x_bad_hsl: "H goes from 0 to 360, S and L from 0 to 100.",
         cat_converters: "Converters & Encoders",
         more_tools: "More converters",
         all_in_cat: "All Converters & Encoders tools",
@@ -353,20 +390,68 @@
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
         nav_back: "← All Tools",
-        vultr_label: "Sponsor", vultr_title: "Get started on Vultr",
+        vultr_label: "Sponsor",
+        vultr_title: "Get started on Vultr",
         vultr_sub: "Get $300 free credit — valid for 30 days",
         vultr_cta: "Claim your credit →",
         footer_copy: "© 2026 StackFreeks",
-        copy: "Copy", copied: "Copied!",
-        hex_label: "HEX", rgb_label: "RGB", hsl_label: "HSL",
-        preview_label: "Color Preview",
-        x_color_picker: "Color Picker"
+        l_col: "Color, in any CSS form",
+        l_pick: "Pick a color",
+        cp: "Copy",
+        cp_big: "Copy {t}",
+        h_forms: "The same color, every way",
+        l_old: "Write rgb() and hsl() with commas, for old code",
+        h_con: "Can people read it as text?",
+        l_bg: "Background behind it",
+        s_big: "Large title text",
+        s_small: "Normal text, the size of this line.",
+        h_tune: "Change it a little",
+        p_tune: "The box at the top changes with it.",
+        h_css: "Put it in your CSS",
+        p_css: "Paste it at the top of your stylesheet. Then write background: var(--brand); color: var(--on-brand);",
+        cp_css: "Copy CSS",
+        on_w: "White text",
+        on_b: "Black text",
+        v_ok: "fine for any text",
+        v_big: "large text only",
+        v_no: "too weak",
+        sub_name: "CSS name: {n}",
+        sub_a: "{p}% opaque. Shown over the background color below ({b}).",
+        same: "exactly as you typed",
+        rnd: "Whole numbers would give {h}, a different color.",
+        gamut: "This color is outside sRGB, the range that HEX, RGB, HSL and HWB can write. Those lines show the nearest value after cutting each channel to 0-255, which is what a normal screen shows. Only the line you typed keeps the full color.",
+        c_r: "Red",
+        c_g: "Green",
+        c_b: "Blue",
+        c_h: "Hue",
+        c_s: "Saturation",
+        c_l: "Lightness",
+        c_a: "Opacity %",
+        e_empty: "Type a color, such as #6366f1 or tomato.",
+        e_hexch: "\"{x}\" is not a HEX digit. Use 0-9 and A-F.",
+        e_hexn: "This HEX has {n} digits. It needs 3 or 6, or 4 or 8 with opacity.",
+        e_name: "\"{x}\" is not a CSS color name or a form this page reads. Try HEX, rgb(), hsl(), hwb(), oklab() or oklch().",
+        e_close: "The closing bracket ) is missing.",
+        e_count: "{f}() needs 3 values, and this has {n}. Example: {e}",
+        e_comma: "{f}() is written with spaces, not commas. Example: {e}",
+        e_num: "\"{x}\" is not a number {f}() can use here.",
+        e_pct: "With commas, write S and L with a % sign: hsl(210, 100%, 50%)",
+        e_mix: "With commas, use either three numbers or three percentages.",
+        e_range: "{n} is {x}, but it goes from {a} to {b}.",
+        e_blank: "{n}: type a number from {a} to {b}.",
+        n_alpha: "Opacity",
+        e_solid: "Use a solid color for the background, without opacity.",
+        ratio: "{r} to 1",
+        k_aa: "Normal text (AA, 4.5 or more)",
+        k_big: "Large text, icons and borders (AA, 3 or more)",
+        k_aaa: "Normal text, stricter (AAA, 7 or more)",
+        pass: "passes",
+        fails: "fails",
+        fix: "Closest shade that passes 4.5:",
+        fix_use: "Use {h}",
+        fix_a: "See-through colors change with what is behind them, so no other shade is suggested."
       },
       ko: {
-        x_bad_hex: "HEX는 0~9, A~F 글자 3개나 6개로 적어 주세요. 예: #6366f1",
-        x_bad_alpha: "투명도가 들어간 HEX(4자리·8자리)예요. 이 도구는 불투명한 색만 다루니 3자리나 6자리로 적어 주세요.",
-        x_bad_rgb: "R·G·B는 0~255로 적어 주세요.",
-        x_bad_hsl: "H는 0~360, S와 L은 0~100으로 적어 주세요.",
         cat_converters: "변환 & 인코딩",
         more_tools: "변환 툴 더 보기",
         all_in_cat: "변환 & 인코딩 전체",
@@ -376,285 +461,304 @@
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
         nav_back: "← 전체 툴",
-        vultr_label: "스폰서", vultr_title: "Vultr로 시작하세요",
+        vultr_label: "스폰서",
+        vultr_title: "Vultr로 시작하세요",
         vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)",
         vultr_cta: "크레딧 받기 →",
         footer_copy: "© 2026 StackFreeks",
-        copy: "복사", copied: "복사됨!",
-        hex_label: "HEX", rgb_label: "RGB", hsl_label: "HSL",
-        preview_label: "색상 미리보기",
-        x_color_picker: "색상 선택기"
+        l_col: "CSS 색 (아무 형식이나)",
+        l_pick: "색 고르기",
+        cp: "복사",
+        cp_big: "{t} 복사",
+        h_forms: "같은 색을 여러 형식으로",
+        l_old: "rgb()와 hsl()을 쉼표로 적기(옛 코드용)",
+        h_con: "글자색으로 써도 읽힐까요?",
+        l_bg: "뒤에 깔리는 배경색",
+        s_big: "큰 제목 글자",
+        s_small: "이 줄만 한 보통 글자예요.",
+        h_tune: "조금씩 바꾸기",
+        p_tune: "맨 위 칸도 같이 바뀌어요.",
+        h_css: "CSS에 넣기",
+        p_css: "스타일시트 맨 위에 붙이고, background: var(--brand); color: var(--on-brand); 로 쓰세요.",
+        cp_css: "CSS 복사",
+        on_w: "흰 글자",
+        on_b: "검은 글자",
+        v_ok: "어떤 글자든 괜찮아요",
+        v_big: "큰 글자만 괜찮아요",
+        v_no: "너무 흐려요",
+        sub_name: "CSS 이름: {n}",
+        sub_a: "불투명도 {p}%. 아래 배경색({b}) 위에 놓은 모습이에요.",
+        same: "넣은 그대로",
+        rnd: "정수로 줄이면 {h}, 다른 색이 돼요.",
+        gamut: "HEX·RGB·HSL·HWB로는 적을 수 없는, sRGB 밖의 색이에요. 그 줄들은 채널마다 0~255로 잘라 낸 값이고, 보통 화면에 보이는 색이에요. 넣은 줄만 원래 색을 그대로 담고 있어요.",
+        c_r: "빨강 R",
+        c_g: "초록 G",
+        c_b: "파랑 B",
+        c_h: "색상 H",
+        c_s: "채도 S",
+        c_l: "밝기 L",
+        c_a: "불투명도 %",
+        e_empty: "색을 넣어 주세요. 예: #6366f1, tomato",
+        e_hexch: "\"{x}\"는 HEX에 쓸 수 없어요. 0~9와 A~F만 써 주세요.",
+        e_hexn: "HEX가 {n}자리예요. 3자리나 6자리, 투명도가 있으면 4자리나 8자리로 적어 주세요.",
+        e_name: "\"{x}\"는 CSS 색 이름이 아니거나 여기서 읽지 못하는 형식이에요. HEX, rgb(), hsl(), hwb(), oklab(), oklch()로 적어 주세요.",
+        e_close: "닫는 괄호 )가 빠졌어요.",
+        e_count: "{f}()에는 값이 3개 필요한데 {n}개예요. 예: {e}",
+        e_comma: "{f}()는 쉼표 대신 빈칸으로 적어요. 예: {e}",
+        e_num: "\"{x}\"는 {f}()의 이 자리에 쓸 수 없는 값이에요.",
+        e_pct: "쉼표로 적을 때는 S와 L에 %를 붙여 주세요. 예: hsl(210, 100%, 50%)",
+        e_mix: "쉼표로 적을 때는 숫자 3개나 퍼센트 3개로 맞춰 주세요.",
+        e_range: "{n} 값이 {x}예요. {a}~{b}로 적어 주세요.",
+        e_blank: "{n}: {a}~{b} 사이 숫자를 넣어 주세요.",
+        n_alpha: "불투명도",
+        e_solid: "배경에는 투명도가 없는 색을 넣어 주세요.",
+        ratio: "{r} 대 1",
+        k_aa: "보통 글자(AA, 4.5 이상)",
+        k_big: "큰 글자·아이콘·테두리(AA, 3 이상)",
+        k_aaa: "보통 글자, 더 엄격한 기준(AAA, 7 이상)",
+        pass: "통과",
+        fails: "모자라요",
+        fix: "4.5를 넘는 가장 가까운 색:",
+        fix_use: "{h} 쓰기",
+        fix_a: "비치는 색은 뒤에 있는 것에 따라 달라져서 다른 색을 권하지 않아요."
       }
     };
   </script>
-
-  <script>
-    // ── Conversion helpers ──────────────────────────────────────────────────
-
-    function hexToRgb(hex) {
-      hex = hex.replace(/^#/, '');
-      if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
-      if (!/^[0-9a-f]{6}$/i.test(hex)) return null;
-      const n = parseInt(hex, 16);
-      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-    }
-
-    function rgbToHex(r, g, b) {
-      return '#' +
-        r.toString(16).padStart(2, '0') +
-        g.toString(16).padStart(2, '0') +
-        b.toString(16).padStart(2, '0');
-    }
-
-    function rgbToHsl(r, g, b) {
-      r /= 255; g /= 255; b /= 255;
-      const max = Math.max(r, g, b), min = Math.min(r, g, b);
-      let h, s;
-      const l = (max + min) / 2;
-      if (max === min) {
-        h = s = 0;
-      } else {
-        const d = max - min;
-        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-        switch (max) {
-          case r: h = ((g - b) / d + (g < b ? 6 : 0)) / 6; break;
-          case g: h = ((b - r) / d + 2) / 6; break;
-          case b: h = ((r - g) / d + 4) / 6; break;
-        }
-      }
-      return {
-        // One decimal, so that converting back gives the same HEX
-        h: Math.round(h * 3600) / 10 % 360,
-        s: Math.round(s * 1000) / 10,
-        l: Math.round(l * 1000) / 10
-      };
-    }
-
-    function hslToRgb(h, s, l) {
-      h /= 360; s /= 100; l /= 100;
-      let r, g, b;
-      if (s === 0) {
-        r = g = b = l;
-      } else {
-        function hue2rgb(p, q, t) {
-          if (t < 0) t += 1;
-          if (t > 1) t -= 1;
-          if (t < 1 / 6) return p + (q - p) * 6 * t;
-          if (t < 1 / 2) return q;
-          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-          return p;
-        }
-        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-        const p = 2 * l - q;
-        r = hue2rgb(p, q, h + 1 / 3);
-        g = hue2rgb(p, q, h);
-        b = hue2rgb(p, q, h - 1 / 3);
-      }
-      return {
-        // 1e-9: 127.5 must round up even when the float is 127.49999999999997
-        r: Math.round(r * 255 + 1e-9),
-        g: Math.round(g * 255 + 1e-9),
-        b: Math.round(b * 255 + 1e-9)
-      };
-    }
-
-    // ── DOM refs ────────────────────────────────────────────────────────────
-    const hexInput   = document.getElementById('hexInput');
-    const rInput     = document.getElementById('rInput');
-    const gInput     = document.getElementById('gInput');
-    const bInput     = document.getElementById('bInput');
-    const hInput     = document.getElementById('hInput');
-    const sInput     = document.getElementById('sInput');
-    const lInput     = document.getElementById('lInput');
-    const picker     = document.getElementById('colorPicker');
-    const swatch     = document.getElementById('colorSwatch');
-    const swatchLbl  = document.getElementById('swatchLabel');
-
-    // Currently resolved hex (always 6-char #rrggbb)
-    let currentHex = '#6366f1';
-    // The HSL shown on screen, copied exactly as shown
-    let currentHsl = { h: 0, s: 0, l: 0 };
-
-    // ── Input check ─────────────────────────────────────────────────────────
-    const errBox = document.getElementById('inErr');
-    function showError(key, bad) {
-      errBox.textContent = key ? sfT(key) : '';
-      errBox.hidden = !key;
-      [hexInput, rInput, gInput, bInput, hInput, sInput, lInput].forEach(el => el.setAttribute('aria-invalid', String(!!bad && bad.includes(el))));
-    }
-    // Numbers of a group, or null (with a message) when one is out of range. An empty box just waits.
-    function readGroup(inputs, maxes, key) {
-      const bad = inputs.filter((el, i) => el.value === '' ? el.validity.badInput : !(Number(el.value) >= 0 && Number(el.value) <= maxes[i]));
-      showError(bad.length ? key : '', bad);
-      return bad.length || inputs.some(el => el.value === '') ? null : inputs.map(el => Number(el.value));
-    }
-
-    // ── Update swatch & picker ──────────────────────────────────────────────
-    function updateSwatch(hex) {
-      swatch.style.backgroundColor = hex;
-      swatchLbl.textContent = hex.toUpperCase();
-      picker.value = hex;
-
-      // Label colour: whichever of white / near-black has the higher WCAG contrast on this swatch
-      const rgb = hexToRgb(hex);
-      if (rgb) {
-        const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-        const L = 0.2126 * lin(rgb.r) + 0.7152 * lin(rgb.g) + 0.0722 * lin(rgb.b);
-        const onWhite = 1.05 / (L + 0.05), onBlack = (L + 0.05) / 0.05; // pure black: max(onWhite, onBlack) >= 4.58 for any colour
-        swatchLbl.style.color = onBlack > onWhite ? '#000000' : '#ffffff';
-      }
-
-      // Update active preset highlight
-      document.querySelectorAll('.preset-swatch').forEach(el => {
-        el.classList.toggle('active', el.title.toLowerCase() === hex.toLowerCase());
-      });
-    }
-
-    // ── Source = HEX ────────────────────────────────────────────────────────
-    function applyHex(hex) {
-      const rgb = hexToRgb(hex);
-      if (!rgb) return false;
-      const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-
-      rInput.value = rgb.r;
-      gInput.value = rgb.g;
-      bInput.value = rgb.b;
-      hInput.value = hsl.h;
-      sInput.value = hsl.s;
-      lInput.value = hsl.l;
-      currentHsl = hsl;
-
-      currentHex = rgbToHex(rgb.r, rgb.g, rgb.b);
-      updateSwatch(currentHex);
-      return true;
-    }
-
-    // ── Source = RGB ─────────────────────────────────────────────────────────
-    function applyRgb(r, g, b) {
-      const hsl = rgbToHsl(r, g, b);
-      const hex = rgbToHex(r, g, b);
-
-      hexInput.value = hex;
-      hInput.value = hsl.h;
-      sInput.value = hsl.s;
-      lInput.value = hsl.l;
-      currentHsl = hsl;
-
-      currentHex = hex;
-      updateSwatch(hex);
-    }
-
-    // ── Source = HSL ─────────────────────────────────────────────────────────
-    function applyHsl(h, s, l) {
-      const rgb = hslToRgb(h, s, l);
-      const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
-
-      hexInput.value = hex;
-      rInput.value = rgb.r;
-      gInput.value = rgb.g;
-      bInput.value = rgb.b;
-      currentHsl = { h, s, l };
-
-      currentHex = hex;
-      updateSwatch(hex);
-    }
-
-    // ── Event listeners ──────────────────────────────────────────────────────
-
-    // Digits after the # (a missing # is fine). Full length and valid: apply. Wrong: say why.
-    function onHex(done) {
-      const d = hexInput.value.trim().replace(/^#/, '');
-      const wrongChar = /[^0-9a-f]/i.test(d);
-      if (!wrongChar && (d.length === 3 || d.length === 6)) {
-        showError('');
-        applyHex(d);
-        if (done) hexInput.value = currentHex;
-      } else if (wrongChar || done || d.length > 6) {
-        showError(!wrongChar && (d.length === 4 || d.length === 8) ? 'x_bad_alpha' : 'x_bad_hex', [hexInput]);
-      } else {
-        showError('');
-      }
-    }
-    hexInput.addEventListener('input', () => onHex(false));
-    hexInput.addEventListener('blur', () => onHex(true));
-
-    [rInput, gInput, bInput].forEach(input => input.addEventListener('input', () => {
-      const v = readGroup([rInput, gInput, bInput], [255, 255, 255], 'x_bad_rgb');
-      if (v) applyRgb(...v.map(Math.round));
-    }));
-    [hInput, sInput, lInput].forEach(input => input.addEventListener('input', () => {
-      const v = readGroup([hInput, sInput, lInput], [360, 100, 100], 'x_bad_hsl');
-      if (v) applyHsl(...v);
-    }));
-
-    picker.addEventListener('input', () => {
-      showError('');
-      applyHex(picker.value);
-      hexInput.value = currentHex;
-    });
-
-    // ── Preset loader ────────────────────────────────────────────────────────
-    function loadPreset(hex) {
-      showError('');
-      applyHex(hex);
-      hexInput.value = currentHex;
-    }
-
-    // ── Copy buttons ─────────────────────────────────────────────────────────
-    function getCopyLabel(key) {
-      const lang = document.body.classList.contains('lang-ko') ? 'ko' : 'en';
-      return (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang] && window.SF_PAGE_I18N[lang][key]) || key;
-    }
-
-    function copyFormat(format) {
-      let text = '';
-      const rgb = hexToRgb(currentHex);
-      const hsl = currentHsl;
-
-      if (format === 'hex') {
-        text = currentHex.toUpperCase();
-      } else if (format === 'rgb' && rgb) {
-        text = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
-      } else if (format === 'hsl' && hsl) {
-        text = `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
-      }
-
-      if (!text) return;
-
-      navigator.clipboard.writeText(text).then(() => {
-        const btnId = { hex: 'copyHex', rgb: 'copyRgb', hsl: 'copyHsl' }[format];
-        const btn = document.getElementById(btnId);
-        const origText = btn.textContent;
-        btn.textContent = getCopyLabel('copied');
-        btn.classList.add('copied');
-        setTimeout(() => {
-          btn.textContent = getCopyLabel('copy');
-          btn.classList.remove('copied');
-        }, 1800);
-      }).catch(() => {
-        // Fallback for older browsers
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      });
-    }
-
-    // ── Init ─────────────────────────────────────────────────────────────────
-    applyHex('#6366f1');
-  </script>
-
   <script src="/shared/i18n.js?v=20261223b"></script>
-
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
-    }
+    (function () {
+      'use strict';
+      const $ = id => document.getElementById(id);
+      const T = (k, v) => sfT(k).replace(/\{(\w+)\}/g, (m, n) => v && n in v ? v[n] : m);
+      const NAMES = {}; // the 148 CSS color names
+      'aliceblue f0f8ff antiquewhite faebd7 aqua 00ffff aquamarine 7fffd4 azure f0ffff beige f5f5dc bisque ffe4c4 black 000000 blanchedalmond ffebcd blue 0000ff blueviolet 8a2be2 brown a52a2a burlywood deb887 cadetblue 5f9ea0 chartreuse 7fff00 chocolate d2691e coral ff7f50 cornflowerblue 6495ed cornsilk fff8dc crimson dc143c cyan 00ffff darkblue 00008b darkcyan 008b8b darkgoldenrod b8860b darkgray a9a9a9 darkgreen 006400 darkgrey a9a9a9 darkkhaki bdb76b darkmagenta 8b008b darkolivegreen 556b2f darkorange ff8c00 darkorchid 9932cc darkred 8b0000 darksalmon e9967a darkseagreen 8fbc8f darkslateblue 483d8b darkslategray 2f4f4f darkslategrey 2f4f4f darkturquoise 00ced1 darkviolet 9400d3 deeppink ff1493 deepskyblue 00bfff dimgray 696969 dimgrey 696969 dodgerblue 1e90ff firebrick b22222 floralwhite fffaf0 forestgreen 228b22 fuchsia ff00ff gainsboro dcdcdc ghostwhite f8f8ff gold ffd700 goldenrod daa520 gray 808080 green 008000 greenyellow adff2f grey 808080 honeydew f0fff0 hotpink ff69b4 indianred cd5c5c indigo 4b0082 ivory fffff0 khaki f0e68c lavender e6e6fa lavenderblush fff0f5 lawngreen 7cfc00 lemonchiffon fffacd lightblue add8e6 lightcoral f08080 lightcyan e0ffff lightgoldenrodyellow fafad2 lightgray d3d3d3 lightgreen 90ee90 lightgrey d3d3d3 lightpink ffb6c1 lightsalmon ffa07a lightseagreen 20b2aa lightskyblue 87cefa lightslategray 778899 lightslategrey 778899 lightsteelblue b0c4de lightyellow ffffe0 lime 00ff00 limegreen 32cd32 linen faf0e6 magenta ff00ff maroon 800000 mediumaquamarine 66cdaa mediumblue 0000cd mediumorchid ba55d3 mediumpurple 9370db mediumseagreen 3cb371 mediumslateblue 7b68ee mediumspringgreen 00fa9a mediumturquoise 48d1cc mediumvioletred c71585 midnightblue 191970 mintcream f5fffa mistyrose ffe4e1 moccasin ffe4b5 navajowhite ffdead navy 000080 oldlace fdf5e6 olive 808000 olivedrab 6b8e23 orange ffa500 orangered ff4500 orchid da70d6 palegoldenrod eee8aa palegreen 98fb98 paleturquoise afeeee palevioletred db7093 papayawhip ffefd5 peachpuff ffdab9 peru cd853f pink ffc0cb plum dda0dd powderblue b0e0e6 purple 800080 rebeccapurple 663399 red ff0000 rosybrown bc8f8f royalblue 4169e1 saddlebrown 8b4513 salmon fa8072 sandybrown f4a460 seagreen 2e8b57 seashell fff5ee sienna a0522d silver c0c0c0 skyblue 87ceeb slateblue 6a5acd slategray 708090 slategrey 708090 snow fffafa springgreen 00ff7f steelblue 4682b4 tan d2b48c teal 008080 thistle d8bfd8 tomato ff6347 turquoise 40e0d0 violet ee82ee wheat f5deb3 white ffffff whitesmoke f5f5f5 yellow ffff00 yellowgreen 9acd32'.split(' ').forEach((x, i, a) => { if (i % 2) NAMES[a[i - 1]] = '#' + x; });
+      const EX = { rgb: 'rgb(99 102 241)', hsl: 'hsl(210 100% 50%)', hwb: 'hwb(210 0% 0%)', oklab: 'oklab(0.6 0.1 -0.1)', oklch: 'oklch(0.7 0.15 180)' };
+      const clip = v => Math.max(0, Math.min(1, v));
+      const byte = v => Math.round(clip(v) * 255 + 1e-9);
+      const cut = (n, d) => String(+n.toFixed(d));
+
+      // ── CSS Color 4 formulas. rgb is 0..1 ──
+      function hslToRgb(h, s, l) { const a = s * Math.min(l, 1 - l); return [0, 8, 4].map(n => { const k = ((n + h / 30) % 12 + 12) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }); }
+      function rgbToHsl([r, g, b]) {
+        const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2;
+        if (!d) return [0, 0, l];
+        const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+        return [h * 60, (mx - l) / Math.min(l, 1 - l), l];
+      }
+      function hwbToRgb(h, w, k) { if (w + k >= 1) { const g = w / (w + k); return [g, g, g]; } return hslToRgb(h, 1, .5).map(v => v * (1 - w - k) + w); }
+      // On an exact half, browsers can land one step up or down. So the browser itself has the last word. The formulas above are the fallback and the check.
+      const probe = document.body.appendChild(document.createElement('i')); probe.hidden = true;
+      const COLOR = /^(?:rgba?\((\d+), (\d+), (\d+)[,)]|color\(srgb (\S+) (\S+) ([^\s)]+))/;
+      function browser(css, rgb) {
+        probe.style.color = ''; probe.style.color = css.startsWith('ok') ? `rgb(from ${css} r g b)` : css;
+        const m = probe.style.color && COLOR.exec(getComputedStyle(probe).color), v = m && (m[1] ? m.slice(1, 4).map(x => x / 255) : m.slice(4).map(Number));
+        return v && v.every(Number.isFinite) ? v : rgb;
+      }
+      const lin = v => { const a = Math.abs(v); return a <= .04045 ? v / 12.92 : Math.sign(v) * Math.pow((a + .055) / 1.055, 2.4); };
+      const gam = v => { const a = Math.abs(v); return a > .0031308 ? Math.sign(v) * (1.055 * Math.pow(a, 1 / 2.4) - .055) : 12.92 * v; };
+      function oklabToRgb(L, a, b) {
+        const l = (L + .3963377773761749 * a + .2158037573099136 * b) ** 3, m = (L - .1055613458156586 * a - .0638541728258133 * b) ** 3, s = (L - .0894841775298119 * a - 1.2914855480194092 * b) ** 3;
+        return [4.0767416360759583 * l - 3.3077115392580629 * m + .2309699031821043 * s, -1.2684379732850315 * l + 2.6097573492876882 * m - .3413193760026570 * s, -.0041960761386756 * l - .7034186179359362 * m + 1.7076146940746117 * s].map(gam);
+      }
+      function rgbToOklch(c) {
+        const [r, g, b] = c.map(lin);
+        const l = Math.cbrt(.4122214694707630 * r + .5363325372617348 * g + .0514459932675022 * b), m = Math.cbrt(.2119034958178252 * r + .6806995506452344 * g + .1073969535369406 * b), s = Math.cbrt(.0883024591900564 * r + .2817188391361215 * g + .6299787016738222 * b);
+        const L = .2104542683093140 * l + .7936177747023054 * m - .0040720430116193 * s, A = 1.9779985324311684 * l - 2.4285922420485799 * m + .4505937096174110 * s, B = .0259040424655478 * l + .7827717124575296 * m - .8086757549230774 * s;
+        const C = Math.hypot(A, B); return C < 1e-4 ? [L, 0, 0] : [L, C, (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+      }
+      const polar = (L, C, h) => oklabToRgb(L, C * Math.cos(h * Math.PI / 180), C * Math.sin(h * Math.PI / 180));
+
+      // ── reading a color. Nothing is corrected silently: what CSS would clamp is an error here ──
+      function parse(raw) {
+        const s = raw.trim(), low = s.toLowerCase(), bad = (k, v) => ({ err: T(k, v) }), short = x => x.length > 24 ? x.slice(0, 24) + '…' : x;
+        if (!s) return bad('e_empty');
+        if (low === 'transparent') return { fn: 'name', rgb: [0, 0, 0], a: 0 };
+        if (Object.hasOwn(NAMES, low)) return Object.assign(parse(NAMES[low]), { fn: 'name' });
+        const fm = /^([a-z]+)\((.*)$/.exec(low);
+        if (!fm) {
+          const d = low.replace(/^#/, ''), x = /[^0-9a-f]/u.exec(d);
+          if (low[0] !== '#' && x) return bad('e_name', { x: short(s) });
+          if (x) return bad('e_hexch', { x: String.fromCodePoint(s.replace(/^#/, '').codePointAt(x.index)) });
+          if (![3, 4, 6, 8].includes(d.length)) return bad('e_hexn', { n: d.length });
+          const h = d.length < 5 ? [...d].map(c => c + c).join('') : d, p = i => parseInt(h.substr(i, 2), 16) / 255;
+          return { fn: 'hex', rgb: [p(0), p(2), p(4)], a: h.length === 8 ? p(6) : 1 };
+        }
+        const fn = fm[1] === 'rgba' ? 'rgb' : fm[1] === 'hsla' ? 'hsl' : fm[1], e = EX[fn];
+        if (!e) return bad('e_name', { x: fm[1] + '()' });
+        if (!fm[2].endsWith(')')) return bad(fm[2].includes(')') ? 'e_name' : 'e_close', { x: short(s) });
+        const body = fm[2].slice(0, -1).trim(), comma = body.includes(',');
+        let t, al;
+        if (comma) {
+          if (fn !== 'rgb' && fn !== 'hsl') return bad('e_comma', { f: fn, e });
+          t = body.split(',').map(x => x.trim()); if (t.length === 4) al = t.pop();
+        } else { const q = body.split('/'); if (q.length > 2) return bad('e_num', { x: '/', f: fn }); t = q[0].trim().split(/\s+/).filter(Boolean); if (q.length === 2) al = q[1].trim(); }
+        if (t.length !== 3) return bad('e_count', { f: fn, n: t.length, e });
+        const NUM = /^([+-]?(?:\d*\.)?\d+(?:e[+-]?\d+)?)(%|deg|grad|rad|turn)?$/;
+        // kind: 'hue', or [lowest, highest, value of 100%, label]
+        const val = (x, kind, label) => {
+          if (x === 'none' && !comma) return { v: 0 };
+          const m = NUM.exec(x), hue = kind === 'hue';
+          if (!m || (hue ? m[2] === '%' : m[2] && m[2] !== '%')) return bad('e_num', { x: short(x) || '…', f: fn });
+          const n = +m[1];
+          if (hue) return { v: n * ({ grad: .9, rad: 180 / Math.PI, turn: 360 }[m[2]] || 1) };
+          const [a, b, full] = kind, pc = m[2] === '%', lo = pc ? a / full * 100 : a, hi = pc ? b / full * 100 : b;
+          if (n < lo || n > hi) return bad('e_range', { n: label, x: short(x), a: lo + (pc ? '%' : ''), b: hi + (pc ? '%' : '') });
+          return { v: pc ? n / 100 * full : n, pc };
+        };
+        const K = {
+          rgb: [[[0, 255, 255], 'R'], [[0, 255, 255], 'G'], [[0, 255, 255], 'B']], hsl: [['hue'], [[0, 100, 100], 'S'], [[0, 100, 100], 'L']], hwb: [['hue'], [[0, 100, 100], 'W'], [[0, 100, 100], 'B']],
+          oklab: [[[0, 1, 1], 'L'], [[-Infinity, Infinity, .4], 'a'], [[-Infinity, Infinity, .4], 'b']], oklch: [[[0, 1, 1], 'L'], [[0, Infinity, .4], 'C'], ['hue']]
+        }[fn];
+        const c = t.map((x, i) => val(x, ...K[i])), er = c.find(x => x.err);
+        if (er) return er;
+        if (comma && fn === 'rgb' && new Set(c.map(x => !!x.pc)).size > 1) return bad('e_mix');
+        if (comma && fn === 'hsl' && !(c[1].pc && c[2].pc)) return bad('e_pct');
+        const A = al === undefined ? { v: 1 } : val(al, [0, 1, 1], sfT('n_alpha'));
+        if (A.err) return A;
+        const [x, y, z] = c.map(q => q.v);
+        const rgb = fn === 'rgb' ? [x / 255, y / 255, z / 255] : fn === 'hsl' ? hslToRgb(x, y / 100, z / 100) : fn === 'hwb' ? hwbToRgb(x, y / 100, z / 100) : fn === 'oklab' ? oklabToRgb(x, y, z) : polar(x, y, z);
+        if (!rgb.every(Number.isFinite)) return bad('e_num', { x: short(t.join(' ')), f: fn });
+        return { fn, rgb: browser(low, rgb), a: A.v, t, hsl: fn === 'hsl' ? [((x % 360) + 360) % 360, y, z] : null, text: s, out: rgb.some(v => v < -5e-4 || v > 1.0005) };
+      }
+
+      // ── writing it: the shortest form that turns back into the same bytes ──
+      const hex2 = n => n.toString(16).padStart(2, '0'), hex = b => '#' + b.map(hex2).join('');
+      const same = (rgb, b) => rgb.every((v, i) => Math.abs(v * 255 - b[i]) < .4); // .4, not .5: safe in browsers that round a little differently
+      function shortest(steps, make, back, b) { for (const d of steps) { const v = make(d); if (same(back(v), b)) return v; } return make(steps[steps.length - 1]); }
+      const D3 = [[0, 0], [1, 1], [2, 2], [3, 3]];
+      const hslOf = b => { const [h, s, l] = rgbToHsl(b.map(v => v / 255)); return shortest(D3, ([p, q]) => [cut(h, p) % 360, +cut(s * 100, q), +cut(l * 100, q)], v => hslToRgb(v[0], v[1] / 100, v[2] / 100), b); };
+      const hwbOf = b => { const c = b.map(v => v / 255), h = rgbToHsl(c)[0]; return shortest(D3, ([p, q]) => [cut(h, p) % 360, +cut(Math.min(...c) * 100, q), +cut((1 - Math.max(...c)) * 100, q)], v => hwbToRgb(v[0], v[1] / 100, v[2] / 100), b); };
+      const lchOf = b => {
+        const back = v => browser(`oklch(${v.join(' ')})`, polar(...v)), want = b.map(v => v / 255); let aim = want, v;
+        for (let i = 0; i < 4; i++) { // the browser's own matrix is a hair off near 0, so aim again by the miss
+          const [L, C, h] = rgbToOklch(aim); v = shortest([[2, 0], [3, 1], [4, 2], [5, 3], [6, 4]], ([p, q]) => [+cut(L, p), +cut(C, p), cut(h, q) % 360], back, b);
+          const got = back(v); if (same(got, b)) return v;
+          aim = aim.map((x, k) => x + want[k] - got[k]);
+        }
+        return v;
+      };
+      function alpha(a) { for (const d of [2, 3]) if (byte(+a.toFixed(d)) === byte(a)) return cut(a, d); return cut(a, 4); }
+      function write(fn, v, a) {
+        const u = fn === 'hsl' || fn === 'hwb' ? [v[0], v[1] + '%', v[2] + '%'] : v;
+        if ($('old').checked && (fn === 'rgb' || fn === 'hsl')) return a < 1 ? `${fn}a(${u.join(', ')}, ${alpha(a)})` : `${fn}(${u.join(', ')})`;
+        return `${fn}(${u.join(' ')}${a < 1 ? ' / ' + alpha(a) : ''})`;
+      }
+
+      // ── contrast, WCAG 2.2 ──
+      const lum = b => { const [r, g, l] = b.map(v => lin(v / 255)); return .2126 * r + .7152 * g + .0722 * l; };
+      const con = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+      const two = n => (Math.floor(n * 100 + 1e-9) / 100).toFixed(2);
+      function closest(b, bg) {
+        const [L, C, h] = rgbToOklch(b.map(v => v / 255));
+        for (let i = 1; i <= 500; i++) for (const s of [-1, 1]) {
+          const l = L + s * i * .002; if (l < -.002 || l > 1.002) continue;
+          let c = C, r; const k = clip(l);
+          do { r = polar(k, c, h); c = c > .002 ? c * .97 : 0; } while (r.some(v => v < -.002 || v > 1.002) && c);
+          if (!c && r.some(v => v < -.002 || v > 1.002)) r = polar(k, 0, h);
+          const o = r.map(byte); if (con(o, bg) >= 4.5) return o;
+        }
+        return con([0, 0, 0], bg) >= 4.5 ? [0, 0, 0] : [255, 255, 255];
+      }
+
+      let cur = null, bigText = '';
+      const TUNE = [['r', 255], ['g', 255], ['b', 255], ['h', 360], ['s', 100], ['l', 100], ['a', 100]];
+      function fail(input, box, msg) { box.textContent = msg || ''; box.hidden = !msg; input.setAttribute('aria-invalid', String(!!msg)); }
+      function el(tag, text, cls) { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
+
+      function render(from) {
+        const p = parse($('col').value), g = parse($('bg').value), text = $('col').value.trim();
+        fail($('col'), $('e-col'), p.err);
+        fail($('bg'), $('e-bg'), g.err || (g.a < 1 ? sfT('e_solid') : ''));
+        const bgOk = !g.err && g.a === 1, bg = bgOk ? g.rgb.map(byte) : [255, 255, 255];
+        cur = p.err ? null : p;
+        $('cp').disabled = $('cpSnip').disabled = !cur;
+        document.querySelectorAll('#eg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === text)));
+        ['rows', 'sub', 'checks', 'fix', 'ratio', 'snip'].forEach(i => { $(i).textContent = ''; });
+        $('gamut').hidden = !(cur && cur.out); $('gamut').textContent = sfT('gamut'); $('see').hidden = true; $('sw').classList.toggle('none', !cur); $('snip').hidden = !cur;
+        if (!cur) {
+          $('big').textContent = '—'; ['rW', 'rB', 'vW', 'vB'].forEach(i => { $(i).textContent = ''; }); $('try').hidden = true; $('cp').textContent = sfT('cp'); SFTool.set('', '—', false);
+          TUNE.forEach(([k]) => { if (from !== 't-' + k) $('t-' + k).value = ''; }); return;
+        }
+        const b = p.rgb.map(byte), a = p.a, solid = b.map((v, i) => Math.round(v * a + bg[i] * (1 - a))), hx = hex(b) + (a < 1 ? hex2(byte(a)) : '');
+        const hsl = hslOf(b), typed = fn => p.fn === fn;
+
+        // the forms, each with its own copy button
+        const list = [['HEX', typed('hex') ? text : hx, typed('hex')], ['RGB', typed('rgb') ? text : write('rgb', b, a), typed('rgb')], ['HSL', typed('hsl') ? text : write('hsl', hsl, a), typed('hsl')], ['HWB', typed('hwb') ? text : write('hwb', hwbOf(b), a), typed('hwb')], ['OKLCH', typed('oklch') ? text : write('oklch', lchOf(b), a), typed('oklch')]];
+        if (typed('oklab')) list.push(['OKLab', text, true]);
+        list.forEach(([k, v, own]) => {
+          const d = el('div'), c = el('button', sfT('cp'), 'plain'); c.type = 'button'; c.setAttribute('aria-label', sfT('cp') + ' ' + k); c.addEventListener('click', () => SFTool.copy(c, v));
+          d.append(el('span', k), el('b', v), c);
+          let say = own ? sfT('same') : '';
+          if (k === 'HSL' && !own) { const w = rgbToHsl(b.map(x => x / 255)), r = hslToRgb(Math.round(w[0]), Math.round(w[1] * 100) / 100, Math.round(w[2] * 100) / 100).map(byte); if (hex(r) !== hex(b)) say = T('rnd', { h: hex(r) }); }
+          if (say) d.append(el('small', say)); $('rows').append(d);
+        });
+
+        bigText = typed('hex') ? list[1][1] : hx;
+        $('big').textContent = bigText; $('cp').textContent = T('cp_big', { t: typed('hex') ? 'RGB' : 'HEX' });
+        SFTool.set(text, bigText, true);
+        const name = a === 1 && Object.keys(NAMES).find(n => NAMES[n] === hex(b));
+        $('sub').textContent = [name && p.fn !== 'name' ? T('sub_name', { n: name }) : '', a < 1 ? T('sub_a', { p: cut(a * 100, 1), b: bgOk ? $('bg').value.trim() : '#ffffff' }) : ''].filter(Boolean).join('. ');
+        $('sw').style.setProperty('--c', hex(solid)); $('see').hidden = a >= 1; $('sw').style.setProperty('--p', hex(b) + hex2(byte(a)));
+        const w = con([255, 255, 255], solid), k = con([0, 0, 0], solid), v = r => sfT(r >= 4.5 ? 'v_ok' : r >= 3 ? 'v_big' : 'v_no');
+        $('rW').textContent = two(w); $('rB').textContent = two(k); $('vW').textContent = `${sfT('on_w')}: ${v(w)}`; $('vB').textContent = `${sfT('on_b')}: ${v(k)}`;
+        $('pick').value = hex(b);
+
+        // as text on the chosen background
+        $('try').hidden = !bgOk;
+        let good = null;
+        if (bgOk) {
+          $('try').style.setProperty('--b', hex(bg)); $('try').style.setProperty('--c', hex(solid));
+          const r = con(solid, bg); $('ratio').textContent = T('ratio', { r: two(r) });
+          [['k_aa', 4.5], ['k_big', 3], ['k_aaa', 7]].forEach(([key, n]) => {
+            const li = el('li', null, r >= n ? 'ok' : 'no'); li.innerHTML = `<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-${r >= n ? 'circle-check' : 'circle-x'}"/></svg>`;
+            li.append(el('span', `${sfT(key)}: ${sfT(r >= n ? 'pass' : 'fails')}`)); $('checks').append(li);
+          });
+          if (r < 4.5 && a < 1) { const n = el('p', sfT('fix_a')); n.style.marginTop = '10px'; $('fix').append(n); }
+          else if (r < 4.5) {
+            good = hex(closest(solid, bg)); const n = el('p', sfT('fix') + ' '); n.style.marginTop = '10px'; const i = el('i'); i.style.setProperty('--c', good);
+            const u = el('button', null, 'plain'); u.type = 'button'; u.append(i, T('fix_use', { h: good })); u.addEventListener('click', () => { $('col').value = good; render(); });
+            const d = el('div', null, 'acts'); d.append(u); $('fix').append(n, d);
+          }
+        }
+        const on = w > k ? '#ffffff' : '#000000';
+        $('snip').textContent = `:root {\n  --brand: ${p.out ? text : hx};\n  --on-brand: ${on}; /* ${two(Math.max(w, k))}:1${a < 1 ? ' over ' + hex(bg) : ''} */${good ? `\n  --brand-text: ${good}; /* for text on ${hex(bg)}, ${two(con(parse(good).rgb.map(byte), bg))}:1 */` : ''}\n}`;
+
+        const t = p.hsl ? p.hsl : hsl, now = { r: b[0], g: b[1], b: b[2], h: +cut(t[0], 3), s: +cut(t[1], 3), l: +cut(t[2], 3), a: +cut(+alpha(a) * 100, 2) };
+        TUNE.forEach(([c]) => { if (from !== 't-' + c) $('t-' + c).value = now[c]; if (from !== 's-' + c) $('s-' + c).value = now[c]; $('e-' + c).hidden = true; $('t-' + c).setAttribute('aria-invalid', 'false'); });
+      }
+
+      // ── sliders and number boxes write a new color into the top box ──
+      function tune(id) {
+        const k = id.slice(2), e = $('e-' + k), n = $(id), max = TUNE.find(t => t[0] === k)[1], x = n.value;
+        if (x === '' || !(+x >= 0 && +x <= max)) { cur = null; const v = x; $('col').value = ''; render(id); fail($('col'), $('e-col'), ''); n.value = v; fail(n, e, T(x === '' ? 'e_blank' : 'e_range', { n: sfT('c_' + k), x, a: 0, b: max })); return; }
+        if (!cur) { const o = last; if (!o) return; $('col').value = o; cur = parse(o); }
+        const b = cur.rgb.map(byte), h = cur.hsl || hslOf(b), at = q => (q < 100 ? ` / ${q}%` : ''), pc = +cut(+alpha(cur.a) * 100, 2);
+        if (k === 'a') $('col').value = cur.t ? `${cur.fn}(${cur.t.join(' ')}${at(+x)})` : `rgb(${b.join(' ')}${at(+x)})`;
+        else if ('rgb'.includes(k)) { b['rgb'.indexOf(k)] = +x; $('col').value = `rgb(${b.join(' ')}${at(pc)})`; }
+        else { const v = h.map(q => +cut(q, 3)); v['hsl'.indexOf(k)] = +x; $('col').value = `hsl(${v[0]} ${v[1]}% ${v[2]}%${at(pc)})`; }
+        render(id); last = $('col').value;
+      }
+      let last = '';
+      TUNE.forEach(([k, max]) => {
+        const l = el('label'), s = el('input'), n = el('input'), e = el('p', null, 'err');
+        l.htmlFor = 't-' + k; l.dataset.i18n = 'c_' + k; l.textContent = sfT('c_' + k);
+        s.type = 'range'; s.id = 's-' + k; n.type = 'number'; n.id = 't-' + k; n.setAttribute('aria-describedby', 'e-' + k); e.id = 'e-' + k; e.hidden = true; e.setAttribute('role', 'alert');
+        [s, n].forEach(i => { i.min = 0; i.max = max; i.step = i === s || 'rgb'.includes(k) ? 1 : 'any'; i.addEventListener('input', () => tune(i.id)); }); s.dataset.i18nAria = 'c_' + k; s.setAttribute('aria-label', sfT('c_' + k));
+        $('tuneRows').append(l, s, n, e);
+      });
+
+      $('col').addEventListener('input', () => { render(); if (cur) last = $('col').value; });
+      $('bg').addEventListener('input', () => render()); $('old').addEventListener('change', () => render());
+      $('pick').addEventListener('input', () => { $('col').value = $('pick').value; render(); last = $('col').value; });
+      $('eg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('col').value = b.dataset.v; render(); last = b.dataset.v; } });
+      $('cp').addEventListener('click', e => SFTool.copy(e.currentTarget, cur && bigText));
+      $('cpSnip').addEventListener('click', e => SFTool.copy(e.currentTarget, $('snip').textContent));
+      SFTool.bar({ watch: '#big', text: sfT('cp'), copy: () => cur && bigText });
+      render(); last = $('col').value;
+      document.addEventListener('sfLangChanged', () => render());
+    })();
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
