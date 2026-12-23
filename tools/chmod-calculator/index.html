@@ -30,72 +30,69 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Chmod Calculator — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
-    .output-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-    @media (max-width: 640px) {
-      .output-row { grid-template-columns: 1fr; }
+    .tool { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 8px; }
+    .box { min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+    .box h2 { margin-bottom: 10px; font-size: var(--fs-l); }
+    #top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 12px 28px; }
+    #top > * { min-width: 0; }
+    #top .eg-row { grid-column: 1 / -1; margin: 0; }
+    #right { grid-column: 2; grid-row: 2 / span 2; }
+    #where { grid-column: 1; }
+    #where > div { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    #left { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; }
+    .modes { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 10px; }
+    .modes input { width: 100%; height: 62px; padding: 4px 10px; font-family: var(--font-mono); font-weight: 700; }
+    #octal { --input-fs: 40px; font-size: 40px; }
+    #sym { --input-fs: 24px; font-size: 24px; }
+    .err { color: var(--danger); font-size: var(--fs-s); line-height: 1.5; }
+    .err:empty, .hint:empty, #warn:empty { display: none; }
+    .cmdline { display: flex; align-items: stretch; gap: 8px; }
+    .cmdline pre { flex: 1; min-width: 0; min-height: 44px; margin: 0; padding: 10px 12px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .cmdline .btn { flex: none; height: auto; }
+    #grid { width: 100%; border-collapse: collapse; }
+    #grid th { padding: 0 6px 4px 0; font-size: var(--fs-s); text-align: left; }
+    #grid thead th { text-align: center; color: var(--text-2); }
+    #grid td { padding: 2px; }
+    #grid button { width: 100%; border: 2px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-3); font: 700 16px var(--font-mono); cursor: pointer; }
+    #grid tr.sp button { font-size: 13px; }
+    #grid button[aria-pressed="true"] { border-color: var(--line); background: var(--butter); color: var(--camp-ink); }
+    #grid td.sum { width: 30px; font: 700 20px var(--font-mono); text-align: center; }
+    #means { display: grid; gap: 2px; margin-top: 8px; list-style: none; font-size: var(--fs-s); color: var(--text-2); }
+    #means b { color: var(--text-1); }
+    #tree { display: flex; flex-wrap: wrap; gap: 8px; }
+    #tree div { flex: 1 1 100px; padding: 8px 10px; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); }
+    #tree :is(small, b, code) { display: block; }
+    #tree small { font-size: 13px; }
+    #tree b { font: 700 22px var(--font-mono); }
+    #tree code { padding: 0; border: 0; background: none; font-size: 13px; }
+    #warn { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; overflow-wrap: anywhere; list-style: none; font-size: var(--fs-s); line-height: 1.5; }
+    #warn li { padding: 8px 12px; border: 1px solid var(--danger); border-radius: var(--radius-s); color: var(--danger); }
+    #warn li.soft { border-color: var(--border); color: var(--text-2); }
+    #warn button { padding: 0 6px; border: 0; background: none; color: var(--accent-text); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
+    .pair > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    #where :is(input, select), .pair input { width: 100%; }
+    .hint { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    #umask { max-width: 160px; font-family: var(--font-mono); }
+    .new { font: 700 18px var(--font-mono); white-space: pre-wrap; }
+    @media (max-width: 768px) {
+      #top, .pair { grid-template-columns: minmax(0, 1fr); }
+      #right, #where { grid-column: 1; grid-row: auto; }
+      .box { padding: 14px; }
+      #octal { font-size: 40px !important; }
+      #sym { font-size: 24px !important; }
     }
-    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
-    .tool .card { display: block; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
-    .card-label { font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); margin-bottom: 12px; }
-    .octal-display { font-size: 3rem; --input-fs: 3rem; font-weight: 500; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--text-1); font-family: var(--font-mono); background: transparent; border: none; outline: none; width: 100%; caret-color: var(--accent); }
-    .octal-display::selection { background: var(--accent-strong); color: var(--accent-fg); }
-    .symbolic-display { font-size: 1.6rem; font-weight: 500; letter-spacing: 0.04em; color: var(--text-1); font-family: var(--font-mono); }
-    .sym-r { color: var(--warning); }
-    .sym-w { color: var(--danger); }
-    .sym-x { color: var(--success-fg); }
-    .sym-dash { color: var(--text-3); }
-    .perm-card { margin-bottom: 12px; }
-    .perm-table { width: 100%; border-collapse: collapse; }
-    .perm-table th { font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; padding: 0 0 12px; text-align: center; }
-    .perm-table th:first-child { text-align: left; }
-    .perm-table td { padding: 6px 0; text-align: center; vertical-align: middle; }
-    .perm-table td:first-child { text-align: left; font-size: 12px; font-weight: 500; color: var(--text-2); padding-right: 16px; white-space: nowrap; }
-    .perm-table tr + tr td { border-top: 1px solid var(--border); padding-top: 10px; }
-    .perm-table tr + tr td:first-child { padding-top: 10px; }
-    .special-sep td { border-top: 2px solid var(--border-2) !important; }
-    .perm-cb { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; border: 1px solid var(--border-2); border-radius: 5px; background: var(--surface-2); cursor: pointer; position: relative; transition: background 0.12s, border-color 0.12s; display: inline-block; vertical-align: middle; }
-    .perm-cb:checked { background: var(--accent-strong); border-color: var(--accent-strong); }
-    .perm-cb:checked::after { content: ''; position: absolute; top: 3px; left: 6px; width: 5px; height: 9px; border: 2px solid var(--accent-fg); border-top: none; border-left: none; transform: rotate(45deg); }
-    .perm-cb:hover:not(:checked) { border-color: var(--accent); }
-    .row-label-wrap { display: flex; flex-direction: column; gap: 1px; }
-    .row-label-main { font-size: 12px; font-weight: 500; color: var(--text-2); }
-    .row-label-bits { font-size: 12px; color: var(--text-3); font-family: var(--font-mono); }
-    .cmd-card { margin-bottom: 12px; }
-    .cmd-block { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 12px 16px; }
-    .cmd-text { font-family: var(--font-mono); font-size: 14px; color: var(--text-1); word-break: break-all; }
-    .cmd-kw { color: var(--accent-text); }
-    .cmd-flag { color: var(--warning); }
-    .cmd-num { color: var(--success-fg); }
-    .cmd-filename { color: var(--text-2); }
-    .copy-btn { background: transparent; border: 1px solid var(--border); border-radius: 6px; color: var(--text-3); font-size: 12px; font-weight: 500; padding: 4px 12px; cursor: pointer; font-family: var(--font); transition: border-color 0.15s, color 0.15s; white-space: nowrap; flex-shrink: 0; }
-    .copy-btn:hover { border-color: var(--border-2); color: var(--text-2); }
-    .copy-btn.copied { color: var(--success-fg); border-color: var(--success); }
-    .options-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 12px; }
-    .input-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 160px; }
-    .input-group label { font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; }
-    .input-group input[type="text"] { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-1); padding: 8px 12px; font-size: 13px; font-family: var(--font-mono); outline: none; transition: border-color 0.15s; width: 100%; }
-    .input-group input[type="text"]:focus { border-color: var(--border-2); }
-    .input-group input::placeholder { color: var(--text-3); }
-    .checkbox-group { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
-    .checkbox-group label { font-size: 13px; color: var(--text-2); margin: 0; cursor: pointer; user-select: none; }
-    .toggle-cb { appearance: none; -webkit-appearance: none; width: 16px; height: 16px; border: 1px solid var(--border-2); border-radius: 4px; background: var(--surface-2); cursor: pointer; position: relative; transition: background 0.12s, border-color 0.12s; flex-shrink: 0; }
-    .toggle-cb:checked { background: var(--accent-strong); border-color: var(--accent-strong); }
-    .toggle-cb:checked::after { content: ''; position: absolute; top: 2px; left: 5px; width: 4px; height: 7px; border: 2px solid var(--accent-fg); border-top: none; border-left: none; transform: rotate(45deg); }
-    .presets-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 0; }
-    .preset-btn { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-2); font-size: 12px; font-weight: 500; padding: 6px 14px; cursor: pointer; font-family: var(--font-mono); transition: border-color 0.15s, color 0.15s, background 0.15s; display: flex; align-items: center; gap: 8px; }
-    .preset-btn:hover { border-color: var(--accent); color: var(--text-1); }
-    .preset-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); }
-    .preset-octal { color: var(--text-1); }
-    .preset-label { color: var(--text-3); font-family: var(--font); font-size: 12px; }
-  </style>  <script type="application/ld+json">
+  </style>
+    <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Chmod Calculator","description":"Chmod calculator for Linux file permissions. Convert between symbolic (rwxr-xr-x) and octal (755) notation instantly. Free, no signup.","url":"https://tools.stackfreeks.com/tools/chmod-calculator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does chmod 755 mean?","acceptedAnswer":{"@type":"Answer","text":"chmod 755 sets Owner: read+write+execute (7), Group: read+execute (5), Others: read+execute (5). It is the standard permission for executables and directories that should be publicly readable but only writable by the owner."}},{"@type":"Question","name":"What is the difference between 644 and 755?","acceptedAnswer":{"@type":"Answer","text":"644 is for regular files — the owner can read and write, while group and others can only read. 755 adds execute permission, making it suitable for scripts, binaries, and directories (which require execute permission to be traversed)."}},{"@type":"Question","name":"What is the sticky bit?","acceptedAnswer":{"@type":"Answer","text":"The sticky bit (octal 1000, shown as t in the symbolic notation) restricts file deletion inside a directory to the file's owner, the directory's owner and root. It is commonly used on shared directories like /tmp to prevent users from deleting each other's files."}},{"@type":"Question","name":"How do I apply permissions recursively?","acceptedAnswer":{"@type":"Answer","text":"Enable the Recursive (-R) box below the command. This adds the -R flag so chmod -R 755 dirname applies the permission to the directory and all its contents. Use with caution — recursive chmod can break files that need different permissions."}},{"@type":"Question","name":"What permissions should SSH keys have?","acceptedAnswer":{"@type":"Answer","text":"Private SSH keys ( ~/.ssh/id_rsa ) must be 600 (owner read+write only). The ~/.ssh/ directory should be 700 . Public keys ( authorized_keys ) should be 644 . SSH will refuse to use a private key that is accessible by group or others."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does chmod 755 mean?","acceptedAnswer":{"@type":"Answer","text":"The owner can read, write and run (7). The group and others can read and run (5 and 5). It suits scripts, programs and folders that everyone may use but only the owner may change."}},{"@type":"Question","name":"What is the difference between 644 and 755?","acceptedAnswer":{"@type":"Answer","text":"644 has no execute bit, so it suits normal files. 755 adds it, which scripts and folders need. A folder without the execute bit cannot be opened."}},{"@type":"Question","name":"What is the sticky bit?","acceptedAnswer":{"@type":"Answer","text":"On a folder, it lets only the file's owner, the folder's owner and root delete or rename files inside. /tmp uses it: its mode is 1777."}},{"@type":"Question","name":"How do I apply permissions recursively?","acceptedAnswer":{"@type":"Answer","text":"Set Apply to to a whole tree. Files without x uses find to give folders and files different numbers. Keep programs runnable uses X, which adds the execute bit only to folders and to files that already have one. Plain -R 755 makes every file runnable, and -R 644 locks you out of the folders."}},{"@type":"Question","name":"What permissions should SSH keys have?","acceptedAnswer":{"@type":"Answer","text":"Use 600 for a private key and 700 for the ~/.ssh folder. ssh refuses a private key that group or others can read. For authorized_keys, use 600; others must not be able to write to it. A .pub file can be 644."}},{"@type":"Question","name":"Why is chmod 777 a bad fix?","acceptedAnswer":{"@type":"Answer","text":"It lets every user and every program on the server change the file. If one website is broken into, it can change your files too. Usually the owner is wrong, so use chown and keep 755 or 644."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -124,11 +121,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Chmod Calculator</h1>
-        <p>Calculate Linux file permissions interactively — convert between octal, symbolic, and chmod commands</p>
+        <p>Turn 755 or rwxr-xr-x into a chmod command that is safe to paste.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">Chmod 계산기</div>
-        <p>Linux 파일 권한을 인터랙티브하게 계산 — 8진수, 심볼릭, chmod 명령어 변환</p>
+        <p>755나 rwxr-xr-x를 그대로 붙여 넣을 chmod 명령으로 바꿔요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -138,160 +135,65 @@
     </div>
   </header>
 
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-area">
-      <!-- ADSENSE_SLOT_IN_TOOL -->
-
-      <!-- Output: Octal + Symbolic -->
-      <div class="output-row">
-        <div class="card">
-          <div class="card-label" data-i18n="x_octal">Octal</div>
-          <input
-            id="octal-input"
-            class="octal-display"
-            type="text"
-            maxlength="4"
-            value="644"
-            spellcheck="false"
-            autocomplete="off"
-            aria-label="Octal permission value"
-           data-i18n-aria="x_octal_permission_value"/>
-          <p id="octal-error" role="alert" style="margin:4px 0 0;font-size:12px;color:var(--danger)"></p>
-        </div>
-        <div class="card">
-          <div class="card-label" data-i18n="x_symbolic">Symbolic</div>
-          <div class="symbolic-display" id="symbolic-out" aria-live="polite">rw-r--r--</div>
-        </div>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <section class="box" id="top" aria-label="Permissions" data-i18n-aria="s_perm">
+      <div class="eg-row" id="presets">
+        <button type="button" data-eg="web" data-i18n="g_web">Web file</button>
+        <button type="button" data-eg="script" data-i18n="g_script">Script</button>
+        <button type="button" data-eg="key" data-i18n="g_key">SSH key</button>
+        <button type="button" data-eg="site" data-i18n="g_site">Whole site</button>
+        <button type="button" data-eg="team" data-i18n="g_team">Team folder</button>
+        <button type="button" id="undo" hidden data-i18n="b_undo">Bring back my input</button>
       </div>
-
-      <!-- Command preview -->
-      <div class="card cmd-card">
-        <div class="card-label" data-i18n="x_command">Command</div>
-        <div class="cmd-block">
-          <code class="cmd-text" id="cmd-preview" aria-live="polite">
-            <span class="cmd-kw">chmod</span> <span class="cmd-num" id="cmd-octal">644</span> <span class="cmd-filename" id="cmd-fname">filename</span>
-          </code>
-          <button class="copy-btn" id="copy-btn" onclick="copyCmd()" data-i18n="x_copy">Copy</button>
+      <div id="left">
+        <div class="modes">
+          <input id="octal" type="text" inputmode="numeric" value="644" autocomplete="off" spellcheck="false" aria-describedby="mode-err" aria-label="Octal permission value" data-i18n-aria="s_octal" />
+          <input id="sym" type="text" value="rw-r--r--" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="mode-err" aria-label="Permission in letters" data-i18n-aria="s_letters" />
         </div>
+        <p class="err" id="mode-err" role="alert"></p>
+        <div class="cmdline"><pre id="cmd" aria-live="polite">chmod 644 index.html</pre><button class="btn btn-primary" type="button" id="copy" data-i18n="x_copy">Copy</button></div>
+        <div id="tree" hidden></div>
+        <ul id="warn"></ul>
       </div>
-
-      <!-- Filename + Recursive -->
-      <div class="options-row">
-        <div class="input-group">
-          <label for="filename-input" data-i18n="x_filename_optional">Filename (optional)</label>
-          <input type="text" id="filename-input" placeholder="filename" data-i18n-placeholder="x_filename_ph" autocomplete="off" />
-        </div>
-        <div class="checkbox-group">
-          <input type="checkbox" id="recursive-cb" class="toggle-cb" />
-          <label for="recursive-cb"><span data-i18n="x_recursive_pre">Recursive (</span><code style="font-family:var(--font-mono);font-size:12px;color:var(--text-1);">-R</code><span data-i18n="x_recursive_post">)</span></label>
-        </div>
-      </div>
-
-      <!-- Presets -->
-      <div class="card" style="margin-bottom:12px;">
-        <div class="card-label" data-i18n="x_common_presets">Common Presets</div>
-        <div class="presets-row">
-          <button class="preset-btn" onclick="applyPreset(644)">
-            <span class="preset-octal">644</span>
-            <span class="preset-label" data-i18n="x_standard_file">Standard file</span>
-          </button>
-          <button class="preset-btn" onclick="applyPreset(755)">
-            <span class="preset-octal">755</span>
-            <span class="preset-label" data-i18n="x_executable_dir">Executable / dir</span>
-          </button>
-          <button class="preset-btn" onclick="applyPreset(600)">
-            <span class="preset-octal">600</span>
-            <span class="preset-label" data-i18n="x_private_ssh_key">Private (SSH key)</span>
-          </button>
-          <button class="preset-btn" onclick="applyPreset(700)">
-            <span class="preset-octal">700</span>
-            <span class="preset-label" data-i18n="x_private_executable">Private executable</span>
-          </button>
-          <button class="preset-btn" onclick="applyPreset(777)">
-            <span class="preset-octal">777</span>
-            <span class="preset-label"><span data-i18n="x_full_access">Full access</span> <svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg></span>
-          </button>
-          <button class="preset-btn" onclick="applyPreset(400)">
-            <span class="preset-octal">400</span>
-            <span class="preset-label" data-i18n="x_read_only">Read-only</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Permission grid -->
-      <div class="card perm-card">
-        <div class="card-label" data-i18n="x_permission_bits">Permission Bits</div>
-        <table class="perm-table" aria-label="Permission checkbox grid" data-i18n-aria="x_permission_checkbox_grid">
-          <thead>
-            <tr>
-              <th></th>
-              <th data-i18n="x_read_r_4">Read (r=4)</th>
-              <th data-i18n="x_write_w_2">Write (w=2)</th>
-              <th data-i18n="x_execute_x_1">Execute (x=1)</th>
-            </tr>
-          </thead>
+      <div id="right">
+        <table id="grid" aria-label="Permission grid" data-i18n-aria="s_grid">
+          <thead><tr><td></td><th scope="col" data-i18n="s_read">Read 4</th><th scope="col" data-i18n="s_write">Write 2</th><th scope="col" data-i18n="s_exec">Run 1</th><td></td></tr></thead>
           <tbody>
-            <tr>
-              <td>
-                <div class="row-label-wrap">
-                  <span class="row-label-main" data-i18n="x_owner">Owner</span>
-                  <span class="row-label-bits" id="owner-val">6</span>
-                </div>
-              </td>
-              <td><input type="checkbox" class="perm-cb" id="owner-r" data-group="owner" data-bit="4" aria-label="Owner read"  data-i18n-aria="x_owner_read"/></td>
-              <td><input type="checkbox" class="perm-cb" id="owner-w" data-group="owner" data-bit="2" aria-label="Owner write"  data-i18n-aria="x_owner_write"/></td>
-              <td><input type="checkbox" class="perm-cb" id="owner-x" data-group="owner" data-bit="1" aria-label="Owner execute"  data-i18n-aria="x_owner_execute"/></td>
-            </tr>
-            <tr>
-              <td>
-                <div class="row-label-wrap">
-                  <span class="row-label-main" data-i18n="x_group">Group</span>
-                  <span class="row-label-bits" id="group-val">4</span>
-                </div>
-              </td>
-              <td><input type="checkbox" class="perm-cb" id="group-r" data-group="group" data-bit="4" aria-label="Group read"  data-i18n-aria="x_group_read"/></td>
-              <td><input type="checkbox" class="perm-cb" id="group-w" data-group="group" data-bit="2" aria-label="Group write"  data-i18n-aria="x_group_write"/></td>
-              <td><input type="checkbox" class="perm-cb" id="group-x" data-group="group" data-bit="1" aria-label="Group execute"  data-i18n-aria="x_group_execute"/></td>
-            </tr>
-            <tr>
-              <td>
-                <div class="row-label-wrap">
-                  <span class="row-label-main" data-i18n="x_others">Others</span>
-                  <span class="row-label-bits" id="other-val">4</span>
-                </div>
-              </td>
-              <td><input type="checkbox" class="perm-cb" id="other-r" data-group="other" data-bit="4" aria-label="Others read"  data-i18n-aria="x_others_read"/></td>
-              <td><input type="checkbox" class="perm-cb" id="other-w" data-group="other" data-bit="2" aria-label="Others write"  data-i18n-aria="x_others_write"/></td>
-              <td><input type="checkbox" class="perm-cb" id="other-x" data-group="other" data-bit="1" aria-label="Others execute"  data-i18n-aria="x_others_execute"/></td>
-            </tr>
-            <tr class="special-sep">
-              <td>
-                <div class="row-label-wrap">
-                  <span class="row-label-main" data-i18n="x_special">Special</span>
-                  <span class="row-label-bits" id="special-val" style="color:var(--text-3);">—</span>
-                </div>
-              </td>
-              <td>
-                <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
-                  <input type="checkbox" class="perm-cb" id="sp-suid" data-group="special" data-bit="4" aria-label="Setuid" data-i18n-aria="x_setuid_aria" />
-                  <span style="font-size:12px;color:var(--text-3);">setuid</span>
-                </div>
-              </td>
-              <td>
-                <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
-                  <input type="checkbox" class="perm-cb" id="sp-sgid" data-group="special" data-bit="2" aria-label="Setgid" data-i18n-aria="x_setgid_aria" />
-                  <span style="font-size:12px;color:var(--text-3);">setgid</span>
-                </div>
-              </td>
-              <td>
-                <div style="display:flex;flex-direction:column;align-items:center;gap:3px;">
-                  <input type="checkbox" class="perm-cb" id="sp-sticky" data-group="special" data-bit="1" aria-label="Sticky bit"  data-i18n-aria="x_sticky_bit"/>
-                  <span style="font-size:12px;color:var(--text-3);">sticky</span>
-                </div>
-              </td>
-            </tr>
+            <tr><th scope="row" data-i18n="s_owner">Owner</th><td><button type="button" data-bit="256" aria-pressed="false" aria-label="Owner read" data-i18n-aria="a_or">r</button></td><td><button type="button" data-bit="128" aria-pressed="false" aria-label="Owner write" data-i18n-aria="a_ow">w</button></td><td><button type="button" data-bit="64" aria-pressed="false" aria-label="Owner execute" data-i18n-aria="a_ox">x</button></td><td class="sum" id="sum0"></td></tr>
+            <tr><th scope="row" data-i18n="s_group">Group</th><td><button type="button" data-bit="32" aria-pressed="false" aria-label="Group read" data-i18n-aria="a_gr">r</button></td><td><button type="button" data-bit="16" aria-pressed="false" aria-label="Group write" data-i18n-aria="a_gw">w</button></td><td><button type="button" data-bit="8" aria-pressed="false" aria-label="Group execute" data-i18n-aria="a_gx">x</button></td><td class="sum" id="sum1"></td></tr>
+            <tr><th scope="row" data-i18n="s_others">Others</th><td><button type="button" data-bit="4" aria-pressed="false" aria-label="Others read" data-i18n-aria="a_o2r">r</button></td><td><button type="button" data-bit="2" aria-pressed="false" aria-label="Others write" data-i18n-aria="a_o2w">w</button></td><td><button type="button" data-bit="1" aria-pressed="false" aria-label="Others execute" data-i18n-aria="a_o2x">x</button></td><td class="sum" id="sum2"></td></tr>
+            <tr class="sp"><th scope="row" data-i18n="s_special">Special</th><td><button type="button" data-bit="2048" aria-pressed="false">setuid</button></td><td><button type="button" data-bit="1024" aria-pressed="false">setgid</button></td><td><button type="button" data-bit="512" aria-pressed="false">sticky</button></td><td class="sum" id="sum3"></td></tr>
           </tbody>
         </table>
+        <ul id="means"></ul>
       </div>
+      <div id="where">
+        <div><label for="path" data-i18n="s_path">File or folder</label><input type="text" id="path" value="index.html" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="path-err" /><span class="err" id="path-err" role="alert"></span><span class="hint" id="path-note"></span></div>
+        <div><label for="scope" data-i18n="s_scope">Apply to</label><select id="scope">
+          <option value="file" data-i18n="o_file">One file</option>
+          <option value="dir" data-i18n="o_dir">One folder only</option>
+          <option value="split" data-i18n="o_split">Whole tree, files without x</option>
+          <option value="keep" data-i18n="o_keep">Whole tree, keep programs runnable</option>
+          <option value="all" data-i18n="o_all">Whole tree, same number (-R)</option>
+        </select></div>
+      </div>
+    </section>
+
+    <section class="box steps">
+      <h2 data-i18n="s_undo_t">Before and after</h2>
+      <p class="hint"><span data-i18n="s_before">1. Run this first. It keeps the old permissions.</span> <span id="undo-one" data-i18n="s_undo1">It prints the command that undoes the change. The extra zeros bring back setuid and setgid too.</span><span id="undo-tree" hidden data-i18n="s_undo2">To undo, run setfacl --restore=modes.acl. Both need the acl package.</span></p>
+      <div class="cmdline"><pre id="before"></pre><button class="btn btn-ghost" type="button" id="copy-before" data-i18n="x_copy">Copy</button></div>
+      <p class="hint" data-i18n="s_check">2. After chmod, check the result. In a tree this counts each permission; d is a folder and f is a file.</p>
+      <div class="cmdline"><pre id="check"></pre><button class="btn btn-ghost" type="button" id="copy-check" data-i18n="x_copy">Copy</button></div>
+    </section>
+
+    <section class="box">
+      <h2 data-i18n="s_umask">umask: permissions of new files</h2>
+      <div class="pair">
+        <div><label for="umask">umask</label><input type="text" id="umask" value="022" inputmode="numeric" autocomplete="off" aria-describedby="umask-err" /><span class="err" id="umask-err" role="alert"></span></div>
+        <div><span><span data-i18n="s_newf">New files:</span> <span class="new" id="new-file"></span></span><span><span data-i18n="s_newd">New folders:</span> <span class="new" id="new-dir"></span></span><span class="hint" id="umask-for"></span></div>
+      </div>
+    </section>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -310,109 +212,109 @@
   </section>
 
   <section class="guide">
-    <div class="guide">
-      <div class="lang-en">
-        <h2 class="guide-title">How to Use</h2>
-        <div class="guide-grid">
-          <div class="guide-card">
-            <h3>1. Click checkboxes</h3>
-            <p>Toggle Read, Write, and Execute permissions for Owner, Group, and Others in the permission grid.</p>
-          </div>
-          <div class="guide-card">
-            <h3>2. Or type the octal</h3>
-            <p>Click the large octal number (e.g. 755) and type a new value — the checkboxes update instantly.</p>
-          </div>
-          <div class="guide-card">
-            <h3>3. Use a preset</h3>
-            <p>Select a common permission preset like 644 or 755 to jump-start your configuration.</p>
-          </div>
-          <div class="guide-card">
-            <h3>4. Copy the command</h3>
-            <p>Enter your filename, optionally enable recursive (-R), then copy the ready-to-run chmod command.</p>
-          </div>
-        </div>
+    <div class="lang-en">
+      <h2 class="guide-title">How to use this tool</h2>
+      <div class="guide-grid">
+        <div class="guide-card"><h3>1. Pick an example or type</h3><p>Type a number like 755, or letters like rwxr-xr-x. You can also tap the grid.</p></div>
+        <div class="guide-card"><h3>2. Name the file</h3><p>Type the path. Names with spaces get quotes for you.</p></div>
+        <div class="guide-card"><h3>3. Choose how far it goes</h3><p>For a whole tree, folders and files get different numbers.</p></div>
+        <div class="guide-card"><h3>4. Copy and check</h3><p>Save the old permissions, run chmod, then run the check command.</p></div>
       </div>
-      <div class="lang-ko">
-        <h2 class="guide-title">사용 방법</h2>
-        <div class="guide-grid">
-          <div class="guide-card">
-            <h3>1. 체크박스 클릭</h3>
-            <p>권한 그리드에서 Owner, Group, Others별 읽기·쓰기·실행 권한을 토글합니다.</p>
-          </div>
-          <div class="guide-card">
-            <h3>2. 또는 8진수 직접 입력</h3>
-            <p>큰 숫자(예: 755)를 클릭하고 새 값을 입력하면 체크박스가 즉시 업데이트됩니다.</p>
-          </div>
-          <div class="guide-card">
-            <h3>3. 프리셋 사용</h3>
-            <p>644, 755 같은 일반적인 권한 프리셋을 선택해 빠르게 시작할 수 있습니다.</p>
-          </div>
-          <div class="guide-card">
-            <h3>4. 명령어 복사</h3>
-            <p>파일명을 입력하고 재귀(-R) 여부를 설정한 뒤, 완성된 chmod 명령어를 복사하세요.</p>
-          </div>
-        </div>
+    </div>
+    <div class="lang-ko">
+      <h2 class="guide-title">사용 방법</h2>
+      <div class="guide-grid">
+        <div class="guide-card"><h3>1. 예시를 고르거나 입력</h3><p>755 같은 숫자나 rwxr-xr-x 같은 글자를 넣으세요. 표의 칸을 눌러도 돼요.</p></div>
+        <div class="guide-card"><h3>2. 파일 이름 넣기</h3><p>경로를 넣으세요. 띄어쓰기가 있는 이름에는 따옴표를 붙여 줘요.</p></div>
+        <div class="guide-card"><h3>3. 어디까지 바꿀지 고르기</h3><p>폴더 전체를 바꾸면 폴더와 파일에 서로 다른 숫자를 써요.</p></div>
+        <div class="guide-card"><h3>4. 복사하고 확인</h3><p>전 권한을 남기고, chmod를 돌린 뒤, 확인 명령을 돌리세요.</p></div>
       </div>
     </div>
   </section>
 
-  <section class="faq">
-    <div class="faq">
-      <div class="lang-en">
-        <h2 class="faq-title">Frequently Asked Questions</h2>
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How the numbers work</h2>
+      <p>Each digit adds read 4, write 2 and execute 1. The digits are owner, group, others. A fourth digit in front adds setuid 4, setgid 2 and sticky 1. The bit values are in <a href="https://man7.org/linux/man-pages/man2/chmod.2.html" target="_blank" rel="noopener">chmod(2)</a>, and the letters, <code>-R</code> and <code>X</code> are in <a href="https://man7.org/linux/man-pages/man1/chmod.1.html" target="_blank" rel="noopener">chmod(1)</a>. New files get 666 and new folders 777, minus the umask bits (<a href="https://man7.org/linux/man-pages/man2/umask.2.html" target="_blank" rel="noopener">umask(2)</a>).</p>
+      <h3>When this is not enough</h3>
+      <ul>
+        <li>The commands are for Linux with GNU tools. On macOS chmod and find work the same way here, but the <code>stat</code>, <code>getfacl</code> and counting commands do not.</li>
+        <li>On Linux a plain number such as 755 does not remove setuid or setgid from a folder that already has it. To remove it, change the number in the command to 00755.</li>
+        <li>If <code>ls -l</code> shows a <code>+</code> after the letters, the file also has an ACL. The group digit then sets the ACL mask.</li>
+        <li>chmod does not change the owner. If the wrong user owns the file, fix that with <code>chown</code> first.</li>
+        <li>Drives such as FAT or some Windows mounts ignore chmod.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>숫자의 뜻</h2>
+      <p>숫자 하나는 읽기 4, 쓰기 2, 실행 1을 더한 값이에요. 순서는 소유자, 그룹, 기타예요. 앞에 네 번째 숫자가 붙으면 setuid 4, setgid 2, sticky 1을 더한 값이에요. 비트 값은 <a href="https://man7.org/linux/man-pages/man2/chmod.2.html" target="_blank" rel="noopener">chmod(2)</a>, 글자 표기와 <code>-R</code>, <code>X</code>는 <a href="https://man7.org/linux/man-pages/man1/chmod.1.html" target="_blank" rel="noopener">chmod(1)</a>에 있어요. 새 파일은 666, 새 폴더는 777에서 umask 비트를 뺀 값이에요(<a href="https://man7.org/linux/man-pages/man2/umask.2.html" target="_blank" rel="noopener">umask(2)</a>).</p>
+      <h3>이것만으로 부족한 경우</h3>
+      <ul>
+        <li>GNU 도구가 있는 Linux용 명령이에요. macOS에서도 chmod와 find는 여기서처럼 쓰지만 <code>stat</code>, <code>getfacl</code>, 개수 세는 명령은 달라요.</li>
+        <li>Linux에서는 755 같은 숫자로 폴더에 이미 있는 setuid나 setgid가 지워지지 않아요. 지우려면 명령의 숫자를 00755로 바꾸세요.</li>
+        <li><code>ls -l</code>에서 글자 뒤에 <code>+</code>가 보이면 ACL도 있는 파일이에요. 그때 그룹 숫자는 ACL 마스크를 바꿔요.</li>
+        <li>chmod는 주인을 바꾸지 않아요. 주인이 틀렸다면 <code>chown</code>부터 하세요.</li>
+        <li>FAT 드라이브나 일부 Windows 마운트에서는 chmod가 듣지 않아요.</li>
+      </ul>
+    </div>
+  </section>
 
+  <section class="faq">
+    <div class="lang-en">
+      <h2 class="faq-title">Frequently Asked Questions</h2>
+      <div class="faq-list">
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What does chmod 755 mean?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a"><code>chmod 755</code> sets Owner: read+write+execute (7), Group: read+execute (5), Others: read+execute (5). It is the standard permission for executables and directories that should be publicly readable but only writable by the owner.</div>
+          <div class="faq-a">The owner can read, write and run (7). The group and others can read and run (5 and 5). It suits scripts, programs and folders that everyone may use but only the owner may change.</div>
         </div>
-
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What is the difference between 644 and 755?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a"><code>644</code> is for regular files — the owner can read and write, while group and others can only read. <code>755</code> adds execute permission, making it suitable for scripts, binaries, and directories (which require execute permission to be traversed).</div>
+          <div class="faq-a">644 has no execute bit, so it suits normal files. 755 adds it, which scripts and folders need. A folder without the execute bit cannot be opened.</div>
         </div>
-
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What is the sticky bit?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">The sticky bit (octal 1000, shown as <code>t</code> in the symbolic notation) restricts file deletion inside a directory to the file's owner, the directory's owner and root. It is commonly used on shared directories like <code>/tmp</code> to prevent users from deleting each other's files.</div>
+          <div class="faq-a">On a folder, it lets only the file's owner, the folder's owner and root delete or rename files inside. <code>/tmp</code> uses it: its mode is 1777.</div>
         </div>
-
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>How do I apply permissions recursively?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Enable the <strong>Recursive (-R)</strong> box below the command. This adds the <code>-R</code> flag so <code>chmod -R 755 dirname</code> applies the permission to the directory and all its contents. Use with caution — recursive chmod can break files that need different permissions.</div>
+          <div class="faq-a">Set <strong>Apply to</strong> to a whole tree. <strong>Files without x</strong> uses <code>find</code> to give folders and files different numbers. <strong>Keep programs runnable</strong> uses <code>X</code>, which adds the execute bit only to folders and to files that already have one. Plain <code>-R 755</code> makes every file runnable, and <code>-R 644</code> locks you out of the folders.</div>
         </div>
-
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What permissions should SSH keys have?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Private SSH keys (<code>~/.ssh/id_rsa</code>) must be <code>600</code> (owner read+write only). The <code>~/.ssh/</code> directory should be <code>700</code>. Public keys (<code>authorized_keys</code>) should be <code>644</code>. SSH will refuse to use a private key that is accessible by group or others.</div>
+          <div class="faq-a">Use <code>600</code> for a private key and <code>700</code> for the <code>~/.ssh</code> folder. ssh refuses a private key that group or others can read. For <code>authorized_keys</code>, use 600; others must not be able to write to it. A <code>.pub</code> file can be 644.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)"><span>Why is chmod 777 a bad fix?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">It lets every user and every program on the server change the file. If one website is broken into, it can change your files too. Usually the owner is wrong, so use <code>chown</code> and keep 755 or 644.</div>
         </div>
       </div>
-
-      <div class="lang-ko">
-        <h2 class="faq-title">자주 묻는 질문</h2>
-
+    </div>
+    <div class="lang-ko">
+      <h2 class="faq-title">자주 묻는 질문</h2>
+      <div class="faq-list">
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>chmod 755는 무엇을 의미하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a"><code>chmod 755</code>는 Owner: 읽기+쓰기+실행(7), Group: 읽기+실행(5), Others: 읽기+실행(5)을 설정합니다. 실행 파일과 디렉터리에 사용하는 표준 권한으로, 소유자만 쓸 수 있고 나머지는 읽고 실행할 수 있습니다.</div>
+          <button class="faq-q" onclick="toggleFaq(this)"><span>chmod 755는 무슨 뜻인가요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">소유자는 읽고 쓰고 실행할 수 있어요(7). 그룹과 기타는 읽고 실행할 수 있어요(5, 5). 누구나 쓰되 주인만 바꾸는 스크립트, 프로그램, 폴더에 맞아요.</div>
         </div>
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>644와 755의 차이점은 무엇인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a"><code>644</code>는 일반 파일에 사용합니다 — 소유자는 읽기·쓰기, 그룹과 기타는 읽기만 가능합니다. <code>755</code>는 실행 권한이 추가되어 스크립트, 바이너리, 디렉터리(탐색에 실행 권한 필요)에 적합합니다.</div>
+          <button class="faq-q" onclick="toggleFaq(this)"><span>644와 755는 무엇이 다른가요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">644에는 실행 비트가 없어서 보통 파일에 맞아요. 755에는 실행 비트가 있어서 스크립트와 폴더에 맞아요. 실행 비트가 없는 폴더는 열고 들어갈 수 없어요.</div>
         </div>
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>스티키 비트(Sticky bit)란 무엇인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">스티키 비트(8진수 1000, 심볼릭 <code>t</code>)는 디렉터리 안의 파일을 그 파일의 주인, 디렉터리의 주인, root만 지울 수 있게 제한합니다. <code>/tmp</code>처럼 여러 사용자가 공유하는 디렉터리에서 서로의 파일을 삭제하지 못하게 할 때 사용합니다.</div>
+          <button class="faq-q" onclick="toggleFaq(this)"><span>스티키 비트(sticky)는 무엇인가요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">폴더에 걸면 그 안의 파일을 파일 주인, 폴더 주인, root만 지우거나 이름을 바꿀 수 있어요. <code>/tmp</code>가 이렇게 쓰고, 권한은 1777이에요.</div>
         </div>
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>권한을 재귀적으로 적용하려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">명령어 아래의 <strong>Recursive (-R)</strong> 칸을 켜면 <code>-R</code> 플래그가 추가됩니다. <code>chmod -R 755 dirname</code>처럼 디렉터리와 모든 하위 파일에 권한이 적용됩니다. 파일별로 다른 권한이 필요한 경우 주의해서 사용하세요.</div>
+          <button class="faq-q" onclick="toggleFaq(this)"><span>하위 폴더까지 한 번에 바꾸려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a"><strong>적용 범위</strong>에서 폴더 전체를 고르세요. <strong>파일은 x 빼기</strong>는 <code>find</code>로 폴더와 파일에 다른 숫자를 줘요. <strong>프로그램은 실행되게 두기</strong>는 <code>X</code>를 써서 폴더와 이미 실행되던 파일에만 실행 비트를 줘요. 그냥 <code>-R 755</code>는 모든 파일을 실행 파일로 만들고, <code>-R 644</code>는 폴더를 못 열게 해요.</div>
         </div>
-
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>SSH 키에는 어떤 권한이 필요한가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">SSH 개인 키(<code>~/.ssh/id_rsa</code>)는 반드시 <code>600</code>(소유자 읽기+쓰기만)이어야 합니다. <code>~/.ssh/</code> 디렉터리는 <code>700</code>, 공개 키(<code>authorized_keys</code>)는 <code>644</code>로 설정하세요. 그룹이나 기타에 접근 권한이 있는 개인 키는 SSH가 사용을 거부합니다.</div>
+          <div class="faq-a">개인 키는 <code>600</code>, <code>~/.ssh</code> 폴더는 <code>700</code>으로 두세요. 그룹이나 기타가 읽을 수 있는 개인 키는 ssh가 거부해요. <code>authorized_keys</code>는 600으로 두고, 남이 쓸 수 없게 해야 해요. <code>.pub</code> 파일은 644여도 돼요.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)"><span>chmod 777로 고치면 왜 안 되나요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">서버의 모든 사용자와 프로그램이 그 파일을 바꿀 수 있게 돼요. 사이트 하나가 뚫리면 내 파일도 바뀔 수 있어요. 대부분은 주인이 틀린 문제예요. <code>chown</code>으로 고치고 755나 644로 두세요.</div>
         </div>
       </div>
     </div>
@@ -465,238 +367,99 @@
   </footer>
 
   <script>
-    // ── State ──
-    var state = {
-      owner:   6,  // rw-
-      group:   4,  // r--
-      other:   4,  // r--
-      special: 0   // none
-    };
-
-    // ── DOM refs ──
-    var octalInput   = document.getElementById('octal-input');
-    var octalError   = document.getElementById('octal-error');
-    var symbolicOut  = document.getElementById('symbolic-out');
-    var cmdOctal     = document.getElementById('cmd-octal');
-    var cmdFname     = document.getElementById('cmd-fname');
-    var filenameInput = document.getElementById('filename-input');
-    var recursiveCb  = document.getElementById('recursive-cb');
-    var ownerVal     = document.getElementById('owner-val');
-    var groupVal     = document.getElementById('group-val');
-    var otherVal     = document.getElementById('other-val');
-    var specialVal   = document.getElementById('special-val');
-
-    // ── Checkbox refs ──
-    var CBs = {
-      'owner-r':  document.getElementById('owner-r'),
-      'owner-w':  document.getElementById('owner-w'),
-      'owner-x':  document.getElementById('owner-x'),
-      'group-r':  document.getElementById('group-r'),
-      'group-w':  document.getElementById('group-w'),
-      'group-x':  document.getElementById('group-x'),
-      'other-r':  document.getElementById('other-r'),
-      'other-w':  document.getElementById('other-w'),
-      'other-x':  document.getElementById('other-x'),
-      'sp-suid':  document.getElementById('sp-suid'),
-      'sp-sgid':  document.getElementById('sp-sgid'),
-      'sp-sticky': document.getElementById('sp-sticky')
-    };
-
-    // ── Convert number 0-7 to symbolic 3-char string ──
-    function bitsToSym(n, special, suidSet, sgidSet) {
-      var r = (n & 4) ? 'r' : '-';
-      var w = (n & 2) ? 'w' : '-';
-      var x;
-      if (special === 'suid') {
-        x = (n & 1) ? 's' : 'S';
-      } else if (special === 'sgid') {
-        x = (n & 1) ? 's' : 'S';
-      } else if (special === 'sticky') {
-        x = (n & 1) ? 't' : 'T';
-      } else {
-        x = (n & 1) ? 'x' : '-';
-      }
-      return r + w + x;
-    }
-
-    // ── Render colored symbolic string ──
-    function renderSymbolic(ownerN, groupN, otherN, specialN) {
-      var suid   = (specialN & 4) !== 0;
-      var sgid   = (specialN & 2) !== 0;
-      var sticky = (specialN & 1) !== 0;
-
-      var ownerStr  = bitsToSym(ownerN,  suid   ? 'suid'   : null);
-      var groupStr  = bitsToSym(groupN,  sgid   ? 'sgid'   : null);
-      var otherStr  = bitsToSym(otherN,  sticky ? 'sticky' : null);
-      var full = ownerStr + groupStr + otherStr;
-
-      var html = '';
-      for (var i = 0; i < full.length; i++) {
-        var c = full[i];
-        if (c === 'r') html += '<span class="sym-r">r</span>';
-        else if (c === 'w') html += '<span class="sym-w">w</span>';
-        else if (c === 'x') html += '<span class="sym-x">x</span>';
-        else if (c === 's' || c === 'S') html += '<span class="sym-x">' + c + '</span>';
-        else if (c === 't' || c === 'T') html += '<span class="sym-x">' + c + '</span>';
-        else html += '<span class="sym-dash">-</span>';
-      }
-      return html;
-    }
-
-    // ── Build octal string ──
-    function buildOctal() {
-      var sp = state.special;
-      if (sp > 0) {
-        return '' + sp + state.owner + state.group + state.other;
-      }
-      return '' + state.owner + state.group + state.other;
-    }
-
-    // ── Update all outputs from state ──
-    // Quote names the shell would otherwise split or expand
-    function shellName(s) {
-      if (s[0] === '-') s = './' + s;
-      return /^[\w@%+=:,.\/~*?-]+$/.test(s) ? s : "'" + s.replace(/'/g, "'\\''") + "'";
-    }
-
-    function updateFromState(typing) {
-      octalError.textContent = '';
-      // Octal
-      var octalStr = buildOctal();
-      if (typing !== true) octalInput.value = octalStr;
-
-      // Symbolic
-      symbolicOut.innerHTML = renderSymbolic(state.owner, state.group, state.other, state.special);
-
-      // Command
-      var flag = recursiveCb.checked ? ' -R' : '';
-      var fname = shellName(filenameInput.value.trim() || 'filename');
-      cmdFname.textContent = fname;
-      cmdOctal.textContent = octalStr;
-      // Rebuild the cmd-kw span (it's already in DOM, just update sibling text)
-      var cmdText = document.querySelector('.cmd-text');
-      cmdText.innerHTML =
-        '<span class="cmd-kw">chmod</span>' +
-        (flag ? ' <span class="cmd-flag">-R</span>' : '') +
-        ' <span class="cmd-num">' + octalStr + '</span>' +
-        ' <span class="cmd-filename">' + escHtml(fname) + '</span>';
-
-      // Checkboxes
-      CBs['owner-r'].checked = (state.owner & 4) !== 0;
-      CBs['owner-w'].checked = (state.owner & 2) !== 0;
-      CBs['owner-x'].checked = (state.owner & 1) !== 0;
-      CBs['group-r'].checked = (state.group & 4) !== 0;
-      CBs['group-w'].checked = (state.group & 2) !== 0;
-      CBs['group-x'].checked = (state.group & 1) !== 0;
-      CBs['other-r'].checked = (state.other & 4) !== 0;
-      CBs['other-w'].checked = (state.other & 2) !== 0;
-      CBs['other-x'].checked = (state.other & 1) !== 0;
-      CBs['sp-suid'].checked   = (state.special & 4) !== 0;
-      CBs['sp-sgid'].checked   = (state.special & 2) !== 0;
-      CBs['sp-sticky'].checked = (state.special & 1) !== 0;
-
-      // Bit labels
-      ownerVal.textContent   = state.owner;
-      groupVal.textContent   = state.group;
-      otherVal.textContent   = state.other;
-      specialVal.textContent = state.special > 0 ? state.special : '—';
-
-      // Highlight active preset
-      document.querySelectorAll('.preset-btn').forEach(function(btn) {
-        var presetVal = parseInt(btn.querySelector('.preset-octal').textContent, 10);
-        var curVal = parseInt(state.owner + '' + state.group + '' + state.other, 10);
-        btn.classList.toggle('active', presetVal === curVal && state.special === 0);
-      });
-    }
-
-    function escHtml(s) {
-      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    }
-
-    // ── Parse octal string → state ──
-    function parseOctal(val, typing) {
-      if (!/^[0-7]{3,4}$/.test(val)) {
-        octalError.textContent = val ? sfT('x_err_octal') : '';
-        return;
-      }
-      var n = parseInt(val, 8);
-      state.other   = n & 7;
-      state.group   = (n >> 3) & 7;
-      state.owner   = (n >> 6) & 7;
-      state.special = (n >> 9) & 7;
-      updateFromState(typing);
-    }
-
-    // ── Checkbox event handler ──
-    document.querySelectorAll('.perm-cb').forEach(function(cb) {
-      cb.addEventListener('change', function() {
-        var grp = cb.dataset.group;
-        var bit = parseInt(cb.dataset.bit, 10);
-        if (cb.checked) {
-          state[grp] |= bit;
-        } else {
-          state[grp] &= ~bit;
-        }
-        updateFromState();
-      });
-    });
-
-    // ── Octal input handler ──
-    octalInput.addEventListener('input', function() {
-      parseOctal(this.value.trim(), true);
-    });
-
-    // ── Filename input ──
-    filenameInput.addEventListener('input', function () { updateFromState(); });
-
-    // ── Recursive toggle ──
-    recursiveCb.addEventListener('change', function () { updateFromState(); });
-
-    // ── Preset ──
-    function applyPreset(val) {
-      parseOctal(String(val));
-    }
-
-    // ── Copy command ──
-    function copyCmd() {
-      var flag = recursiveCb.checked ? ' -R' : '';
-      var fname = shellName(filenameInput.value.trim() || 'filename');
-      var text = 'chmod' + flag + ' ' + buildOctal() + ' ' + fname;
-      navigator.clipboard.writeText(text).then(function() {
-        var btn = document.getElementById('copy-btn');
-        btn.textContent = sfT('x_copied');
-        btn.classList.add('copied');
-        setTimeout(function() {
-          btn.textContent = sfT('x_copy');
-          btn.classList.remove('copied');
-        }, 1800);
-      }).catch(function() {
-        // Fallback for older browsers
-        var ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        var btn = document.getElementById('copy-btn');
-        btn.textContent = sfT('x_copied');
-        btn.classList.add('copied');
-        setTimeout(function() {
-          btn.textContent = sfT('x_copy');
-          btn.classList.remove('copied');
-        }, 1800);
-      });
-    }
-
-    // ── Init with 644 ──
-    parseOctal('644');
-  </script>
-
-  <script>
     window.SF_PAGE_I18N = {
       en: {
+        x_copy: "Copy",
+        s_command: "Command",
+        s_perm: "Permissions",
+        s_octal: "Permission as a number",
+        s_letters: "Permission in letters",
+        s_grid: "Permission grid",
+        s_read: "Read 4",
+        s_write: "Write 2",
+        s_exec: "Run 1",
+        s_owner: "Owner",
+        s_group: "Group",
+        s_others: "Others",
+        s_special: "Special",
+        g_web: "Web file",
+        g_script: "Script",
+        g_key: "SSH key",
+        g_site: "Whole site",
+        g_team: "Team folder",
+        s_path: "File or folder",
+        s_scope: "Apply to",
+        o_file: "One file",
+        o_dir: "One folder only",
+        o_split: "Whole tree, files without x",
+        o_keep: "Whole tree, keep programs runnable",
+        o_all: "Whole tree, same number (-R)",
+        s_undo_t: "Before and after",
+        s_before: "1. Run this first. It keeps the old permissions.",
+        s_undo1: "It prints the command that undoes the change. The extra zeros bring back setuid and setgid too.",
+        s_undo2: "To undo, run setfacl --restore=modes.acl. Both need the acl package.",
+        s_check: "2. After chmod, check the result. In a tree this counts each permission; d is a folder and f is a file.",
+        s_umask: "umask: permissions of new files",
+        s_newf: "New files:",
+        s_newd: "New folders:",
+        s_folders: "Folders",
+        s_files: "Files",
+        s_programs: "Files that had x",
+        s_use: "Use {m}",
+        s_split_btn: "Give files and folders different numbers",
+        s_quoted: "The name is quoted, so *, ?, [ ] and $ are read as plain characters. To match many files, remove the quotes yourself.",
+        m_read: "read",
+        m_change: "change",
+        m_run: "run",
+        m_own: "add files and delete only their own",
+        m_runx: "run programs (scripts also need read)",
+        w_ssh: "ssh refuses private keys that group or others can open. In .ssh, folders need 700 and files 600.",
+        w_keepin: "Folders inside that already have setuid or setgid keep it.",
+        m_names: "see file names, but not open the files",
+        m_list: "see the file list",
+        m_add: "add and delete files",
+        m_enter: "open the folder",
+        m_none: "nothing",
+        e_digit: "Each digit goes from 0 to 7. Example: 755.",
+        e_len: "Type 3 or 4 digits. Example: 755 or 2775.",
+        e_rel: "+ and - change an existing mode, so the result is unknown. Use =, for example u=rwx,g=rx,o=rx.",
+        e_sym: "Type 9 letters like rwxr-xr-x, or u=rwx,g=rx,o=rx.",
+        e_who: "Without u, g, o or a, the result depends on your umask. For everyone, write a=rwx.",
+        e_part: "Set all three: u, g and o. Example: u=rw,g=r,o=r.",
+        e_keep: "Special bits would go on every file here. Choose \"files without x\" to put setgid or sticky on folders only.",
+        e_suid_tree: "setuid does nothing useful on folders. Turn it off here, and set it on the one program that needs it.",
+        e_owner_r: "The owner needs read, or the command cannot open the folders. Turn on Owner r.",
+        e_path: "Type the file or folder to change.",
+        e_system: "This would break the system or lock you out. Choose a folder inside it.",
+        e_dot: "You would lock yourself out of the folder you are in, and undo would fail. Go one folder up and type its name.",
+        e_umask: "Type 1 to 3 digits from 0 to 7, for example 022.",
+        w_lock: "This is a folder the system or your login needs. With this mode, programs and logins can stop working.",
+        w_file: "Anyone on this server can change this file.",
+        w_files: "Every file inside gets {m}, so anyone can change them.",
+        w_nox: "Without x, the owner cannot open this folder or reach the files in it.",
+        w_dir: "Anyone on this server can add and delete files in this folder.",
+        w_sticky: "Anyone can add files here. Sticky stops them from deleting files of other users.",
+        w_allx: "-R with this number makes every file runnable.",
+        w_allnox: "-R {m} takes x off the folders, so they can no longer be opened.",
+        w_suid: "setuid: this program runs with the rights of its owner. If root owns it, a bug in it gives away the whole server. Linux ignores setuid on scripts.",
+        w_sgid: "setgid: this program runs with the rights of its group.",
+        w_key: "ssh refuses a private key that group or others can open.",
+        w_owner: "The owner can do less than others. Linux checks the owner digit first.",
+        w_keepbits: "If this folder already has setuid or setgid, {m} keeps it. To remove it, change the number in the command to 00{m}.",
+        w_sys: "This is a system folder. Packages expect their own permissions here.",
+        u_special: "umask cannot add setuid, setgid or sticky.",
+        u_dir: "For new folders with {m}: umask {u}. New files never start with x, so files need chmod.",
+        u_both: "For new files with {m}: umask {u}.",
+        a_or: "Owner read",
+        a_ow: "Owner write",
+        a_ox: "Owner execute",
+        a_gr: "Group read",
+        a_gw: "Group write",
+        a_gx: "Group execute",
+        a_o2r: "Others read",
+        a_o2w: "Others write",
+        a_o2x: "Others execute",
+        b_undo: "Bring back my input",
         cat_converters: "Converters & Encoders",
         more_tools: "More converters",
         all_in_cat: "All Converters & Encoders tools",
@@ -710,45 +473,100 @@
         vultr_title: 'Get started on Vultr',
         vultr_sub:   'Get $300 free credit — valid for 30 days',
         vultr_cta:   'Claim your credit →',
-        footer_copy: '© 2026 StackFreeks',
-        x_command: "Command",
-        x_err_octal: "Use 3 or 4 digits from 0 to 7, for example 755. The command still shows the last valid value.",
-        x_common_presets: "Common Presets",
-        x_executable_dir: "Executable / dir",
-        x_execute_x_1: "Execute (x=1)",
-        x_filename_optional: "Filename (optional)",
-        x_group_execute: "Group execute",
-        x_group_read: "Group read",
-        x_group_write: "Group write",
-        x_octal: "Octal",
-        x_octal_permission_value: "Octal permission value",
-        x_others: "Others",
-        x_others_execute: "Others execute",
-        x_others_read: "Others read",
-        x_others_write: "Others write",
-        x_owner: "Owner",
-        x_owner_execute: "Owner execute",
-        x_owner_read: "Owner read",
-        x_owner_write: "Owner write",
-        x_permission_bits: "Permission Bits",
-        x_permission_checkbox_grid: "Permission checkbox grid",
-        x_private_executable: "Private executable",
-        x_private_ssh_key: "Private (SSH key)",
-        x_read_only: "Read-only",
-        x_read_r_4: "Read (r=4)",
-        x_special: "Special",
-        x_standard_file: "Standard file",
-        x_sticky_bit: "Sticky bit",
-        x_symbolic: "Symbolic",
-        x_write_w_2: "Write (w=2)",
-        x_filename_ph: "filename",
-        x_recursive_pre: "Recursive (",
-        x_recursive_post: ")",
-        x_full_access: "Full access",
-        x_setuid_aria: "Setuid",
-        x_setgid_aria: "Setgid"
+        footer_copy: '© 2026 StackFreeks'
       },
       ko: {
+        x_copy: "복사",
+        s_command: "명령어",
+        s_perm: "권한",
+        s_octal: "숫자 권한",
+        s_letters: "글자 권한",
+        s_grid: "권한 표",
+        s_read: "읽기 4",
+        s_write: "쓰기 2",
+        s_exec: "실행 1",
+        s_owner: "소유자",
+        s_group: "그룹",
+        s_others: "기타",
+        s_special: "특수",
+        g_web: "웹 파일",
+        g_script: "스크립트",
+        g_key: "SSH 키",
+        g_site: "사이트 전체",
+        g_team: "공동 폴더",
+        s_path: "파일이나 폴더",
+        s_scope: "적용 범위",
+        o_file: "파일 하나",
+        o_dir: "폴더 하나만",
+        o_split: "폴더 전체, 파일은 x 빼기",
+        o_keep: "폴더 전체, 프로그램은 실행되게 두기",
+        o_all: "폴더 전체, 같은 숫자(-R)",
+        s_undo_t: "바꾸기 전과 후",
+        s_before: "1. 먼저 돌리세요. 전 권한을 남겨요.",
+        s_undo1: "되돌리는 명령이 화면에 나와요. 앞에 붙은 0들은 setuid와 setgid까지 되돌려요.",
+        s_undo2: "되돌리려면 setfacl --restore=modes.acl을 돌리세요. 둘 다 acl 패키지가 있어야 해요.",
+        s_check: "2. chmod 뒤에 결과를 확인하세요. 폴더 전체면 권한마다 개수를 세요. d는 폴더, f는 파일이에요.",
+        s_umask: "umask: 새로 만드는 파일의 권한",
+        s_newf: "새 파일:",
+        s_newd: "새 폴더:",
+        s_folders: "폴더",
+        s_files: "파일",
+        s_programs: "x가 있던 파일",
+        s_use: "{m} 쓰기",
+        s_split_btn: "파일과 폴더에 다른 숫자 쓰기",
+        s_quoted: "이름에 따옴표를 붙여서 *, ?, [ ], $를 보통 글자로 읽어요. 여러 파일을 고르려면 따옴표를 직접 지우세요.",
+        m_read: "읽기",
+        m_change: "고치기",
+        m_run: "실행하기",
+        m_own: "파일 넣고 자기 파일만 지우기",
+        m_runx: "프로그램 실행하기(스크립트는 읽기도 있어야 함)",
+        w_ssh: "그룹이나 기타가 열 수 있는 개인 키는 ssh가 거부해요. .ssh 폴더는 폴더 700, 파일 600이 맞아요.",
+        w_keepin: "안쪽 폴더에 setuid나 setgid가 이미 있으면 그대로 남아요.",
+        m_names: "파일 이름만 보기(열 수는 없음)",
+        m_list: "파일 목록 보기",
+        m_add: "파일 넣고 지우기",
+        m_enter: "폴더 열기",
+        m_none: "아무것도 못 해요",
+        e_digit: "숫자는 0부터 7까지만 쓸 수 있어요. 예: 755",
+        e_len: "숫자 3자리나 4자리를 넣어 주세요. 예: 755, 2775",
+        e_rel: "+와 -는 지금 권한에서 바꾸는 표기라 결과를 알 수 없어요. u=rwx,g=rx,o=rx처럼 =로 적어 주세요.",
+        e_sym: "rwxr-xr-x처럼 9글자나 u=rwx,g=rx,o=rx처럼 넣어 주세요.",
+        e_who: "u, g, o, a가 없으면 umask에 따라 결과가 달라져요. 모두에게 주려면 a=rwx처럼 적어 주세요.",
+        e_part: "u, g, o 셋 다 적어 주세요. 예: u=rw,g=r,o=r",
+        e_keep: "여기서는 특수 비트가 모든 파일에 붙어요. \"파일은 x 빼기\"를 고르면 setgid나 sticky를 폴더에만 붙여요.",
+        e_suid_tree: "setuid는 폴더에 쓸모가 없어요. 여기서는 끄고, 필요한 프로그램 하나에만 붙이세요.",
+        e_owner_r: "소유자에게 읽기가 없으면 명령이 폴더를 열지 못해요. 소유자 r을 켜 주세요.",
+        e_path: "바꿀 파일이나 폴더를 넣어 주세요.",
+        e_system: "시스템이 망가지거나 못 들어가게 될 수 있어요. 그 안의 폴더를 골라 주세요.",
+        e_dot: "지금 있는 폴더를 스스로 잠그게 되고 되돌리기도 안 돼요. 한 단계 위로 가서 폴더 이름을 넣어 주세요.",
+        e_umask: "0부터 7까지 숫자 1~3자리를 넣어 주세요. 예: 022",
+        w_lock: "시스템이나 로그인에 꼭 필요한 폴더예요. 이 권한이면 프로그램과 로그인이 멈출 수 있어요.",
+        w_file: "이 서버의 누구나 이 파일을 고칠 수 있어요.",
+        w_files: "안의 파일이 모두 {m} 권한을 받아서 누구나 고칠 수 있어요.",
+        w_nox: "x가 없으면 소유자도 이 폴더를 열거나 안의 파일에 닿을 수 없어요.",
+        w_dir: "이 서버의 누구나 이 폴더에 파일을 넣고 지울 수 있어요.",
+        w_sticky: "누구나 파일을 넣을 수 있어요. sticky가 있어서 남의 파일은 못 지워요.",
+        w_allx: "-R로 이 숫자를 쓰면 모든 파일이 실행 파일이 돼요.",
+        w_allnox: "-R {m}: 폴더에서도 x가 빠져서 폴더를 열 수 없어요.",
+        w_suid: "setuid: 이 프로그램은 주인의 권한으로 돌아요. 주인이 root면 버그 하나로 서버 전체가 넘어갈 수 있어요. Linux는 스크립트의 setuid를 무시해요.",
+        w_sgid: "setgid: 이 프로그램은 그룹의 권한으로 돌아요.",
+        w_key: "그룹이나 기타가 열 수 있는 개인 키는 ssh가 거부해요.",
+        w_owner: "소유자가 다른 사람보다 할 수 있는 일이 적어요. Linux는 소유자 숫자부터 봐요.",
+        w_keepbits: "이 폴더에 setuid나 setgid가 이미 있으면 {m} 뒤에도 남아요. 지우려면 명령의 숫자를 00{m}로 바꾸세요.",
+        w_sys: "시스템 폴더예요. 여기 파일은 패키지마다 정해진 권한이 있어요.",
+        u_special: "umask로는 setuid, setgid, sticky를 붙일 수 없어요.",
+        u_dir: "새 폴더 권한 {m}에 맞는 값: umask {u}. 새 파일에는 처음부터 x가 붙지 않아 chmod가 필요해요.",
+        u_both: "새 파일 권한 {m}에 맞는 값: umask {u}.",
+        a_or: "소유자 읽기",
+        a_ow: "소유자 쓰기",
+        a_ox: "소유자 실행",
+        a_gr: "그룹 읽기",
+        a_gw: "그룹 쓰기",
+        a_gx: "그룹 실행",
+        a_o2r: "기타 읽기",
+        a_o2w: "기타 쓰기",
+        a_o2x: "기타 실행",
+        b_undo: "내가 쓴 것 되돌리기",
         cat_converters: "변환 & 인코딩",
         more_tools: "변환 툴 더 보기",
         all_in_cat: "변환 & 인코딩 전체",
@@ -762,54 +580,163 @@
         vultr_title: 'Vultr로 시작하세요',
         vultr_sub:   '$300 무료 크레딧 — 30일 유효 (기간 한정)',
         vultr_cta:   '크레딧 받기 →',
-        footer_copy: '© 2026 StackFreeks',
-        x_command: "명령어",
-        x_err_octal: "0부터 7까지의 숫자 3~4자리를 쓰세요. 예: 755. 명령어는 마지막으로 맞게 쓴 값 그대로입니다.",
-        x_common_presets: "자주 쓰는 프리셋",
-        x_executable_dir: "실행 파일 / 디렉터리",
-        x_execute_x_1: "실행 (x=1)",
-        x_filename_optional: "파일명 (선택)",
-        x_group_execute: "그룹 실행",
-        x_group_read: "그룹 읽기",
-        x_group_write: "그룹 쓰기",
-        x_octal: "8진수",
-        x_octal_permission_value: "8진수 권한 값",
-        x_others: "기타 사용자",
-        x_others_execute: "기타 사용자 실행",
-        x_others_read: "기타 사용자 읽기",
-        x_others_write: "기타 사용자 쓰기",
-        x_owner: "소유자",
-        x_owner_execute: "소유자 실행",
-        x_owner_read: "소유자 읽기",
-        x_owner_write: "소유자 쓰기",
-        x_permission_bits: "권한 비트",
-        x_permission_checkbox_grid: "권한 체크박스 격자",
-        x_private_executable: "비공개 실행 파일",
-        x_private_ssh_key: "비공개 (SSH 키)",
-        x_read_only: "읽기 전용",
-        x_read_r_4: "읽기 (r=4)",
-        x_special: "특수 비트",
-        x_standard_file: "일반 파일",
-        x_sticky_bit: "스티키 비트",
-        x_symbolic: "기호 표기",
-        x_write_w_2: "쓰기 (w=2)",
-        x_filename_ph: "파일명",
-        x_recursive_pre: "하위 폴더까지 적용 (",
-        x_recursive_post: ")",
-        x_full_access: "전체 권한",
-        x_setuid_aria: "setuid 비트",
-        x_setgid_aria: "setgid 비트"
+        footer_copy: '© 2026 StackFreeks'
       }
     };
   </script>
 
   <script src="/shared/i18n.js?v=20261223b"></script>
 
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const say = (k, o) => sfT(k).replace(/\{(\w)\}/g, (m, c) => o[c]);
+    const EG = { web: ['644', 'index.html', 'file'], script: ['755', 'deploy.sh', 'file'], key: ['600', '~/.ssh/id_ed25519', 'file'], site: ['755', '/var/www/site', 'split'], team: ['2775', '/srv/shared', 'dir'] };
+    let mode = 0o644, eg = 'web', out = null, saved = null;
+
+    // ─── Mode ⇄ text. One number, bits 0–07777 ───
+    const oct = m => (m > 0o777 ? m.toString(8) : m.toString(8).padStart(3, '0')).padStart(m > 0o777 ? 4 : 3, '0');
+    function letters(m) {
+      let s = '';
+      [[6, 0o4000, 's'], [3, 0o2000, 's'], [0, 0o1000, 't']].forEach(([sh, sp, c]) => {
+        const b = m >> sh & 7, x = b & 1;
+        s += (b & 4 ? 'r' : '-') + (b & 2 ? 'w' : '-') + (m & sp ? (x ? c : c.toUpperCase()) : x ? 'x' : '-');
+      });
+      return s;
     }
+    function clauses(m, X) {
+      return [['u', 6, 0o4000, 's'], ['g', 3, 0o2000, 's'], ['o', 0, 0o1000, 't']].map(([w, sh, sp, c]) => { const b = m >> sh & 7; return w + '=' + (b & 4 ? 'r' : '') + (b & 2 ? 'w' : '') + (b & 1 ? (X ? 'X' : 'x') : '') + (m & sp ? c : ''); }).join(',');
+    }
+    // "rwxr-xr-x", a line copied from ls -l, or "u=rwx,go=rx". Returns a number or a message key.
+    function fromLetters(t) {
+      t = t.trim();
+      const l = t.match(/^[-dlbcps]?((?:[r-][w-][xsS-]){2}[r-][w-][xtT-])[.+@]?$/);
+      if (l) return [...l[1]].reduce((m, c, i) => m | (c === '-' ? 0 : i % 3 < 2 ? 1 << 8 - i : (/[xst]/.test(c) ? 1 << 8 - i : 0) | (/[sStT]/.test(c) ? [0o4000, 0o2000, 0o1000][(i - 2) / 3] : 0)), 0);
+      if (/^[ugoa]*[+-]/.test(t) && /^[ugoarwxXst,=+-]+$/.test(t)) return 'e_rel';
+      const p = t.split(',').map(c => c.match(/^([ugoa]*)=([rwxst]*)$/));
+      if (!p.every(Boolean)) return 'e_sym';
+      if (p.some(c => !c[1])) return 'e_who';
+      let m = 0, seen = '';
+      for (const [, w, v] of p) {
+        const who = w.includes('a') ? 'ugo' : w; seen += who;
+        for (const [c, sh, sp] of [['u', 6, 0o4000], ['g', 3, 0o2000], ['o', 0, 0o1000]]) if (who.includes(c)) {
+          m &= ~(7 << sh | sp);
+          m |= ((v.includes('r') ? 4 : 0) | (v.includes('w') ? 2 : 0) | (v.includes('x') ? 1 : 0)) << sh | (v.includes(c === 'o' ? 't' : 's') ? sp : 0);
+        }
+      }
+      return 'ugo'.split('').every(c => seen.includes(c)) ? m : 'e_part';
+    }
+
+    // ─── Path ───
+    function shell(p) {
+      if (p[0] === '-') p = './' + p;
+      const q = s => /^[A-Za-z0-9_@%+=:,.\/-]*$/.test(s) ? s : "'" + s.replace(/'/g, "'\\''") + "'";
+      return p === '~' ? '~' : p.startsWith('~/') ? '~/' + (p.length > 2 ? q(p.slice(2)) : '') : q(p);
+    }
+    function norm(p) {
+      if (p[0] !== '/') return p.replace(/(\/+\.?)+$/, '');
+      const s = []; for (const x of p.split('/')) { if (x === '..') s.pop(); else if (x && x !== '.') s.push(x); } return '/' + s.join('/');
+    }
+    const SYSTEM = ['/', '/bin', '/boot', '/dev', '/etc', '/home', '/lib', '/lib64', '/opt', '/proc', '/root', '/run', '/sbin', '/srv', '/sys', '/tmp', '/usr', '/usr/bin', '/usr/lib', '/usr/local', '/usr/sbin', '/var', '/var/lib', '/var/log', '/var/tmp', '~', '~/.', '..'];
+
+    // Folders need x wherever they have r. Files in the same tree lose x.
+    const folderMode = m => m | (m & 0o444) >> 2, fileMode = m => m & 0o666;
+
+    function render() {
+      const scope = $('scope').value, deep = scope === 'split' || scope === 'keep' || scope === 'all', bad = $('octal').dataset.bad || $('sym').dataset.bad, path = $('path').value.trim();
+      const eMode = bad || (scope === 'keep' && mode > 0o777 ? 'e_keep' : scope === 'split' && mode & 0o4000 ? 'e_suid_tree' : deep && scope !== 'all' && !(mode & 0o400) ? 'e_owner_r' : '');
+      const here = /^(\.\/*)+$/.test(path); // the folder the user is standing in
+      const ePath = !path ? 'e_path' : deep && (SYSTEM.includes(norm(path)) || /^\/home\/[^/]+$|^~(\/\.{0,2})*$|(^|\/)\.\.$/.test(norm(path))) ? 'e_system' : here && !((scope === 'split' ? folderMode(mode) : mode) & 0o100) ? 'e_dot' : '';
+      const ok = !eMode && !ePath, D = folderMode(mode), F = fileMode(mode), q = shell(path || 'file');
+      $('mode-err').textContent = eMode ? sfT(eMode) : '';
+      $('path-err').textContent = ePath ? sfT(ePath) : '';
+      $('path').setAttribute('aria-invalid', !!ePath);
+      $('path-note').textContent = path && /[*?[\]]|\$/.test(path) ? sfT('s_quoted') : '';
+      $('undo').hidden = !saved;
+      document.querySelectorAll('#presets [data-eg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.eg === eg));
+
+      // picture
+      document.querySelectorAll('#grid button').forEach(b => b.setAttribute('aria-pressed', !bad && !!(mode & +b.dataset.bit)));
+      [6, 3, 0].forEach((sh, i) => { $('sum' + i).textContent = bad ? '' : mode >> sh & 7; });
+      $('sum3').textContent = bad ? '' : mode >> 9;
+      const sys = SYSTEM.includes(norm(path)), dir = scope !== 'file' || sys || here, shown = scope === 'split' || scope === 'keep' ? D : mode;
+      $('means').innerHTML = bad ? '' : [['s_owner', 6], ['s_group', 3], ['s_others', 0]].map(([k, sh]) => {
+        const b = shown >> sh & 7, w = dir && !(b & 1) ? (b & 4 ? [sfT('m_names')] : []) : [[4, dir ? 'm_list' : 'm_read'], [2, dir ? (shown & 0o1000 && k !== 's_owner' ? 'm_own' : 'm_add') : 'm_change'], [1, dir ? 'm_enter' : b & 4 ? 'm_run' : 'm_runx']].filter(x => b & x[0]).map(x => sfT(x[1]));
+        return `<li><b>${esc(sfT(k))}</b> ${esc(w.join(', ') || sfT('m_none'))}</li>`;
+      }).join('');
+
+      // commands
+      const cmd = scope === 'split' ? `find -H ${q} -type d -exec chmod ${oct(D)} {} \\;\nfind -H ${q} -type f -exec chmod ${oct(F)} {} +`
+        : scope === 'keep' ? `chmod -R ${clauses(D, true)} ${q}` : `chmod ${scope === 'all' ? '-R ' : ''}${oct(mode)} ${q}`;
+      out = ok ? { cmd, before: deep ? `getfacl -pR ${q} ${q.replace(/\/$/, '')}/. > modes.acl` : `stat -L -c '${('chmod 0000%a ' + q.replace(/%/g, '%%')).replace(/'/g, "'\\''")}' ${q}`, check: deep ? `find -H ${q} -printf '%y %m\\n' | sort | uniq -c` : `stat -L -c '%a %A %n' ${q}` } : null;
+      $('cmd').textContent = out ? out.cmd : '';
+      $('before').textContent = out ? out.before : '';
+      $('undo-tree').hidden = !deep; $('undo-one').hidden = deep;
+      $('check').textContent = out ? out.check : '';
+      $('copy').disabled = !ok;
+      $('tree').hidden = !(ok && deep);
+      $('tree').innerHTML = !(ok && deep) ? '' : [['s_folders', scope === 'all' ? mode : D, 1], ['s_files', scope === 'all' ? mode : F, 0], ...(scope === 'keep' ? [['s_programs', D, 0]] : [])].map(([k, m, d]) => `<div><small>${esc(sfT(k))}</small><b>${oct(m)}</b><code>${d ? 'd' : '-'}${letters(m)}</code></div>`).join('');
+
+      // warnings, each with a one-tap fix where there is one
+      const w = [], safe = mode & ~0o22, fix = (m, s) => ({ m, s });
+      if (!bad) {
+        // these folders must stay open: / and /etc to everyone, home and /root to their owner
+        if (sys && !deep) { const need = /^(\/root|\/boot|~.*|\.\.)$/.test(norm(path)) ? 0o700 : /^\/(var\/)?tmp$/.test(norm(path)) ? 0o1777 : 0o755; if ((mode & need) !== need) w.push([sfT('w_lock'), fix(need)]); }
+        if (mode & 2 && (!dir || shown & 1)) w.push([say(dir ? (mode & 0o1000 ? 'w_sticky' : 'w_dir') : 'w_file', {}), (mode & 0o1000 && dir) || !(mode & 0o600) ? null : fix(safe)]);
+        if (scope === 'all') w.push(mode & 0o111 ? [say('w_allx', {}), fix(mode & 0o3777, 'split')] : [say('w_allnox', { m: oct(mode) }), fix(mode, 'split')]);
+        if (mode & 0o4000 && !dir) w.push([sfT('w_suid')]);
+        if (mode & 0o2000 && !dir) w.push([sfT('w_sgid')]);
+        if (!deep && /(^|\/)(id_[a-z0-9_]+|[^/]*\.(pem|key))$/i.test(path) && mode & 0o77) w.push([sfT('w_key'), fix(0o600)]);
+        if (((mode >> 3 | mode) & 7) & ~(mode >> 6 & 7)) w.push([sfT('w_owner')]);
+        if (scope !== 'file' && scope !== 'all' && !sys && !((scope === 'dir' ? mode : D) & 0o100)) w.push([sfT('w_nox'), fix(safe | (safe & 0o444) >> 2 | 0o500)]);
+        if (deep && scope !== 'keep' && !(scope === 'all' && mode & 0o111) && (scope === 'all' ? mode : F) & 2) w.push([say('w_files', { m: oct(scope === 'all' ? mode : F) })]);
+        if (deep && /(^|\/)\.ssh(\/|$)/.test(norm(path)) && (scope === 'all' ? mode : F) & 0o77) w.push([sfT('w_ssh'), fix(0o700, 'split')]);
+        if (scope === 'keep') w.push([sfT('w_keepin'), null, 1]);
+        if (dir && scope !== 'keep' && !(D & 0o6000)) w.push([say('w_keepbits', { m: oct(scope === 'split' ? D : mode) }), null, 1]);
+        if (deep && /^\/(etc|usr|bin|sbin|lib|lib64|boot)\//.test(norm(path) + '/') && !ePath) w.push([sfT('w_sys')]);
+      }
+      $('warn').innerHTML = w.map(([t, f, soft]) => `<li${soft ? ' class="soft"' : ''}>${esc(t)}${f && (f.m !== mode || f.s) ? ` <button type="button" data-m="${f.m}" data-s="${f.s || ''}">${esc(f.s && f.s !== scope ? sfT('s_split_btn') : say('s_use', { m: oct(f.m) }))}</button>` : ''}</li>`).join('');
+
+      // umask
+      const u = $('umask').value.trim(), uok = /^0?[0-7]{1,3}$/.test(u), um = parseInt(u, 8);
+      $('umask-err').textContent = uok ? '' : sfT('e_umask');
+      $('umask').setAttribute('aria-invalid', !uok);
+      $('new-file').textContent = uok ? oct(0o666 & ~um) + '  ' + letters(0o666 & ~um) : '—';
+      $('new-dir').textContent = uok ? oct(0o777 & ~um) + '  ' + letters(0o777 & ~um) : '—';
+      const need = oct(0o777 & ~mode);
+      $('umask-for').textContent = bad ? '' : mode > 0o777 ? sfT('u_special') : mode & 0o111 ? say('u_dir', { m: oct(mode), u: need }) : say('u_both', { m: oct(mode), u: oct(0o666 & ~mode) });
+      SFTool.set(bad ? sfT('s_command') : letters(mode), ok ? cmd.split('\n')[0] : '—', ok);
+    }
+
+    // ─── Inputs ───
+    function show(skip) {
+      if (skip !== 'octal') $('octal').value = oct(mode);
+      if (skip !== 'sym') $('sym').value = letters(mode);
+      for (const k of ['octal', 'sym']) { $(k).dataset.bad = ''; $(k).setAttribute('aria-invalid', false); }
+      render();
+    }
+    function typed(k, v) {
+      eg = '';
+      if (typeof v === 'number') { mode = v; return show(k); }
+      for (const o of ['octal', 'sym']) { $(o).dataset.bad = o === k ? v : ''; $(o).setAttribute('aria-invalid', o === k); if (o !== k) $(o).value = ''; }
+      render();
+    }
+    $('octal').addEventListener('input', e => { const t = e.target.value.trim(); typed('octal', /^[0-7]{3,4}$/.test(t) ? parseInt(t, 8) : /[^0-7]/.test(t) ? 'e_digit' : 'e_len'); });
+    $('sym').addEventListener('input', e => typed('sym', fromLetters(e.target.value)));
+    $('grid').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { if ($('octal').dataset.bad || $('sym').dataset.bad) mode = 0; mode ^= +b.dataset.bit; eg = ''; show(); } });
+    ['path', 'umask'].forEach(k => $(k).addEventListener('input', () => { if (k === 'path') eg = ''; render(); }));
+    $('scope').addEventListener('change', () => { eg = ''; render(); });
+    $('warn').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mode = +b.dataset.m; if (b.dataset.s) $('scope').value = b.dataset.s; eg = ''; show(); });
+    $('presets').addEventListener('click', e => { const k = e.target.dataset.eg; if (!k) return; if (!eg) saved = now(); eg = k; mode = parseInt(EG[k][0], 8); $('path').value = EG[k][1]; $('scope').value = EG[k][2]; show(); });
+    const now = () => [$('octal').value, $('sym').value, $('path').value, $('scope').value, mode, $('octal').dataset.bad, $('sym').dataset.bad];
+    $('undo').addEventListener('click', () => { const s = saved; saved = eg ? null : now(); eg = ''; ['octal', 'sym', 'path', 'scope'].forEach((k, i) => { $(k).value = s[i]; }); mode = s[4]; ['octal', 'sym'].forEach((k, i) => { $(k).dataset.bad = s[5 + i]; $(k).setAttribute('aria-invalid', !!s[5 + i]); }); render(); });
+    $('copy').addEventListener('click', e => SFTool.copy(e.currentTarget, out && out.cmd));
+    $('copy-before').addEventListener('click', e => SFTool.copy(e.currentTarget, out && out.before));
+    $('copy-check').addEventListener('click', e => SFTool.copy(e.currentTarget, out && out.check));
+    document.addEventListener('sfLangChanged', render);
+    document.addEventListener('DOMContentLoaded', () => { SFTool.bar({ watch: '#cmd', text: sfT('x_copy'), copy: () => out && out.cmd }); show(); });
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>

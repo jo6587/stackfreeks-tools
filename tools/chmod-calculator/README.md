@@ -2,14 +2,14 @@
 
 > Live: https://tools.stackfreeks.com/tools/chmod-calculator/
 
-Interactive Linux file permission calculator. Convert between octal (755), symbolic (rwxr-xr-x), and chmod commands.
+Turn 755 or rwxr-xr-x into a chmod command that is safe to paste.
 
 ## Features
-- Interactive 3x3 permission checkbox grid
-- Two-way: edit octal or click checkboxes
-- Common presets (644, 755, 600, 700, 777)
-- Recursive -R flag toggle
-- Special bits: setuid, setgid, sticky
+- Number, letters and grid all edit the same mode, including setuid, setgid and sticky
+- Whole trees: `find` for separate folder and file modes, or `X` to keep programs runnable
+- Commands to save the old modes first, undo, and check the result
+- Warnings with one-tap fixes for 777, `-R` and private keys; system folders are blocked for `-R`
+- umask: modes of new files and folders
 - No account, no data sent to server
 
 ## Tech Stack
