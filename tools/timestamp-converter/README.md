@@ -6,20 +6,19 @@ A free, browser-based Unix timestamp converter. No server, no account, no depend
 
 ## Features
 
-- **Live clock** — current Unix timestamp (seconds + milliseconds) updating every second
-- **Timestamp → Date** — paste any Unix timestamp; auto-detects seconds vs. milliseconds (threshold: 1e10)
-  - Outputs: local time with timezone name, UTC, ISO 8601, and relative time ("2 hours ago")
-- **Date → Timestamp** — pick a date/time with the native browser picker
-  - Outputs: Unix seconds, Unix milliseconds, ISO 8601
-- One-click copy for every output field
-- English / Korean (EN/KO) toggle via `/shared/i18n.js`
-- Mobile responsive
+- **Timestamp → date** in any time zone. Digits decide the unit: up to 11 = seconds, 12-14 = ms, 15-17 = µs, 18+ = ns. The page says which one it picked, and the Unit box overrides it
+- **Unit picture**: the same number read as s, ms, µs and ns on one 1900-2100 line
+- BigInt math, so nanoseconds keep every digit. Negative numbers and decimals work
+- **Date → timestamp** in any time zone. Skipped times (clocks forward) are refused with two choices; repeated times (clocks back) ask first or second
+- Notes for 2038 and signed 32-bit
+- Code for JavaScript, Python, GNU date, PostgreSQL and SQLite
+- Wrong input is explained under its box. Nothing is changed silently
+- English / Korean via `/shared/i18n.js`
 
 ## Tech
 
-- Pure vanilla JS — `new Date()`, `Intl.DateTimeFormat`, `navigator.clipboard`
-- No build step, no npm, no external libraries
-- Cloudflare Pages static hosting
+- Vanilla JS, `BigInt`, `Intl.DateTimeFormat` for time zones. `RENAMED` maps old zone names that Chrome still returns (Asia/Calcutta) to the current ones
+- No build step, no external libraries, Cloudflare Pages
 
 ## SEO targets
 
