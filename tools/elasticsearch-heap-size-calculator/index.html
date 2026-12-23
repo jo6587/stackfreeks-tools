@@ -30,87 +30,72 @@
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
 
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
   <style>
-    /* Elasticsearch Heap Size Calculator — tool-specific only; the shell lives in /shared/sf.css */
+    /* Elasticsearch heap size: tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .tool code { color: var(--text-1); }
-    .tool-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-    .tool-grid > *, .res-grid > * { min-width: 0; }
-    .card-wide { margin-top: 12px; }
-    .card-label { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
-    .form-group { margin-bottom: 14px; }
-    .tool label { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
-    .tool input, .tool select { width: 100%; font-variant-numeric: tabular-nums; }
-    .hint { font-size: 13px; color: var(--text-3); margin-top: 4px; line-height: 1.5; overflow-wrap: anywhere; }
-    .res-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-    .res-grid .form-group { margin-bottom: 10px; }
-
-    /* segmented selectors */
-    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
-    .seg-btn { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font: 500 13px var(--font); padding: 9px 6px; cursor: pointer; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .seg-btn:hover { border-color: var(--text-3); color: var(--text-1); }
-    .seg-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
-    .seg-wrap { margin-bottom: 14px; }
-    .seg-wrap[hidden] { display: none; }
-
-    /* result */
-    .result-main { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-    .result-number { font-size: 40px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text-1); overflow-wrap: anywhere; min-width: 0; }
-    .result-unit { font-size: 13px; color: var(--text-3); font-family: var(--font-mono); }
-    .result-flags { font-family: var(--font-mono); font-size: 15px; color: var(--text-1); margin: 4px 0 12px; overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }
-    .auto-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius-s); margin-bottom: 12px; flex-wrap: wrap; }
-    .auto-row .k { font-size: 14px; color: var(--text-2); min-width: 0; overflow-wrap: anywhere; }
-    .auto-row .v { font-size: 20px; font-weight: 650; color: var(--text-1); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
-    .sub-label { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
-    .formula { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 12px; font-family: var(--font-mono); font-size: 13px; color: var(--text-1); line-height: 1.7; overflow-wrap: anywhere; min-width: 0; }
-    .formula .muted { color: var(--text-2); }
-    .alert { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-s); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
-    .alert[hidden] { display: none; }
-    .alert .ico { flex-shrink: 0; margin-top: 2px; }
-    .alert-warn { border: 1px solid var(--warning); background: var(--warning-bg); color: var(--warning); }
-    .alert-danger { border: 1px solid var(--danger); background: var(--danger-bg); color: var(--danger); }
-    .alert-info { border: 1px solid var(--border-2); background: var(--surface-2); color: var(--text-1); }
-    .basis { font-size: 13px; color: var(--text-3); margin-top: 12px; line-height: 1.6; overflow-wrap: anywhere; }
-    .basis a { color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; }
-    .basis a:hover { color: var(--text-1); }
-
-    /* memory breakdown */
-    .bar { display: flex; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-bottom: 12px; }
-    .bar span { display: block; height: 100%; min-width: 0; }
-    .seg-heap { background: var(--accent); }
-    .seg-off { background: var(--text-3); }
-    .seg-res { background: var(--border-2); }
-    .bd-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
-    .bd-row:last-child { border-bottom: none; }
-    .bd-key { color: var(--text-1); min-width: 0; overflow-wrap: anywhere; display: flex; gap: 8px; align-items: baseline; }
-    .bd-key small { display: block; font-size: 13px; color: var(--text-3); }
-    .dot { flex-shrink: 0; width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
-    .dot-none { background: none; border: 1px solid var(--border-2); }
-    .bd-val { color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; min-width: 0; }
-    .bd-val small { display: block; font-weight: 400; font-size: 13px; color: var(--text-3); }
-    .bd-row.total .bd-key, .bd-row.total .bd-val { font-weight: 650; }
-
-    /* commands */
-    .cmd-item { margin-top: 14px; }
-    .cmd-item:first-of-type { margin-top: 0; }
-    .cmd-wrap { position: relative; }
-    .cmd-block { margin: 0; padding: 12px 96px 12px 14px; font-size: 13px; color: var(--text-1); line-height: 1.8; white-space: pre; overflow-x: auto; }
-    .copy-btn { position: absolute; top: 7px; right: 7px; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font: 600 13px var(--font); padding: 3px 10px; cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .copy-btn:hover { color: var(--text-1); border-color: var(--text-3); }
-    .copy-btn[data-copied] { color: var(--success-fg); background: var(--success); border-color: var(--success); }
-
-    .vultr-inline { margin-top: 12px; border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius-s); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .tool > .card { display: block; padding: 18px; }
+    .tool > .card:hover { transform: none; }
+    .tool > .card + .card { margin-top: 16px; }
+    .tool h2 { margin-bottom: 8px; font-size: var(--fs-l); }
+    .calc { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 12px 28px; align-items: start; }
+    .calc > * { min-width: 0; }
+    .out { grid-column: 2; grid-row: 1 / 3; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+    .two:has(.error-text:not(:empty)) { align-items: start; }
+    .f { min-width: 0; }
+    .f label { display: block; margin-bottom: 4px; font-size: var(--fs-s); }
+    .f input { width: 100%; font-variant-numeric: tabular-nums; }
+    .f input[aria-invalid="true"] { border-color: var(--danger); }
+    .f .error-text { margin-top: 4px; font-size: var(--fs-s); }
+    .f .error-text:empty, #note:empty { display: none; }
+    .hint { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .hint a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; margin-bottom: 10px; border: 2px solid var(--line); border-radius: 8px; }
+    .seg button { padding: 4px; border: 0; border-right: 1px solid var(--line); background: var(--surface); color: var(--text-1); font: inherit; font-size: 16px; cursor: pointer; }
+    .seg button:last-child { border-right: 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    .grp { margin: 0 0 8px; font-size: var(--fs-m); font-weight: 700; }
+    .more .two { margin-bottom: 10px; }
+    .ans-l { color: var(--text-2); font-size: var(--fs-s); }
+    .ans-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #ans { font-family: var(--font-d); font-size: 46px; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    #ans.none { color: var(--danger); font-size: 30px; }
+    #pic { display: block; width: 100%; margin: 8px 0 4px; }
+    #pic text { fill: var(--text-1); font-family: var(--font); font-size: 13px; }
+    .key { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key span { display: inline-flex; align-items: center; gap: 5px; }
+    .key i { width: 12px; height: 12px; border: 1px solid var(--camp-ink); border-radius: 3px; background: var(--c); }
+    #note { margin: 8px 0 0; padding-left: 18px; font-size: var(--fs-s); line-height: 1.55; list-style: disc; }
+    pre { margin: 6px 0 0; padding: 12px 14px; overflow-x: auto; border-radius: 8px; background: var(--surface-2); color: var(--text-1); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre; }
+    .step { margin-top: 18px; }
+    .step-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .step-h h3 { font-size: var(--fs-m); }
+    .step-h .btn { flex: none; }
+    .step p { margin-top: 4px; }
+    .vultr-inline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 12px 14px; border: 2px solid var(--line-2); border-radius: 8px; }
     .vultr-inline[hidden] { display: none; }
-    .vultr-inline p { font-size: 14px; color: var(--text-1); min-width: 0; overflow-wrap: anywhere; }
-
-    @media (max-width: 768px) {
-      .result-number { font-size: 32px; }
-      .tool-grid { grid-template-columns: minmax(0, 1fr); }
-      .card-box { padding: 16px; }
-    }
-    @media (max-width: 420px) {
-      .seg, .res-grid { grid-template-columns: minmax(0, 1fr); }
-      .cmd-block { font-size: 12px; padding-right: 14px; padding-top: 44px; }
+    #flags { font-family: var(--font-mono); font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+    #auto { margin: 10px 0 0; padding: 8px 12px; border-left: 6px solid var(--c, var(--line-2)); background: var(--surface-2); font-size: var(--fs-s); line-height: 1.5; }
+    #auto.yes { --c: var(--camp-brick); } #auto.no { --c: #4f8f4a; } /* content-color */
+    .key { font-size: var(--fs-s); color: var(--text-1); }
+    .key b { font-variant-numeric: tabular-nums; }
+    #curve { display: block; width: 100%; margin: 8px 0 4px; }
+    #curve text { fill: var(--text-1); font-family: var(--font); font-size: 13px; }
+    .calcs { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+    .more .seg { margin-bottom: 6px; } .more .hint { margin-bottom: 14px; }
+    @media (max-width: 760px) {
+      .tool-head .tool-head-text p { font-size: 14px; line-height: 1.45; }
+      .seg button { font-size: 14px; }
+      #ans { font-size: 40px; }
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 8px; padding-bottom: 10px; }
+      .tool-head .tool-head-text :is(h1, .h1) { font-size: 25px; line-height: 1.15; }
+      .tool > .card { padding: 12px; }
+      .calc { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 8px; }
+      .out { grid-column: 1; grid-row: auto; }
+      .eg-row { flex-wrap: nowrap; margin-bottom: 8px; overflow-x: auto; }
+      .eg-row button { flex: none; }
     }
   </style>
   <script type="application/ld+json">
@@ -162,145 +147,98 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-    <div class="tool-grid">
-
-      <!-- Inputs -->
-      <div class="card-box">
-        <p class="card-label" data-i18n="lbl_input">Server &amp; node</p>
-
-        <div class="seg-wrap">
-          <p class="sub-label" id="engineLabel" data-i18n="lbl_engine">Search engine</p>
-          <div class="seg" role="radiogroup" aria-labelledby="engineLabel">
-            <button type="button" class="seg-btn eng-btn active" data-engine="es8" role="radio" aria-checked="true" onclick="setEngine('es8')" data-i18n="eng_es8">Elasticsearch 8.x / 9.x</button>
-            <button type="button" class="seg-btn eng-btn" data-engine="es7" role="radio" aria-checked="false" onclick="setEngine('es7')" data-i18n="eng_es7">Elasticsearch 7.11–7.17</button>
-            <button type="button" class="seg-btn eng-btn" data-engine="os" role="radio" aria-checked="false" onclick="setEngine('os')" data-i18n="eng_os">OpenSearch</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card" id="calc">
+      <div class="eg-row" id="eg" role="group" aria-label="Examples" data-i18n-aria="x_eg">
+        <button type="button" data-e="s4" aria-pressed="true" data-i18n="eg_s4">4 GB server</button>
+        <button type="button" data-e="web" aria-pressed="false" data-i18n="eg_web">4 GB + web, MySQL</button>
+        <button type="button" data-e="ct" aria-pressed="false" data-i18n="eg_ct">Docker, 2 GB limit</button>
+        <button type="button" data-e="big" aria-pressed="false" data-i18n="eg_big">64 GB server</button>
+        <button type="button" data-e="os" aria-pressed="false" data-i18n="eg_os">OpenSearch, 8 GB</button>
+        <button type="button" data-e="ml" aria-pressed="false" data-i18n="eg_ml">ML node, 32 GB</button>
+      </div>
+      <div class="calc">
+        <div>
+          <div class="seg" id="eng" role="group" aria-label="Search engine" data-i18n-aria="x_eng">
+            <button type="button" data-v="es8" aria-pressed="true">ES 8.x / 9.x</button>
+            <button type="button" data-v="es7" aria-pressed="false">ES 7.11–7.17</button>
+            <button type="button" data-v="os" aria-pressed="false">OpenSearch</button>
+          </div>
+          <div class="two">
+            <div class="f"><label for="ramGb" data-i18n="f_ram">Server RAM (GB)</label><input id="ramGb" inputmode="decimal" autocomplete="off" value="4" aria-describedby="e-ramGb"><p class="error-text" id="e-ramGb" role="alert"></p></div>
+            <div class="f"><label for="limitGb" data-i18n="f_limit">Container limit (GB)</label><input id="limitGb" inputmode="decimal" autocomplete="off" value="" placeholder="none" data-i18n-placeholder="ph_none" aria-describedby="e-limitGb"><p class="error-text" id="e-limitGb" role="alert"></p></div>
           </div>
         </div>
-
-        <div class="seg-wrap" id="roleWrap">
-          <p class="sub-label" id="roleLabel" data-i18n="lbl_role">Node role</p>
-          <div class="seg" role="radiogroup" aria-labelledby="roleLabel">
-            <button type="button" class="seg-btn role-btn active" data-role="data" role="radio" aria-checked="true" onclick="setRole('data')" data-i18n="role_data">Data / default</button>
-            <button type="button" class="seg-btn role-btn" data-role="master" role="radio" aria-checked="false" onclick="setRole('master')" data-i18n="role_master">Master-only</button>
-            <button type="button" class="seg-btn role-btn" data-role="ml" role="radio" aria-checked="false" onclick="setRole('ml')" data-i18n="role_ml">ML-only</button>
-          </div>
-          <p class="hint" id="roleHint"></p>
+        <div class="out">
+          <p class="ans-l" data-i18n="l_heap">Heap to set</p>
+          <div class="ans-r"><p id="ans" role="status">2 GB</p><button class="btn btn-primary" type="button" id="copyMain" data-i18n="b_file">Copy settings</button></div>
+          <p id="flags" translate="no"></p>
+          <svg id="pic" role="img"></svg>
+          <p class="key" id="key"></p>
+          <p id="auto"></p>
+          <ul id="note"></ul>
+          <p class="hint" style="margin-top:8px"><a href="#apply" data-i18n="where">Where these lines go, and how to undo them</a></p>
         </div>
-
-        <div class="form-group">
-          <label for="ramGb" data-i18n="lbl_ram">Total server RAM (GB)</label>
-          <input type="number" id="ramGb" value="4" min="0.5" max="4096" step="0.5" inputmode="decimal" />
-        </div>
-
-        <div class="form-group">
-          <label for="limitGb" data-i18n="lbl_limit">Container memory limit (GB, optional)</label>
-          <input type="number" id="limitGb" value="" min="0" max="4096" step="0.5" inputmode="decimal" data-i18n-placeholder="ph_none" placeholder="none — not in a container" />
-          <p class="hint" data-i18n="hint_limit">Docker -m / mem_limit. When set, the heap is sized from this limit, not host RAM (Elastic's container rule).</p>
-        </div>
-
-        <p class="sub-label" data-i18n="lbl_reserve">Other services on this server (GB)</p>
-        <div class="res-grid">
-          <div class="form-group">
-            <label for="resOs" data-i18n="lbl_res_os">OS extras (agents, monitoring)</label>
-            <input type="number" id="resOs" value="0" min="0" max="4096" step="0.25" inputmode="decimal" />
+        <div class="more">
+          <div id="roleWrap">
+            <p class="grp" data-i18n="g_role">What this node does</p>
+            <div class="seg" id="role" role="group" aria-label="Node role" data-i18n-aria="x_role">
+              <button type="button" data-v="data" aria-pressed="true" data-i18n="role_data">Data / default</button>
+              <button type="button" data-v="master" aria-pressed="false" data-i18n="role_master">Master-only</button>
+              <button type="button" data-v="ml" aria-pressed="false" data-i18n="role_ml">ML-only</button>
+            </div>
+            <p class="hint" id="roleHint"></p>
           </div>
-          <div class="form-group">
-            <label for="resWeb" data-i18n="lbl_res_web">Web server / PHP</label>
-            <input type="number" id="resWeb" value="0" min="0" max="4096" step="0.25" inputmode="decimal" />
+          <p class="grp" data-i18n="g_other">RAM other programs use (GB)</p>
+          <div class="two">
+            <div class="f"><label for="resWeb" data-i18n="f_web">Web server, PHP</label><input id="resWeb" inputmode="decimal" autocomplete="off" value="0" aria-describedby="e-resWeb"><p class="error-text" id="e-resWeb" role="alert"></p></div>
+            <div class="f"><label for="resDb" data-i18n="f_db">Database</label><input id="resDb" inputmode="decimal" autocomplete="off" value="0" aria-describedby="e-resDb"><p class="error-text" id="e-resDb" role="alert"></p></div>
           </div>
-          <div class="form-group">
-            <label for="resDb" data-i18n="lbl_res_db">Database (MySQL, PostgreSQL)</label>
-            <input type="number" id="resDb" value="0" min="0" max="4096" step="0.25" inputmode="decimal" />
+          <div class="two">
+            <div class="f"><label for="resOs" data-i18n="f_os">Agents, monitoring</label><input id="resOs" inputmode="decimal" autocomplete="off" value="0" aria-describedby="e-resOs"><p class="error-text" id="e-resOs" role="alert"></p></div>
+            <div class="f"><label for="resOther" data-i18n="f_oth">Redis and others</label><input id="resOther" inputmode="decimal" autocomplete="off" value="0" aria-describedby="e-resOther"><p class="error-text" id="e-resOther" role="alert"></p></div>
           </div>
-          <div class="form-group">
-            <label for="resOther" data-i18n="lbl_res_other">Other (Redis, apps)</label>
-            <input type="number" id="resOther" value="0" min="0" max="4096" step="0.25" inputmode="decimal" />
+          <p class="hint" data-i18n="h_other">Leave out the operating system itself. The other half of the memory already covers it.</p>
+          <p class="grp" data-i18n="g_check">Already set a heap?</p>
+          <div class="two">
+            <div class="f"><label for="checkGb" data-i18n="f_check">Your heap now (GB)</label><input id="checkGb" inputmode="decimal" autocomplete="off" value="" placeholder="3" aria-describedby="e-checkGb h-check"><p class="error-text" id="e-checkGb" role="alert"></p></div>
+            <p class="hint" id="h-check" style="margin:0" data-i18n="h_check">The picture then shows your heap, with a warning if it is too big.</p>
           </div>
-        </div>
-        <p class="hint" style="margin:-4px 0 14px;" data-i18n="hint_reserve">The 50% rule already leaves room for the OS itself. Enter only what other services use.</p>
-
-        <div class="form-group" style="margin-bottom:0;">
-          <label for="checkGb" data-i18n="lbl_check">Check a heap you already set (GB, optional)</label>
-          <input type="number" id="checkGb" value="" min="0" max="4096" step="0.25" inputmode="decimal" data-i18n-placeholder="ph_check" placeholder="e.g. 3" />
-          <p class="hint" data-i18n="hint_check">The breakdown and warnings then use this heap instead of the recommendation.</p>
         </div>
       </div>
-
-      <!-- Result -->
-      <div class="card-box">
-        <p class="card-label" data-i18n="lbl_result">Recommended heap</p>
-
-        <div class="result-main">
-          <span class="result-number" id="resHeap">2</span>
-          <span class="result-unit">GB</span>
-        </div>
-        <p class="result-flags" id="resFlags">-Xms2g -Xmx2g</p>
-
-        <div class="auto-row">
-          <span class="k" id="autoKey">Elasticsearch automatic heap</span>
-          <span class="v" id="autoVal">2048 MB</span>
-        </div>
-
-        <p class="sub-label" data-i18n="lbl_formula">Formula</p>
-        <div class="formula">
-          <div id="fNode"></div>
-          <div id="fHeap"></div>
-          <div class="muted" id="fAuto"></div>
-        </div>
-
-        <div class="alert alert-danger" id="noneWarn" role="alert" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-x"/></svg><span id="noneWarnText"></span></div>
-        <div class="alert alert-info" id="capNote" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-info"/></svg><span id="capNoteText"></span></div>
-        <div class="alert alert-info" id="osNote" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-info"/></svg><span id="osNoteText"></span></div>
-        <div class="alert alert-warn" id="autoWarn" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg><span id="autoWarnText"></span></div>
-        <div class="alert alert-warn" id="lowWarn" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg><span id="lowWarnText"></span></div>
-
-        <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
-        <div class="vultr-inline" id="ramCta" hidden>
-          <p id="ramCtaText"></p>
-          <a href="https://www.vultr.com/?ref=9907834-9J" class="btn btn-primary" id="ramCtaBtn" rel="nofollow sponsored" target="_blank"></a>
-        </div>
-
-        <p class="basis" id="basisNote"></p>
+      <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
+      <div class="vultr-inline" id="ramCta" hidden>
+        <p id="ramCtaText"></p>
+        <a href="https://www.vultr.com/?ref=9907834-9J" class="btn btn-primary" id="ramCtaBtn" rel="nofollow sponsored" target="_blank"></a>
       </div>
-
     </div>
 
-    <!-- Breakdown -->
-    <div class="card-box card-wide">
-      <p class="card-label" id="bdLabel">Memory breakdown</p>
-      <div class="bar" id="bdBar" aria-hidden="true"></div>
-      <div id="bdList"></div>
-      <div class="alert alert-warn" id="halfWarn" role="status" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg><span id="halfWarnText"></span></div>
-      <div class="alert alert-danger" id="overWarn" role="alert" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-x"/></svg><span id="overWarnText"></span></div>
-      <div class="alert alert-warn" id="oopsWarn" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg><span id="oopsWarnText"></span></div>
+    <div class="card">
+      <h2 id="curveT"></h2>
+      <p class="hint" id="curveSay"></p>
+      <svg id="curve" role="img" aria-labelledby="curveT curveSay"></svg>
+      <p class="key" id="curveKey"></p>
+      <div class="calcs"><div id="fNode"></div><div id="fHeap"></div><div id="fAuto"></div></div>
     </div>
 
-    <!-- Commands -->
-    <div class="card-box card-wide">
-      <p class="card-label" data-i18n="lbl_apply">Apply it</p>
-      <div class="cmd-item">
-        <p class="sub-label" id="cmdFileLabel"></p>
-        <div class="cmd-wrap">
-          <pre class="cmd-block" id="cmdFile"></pre>
-          <button type="button" class="copy-btn" aria-label="Copy JVM options file" onclick="copyText('cmdFile', this)"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-copy"/></svg><span data-i18n="btn_copy">Copy</span></button>
-        </div>
+    <div class="card" id="apply">
+      <h2 data-i18n="t_apply">Put it on the server</h2>
+      <div class="step">
+        <div class="step-h"><h3 id="cmdFileLabel"></h3><button class="btn btn-secondary" type="button" data-copy="cmdFile" data-i18n="b_copy">Copy</button></div>
+        <pre id="cmdFile" translate="no" tabindex="0"></pre>
       </div>
-      <div class="cmd-item">
-        <p class="sub-label" id="cmdDockerLabel"></p>
-        <div class="cmd-wrap">
-          <pre class="cmd-block" id="cmdDocker"></pre>
-          <button type="button" class="copy-btn" aria-label="Copy Docker lines" onclick="copyText('cmdDocker', this)"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-copy"/></svg><span data-i18n="btn_copy">Copy</span></button>
-        </div>
+      <div class="step">
+        <div class="step-h"><h3 id="cmdDockerLabel"></h3><button class="btn btn-secondary" type="button" data-copy="cmdDocker" data-i18n="b_copy">Copy</button></div>
+        <pre id="cmdDocker" translate="no" tabindex="0"></pre>
       </div>
-      <div class="cmd-item">
-        <p class="sub-label" data-i18n="cmd_verify">3. Restart the node, then verify</p>
-        <div class="cmd-wrap">
-          <pre class="cmd-block" id="cmdVerify"></pre>
-          <button type="button" class="copy-btn" aria-label="Copy verify command" onclick="copyText('cmdVerify', this)"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-copy"/></svg><span data-i18n="btn_copy">Copy</span></button>
-        </div>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="cmd_verify">3. Restart the node, then check heap.max</h3><button class="btn btn-secondary" type="button" data-copy="cmdVerify" data-i18n="b_copy">Copy</button></div>
+        <pre id="cmdVerify" translate="no" tabindex="0"></pre>
       </div>
-      <span class="sr-only" id="copyStatus" role="status"></span>
+      <div class="step">
+        <h3 data-i18n="s_undo">To undo</h3>
+        <p class="hint" id="undo"></p>
+      </div>
     </div>
   </main>
 
@@ -362,6 +300,44 @@
         <p>노드를 재시작하고 _cat/nodes API에서 heap.max를 확인하세요. 며칠 동안 힙 사용량과 GC를 지켜보세요. 힙이 작을수록 파일 시스템 캐시가 더 남습니다.</p>
       </div>
     </div>
+  </div>
+  </section>
+
+  <!-- Sources -->
+  <section class="src-box">
+  <div class="lang-en">
+    <h2>Where the numbers come from</h2>
+    <div class="tbl"><table>
+      <tr><th>Node</th><th>Heap we suggest</th><th>Heap Elasticsearch picks by itself</th></tr>
+      <tr><td>Data / default</td><td>50% of the node's memory, up to 26 GB</td><td>50%, up to 31 GB. Under 1 GB of memory: 40%, at least 128 MB</td></tr>
+      <tr><td>Master-only</td><td>50%, up to 26 GB</td><td>60%, up to 31 GB</td></tr>
+      <tr><td>ML-only, 8.x / 9.x</td><td>Same rule, on the memory left for the node</td><td>40% of the first 16 GB plus 10% of the rest, up to 31 GB</td></tr>
+      <tr><td>ML-only, 7.17</td><td>Same rule, on the memory left for the node</td><td>Under 2 GB: 40%. From 2 GB: 25%, up to 2 GB</td></tr>
+      <tr><td>OpenSearch</td><td>50%, up to 26 GB</td><td>None. It ships with 1 GB</td></tr>
+    </table></div>
+    <ul>
+      <li><a href="https://www.elastic.co/docs/reference/elasticsearch/jvm-settings" target="_blank" rel="noopener">Elastic: JVM settings</a>: same Xms and Xmx, no more than 50%, 26 GB is safe on most systems and 30 GB on some, automatic sizing for most setups. Memory used by other programs on the same host has to be taken off first.</li>
+      <li>Elasticsearch source code, MachineDependentHeap.java: <a href="https://github.com/elastic/elasticsearch/blob/main/distribution/tools/server-cli/src/main/java/org/elasticsearch/server/cli/MachineDependentHeap.java" target="_blank" rel="noopener">main</a> (8.19 has the same rules) and <a href="https://github.com/elastic/elasticsearch/blob/7.17/distribution/tools/launchers/src/main/java/org/elasticsearch/tools/launchers/MachineDependentHeap.java" target="_blank" rel="noopener">7.17</a>.</li>
+      <li><a href="https://docs.opensearch.org/latest/install-and-configure/install-opensearch/index/#java-heap-size" target="_blank" rel="noopener">OpenSearch: Java heap size</a>: 1 GB by default, half of the RAM recommended.</li>
+    </ul>
+    <p>Read on 2026-12-24. Two choices are ours: we round the heap down to a multiple of 64 MB, and we call a server big enough when it holds twice the heap (at least 1 GB) plus your other programs. Start from this value, then watch heap use and garbage collection.</p>
+  </div>
+  <div class="lang-ko">
+    <h2>숫자의 근거</h2>
+    <div class="tbl"><table>
+      <tr><th>노드</th><th>권장하는 힙</th><th>Elasticsearch가 스스로 고르는 힙</th></tr>
+      <tr><td>데이터 / 기본</td><td>노드 메모리의 50%, 최대 26GB</td><td>50%, 최대 31GB. 메모리 1GB 미만은 40%, 최소 128MB</td></tr>
+      <tr><td>마스터 전용</td><td>50%, 최대 26GB</td><td>60%, 최대 31GB</td></tr>
+      <tr><td>ML 전용, 8.x / 9.x</td><td>같은 규칙을 노드에 남는 메모리에 적용</td><td>처음 16GB의 40% + 나머지의 10%, 최대 31GB</td></tr>
+      <tr><td>ML 전용, 7.17</td><td>같은 규칙을 노드에 남는 메모리에 적용</td><td>2GB 미만은 40%, 2GB부터는 25%, 최대 2GB</td></tr>
+      <tr><td>OpenSearch</td><td>50%, 최대 26GB</td><td>없음. 1GB로 고정돼 나와요</td></tr>
+    </table></div>
+    <ul>
+      <li><a href="https://www.elastic.co/docs/reference/elasticsearch/jvm-settings" target="_blank" rel="noopener">Elastic: JVM 설정 문서</a>: Xms와 Xmx는 같게, 50% 이하로, 대부분 26GB까지 안전하고 일부는 30GB까지, 보통은 자동 설정을 권해요. 같은 서버의 다른 프로그램이 쓰는 메모리는 먼저 빼라고 해요.</li>
+      <li>Elasticsearch 소스 MachineDependentHeap.java: <a href="https://github.com/elastic/elasticsearch/blob/main/distribution/tools/server-cli/src/main/java/org/elasticsearch/server/cli/MachineDependentHeap.java" target="_blank" rel="noopener">main</a>(8.19도 규칙이 같아요), <a href="https://github.com/elastic/elasticsearch/blob/7.17/distribution/tools/launchers/src/main/java/org/elasticsearch/tools/launchers/MachineDependentHeap.java" target="_blank" rel="noopener">7.17</a>.</li>
+      <li><a href="https://docs.opensearch.org/latest/install-and-configure/install-opensearch/index/#java-heap-size" target="_blank" rel="noopener">OpenSearch: Java heap size</a>: 기본 1GB, RAM의 절반을 권해요.</li>
+    </ul>
+    <p>2026-12-24에 읽었어요. 우리가 정한 것은 두 가지예요. 힙을 64MB 단위로 내리고, 힙(최소 1GB)의 두 배에 다른 프로그램을 더한 만큼을 필요한 RAM으로 봐요. 이 값에서 시작해 힙 사용량과 가비지 컬렉션을 지켜보세요.</p>
   </div>
   </section>
 
@@ -476,33 +452,43 @@ window.SF_PAGE_I18N = {
     badge_free: 'Free',
     badge_signup: 'No sign-up',
     badge_browser: 'Runs in your browser',
-    lbl_input: 'Server & node',
-    lbl_engine: 'Search engine',
-    eng_es8: 'Elasticsearch 8.x / 9.x',
-    eng_es7: 'Elasticsearch 7.11–7.17',
-    eng_os: 'OpenSearch',
-    lbl_role: 'Node role',
-    role_data: 'Data / default',
-    role_master: 'Master-only',
-    role_ml: 'ML-only',
-    lbl_ram: 'Total server RAM (GB)',
-    lbl_limit: 'Container memory limit (GB, optional)',
-    ph_none: 'none — not in a container',
-    hint_limit: 'Docker -m / mem_limit. When set, the heap is sized from this limit, not host RAM (Elastic\'s container rule).',
-    lbl_reserve: 'Other services on this server (GB)',
-    lbl_res_os: 'OS extras (agents, monitoring)',
-    lbl_res_web: 'Web server / PHP',
-    lbl_res_db: 'Database (MySQL, PostgreSQL)',
-    lbl_res_other: 'Other (Redis, apps)',
-    hint_reserve: 'The 50% rule already leaves room for the OS itself. Enter only what other services use.',
-    lbl_check: 'Check a heap you already set (GB, optional)',
-    ph_check: 'e.g. 3',
-    hint_check: 'The breakdown and warnings then use this heap instead of the recommendation.',
-    lbl_result: 'Recommended heap',
-    lbl_formula: 'Formula',
-    lbl_apply: 'Apply it',
-    cmd_verify: '3. Restart the node, then verify',
-    btn_copy: 'Copy'
+    x_eg: 'Examples', x_eng: 'Search engine', x_role: 'Node role',
+    eg_s4: '4 GB server', eg_web: '4 GB + web, MySQL', eg_ct: 'Docker, 2 GB limit', eg_big: '64 GB server', eg_os: 'OpenSearch, 8 GB', eg_ml: 'ML node, 32 GB',
+    f_ram: 'Server RAM (GB)', f_limit: 'Container limit (GB)', ph_none: 'none',
+    l_heap: 'Heap to set', b_file: 'Copy settings', b_copy: 'Copy',
+    where: 'Where these lines go, and how to undo them',
+    g_role: 'What this node does', role_data: 'Data / default', role_master: 'Master-only', role_ml: 'ML-only',
+    g_other: 'RAM other programs use (GB)', f_web: 'Web server, PHP', f_db: 'Database', f_os: 'Agents, monitoring', f_oth: 'Redis and others',
+    h_other: 'Leave out the operating system itself. The other half of the memory already covers it.',
+    g_check: 'Already set a heap?', f_check: 'Your heap now (GB)', h_check: 'The picture then shows your heap, with a warning if it is too big.',
+    t_apply: 'Put it on the server', cmd_verify: '3. Restart the node, then check heap.max', s_undo: 'To undo',
+    undo_es: 'Delete heap.options (or take the environment line out) and restart. Elasticsearch goes back to picking the heap by itself.',
+    undo_os: 'Put -Xms1g and -Xmx1g back in jvm.options (or take the environment line out) and restart.',
+    e_ram: 'Type the RAM of the server.', e_num: 'Type a number, like 4 or 1.5.', e_comma: 'Use a dot for decimals and no commas.',
+    e_min: 'Use {n} or more.', e_neg: 'This cannot be negative.', e_max: 'Use {n} or less.', e_lim: 'More than the server RAM ({n} GB).', e_zero: 'Leave it empty or type more than 0.',
+    k_heap: 'Heap', k_mine: 'Your heap', k_off: 'File cache and the rest of the node', k_res: 'Other programs', k_free: 'Outside the container',
+    s_fix: 'Fix the red box to see the heap', s_none: 'Not enough memory', bar: 'Heap to set',
+    a_no: '<b>You can leave it unset.</b> ', a_yes: '<b>Set it yourself.</b> ', a_opt: '<b>Your choice.</b> ',
+    a_same: 'Elasticsearch picks {a} by itself, the same value.',
+    a_near: 'Elasticsearch picks {a} by itself. Ours is only rounded down to 64 MB.',
+    a_ml: 'Elasticsearch picks {a} by itself and keeps the rest for ML jobs, which run outside the heap.',
+    a_blind: 'Elasticsearch would pick {a}, because it cannot see your other programs. Only {n} is left for this node.',
+    a_cap: 'Elasticsearch would pick {a}. Elastic calls 26 GB safe on most systems; above the limit, memory pointers stop being compressed and the heap holds less.',
+    a_master: 'Elasticsearch picks {a} (60%) for a master-only node. We stay at the 50% its docs give as the upper limit.',
+    a_small: 'Elasticsearch picks {a} (40%) when it sees less than 1 GB. That is more careful than the 50% limit.',
+    a_os: 'OpenSearch does not size the heap from RAM. Without these lines it runs with 1 GB.',
+    a_ossame: 'OpenSearch ships with 1 GB, the same value.',
+    a_osover: 'OpenSearch ships with 1 GB, which is too much here.',
+    c_t: 'What if you add RAM?', c_tl: 'What if you raise the container limit?',
+    c_cap: 'The heap stops growing at 26 GB, once the node has 52 GB. RAM after that goes to the file cache, which still speeds up searches.',
+    c_grow: 'Double the RAM to {r} and the heap becomes {h}.', c_growl: 'Double the limit to {r} and the heap becomes {h}.',
+    w_nofit: 'Your heap ({h}) does not fit: only {n} is left for the node.', w_big: 'Your heap ({h}) is bigger than the {r} recommended here.',
+    c_growf: 'Raise the limit to {r}, all the RAM this server has left, and the heap becomes {h}.',
+    c_nolim: 'A higher limit will not raise the heap: this server has {n} left for the node. More heap needs more server RAM.',
+    c_nolim0: 'A higher limit will not help: your other programs already use all the RAM of this server.',
+    c_short: 'Even double the RAM is too little for this node next to your other programs.',
+    c_ml: 'On an ML-only node most new RAM goes to ML jobs, not to the heap.',
+    c_us: 'Heap to set', c_auto: 'Picked by itself', c_osauto: 'Shipped with OpenSearch', c_x: 'Server RAM (GB)', c_xl: 'Container limit (GB)', c_y: 'Heap (GB)', c_now: 'now'
   },
   ko: {
     cat_vps_server: 'VPS & 서버',
@@ -513,44 +499,51 @@ window.SF_PAGE_I18N = {
     badge_free: '무료',
     badge_signup: '가입 없음',
     badge_browser: '브라우저에서 실행',
-    lbl_input: '서버 & 노드',
-    lbl_engine: '검색 엔진',
-    eng_es8: 'Elasticsearch 8.x / 9.x',
-    eng_es7: 'Elasticsearch 7.11–7.17',
-    eng_os: 'OpenSearch',
-    lbl_role: '노드 역할',
-    role_data: '데이터 / 기본',
-    role_master: '마스터 전용',
-    role_ml: 'ML 전용',
-    lbl_ram: '서버 총 RAM (GB)',
-    lbl_limit: '컨테이너 메모리 한도 (GB, 선택)',
-    ph_none: '없음 — 컨테이너 아님',
-    hint_limit: 'Docker -m / mem_limit 값. 넣으면 호스트 RAM 대신 이 한도로 힙을 계산합니다 (Elastic의 컨테이너 기준).',
-    lbl_reserve: '이 서버의 다른 서비스 (GB)',
-    lbl_res_os: 'OS 추가분 (에이전트, 모니터링)',
-    lbl_res_web: '웹 서버 / PHP',
-    lbl_res_db: '데이터베이스 (MySQL, PostgreSQL)',
-    lbl_res_other: '기타 (Redis, 앱)',
-    hint_reserve: '50% 기준에 OS 자체 몫은 이미 들어 있습니다. 다른 서비스가 쓰는 만큼만 넣으세요.',
-    lbl_check: '이미 설정한 힙 점검 (GB, 선택)',
-    ph_check: '예: 3',
-    hint_check: '넣으면 메모리 구성과 경고를 권장값 대신 이 힙으로 계산합니다.',
-    lbl_result: '권장 힙',
-    lbl_formula: '계산식',
-    lbl_apply: '적용하기',
-    cmd_verify: '3. 노드 재시작 후 확인',
-    btn_copy: '복사'
+    x_eg: '예시', x_eng: '검색 엔진', x_role: '노드 역할',
+    eg_s4: '4GB 서버', eg_web: '4GB + 웹·MySQL', eg_ct: 'Docker 2GB 한도', eg_big: '64GB 서버', eg_os: 'OpenSearch 8GB', eg_ml: 'ML 노드 32GB',
+    f_ram: '서버 RAM (GB)', f_limit: '컨테이너 한도 (GB)', ph_none: '없음',
+    l_heap: '넣을 힙 크기', b_file: '설정 복사', b_copy: '복사',
+    where: '이 줄을 넣는 곳과 되돌리는 법',
+    g_role: '이 노드가 하는 일', role_data: '데이터 / 기본', role_master: '마스터 전용', role_ml: 'ML 전용',
+    g_other: '다른 프로그램이 쓰는 RAM (GB)', f_web: '웹 서버, PHP', f_db: '데이터베이스', f_os: '에이전트, 모니터링', f_oth: 'Redis와 나머지',
+    h_other: '운영체제 몫은 넣지 않아도 돼요. 힙이 아닌 나머지 절반에 들어 있어요.',
+    g_check: '이미 정한 힙이 있나요?', f_check: '지금 힙 (GB)', h_check: '그림이 지금 힙으로 바뀌고, 너무 크면 알려 줘요.',
+    t_apply: '서버에 넣기', cmd_verify: '3. 노드를 다시 켠 뒤 heap.max 확인', s_undo: '되돌리기',
+    undo_es: 'heap.options 파일(또는 환경 변수 줄)을 지우고 다시 켜세요. Elasticsearch가 다시 스스로 힙을 골라요.',
+    undo_os: 'jvm.options에 -Xms1g와 -Xmx1g를 다시 넣고(또는 환경 변수 줄을 빼고) 다시 켜세요.',
+    e_ram: '서버 RAM을 넣어 주세요.', e_num: '4나 1.5처럼 숫자를 넣어 주세요.', e_comma: '쉼표 없이, 소수점은 점으로 써 주세요.',
+    e_min: '{n} 이상을 넣어 주세요.', e_neg: '음수는 넣을 수 없어요.', e_max: '{n} 이하를 넣어 주세요.', e_lim: '서버 RAM({n}GB)보다 커요.', e_zero: '비워 두거나 0보다 크게 넣어 주세요.',
+    k_heap: '힙', k_mine: '지금 힙', k_off: '파일 캐시와 노드의 나머지', k_res: '다른 프로그램', k_free: '컨테이너 밖',
+    s_fix: '빨간 칸을 고치면 힙이 나와요', s_none: '메모리가 모자라요', bar: '넣을 힙 크기',
+    a_no: '<b>따로 안 정해도 돼요.</b> ', a_yes: '<b>직접 정해야 해요.</b> ', a_opt: '<b>골라도 돼요.</b> ',
+    a_same: 'Elasticsearch가 스스로 고르는 값도 {a}로 같아요.',
+    a_near: 'Elasticsearch가 스스로 {a}로 정해요. 우리 값은 64MB 단위로 내렸을 뿐이에요.',
+    a_ml: 'Elasticsearch가 스스로 {a}로 정하고, 나머지는 힙 밖에서 도는 ML 작업에 남겨요.',
+    a_blind: 'Elasticsearch는 다른 프로그램을 못 봐서 {a}로 정해요. 이 노드에 남는 메모리는 {n}뿐이에요.',
+    a_cap: 'Elasticsearch는 {a}로 정해요. Elastic은 대부분의 시스템에서 26GB까지 안전하다고 해요. 한계를 넘으면 메모리 주소를 압축하지 못해 힙에 담기는 양이 줄어요.',
+    a_master: 'Elasticsearch는 마스터 전용 노드에 {a}(60%)를 줘요. 우리는 문서가 상한으로 적은 50%에 맞췄어요.',
+    a_small: '메모리가 1GB보다 적으면 Elasticsearch는 {a}(40%)를 골라요. 상한 50%보다 조심스러운 값이에요.',
+    a_os: 'OpenSearch는 RAM을 보고 힙을 정하지 않아요. 이 줄이 없으면 1GB로 돌아요.',
+    a_ossame: 'OpenSearch 기본값도 1GB로 같아요.',
+    a_osover: 'OpenSearch 기본값은 1GB인데, 여기에는 너무 커요.',
+    c_t: 'RAM을 늘리면 힙은?', c_tl: '컨테이너 한도를 늘리면 힙은?',
+    c_cap: '노드 메모리가 52GB를 넘으면 힙은 26GB에서 멈춰요. 그 뒤로 늘린 RAM은 파일 캐시가 되어 검색을 빠르게 해요.',
+    c_grow: 'RAM을 두 배인 {r}로 늘리면 힙도 {h}로 늘어요.', c_growl: '한도를 두 배인 {r}로 늘리면 힙도 {h}로 늘어요.',
+    w_nofit: '내 힙({h})은 들어가지 않아요. 노드에 남는 메모리가 {n}뿐이에요.', w_big: '내 힙({h})이 여기서 권하는 {r}보다 커요.',
+    c_growf: '한도를 이 서버에 남은 RAM 전부인 {r}로 늘리면 힙도 {h}로 늘어요.',
+    c_nolim: '한도를 더 늘려도 힙은 그대로예요. 이 서버에서 노드에 남는 메모리가 {n}예요. 힙을 키우려면 서버 RAM을 늘려야 해요.',
+    c_nolim0: '한도를 늘려도 소용없어요. 다른 프로그램이 이미 이 서버의 RAM을 다 써요.',
+    c_short: 'RAM을 두 배로 늘려도 다른 프로그램을 빼면 이 노드에는 모자라요.',
+    c_ml: 'ML 전용 노드에서는 늘린 RAM이 거의 힙이 아니라 ML 작업으로 가요.',
+    c_us: '넣을 힙', c_auto: '스스로 고르는 힙', c_osauto: 'OpenSearch 기본값', c_x: '서버 RAM (GB)', c_xl: '컨테이너 한도 (GB)', c_y: '힙 (GB)', c_now: '지금'
   }
 };
 </script>
 <script src="/shared/i18n.js?v=20261223b"></script>
+<script src="/shared/tool-ui.js?v=20261223a"></script>
 
 <script>
 var VULTR_REF = 'https://www.vultr.com/?ref=9907834-9J';
-var ES_JVM = 'https://www.elastic.co/docs/reference/elasticsearch/jvm-settings';
-var ES_SRC = 'https://github.com/elastic/elasticsearch/blob/main/distribution/tools/server-cli/src/main/java/org/elasticsearch/server/cli/MachineDependentHeap.java';
-var ES_SRC7 = 'https://github.com/elastic/elasticsearch/blob/7.17/distribution/tools/launchers/src/main/java/org/elasticsearch/tools/launchers/MachineDependentHeap.java';
-var OS_DOCS = 'https://docs.opensearch.org/latest/install-and-configure/install-opensearch/index/#java-heap-size';
 var GB = 1024;                 // all sizes below are MB; GB here means GiB, as in -Xmx2g
 var SAFE_OOPS = 26 * GB;       // Elastic: compressed-oops threshold is ~26 GB on most systems (up to 30 GB on some)
 var MIN_HEAP = 128;            // MachineDependentHeap MIN_HEAP_SIZE
@@ -577,13 +570,14 @@ function autoHeapMb(eng, r, mem) {
 // Core math (MB). ram/limit/reserved come from the form; check = heap the user wants to test (or null).
 function compute(eng, r, ram, limit, reserved, check) {
   var inCt = limit > 0;
-  var node = inCt ? limit : ram - reserved;              // memory available to the node
+  // Memory left for the node. Elastic: account for other processes on the same host. A container cannot use more than the host has left.
+  var node = inCt ? Math.min(limit, ram - reserved) : ram - reserved;
   var seen = inCt ? limit : ram;                         // what auto sizing sees (it ignores other services)
   var c = { inCt: inCt, node: node, seen: seen, ram: ram, limit: limit, reserved: reserved };
   c.auto = eng === 'os' ? 1024 : autoHeapMb(eng, r, seen); // OpenSearch: fixed -Xms1g -Xmx1g in jvm.options
   c.half = Math.floor(node * 0.5 / 64) * 64;             // 50% upper bound, rounded down to 64 MB
-  c.useAuto = eng !== 'os' && r === 'ml';                // ML nodes: keep the automatic value (native ML memory)
-  if (c.useAuto) { c.rec = c.auto; c.capped = false; }
+  c.useAuto = eng !== 'os' && r === 'ml';                // ML nodes: Elasticsearch's own rule, on the memory left for the node
+  if (c.useAuto) { c.rec = Math.min(c.auto, autoHeapMb(eng, r, node)); c.capped = false; }
   else { c.rec = Math.min(c.half, SAFE_OOPS); c.capped = c.half > SAFE_OOPS; }
   c.ok = node >= 2 * MIN_HEAP && c.rec >= MIN_HEAP;
   c.heap = check > 0 ? check : (c.ok ? c.rec : 0);       // heap used in the breakdown and warnings
@@ -591,7 +585,7 @@ function compute(eng, r, ram, limit, reserved, check) {
   c.overHalf = c.heap > 0 && c.heap > node * 0.5 + 0.5;
   c.overTotal = inCt ? limit + reserved > ram : (reserved >= ram || c.off < 0);
   c.overOops = c.heap > SAFE_OOPS;
-  c.autoBlind = eng !== 'os' && !inCt && reserved > 0 && c.auto > node * 0.5 + 0.5;
+  c.autoBlind = eng !== 'os' && node < seen && c.auto > c.rec && (c.useAuto || c.auto > node * 0.5 + 0.5); // auto sizing cannot see the other services
   c.low = (inCt ? limit : ram) <= 2 * GB;
   // RAM this setup needs: other services + twice a heap of at least 1 GB (the OpenSearch default heap)
   c.need = reserved + 2 * Math.max(c.heap, GB);
@@ -613,12 +607,13 @@ var DYN = {
     roleHint: {
       data: 'Any node that is not master-only or ML-only, including a single-node setup.',
       master: 'Dedicated master: node.roles: [ master ]. Auto sizing gives these 60%.',
-      ml: 'node.roles: [ ml ] (plus remote_cluster_client). ML jobs run outside the heap, so the automatic value is kept.'
+      ml: 'node.roles: [ ml ] (plus remote_cluster_client). ML jobs run outside the heap, so we follow Elasticsearch\'s own rule.'
     },
-    autoKey: { es8: 'Elasticsearch 8.x+ automatic heap', es7: 'Elasticsearch 7.11+ automatic heap', os: 'OpenSearch shipped default' },
     fNodeHost: function (ram, res, node) { return 'node memory = RAM − other services = ' + ram + ' − ' + res + ' = ' + node; },
+    fNodeCtLess: function (lim, left) { return 'node memory = min(container limit ' + lim + ', RAM − other services = ' + left + ') = ' + left; },
     fNodeCt: function (lim) { return 'node memory = container limit = ' + lim + ' (host RAM is not used)'; },
     fHeap: function (node, half, rec, capped) { return 'heap = min(50% × ' + node + ' = ' + half + ', 26 GB) = ' + rec + (capped ? '  [capped]' : ''); },
+    fHeapMlLess: function (node, rec) { return 'ML-only: heap = automatic rule on the ' + node + ' left = ' + rec; },
     fHeapMl: function (rec) { return 'ML-only: heap = automatic value = ' + rec; },
     fAuto: {
       data: function (seen, v) { return 'auto (data): ' + (seen < GB ? 'max(40% × ' + gb(seen) + ', 128 MB)' : 'min(50% × ' + gb(seen) + ', 31 GB)') + ' = ' + v + ' MB'; },
@@ -627,25 +622,11 @@ var DYN = {
       ml7: function (seen, v) { return 'auto (ML-only): ' + (seen < 2 * GB ? '40% × ' + gb(seen) : 'min(25% × ' + gb(seen) + ', 2 GB)') + ' = ' + v + ' MB'; },
       os: 'OpenSearch: jvm.options ships -Xms1g -Xmx1g; nothing is computed from RAM'
     },
-    none: 'Less than 256 MB is left for the node. Lower the other services, raise the container limit or add RAM.',
+    none: 'Less than {m} MB is left for the node. Lower the other services, raise the container limit or add RAM.',
     capNote: function (half) { return '50% would be ' + half + '. The heap is capped at 26 GB to stay under the compressed-oops threshold (about 26 GB is safe on most systems, up to 30 GB on some; Elasticsearch auto sizing caps at 31 GB). Extra RAM still helps as filesystem cache.'; },
-    osNote: 'OpenSearch does not size the heap automatically: without a change it runs with 1 GB whatever the RAM. Set -Xms/-Xmx in jvm.options or OPENSEARCH_JAVA_OPTS, not both.',
-    autoWarn: function (auto, node) { return 'Automatic sizing sees all the memory and does not know about your other services: it would pick ' + auto + ', more than half of the ' + node + ' left for the node. Set the heap manually.'; },
     lowWarn: function (eng) { return (eng === 'os' ? 'OpenSearch' : 'Elasticsearch') + ' uses memory beyond -Xmx: off-heap network buffers, the JVM itself and the filesystem cache. On a server with 2 GB or less, total use sits well above the heap, so keep other services small and watch for the OOM killer.' + (eng === 'os' ? ' The OpenSearch docs also note a default 1 GB class-metadata reservation when memory lock is on; limit it with -XX:MaxMetaspaceSize on small VMs.' : ''); },
     cta: function (need, plan) { return 'This setup needs about ' + need + ' of RAM (twice a heap of at least 1 GB, plus your other services). A ' + plan + ' GB server fits it.'; },
     ctaBtn: function (plan) { return 'Deploy a ' + plan + ' GB Vultr instance →'; },
-    basis: function (eng) {
-      return 'Basis: <a href="' + ES_JVM + '" target="_blank" rel="noopener">Elastic JVM settings docs</a>' +
-        (eng === 'es7' ? ', <a href="' + ES_SRC7 + '" target="_blank" rel="noopener">MachineDependentHeap.java (7.17 branch)</a>' : ', <a href="' + ES_SRC + '" target="_blank" rel="noopener">MachineDependentHeap.java (main / 8.19, checked 2026-11-29)</a>') +
-        (eng === 'os' ? ', <a href="' + OS_DOCS + '" target="_blank" rel="noopener">OpenSearch docs: Java heap size</a>' : '') +
-        '. 50% is an upper bound; a smaller heap leaves more filesystem cache. Treat the value as a starting point and watch heap use and GC.';
-    },
-    bdLabel: function (h, chk) { return 'Memory breakdown' + (chk ? ' (your heap ' + h + ')' : ' (recommended heap)'); },
-    bdHeap: ['JVM heap (-Xmx)', 'objects, caches, aggregations'],
-    bdOff: ['Off-heap + filesystem cache', 'node memory minus heap'],
-    bdRes: ['Other services', 'OS extras, web, database, other'],
-    bdFree: ['Host memory outside the container', 'not given to the node or your services'],
-    bdTotal: function (ct) { return ct ? 'Total host RAM' : 'Total RAM'; },
     halfWarn: function (h, p, node) { return 'The heap (' + h + ') is ' + p + '% of the ' + node + ' available to the node. Elastic: no more than 50%.'; },
     overWarn: function (ct) { return ct ? 'The container limit plus your other services is more than the host RAM.' : 'The heap plus other services is more than the server RAM. Nothing is left for off-heap memory and the filesystem cache.'; },
     oopsWarn: function (h) { return 'A heap of ' + h + ' is above the 26 GB safe compressed-oops threshold. Check the startup log for "compressed ordinary object pointers [true]"; if it says false, lower the heap.'; },
@@ -654,24 +635,23 @@ var DYN = {
     fileHeadEs: ['# /etc/elasticsearch/jvm.options.d/heap.options  (deb / rpm)', '# config/jvm.options.d/heap.options             (tar.gz / zip)'],
     fileHeadOs: ['# /etc/opensearch/jvm.options  (deb / rpm)  or  config/jvm.options  (tarball)', '# replace the -Xms1g / -Xmx1g lines with:'],
     mlNote: '# ML-only node: Elastic recommends automatic sizing; this pins the same value',
+    mlNoteLess: '# ML-only node: sized for the memory left by the other programs, which automatic sizing cannot see',
     dockerEs: ['# docker run (testing; ES_JAVA_OPTS overrides all other JVM options)', '# production: -v ./heap.options:/usr/share/elasticsearch/config/jvm.options.d/heap.options'],
     dockerOs: ['# docker run', '# docker-compose.yml'],
     dockerCompose: '# docker-compose.yml',
-    noneCmd: '# Not enough memory for a node. Lower other services or add RAM.',
-    copied: 'Copied',
-    copyFail: 'Copy failed',
-    copy: 'Copy'
+    noneCmd: '# Not enough memory for a node. Lower other services or add RAM.'
   },
   ko: {
     roleHint: {
       data: '마스터 전용이나 ML 전용이 아닌 모든 노드. 단일 노드 구성도 여기에 해당합니다.',
       master: '전용 마스터: node.roles: [ master ]. 자동 설정은 60%를 줍니다.',
-      ml: 'node.roles: [ ml ] (remote_cluster_client 포함 가능). ML 작업은 힙 밖에서 돌아서 자동 설정값을 그대로 씁니다.'
+      ml: 'node.roles: [ ml ] (remote_cluster_client 포함 가능). ML 작업은 힙 밖에서 돌아서 Elasticsearch의 자동 규칙을 따릅니다.'
     },
-    autoKey: { es8: 'Elasticsearch 8.x+ 자동 힙', es7: 'Elasticsearch 7.11+ 자동 힙', os: 'OpenSearch 기본 배포값' },
     fNodeHost: function (ram, res, node) { return '노드 메모리 = RAM − 다른 서비스 = ' + ram + ' − ' + res + ' = ' + node; },
+    fNodeCtLess: function (lim, left) { return '노드 메모리 = min(컨테이너 한도 ' + lim + ', RAM − 다른 서비스 = ' + left + ') = ' + left; },
     fNodeCt: function (lim) { return '노드 메모리 = 컨테이너 한도 = ' + lim + ' (호스트 RAM은 쓰지 않음)'; },
     fHeap: function (node, half, rec, capped) { return '힙 = min(50% × ' + node + ' = ' + half + ', 26 GB) = ' + rec + (capped ? '  [상한 적용]' : ''); },
+    fHeapMlLess: function (node, rec) { return 'ML 전용: 힙 = 남는 ' + node + '에 자동 규칙을 적용 = ' + rec; },
     fHeapMl: function (rec) { return 'ML 전용: 힙 = 자동 설정값 = ' + rec; },
     fAuto: {
       data: function (seen, v) { return '자동 (데이터): ' + (seen < GB ? 'max(40% × ' + gb(seen) + ', 128 MB)' : 'min(50% × ' + gb(seen) + ', 31 GB)') + ' = ' + v + ' MB'; },
@@ -680,25 +660,11 @@ var DYN = {
       ml7: function (seen, v) { return '자동 (ML 전용): ' + (seen < 2 * GB ? '40% × ' + gb(seen) : 'min(25% × ' + gb(seen) + ', 2 GB)') + ' = ' + v + ' MB'; },
       os: 'OpenSearch: jvm.options에 -Xms1g -Xmx1g가 들어 있고 RAM으로 계산하지 않음'
     },
-    none: '노드에 남는 메모리가 256MB보다 적습니다. 다른 서비스를 줄이거나 컨테이너 한도·RAM을 늘리세요.',
+    none: '노드에 남는 메모리가 {m}MB보다 적습니다. 다른 서비스를 줄이거나 컨테이너 한도·RAM을 늘리세요.',
     capNote: function (half) { return '50%면 ' + half + '입니다. 압축 OOP 한계 아래에 두려고 힙을 26 GB로 제한했습니다 (대부분의 시스템에서 약 26 GB가 안전하고 일부는 30 GB까지, Elasticsearch 자동 설정의 상한은 31 GB). 남는 RAM은 파일 시스템 캐시로 쓰입니다.'; },
-    osNote: 'OpenSearch는 힙을 자동으로 정하지 않습니다. 바꾸지 않으면 RAM과 상관없이 1GB로 돕니다. -Xms/-Xmx는 jvm.options나 OPENSEARCH_JAVA_OPTS 중 한 곳에만 설정하세요.',
-    autoWarn: function (auto, node) { return '자동 설정은 전체 메모리를 보고 다른 서비스를 모릅니다. 자동값 ' + auto + ' 크기는 노드에 남는 ' + node + '의 절반을 넘습니다. 힙을 직접 설정하세요.'; },
     lowWarn: function (eng) { return (eng === 'os' ? 'OpenSearch' : 'Elasticsearch') + '는 -Xmx 밖에서도 메모리를 씁니다: 힙 밖 네트워크 버퍼, JVM 자체, 파일 시스템 캐시. RAM 2GB 이하 서버에서는 전체 사용량이 힙보다 꽤 크므로, 다른 서비스를 작게 두고 OOM killer를 지켜보세요.' + (eng === 'os' ? ' OpenSearch 문서에 따르면 memory lock을 켜면 클래스 메타데이터용 1GB 예약이 기본으로 잡히므로, 작은 VM에서는 -XX:MaxMetaspaceSize로 제한하세요.' : ''); },
     cta: function (need, plan) { return '이 구성에는 RAM이 약 ' + need + ' 필요합니다 (최소 1GB 힙의 두 배 + 다른 서비스). RAM ' + plan + ' GB 서버면 들어갑니다.'; },
     ctaBtn: function (plan) { return 'Vultr ' + plan + ' GB 인스턴스 만들기 →'; },
-    basis: function (eng) {
-      return '근거: <a href="' + ES_JVM + '" target="_blank" rel="noopener">Elastic JVM 설정 문서</a>' +
-        (eng === 'es7' ? ', <a href="' + ES_SRC7 + '" target="_blank" rel="noopener">MachineDependentHeap.java (7.17 브랜치)</a>' : ', <a href="' + ES_SRC + '" target="_blank" rel="noopener">MachineDependentHeap.java (main / 8.19, 2026-11-29 확인)</a>') +
-        (eng === 'os' ? ', <a href="' + OS_DOCS + '" target="_blank" rel="noopener">OpenSearch 문서: Java heap size</a>' : '') +
-        '. 50%는 상한입니다. 힙이 작을수록 파일 시스템 캐시가 더 남습니다. 이 값은 출발점이니 힙 사용량과 GC를 보며 조정하세요.';
-    },
-    bdLabel: function (h, chk) { return '메모리 구성' + (chk ? ' (입력한 힙 ' + h + ')' : ' (권장 힙)'); },
-    bdHeap: ['JVM 힙 (-Xmx)', '객체, 캐시, 집계'],
-    bdOff: ['힙 밖 메모리 + 파일 시스템 캐시', '노드 메모리 − 힙'],
-    bdRes: ['다른 서비스', 'OS 추가분, 웹, DB, 기타'],
-    bdFree: ['컨테이너 밖 호스트 메모리', '노드에도 다른 서비스에도 배정 안 됨'],
-    bdTotal: function (ct) { return ct ? '호스트 총 RAM' : '총 RAM'; },
     halfWarn: function (h, p, node) { return '힙(' + h + ')이 노드가 쓸 수 있는 ' + node + '의 ' + p + '%입니다. Elastic 기준은 50% 이하입니다.'; },
     overWarn: function (ct) { return ct ? '컨테이너 한도와 다른 서비스를 더하면 호스트 RAM보다 큽니다.' : '힙과 다른 서비스를 더하면 서버 RAM보다 큽니다. 힙 밖 메모리와 파일 시스템 캐시에 남는 게 없습니다.'; },
     oopsWarn: function (h) { return '힙 ' + h + ' 크기는 안전한 압축 OOP 한계(26 GB)를 넘습니다. 시작 로그에서 "compressed ordinary object pointers [true]"를 확인하고, false라면 힙을 낮추세요.'; },
@@ -707,170 +673,222 @@ var DYN = {
     fileHeadEs: ['# /etc/elasticsearch/jvm.options.d/heap.options  (deb / rpm)', '# config/jvm.options.d/heap.options             (tar.gz / zip)'],
     fileHeadOs: ['# /etc/opensearch/jvm.options  (deb / rpm)  또는  config/jvm.options  (tarball)', '# -Xms1g / -Xmx1g 줄을 아래로 바꾸세요:'],
     mlNote: '# ML 전용 노드: Elastic은 자동 설정을 권장, 아래는 같은 값을 고정',
+    mlNoteLess: '# ML 전용 노드: 다른 프로그램이 쓰고 남은 메모리에 맞춘 값 (자동 설정은 다른 프로그램을 모름)',
     dockerEs: ['# docker run (시험용; ES_JAVA_OPTS는 다른 JVM 옵션을 모두 덮어씀)', '# 운영: -v ./heap.options:/usr/share/elasticsearch/config/jvm.options.d/heap.options'],
     dockerOs: ['# docker run', '# docker-compose.yml'],
     dockerCompose: '# docker-compose.yml',
-    noneCmd: '# 노드에 줄 메모리가 부족합니다. 다른 서비스를 줄이거나 RAM을 늘리세요.',
-    copied: '복사됨',
-    copyFail: '복사 실패',
-    copy: '복사'
+    noneCmd: '# 노드에 줄 메모리가 부족합니다. 다른 서비스를 줄이거나 RAM을 늘리세요.'
   }
 };
 
-function L() { return (window.sfLang && window.sfLang.current === 'ko') ? DYN.ko : DYN.en; }
-// Read a number field (GB) as MB; blank -> null. Values outside min/max are written back so field and result agree.
-function numMb(id) {
-  var el = document.getElementById(id);
-  if (el.value.trim() === '') return null;
-  var v = parseFloat(el.value), max = parseFloat(el.max), min = parseFloat(el.min);
-  if (!isFinite(v)) return null;
-  var typing = document.activeElement === el; // never rewrite a number while it is being typed
-  if (v > max) { if (!typing) el.value = max; v = max; }
-  if (v < min) { if (!typing) el.value = min; v = min; }
-  return Math.round(v * GB);
+function $(id) { return document.getElementById(id); }
+function ko() { return !!(window.sfLang && window.sfLang.current === 'ko'); }
+function L() { return ko() ? DYN.ko : DYN.en; }
+function T(k, o) {
+  var s = window.SF_PAGE_I18N[ko() ? 'ko' : 'en'][k];
+  return o ? s.replace(/\{(\w+)\}/g, function (m, x) { return o[x]; }) : s;
 }
-function setText(id, s) { document.getElementById(id).textContent = s; }
-function show(id, on, text) { document.getElementById(id).hidden = !on; if (on && text !== undefined) setText(id + 'Text', text); }
-function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function big(mb) { return mb < GB ? mb + ' MB' : gb(mb); } // 1GB보다 작으면 0.38 GB 대신 384 MB
+function setText(id, s) { $(id).textContent = s; }
 
-function renderBreakdown(t, c, chk) {
-  var total = c.ram;
-  var heap = Math.max(c.heap, 0), off = Math.max(c.off, 0), res = c.reserved;
-  var free = c.inCt ? Math.max(total - c.limit - res, 0) : 0;
-  var w = function (v) { return total > 0 ? Math.min(v / total * 100, 100) : 0; };
-  document.getElementById('bdBar').innerHTML =
-    '<span class="seg-heap" style="width:' + w(heap) + '%"></span><span class="seg-off" style="width:' + w(off) + '%"></span><span class="seg-res" style="width:' + w(res) + '%"></span>';
-  setText('bdLabel', t.bdLabel(gb(heap), chk));
-  var row = function (dot, k, v) {
-    return '<div class="bd-row"><span class="bd-key"><span class="dot ' + dot + '"></span><span>' + esc(k[0]) + '<small>' + esc(k[1]) + '</small></span></span>' +
-           '<span class="bd-val">' + esc(gb(v)) + '<small>' + esc(pct(v, total)) + '%</small></span></div>';
-  };
-  var html = row('seg-heap', t.bdHeap, heap) + row('seg-off', t.bdOff, off) + row('seg-res', t.bdRes, res);
-  if (c.inCt) html += row('dot-none', t.bdFree, free);
-  html += '<div class="bd-row total"><span class="bd-key">' + esc(t.bdTotal(c.inCt)) + '</span><span class="bd-val">' + esc(gb(total)) + '</span></div>';
-  document.getElementById('bdList').innerHTML = html;
+// 칸마다 [가장 작은 값, 가장 큰 값, 비웠을 때 값]. 칸에 적힌 글은 절대 고쳐 쓰지 않고, 틀리면 칸 아래에 알린다
+var FIELDS = { ramGb: [0.5, 4096], limitGb: [0, 4096, 0], resWeb: [0, 4096, 0], resDb: [0, 4096, 0], resOs: [0, 4096, 0], resOther: [0, 4096, 0], checkGb: [0, 4096, 0] };
+function read() {
+  var v = {}, ok = true;
+  Object.keys(FIELDS).forEach(function (id) {
+    var f = FIELDS[id], el = $(id), s = el.value.trim(), n = Number(s), msg = '';
+    if (s === '') { n = f[2]; if (n === undefined) msg = T('e_ram'); }
+    else if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) msg = T(/^[\d.,]+$/.test(s) && s.indexOf(',') >= 0 ? 'e_comma' : 'e_num');
+    else if (n < 0) msg = T('e_neg');
+    else if (n < f[0]) msg = T('e_min', { n: f[0] });
+    else if (n > f[1]) msg = T('e_max', { n: fmt(f[1]) });
+    else if (id === 'checkGb' && n === 0) msg = T('e_zero');
+    else if (id === 'limitGb' && Math.round(n * GB) > v.ramGb) msg = T('e_lim', { n: fmt(v.ramGb / GB) });
+    setText('e-' + id, msg);
+    el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    v[id] = msg ? NaN : Math.round(n * GB);
+    if (msg) ok = false;
+  });
+  return ok ? v : null;
 }
 
-function calculate() {
-  var t = L();
-  var ram = numMb('ramGb'); if (ram === null) ram = 0; // blank RAM has no answer
-  var limit = numMb('limitGb') || 0;
-  var reserved = ['resOs', 'resWeb', 'resDb', 'resOther'].reduce(function (s, id) { return s + (numMb(id) || 0); }, 0);
-  var check = numMb('checkGb') || 0;
-  var c = compute(engine, role, ram, limit, reserved, check);
-  var isOs = engine === 'os';
+// ── RAM 막대 그림: 칩 8개에 메모리를 순서대로 채운다 ──
+var COL = { heap: '#d9482b', off: '#f0b93a', res: '#7f9fb5', free: '#d8d0bd' }; /* content-color */
+function drawPic(parts, total) {
+  var svg = $('pic'), W = Math.max(260, svg.clientWidth || 340), H = 96, n = 8, pad = 12, gap = 6;
+  var cw = (W - pad * 2 - gap * (n - 1)) / n, y = 14, ch = 52, h = '', at = 0;
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', H);
+  h += '<path d="M2 6a4 4 0 0 1 4-4h' + (W - 12) + 'a4 4 0 0 1 4 4v72h-' + (W * .42 - 2) + 'a5 5 0 0 1-10 0h-' + (W * .58 - 12) + 'z" fill="#2f6b4f" stroke="var(--camp-ink)" stroke-width="2"/>'; /* content-color */
+  for (var x = 10; x < W - 12; x += 9) if (Math.abs(x + 3 - (W * .58 - 3)) > 9) h += '<rect x="' + x + '" y="79" width="6" height="11" fill="#d9a92f"/>'; /* content-color */
+  for (var i = 0; i < n; i++) h += '<rect x="' + (pad + i * (cw + gap)) + '" y="' + y + '" width="' + cw + '" height="' + ch + '" fill="#fff9ec"/>'; /* content-color */
+  parts.forEach(function (p) {
+    if (!(p.v > 0) || !(total > 0)) return;
+    var a = at / total * n, b = Math.min(n, (at + p.v) / total * n); at += p.v;
+    for (var i = Math.floor(a); i < b; i++) {
+      var l = Math.max(a, i) - i, r = Math.min(b, i + 1) - i;
+      h += '<rect x="' + (pad + i * (cw + gap) + l * cw) + '" y="' + y + '" width="' + Math.max(0, (r - l) * cw) + '" height="' + ch + '" fill="' + p.c + '"/>';
+    }
+  });
+  for (i = 0; i < n; i++) h += '<rect x="' + (pad + i * (cw + gap)) + '" y="' + y + '" width="' + cw + '" height="' + ch + '" rx="3" fill="none" stroke="var(--camp-ink)" stroke-width="2"/>';
+  svg.innerHTML = h;
+  svg.setAttribute('aria-label', parts.map(function (p) { return p.k + ' ' + gb(p.v); }).join(', '));
+  $('key').innerHTML = parts.map(function (p) { return '<span><i style="--c:' + p.c + '"></i>' + p.k + ' <b>' + gb(p.v) + '</b></span>'; }).join('');
+}
 
-  document.getElementById('roleWrap').hidden = isOs;
-  setText('roleHint', t.roleHint[role]);
+// 얼마로 늘리면 힙이 얼마가 되나. 말하는 값은 칸에 그대로 넣었을 때 나오는 값이고, 한도는 서버에 남은 RAM을 넘지 않는다
+function advice(v, c) {
+  if (c.useAuto) return T('c_ml');
+  if (c.ok && c.rec >= SAFE_OOPS) return T('c_cap');
+  var now = c.inCt ? v.limitGb : v.ramGb, left = c.inCt ? v.ramGb - c.reserved : 4096 * GB, full = now * 2 > left;
+  var to = Math.round(Math.floor(Math.min(now * 2, left) / GB * 100) / 100 * GB), n = to > now && compute(engine, role, c.inCt ? v.ramGb : to, c.inCt ? to : 0, c.reserved, 0);
+  if (n && n.ok && (!c.ok || n.rec > c.rec)) return n.capped ? T('c_cap') : T(!c.inCt ? 'c_grow' : full ? 'c_growf' : 'c_growl', { r: gb(to), h: big(n.rec) });
+  return !c.inCt ? T('c_short') : left <= 0 ? T('c_nolim0') : T('c_nolim', { n: gb(left) });
+}
 
-  // Result
-  setText('resHeap', c.ok ? fmt(c.rec / GB) : '—');
-  setText('resFlags', c.ok ? opts(c.rec) : '—');
-  setText('autoKey', t.autoKey[engine]);
-  setText('autoVal', isOs ? '1 GB' : (c.auto % GB === 0 ? (c.auto / GB) + ' GB' : c.auto + ' MB'));
-
-  setText('fNode', c.inCt ? t.fNodeCt(gb(c.limit)) : t.fNodeHost(gb(ram), gb(reserved), gb(c.node)));
-  setText('fHeap', !c.ok ? '' : c.useAuto ? t.fHeapMl(gb(c.rec)) : t.fHeap(gb(c.node), gb(c.half), gb(c.rec) + ' → ' + opts(c.rec), c.capped));
-  var fa = t.fAuto;
-  setText('fAuto', isOs ? fa.os : role === 'data' ? fa.data(c.seen, c.auto) : role === 'master' ? fa.master(c.seen, c.auto) : (engine === 'es7' ? fa.ml7 : fa.ml8)(c.seen, c.auto));
-
-  show('noneWarn', !c.ok, t.none);
-  show('capNote', c.ok && c.capped, t.capNote(gb(c.half)));
-  show('osNote', isOs, t.osNote);
-  show('autoWarn', c.autoBlind && role !== 'ml', t.autoWarn(gb(c.auto), gb(c.node)));
-  show('lowWarn', c.low, t.lowWarn(engine));
-
-  // In-context CTA: only when the server is too small for this setup.
-  var cta = document.getElementById('ramCta');
-  cta.hidden = !c.needPlan;
-  if (c.needPlan) {
-    setText('ramCtaText', t.cta(gb(c.need), c.needPlan));
-    var btn = document.getElementById('ramCtaBtn');
-    btn.textContent = t.ctaBtn(c.needPlan);
-    btn.href = VULTR_REF;
+// ── RAM을 늘리면 힙이 어떻게 되는지: 위의 식을 그대로 돌려 그린다 ──
+function drawCurve(v, c) {
+  var svg = $('curve'), W = Math.max(280, svg.clientWidth || 340), H = 210, l = 34, r = 14, top = 14, bot = 40, inCt = c.inCt;
+  var now = inCt ? v.limitGb : v.ramGb, max = Math.max(64 * GB, now * 1.25), step = [8, 16, 32, 64, 128, 256, 512, 1024].filter(function (s) { return max / GB / s <= (W < 500 ? 5 : 9); })[0] || 1024;
+  function at(m) { return compute(engine, role, inCt ? (c.overTotal ? v.ramGb : Math.max(m + c.reserved, v.ramGb)) : m, inCt ? m : 0, c.reserved, 0); }
+  var X = function (m) { return l + m / max * (W - l - r); }, Y = function (h) { return H - bot - h / (32 * GB) * (H - bot - top); };
+  var a = '', b = '', h = '', i, m, q, pts = [];
+  for (i = 1; i <= 240; i++) { m = max * i / 240; q = at(m); a += (a ? 'L' : 'M') + X(m).toFixed(1) + ' ' + Y(q.ok ? q.rec : 0).toFixed(1); b += (b ? 'L' : 'M') + X(m).toFixed(1) + ' ' + Y(q.auto).toFixed(1); pts.push([X(m), Y(q.ok ? q.rec : 0)], [X(m), Y(q.auto)]); }
+  for (i = 0; i <= 32; i += 8) h += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + Y(i * GB) + '" y2="' + Y(i * GB) + '" stroke="var(--border)"/><text x="' + (l - 6) + '" y="' + (Y(i * GB) + 4) + '" text-anchor="end">' + i + '</text>';
+  for (i = step; i <= max / GB; i += step) h += '<text x="' + X(i * GB) + '" y="' + (H - bot + 17) + '" text-anchor="middle">' + i + '</text>';
+  h += '<text x="' + (W - r) + '" y="' + (H - 4) + '" text-anchor="end">' + T(inCt ? 'c_xl' : 'c_x') + '</text><text x="' + (l + 4) + '" y="11">' + T('c_y') + '</text>';
+  h += '<path d="' + b + '" fill="none" stroke="var(--text-2)" stroke-width="2.5" stroke-dasharray="6 5"/><path d="' + a + '" fill="none" stroke="var(--accent)" stroke-width="4"/>';
+  if (c.ok) {
+    var x = X(now), y = Y(c.rec), say = T('c_now') + ' ' + gb(c.rec), lab;
+    h += '<line x1="' + x + '" x2="' + x + '" y1="' + y + '" y2="' + (H - bot) + '" stroke="var(--text-1)"/><circle cx="' + x + '" cy="' + y + '" r="6" fill="var(--butter)" stroke="var(--text-1)" stroke-width="2.5"/>' +
+      '<text id="curveNow" font-weight="700" paint-order="stroke" stroke="var(--surface)" stroke-width="4">' + say + '</text>';
   }
-  document.getElementById('basisNote').innerHTML = t.basis(engine);
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('height', H); svg.innerHTML = h;
+  if ((lab = $('curveNow'))) {
+    // "now" goes to the nearest spot that no line, dot or other label touches
+    var tw = lab.getComputedTextLength() || say.length * 8, best = null;
+    for (var dy = -90; dy <= 90; dy += 3) for (var dx = -tw - 40; dx <= 40; dx += 5) {
+      var bx = x + dx, by = y + dy, x2 = bx + tw, y2 = by + 14;     // box of the text
+      if (bx < l + 3 || x2 > W - 2 || by < 16 || y2 > H - bot - 3) continue;
+      if (x > bx - 4 && x < x2 + 4 && y2 > y - 4) continue;         // the line down to the axis
+      if (x + 9 > bx && x - 9 < x2 && y + 9 > by && y - 9 < y2) continue;
+      if (pts.some(function (p) { return p[0] > bx - 5 && p[0] < x2 + 5 && p[1] > by - 4 && p[1] < y2 + 4; })) continue;
+      var grid = [0, 8, 16, 24, 32].some(function (g) { return Y(g * GB) > by - 1 && Y(g * GB) < y2 + 1; });
+      var far = Math.hypot(Math.max(bx - x, 0, x - x2), Math.max(by - y, 0, y - y2)) + (grid ? 60 : 0);
+      if (!best || far < best[0]) best = [far, bx, by + 11.5];
+    }
+    if (best) { lab.setAttribute('x', best[1]); lab.setAttribute('y', best[2]); } else lab.remove();
+  }
+  setText('curveT', T(inCt ? 'c_tl' : 'c_t'));
+  setText('curveSay', advice(v, c));
+  $('curveKey').innerHTML = '<span><i style="--c:var(--accent)"></i>' + T('c_us') + '</span><span><i style="--c:var(--text-2)"></i>' + T(engine === 'os' ? 'c_osauto' : 'c_auto') + '</span>';
+}
 
-  // Breakdown + warnings against total memory
-  renderBreakdown(t, c, check > 0);
-  show('halfWarn', c.overHalf && !c.overTotal, t.halfWarn(gb(c.heap), pct(c.heap, c.node), gb(c.node)));
-  show('overWarn', c.overTotal, t.overWarn(c.inCt));
-  show('oopsWarn', c.overOops, t.oopsWarn(gb(c.heap)));
+// 직접 정해야 하나? 자동값과 권장값을 견줘 한 줄로 답한다
+function verdict(c) {
+  var o = { a: c.auto % GB ? c.auto + ' MB' : c.auto / GB + ' GB', n: gb(c.node) };
+  if (engine === 'os') return c.rec === GB ? ['no', 'a_ossame', o] : ['yes', c.rec < GB ? 'a_osover' : 'a_os', o];
+  if (c.autoBlind) return ['yes', 'a_blind', o];
+  if (c.useAuto) return ['no', 'a_ml', o];
+  if (c.auto === c.rec) return ['no', 'a_same', o];
+  if (role === 'master' && !c.capped) return ['opt', 'a_master', o];
+  if (c.auto > SAFE_OOPS) return ['opt', 'a_cap', o];
+  if (c.auto < c.rec) return ['opt', 'a_small', o];
+  return ['no', 'a_near', o];
+}
 
-  // Snippets (always the recommended value)
-  var kind = isOs ? 'os' : 'es';
+var PARTS_ID = ['fNode', 'fHeap', 'fAuto'];
+function calculate() {
+  var t = L(), isOs = engine === 'os', v = read(), kind = isOs ? 'os' : 'es';
+  $('roleWrap').hidden = isOs;
+  setText('roleHint', t.roleHint[role]);
   setText('cmdFileLabel', t.fileLabel[kind]);
   setText('cmdDockerLabel', t.dockerLabel[kind]);
-  if (!c.ok) {
-    ['cmdFile', 'cmdDocker'].forEach(function (id) { setText(id, t.noneCmd); });
-  } else {
-    var xms = '-Xms' + flag(c.rec), xmx = '-Xmx' + flag(c.rec), o = opts(c.rec);
-    var file = (isOs ? t.fileHeadOs : t.fileHeadEs).slice();
-    if (c.useAuto) file.push(t.mlNote);
-    file.push(xms, xmx);
-    setText('cmdFile', file.join('\n'));
-    var v = isOs ? 'OPENSEARCH_JAVA_OPTS' : 'ES_JAVA_OPTS';
-    var d = isOs
-      ? [t.dockerOs[0], '-e "' + v + '=' + o + '"', '', t.dockerOs[1], 'environment:', '  - "' + v + '=' + o + '"']
-      : [t.dockerEs[0], '-e ' + v + '="' + o + '"', '', t.dockerCompose, 'environment:', '  - "' + v + '=' + o + '"', '', t.dockerEs[1]];
-    setText('cmdDocker', d.join('\n'));
-  }
+  setText('undo', T('undo_' + kind));
   setText('cmdVerify', engine === 'es7'
     ? 'curl -s "http://localhost:9200/_cat/nodes?v&h=name,node.role,heap.max,ram.max"'
     : 'curl -sk -u ' + (isOs ? 'admin' : 'elastic') + ' "https://localhost:9200/_cat/nodes?v&h=name,node.role,heap.max,ram.max"');
+  var c = v && compute(engine, role, v.ramGb, v.limitGb, v.resOs + v.resWeb + v.resDb + v.resOther, v.checkGb);
+  var ok = !!c && c.ok;
+  $('ans').className = ok ? '' : 'none';
+  setText('ans', ok ? big(c.rec) : c ? T('s_none') : '—');
+  setText('flags', ok ? opts(c.rec) : c ? '' : T('s_fix'));
+  document.querySelectorAll('#copyMain, [data-copy="cmdFile"], [data-copy="cmdDocker"]').forEach(function (b) { b.disabled = !ok; });
+  SFTool.set(ok ? opts(c.rec) : T('bar'), ok ? big(c.rec) : c ? T('s_none') : '—', ok);
+  $('pic').style.display = $('key').style.display = $('curve').style.display = c ? '' : 'none';
+  $('auto').hidden = !ok;
+  $('ramCta').hidden = !(c && c.needPlan);
+
+  // 붙여 넣을 글(늘 권장값)
+  if (!ok) { ['cmdFile', 'cmdDocker'].forEach(function (id) { setText(id, c ? t.noneCmd : '# ' + T('s_fix')); }); }
+  else {
+    var o = opts(c.rec), file = (isOs ? t.fileHeadOs : t.fileHeadEs).slice(), e = isOs ? 'OPENSEARCH_JAVA_OPTS' : 'ES_JAVA_OPTS';
+    if (c.useAuto) file.push(c.autoBlind ? t.mlNoteLess : t.mlNote);
+    file.push('-Xms' + flag(c.rec), '-Xmx' + flag(c.rec));
+    setText('cmdFile', file.join('\n'));
+    setText('cmdDocker', (isOs
+      ? [t.dockerOs[0], '-e "' + e + '=' + o + '"', '', t.dockerOs[1], 'environment:', '  - "' + e + '=' + o + '"']
+      : [t.dockerEs[0], '-e ' + e + '="' + o + '"', '', t.dockerCompose, 'environment:', '  - "' + e + '=' + o + '"', '', t.dockerEs[1]]).join('\n'));
+  }
+  if (!c) { $('note').innerHTML = ''; setText('curveSay', ''); setText('curveT', T('c_t')); $('curveKey').innerHTML = ''; PARTS_ID.forEach(function (id) { setText(id, ''); }); return; }
+
+  if (ok) { var j = verdict(c); $('auto').className = j[0]; $('auto').innerHTML = T('a_' + j[0]) + T(j[1], j[2]); }
+  var notes = [];
+  if (!ok) notes.push(t.none.replace('{m}', c.useAuto ? 320 : 256));
+  if (c.overTotal) notes.push(t.overWarn(c.inCt));
+  // Your heap is checked on its own, whatever other notes there are
+  if (v.checkGb && !ok && v.checkGb > c.node) notes.push(T('w_nofit', { h: gb(v.checkGb), n: gb(Math.max(c.node, 0)) }));
+  else if (c.overHalf) notes.push(t.halfWarn(gb(c.heap), pct(c.heap, c.node), gb(c.node)));
+  else if (v.checkGb && ok && v.checkGb > c.rec && gb(v.checkGb) !== gb(c.rec)) notes.push(T('w_big', { h: gb(v.checkGb), r: gb(c.rec) }));
+  if (c.overOops) notes.push(t.oopsWarn(gb(c.heap)));
+  if (ok && c.capped) notes.push(t.capNote(gb(c.half)));
+  if (c.low) notes.push(t.lowWarn(engine));
+  $('note').innerHTML = notes.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+
+  var parts = [{ k: T(v.checkGb ? 'k_mine' : 'k_heap'), v: Math.max(c.heap, 0), c: COL.heap }, { k: T('k_off'), v: Math.max(c.off, 0), c: COL.off }];
+  if (c.reserved) parts.push({ k: T('k_res'), v: c.reserved, c: COL.res });
+  if (c.inCt) parts.push({ k: T('k_free'), v: Math.max(c.ram - c.limit - c.reserved, 0), c: COL.free });
+  drawPic(parts, c.ram);
+  drawCurve(v, c);
+
+  setText('fNode', c.inCt ? (c.node < c.limit ? t.fNodeCtLess(gb(c.limit), gb(c.node)) : t.fNodeCt(gb(c.limit))) : t.fNodeHost(gb(c.ram), gb(c.reserved), gb(c.node)));
+  setText('fHeap', !c.ok ? '' : c.useAuto ? (c.rec < c.auto ? t.fHeapMlLess(gb(c.node), gb(c.rec)) : t.fHeapMl(gb(c.rec))) : t.fHeap(gb(c.node), gb(c.half), gb(c.rec) + ' → ' + opts(c.rec), c.capped));
+  var fa = t.fAuto;
+  setText('fAuto', isOs ? fa.os : role === 'data' ? fa.data(c.seen, c.auto) : role === 'master' ? fa.master(c.seen, c.auto) : (engine === 'es7' ? fa.ml7 : fa.ml8)(c.seen, c.auto));
+
+  if (c.needPlan) { // 이 구성에 서버가 작을 때만 보인다
+    setText('ramCtaText', t.cta(gb(c.need), c.needPlan));
+    setText('ramCtaBtn', t.ctaBtn(c.needPlan));
+    $('ramCtaBtn').href = VULTR_REF;
+  }
 }
 
-function pick(cls, attr, val) {
-  document.querySelectorAll('.' + cls).forEach(function (b) {
-    var on = b.getAttribute(attr) === val;
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-checked', on ? 'true' : 'false');
-  });
-}
-function setEngine(e) { engine = e; pick('eng-btn', 'data-engine', e); calculate(); }
-function setRole(r) { role = r; pick('role-btn', 'data-role', r); calculate(); }
-
-var copyTimers = new WeakMap();
-function copyText(id, btn) {
-  var text = document.getElementById(id).textContent;
-  var report = function (ok) {
-    var t = L(), label = btn.querySelector('span'), use = btn.querySelector('use');
-    clearTimeout(copyTimers.get(btn));
-    if (ok) btn.setAttribute('data-copied', ''); else btn.removeAttribute('data-copied');
-    use.setAttribute('href', '/shared/icons.svg#i-' + (ok ? 'check' : 'circle-x'));
-    label.textContent = ok ? t.copied : t.copyFail;
-    setText('copyStatus', '');
-    requestAnimationFrame(function () { setText('copyStatus', label.textContent); });
-    copyTimers.set(btn, setTimeout(function () {
-      btn.removeAttribute('data-copied');
-      use.setAttribute('href', '/shared/icons.svg#i-copy');
-      label.textContent = L().copy;
-      setText('copyStatus', '');
-    }, 1500));
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(function () { report(true); }, function () { report(fallbackCopy(text)); });
-  } else { report(fallbackCopy(text)); }
-}
-function fallbackCopy(text) {
-  var ta = document.createElement('textarea');
-  ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-  document.body.appendChild(ta); ta.select();
-  var ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) {}
-  document.body.removeChild(ta);
-  return ok;
-}
-
-function toggleFaq(btn) {
-  btn.closest('.faq-item').classList.toggle('open');
-}
-
-['ramGb', 'limitGb', 'resOs', 'resWeb', 'resDb', 'resOther', 'checkGb'].forEach(function (id) {
-  document.getElementById(id).addEventListener('input', calculate);
-  document.getElementById(id).addEventListener('blur', calculate);
+function press(box, attr, val) { document.querySelectorAll('#' + box + ' button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute(attr) === val)); }); }
+function setEngine(e) { engine = e; press('eng', 'data-v', e); }
+function setRole(r) { role = r; press('role', 'data-v', r); }
+var EG = {
+  s4: ['es8', 'data', { ramGb: 4 }],
+  web: ['es8', 'data', { ramGb: 4, resWeb: 0.5, resDb: 1 }],
+  ct: ['es8', 'data', { ramGb: 8, limitGb: 2 }],
+  big: ['es8', 'data', { ramGb: 64 }],
+  os: ['os', 'data', { ramGb: 8 }],
+  ml: ['es8', 'ml', { ramGb: 32 }]
+};
+$('eg').addEventListener('click', function (e) {
+  var b = e.target.closest('button'), g = b && EG[b.dataset.e]; if (!g) return;
+  setEngine(g[0]); setRole(g[1]);
+  Object.keys(FIELDS).forEach(function (id) { $(id).value = g[2][id] != null ? g[2][id] : /limitGb|checkGb/.test(id) ? '' : 0; });
+  press('eg', 'data-e', b.dataset.e); calculate();
 });
-document.addEventListener('sfLangChanged', calculate);
+$('eng').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { setEngine(b.dataset.v); press('eg', 'data-e', ''); calculate(); } });
+$('role').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { setRole(b.dataset.v); press('eg', 'data-e', ''); calculate(); } });
+Object.keys(FIELDS).forEach(function (id) { $(id).addEventListener('input', function () { press('eg', 'data-e', ''); calculate(); }); });
+document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { SFTool.copy(b, $(b.dataset.copy).textContent); }); });
+$('copyMain').addEventListener('click', function () { SFTool.copy(this, $('cmdFile').textContent); });
+function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
+
+SFTool.bar({ watch: '#ans', text: T('b_file'), copy: function () { return $('cmdFile').textContent; } });
+document.addEventListener('sfLangChanged', function () { document.querySelector('.ans-bar .btn').textContent = T('b_file'); calculate(); });
+var rsz; window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(calculate, 120); });
 calculate();
 
 // Self-check against the brief and the MachineDependentHeap source (console only).
