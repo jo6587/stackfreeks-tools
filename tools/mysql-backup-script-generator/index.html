@@ -30,223 +30,66 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
-    /* MySQL Backup Script Generator — tool-specific only; the shell lives in /shared/sf.css */
+    /* MySQL Backup Script Generator: tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    /* Form panel */
-    .form-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
+    .form-panel { display: flex; flex-direction: column; gap: 14px; padding: 16px; border-radius: var(--radius); background: var(--surface); }
+    #plan { margin-bottom: 16px; gap: 12px; }
+    #plan .eg-row { margin: 0; }
+    #head { font-family: var(--font-d); font-size: 27px; line-height: 1.25; }
+    /* The picture: one box per backup file you will have, oldest left, newest right */
+    .files { display: flex; align-items: flex-end; gap: 3px; height: 44px; }
+    .files i { flex: 1; min-width: 0; height: 32px; border: 2px solid var(--line); border-radius: 4px; background: var(--butter); }
+    .files i.new { height: 44px; background: var(--btn); }
+    .files i.gone { display: grid; place-items: center; flex: 0 0 26px; border-style: dashed; background: none; color: var(--text-2); }
+    .files i.gone .ico { width: 14px; height: 14px; }
+    .files-t { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--text-2); font-size: var(--fs-xs); }
+    .act { display: flex; gap: 10px; }
+    .act .btn { padding: 6px 12px; }
+    .act .btn-primary { flex: 1; }
+    .steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; }
+    .steps li { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border: 2px solid var(--line-2); border-radius: var(--radius-s); font-size: var(--fs-s); }
+    .steps li + li::before { content: ""; width: 7px; height: 7px; margin-left: -2px; border: solid var(--text-3); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+    .say { color: var(--text-2); font-size: var(--fs-s); line-height: 1.55; }
+    .warn { display: flex; gap: 8px; color: var(--warning); font-size: var(--fs-s); line-height: 1.5; }
+    .warn .ico { flex: none; width: 18px; height: 18px; margin-top: 2px; }
     .field { display: flex; flex-direction: column; gap: 6px; }
-
-    .field label {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-2);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
+    .field label { color: var(--text-1); font-size: var(--fs-s); font-weight: 600; }
+    .field input { width: 100%; padding: 8px 12px; border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); font-family: var(--font-mono); }
+    .field input[aria-invalid="true"] { border-color: var(--danger) !important; }
+    .field-hint { color: var(--text-3); font-size: var(--fs-xs); line-height: 1.5; }
+    .err { color: var(--danger); font-size: var(--fs-s); line-height: 1.5; }
+    .toggle { display: flex; align-items: center; gap: 10px; font-size: var(--fs-s); cursor: pointer; }
+    .toggle input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
+    .two { display: grid; gap: 14px; }
+    .more { border-top: 2px dashed var(--line-2); padding-top: 14px; }
+    .output-panel { display: flex; flex-direction: column; gap: 0; margin-top: 16px; padding: 0; }
+    .output-panel > section { padding: 16px; border-top: 2px dashed var(--line-2); min-width: 0; }
+    .output-panel > section:first-child { border-top: 0; }
+    .output-panel h2 { font-size: var(--fs-l); }
+    .output-panel .say { margin: 4px 0 10px; }
+    .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .btn-copy { flex: none; padding: 4px 14px; border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); font-size: var(--fs-s); cursor: pointer; }
+    .btn-copy:disabled { opacity: .5; cursor: not-allowed; }
+    .code { max-height: 340px; overflow: auto; padding: 12px; border: 2px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre; }
+    .code:empty { display: none; }
+    .code .c { color: var(--text-3); }
+    .cmd { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; padding: 10px 0; }
+    .cmd p { grid-column: 1 / -1; font-size: var(--fs-s); line-height: 1.5; }
+    .cmd code { overflow-x: auto; padding: 10px 12px; border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; white-space: pre; }
+    @media (min-width: 700px) {
+      #head { font-size: 34px; }
+      .form-panel, .output-panel > section { padding: 20px; }
+      .two { grid-template-columns: 1fr 1fr; }
     }
-
-    .field select,
-    .field input[type="text"],
-    .field input[type="number"] {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text-1);
-      font-family: var(--font-mono);
-      font-size: 13px;
-      padding: 8px 12px;
-      width: 100%;
-      transition: border-color 0.15s;
-    }
-    .field select:focus,
-    .field input:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-    .field input::placeholder { color: var(--text-3); }
-
-    .field-hint {
-      font-size: 12px;
-      color: var(--text-3);
-      text-transform: none;
-      letter-spacing: 0;
-      font-weight: 400;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--text-2);
-    }
-    .toggle-row input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
-    .toggle-row label {
-      text-transform: none;
-      letter-spacing: 0;
-      font-weight: 400;
-      font-size: 13px;
-      color: var(--text-2);
-      cursor: pointer;
-    }
-
-    .section-divider {
-      height: 1px;
-      background: var(--border);
-    }
-
-    .section-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    /* Remote fields */
-    #remote-fields {
-      display: none;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    /* Cron presets */
-    .preset-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-    }
-    .btn-preset {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text-2);
-      font-family: var(--font);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 7px 6px;
-      cursor: pointer;
-      transition: border-color 0.15s, color 0.15s;
-      white-space: nowrap;
-    }
-    .btn-preset:hover { border-color: var(--accent); color: var(--accent-text); }
-
-    .btn-generate {
-      background: var(--accent-strong);
-      border: none;
-      border-radius: var(--radius);
-      color: var(--accent-fg);
-      font-family: var(--font);
-      font-size: 14px;
-      font-weight: 500;
-      padding: 10px 20px;
-      cursor: pointer;
-      width: 100%;
-      transition: opacity 0.15s;
-      margin-top: 4px;
-    }
-    .btn-generate:hover { opacity: 0.85; }
-
-    /* Output panel */
-    .output-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    .output-block {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-
-    .output-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      gap: 8px;
-    }
-
-    .output-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-2);
-      font-family: var(--font-mono);
-      letter-spacing: 0.02em;
-    }
-
-    .output-actions { display: flex; gap: 8px; }
-
-    .btn-copy {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text-2);
-      font-family: var(--font);
-      font-size: 12px;
-      padding: 4px 12px;
-      cursor: pointer;
-      transition: border-color 0.15s, color 0.15s;
-    }
-    .btn-copy:hover { border-color: var(--accent); color: var(--accent-text); }
-    .btn-copy.copied { border-color: var(--success); color: var(--success-fg); }
-
-    .output-code {
-      padding: 16px;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.7;
-      color: var(--text-1);
-      white-space: pre;
-      overflow-x: auto;
-      min-height: 80px;
-    }
-
-    /* Syntax colors */
-    .sd-comment { color: var(--text-3); }
-    .sd-key { color: var(--warning); }
-    .sd-string { color: var(--success-fg); }
-    .sd-cmd { color: var(--accent-text); }
-
-    .placeholder-msg {
-      color: var(--text-3);
-      font-family: var(--font);
-      font-size: 14px;
-      font-style: italic;
-      padding: 24px 16px;
-      text-align: center;
-    }
-
-    /* Mobile */
-    @media (max-width: 768px) {
-
-      .preset-row { grid-template-columns: 1fr; }
-    }
-    
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"MySQL Backup Script Generator","description":"Free MySQL/MariaDB mysqldump backup script generator. Set database name, user, backup directory, gzip compression, retention cleanup, rsync remote transfer and cron schedule presets. No signup.","url":"https://tools.stackfreeks.com/tools/mysql-backup-script-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I avoid hardcoding the MySQL password in the backup script?","acceptedAnswer":{"@type":"Answer","text":"Never put a plaintext password directly in the script or on the mysqldump command line, since it becomes visible to anyone who reads the file or runs ps aux during the dump. Instead, create a ~/.my.cnf file with a [client] section containing user and password, then run chmod 600 ~/.my.cnf so only that account can read it — mysqldump picks up these credentials automatically. An alternative is a dedicated backup MySQL user with SELECT, SHOW VIEW, TRIGGER, LOCK TABLES and PROCESS privileges only, further limiting the damage if credentials ever leak."}},{"@type":"Question","name":"How do I restore a MySQL backup created with this script?","acceptedAnswer":{"@type":"Answer","text":"For a gzip-compressed dump, run gunzip -c backup_file.sql.gz | mysql -u root -p database_name to decompress and pipe the SQL directly into the target database. For an uncompressed .sql file, use mysql -u root -p database_name < backup_file.sql instead. Always restore into a freshly created or empty database first when testing, and confirm the dump completed successfully (no truncated file) before relying on it — periodically test-restoring backups is the only way to know they actually work."}},{"@type":"Question","name":"Why is transferring backups to a remote server important?","acceptedAnswer":{"@type":"Answer","text":"A backup stored only on the same VPS as the live database is not a real disaster-recovery plan — if the server is compromised, the disk fails, or the provider account is suspended, the backups disappear along with the data they were meant to protect. Copying dumps off-box with rsync (or to object storage) to a separate host, provider, or region means a single point of failure cannot take out both your database and its backups at the same time. This is often called the 3-2-1 rule: at least 3 copies, on 2 different types of storage, with 1 copy off-site."}},{"@type":"Question","name":"How many days of backups should I keep?","acceptedAnswer":{"@type":"Answer","text":"A common baseline is 7 daily backups for quick recent-history recovery, but the right number depends on your recovery point objective and how quickly you would notice data corruption or accidental deletion. Sites with slow-to-detect issues (e.g. a bad migration discovered weeks later) benefit from a tiered approach: keep daily backups for 7-14 days, plus a few weekly or monthly snapshots retained longer. Balance this against available disk space — the retention_days setting in this generator only controls local cleanup via find -mtime, so remote or object-storage copies can follow a separate, longer retention policy."}},{"@type":"Question","name":"mysqldump is slow on my large database — what are the alternatives?","acceptedAnswer":{"@type":"Answer","text":"mysqldump is single-threaded and reads every row through SQL, so on databases in the tens or hundreds of gigabytes it can take hours and place heavy load on the server. mydumper is a drop-in alternative that dumps tables in parallel across multiple threads, cutting backup time significantly. For very large or high-write databases, physical/hot backup tools like Percona XtraBackup (MySQL/MariaDB) copy the underlying data files directly with minimal locking, and cloud-VPS snapshot features (LVM or provider-level disk snapshots) can capture a consistent point-in-time image almost instantly. mysqldump remains the simplest and most portable option for small-to-medium databases where a few minutes of extra load is acceptable."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Where is the MySQL password kept?","acceptedAnswer":{"@type":"Answer","text":"In /etc/mysql-backup-NAME.cnf, a file only root can read. The setup command makes a long random password on your server, so you never see or type it. The script hands MySQL the file name, not the password, so it does not show in the process list. Do not use -pPASSWORD on the command line: other users can see it with ps."}},{"@type":"Question","name":"How do I restore a MySQL backup created with this script?","acceptedAnswer":{"@type":"Answer","text":"Run sudo mysql-backup-NAME restore. It loads the newest backup into a new database next to the live one, so you can look first. To put a backup over the live database, stop your app and run sudo mysql-backup-NAME replace FILE. It saves the present state first and asks before it starts. On a server without the script, make an empty database and run gunzip -c FILE | sudo mysql database_name."}},{"@type":"Question","name":"Why should backups also go to another server?","acceptedAnswer":{"@type":"Answer","text":"If the disk fails, someone breaks in, or your account is closed, backups on the same server go away with the database. A copy on another server, best at another provider, survives that. This script copies each new file with rsync and never deletes files on the other server, so clean up there yourself."}},{"@type":"Question","name":"How many days of backups should I keep?","acceptedAnswer":{"@type":"Answer","text":"Longer than it takes you to notice a problem. If a bad change is found after 10 days, 7 days of backups are all bad too. Many people start with 7 days and add a weekly copy kept for some months. After the first backup, setup prints the file size and free space, so you can work out how many fit."}},{"@type":"Question","name":"mysqldump is slow on my large database. What else can I use?","acceptedAnswer":{"@type":"Answer","text":"mysqldump writes SQL with one thread, and loading it back is slower still. mydumper dumps many tables at once, but it has its own file layout and its own loader, myloader. For very large databases, Percona XtraBackup (MySQL) or mariadb-backup (MariaDB) copies the data files themselves. The MySQL manual also says physical backups fit large data better."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -276,11 +119,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>MySQL Backup Script Generator</h1>
-        <p>Build a ready-to-use <code style="color:var(--accent-text)">mysqldump</code> backup script for MySQL/MariaDB — gzip compression, retention cleanup, optional rsync remote transfer, timestamped filenames and cron schedule presets.</p>
+        <p>Backs up on a schedule, checks each file, and can test the restore.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">MySQL 백업 스크립트 생성기</div>
-        <p>MySQL/MariaDB용 <code style="color:var(--accent-text)">mysqldump</code> 백업 스크립트를 즉시 생성 — gzip 압축, 보관 기간 자동 정리, rsync 원격 전송, 타임스탬프 파일명, 크론 스케줄 프리셋 지원.</p>
+        <p>일정대로 백업하고, 파일마다 확인하고, 복원까지 시험해요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -291,114 +134,180 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap">
-  <div class="form-panel">
-
-        <p class="section-label" data-i18n="my_db">Database</p>
-
-        <div class="field">
-          <label data-i18n="my_dbname">Database Name</label>
-          <input type="text" id="db-name" value="mydb" spellcheck="false" placeholder="mydb" />
-        </div>
-
-        <div class="field">
-          <label data-i18n="my_dbuser">Database User</label>
-          <input type="text" id="db-user" value="dbuser" spellcheck="false" placeholder="dbuser" />
-          <span class="field-hint" data-i18n="my_dbuser_hint">Credentials are read from ~/.my.cnf, not stored in this script</span>
-        </div>
-
-        <div class="section-divider"></div>
-        <p class="section-label" data-i18n="my_backup_opts">Backup Options</p>
-
-        <div class="field">
-          <label data-i18n="my_backupdir">Backup Directory</label>
-          <input type="text" id="backup-dir" value="/var/backups/mysql" spellcheck="false" placeholder="/var/backups/mysql" />
-        </div>
-
-        <div class="toggle-row">
-          <input type="checkbox" id="opt-gzip" checked />
-          <label for="opt-gzip" data-i18n="my_gzip">Compress with gzip</label>
-        </div>
-
-        <div class="toggle-row">
-          <input type="checkbox" id="opt-timestamp" checked />
-          <label for="opt-timestamp" data-i18n="my_timestamp">Include timestamp in filename (YYYY-MM-DD_HHMMSS)</label>
-        </div>
-
-        <div class="field">
-          <label data-i18n="my_retention">Retention (days)</label>
-          <input type="number" id="opt-retention" value="7" min="1" max="365" />
-          <span class="field-hint" data-i18n="my_retention_hint">Older local backups are auto-deleted after this many days</span>
-        </div>
-
-        <div class="section-divider"></div>
-        <p class="section-label" data-i18n="my_remote">Remote Transfer (optional)</p>
-
-        <div class="toggle-row">
-          <input type="checkbox" id="opt-remote" onchange="toggleRemote()" />
-          <label for="opt-remote" data-i18n="my_remote_enable">Transfer backup to a remote host via rsync</label>
-        </div>
-
-        <div id="remote-fields">
-          <div class="field">
-            <label data-i18n="my_remote_host">Remote Host</label>
-            <input type="text" id="remote-host" spellcheck="false" placeholder="user@backup-host.example.com" />
-          </div>
-          <div class="field">
-            <label data-i18n="my_remote_path">Remote Path</label>
-            <input type="text" id="remote-path" spellcheck="false" placeholder="/home/user/mysql-backups" />
-          </div>
-        </div>
-
-        <div class="section-divider"></div>
-        <p class="section-label" data-i18n="my_cron">Cron Schedule</p>
-
-        <div class="preset-row">
-          <button class="btn-preset" onclick="applyCronPreset('daily')" data-i18n="my_cron_daily">Daily 2 AM</button>
-          <button class="btn-preset" onclick="applyCronPreset('sixhour')" data-i18n="my_cron_sixhour">Every 6h</button>
-          <button class="btn-preset" onclick="applyCronPreset('weekly')" data-i18n="my_cron_weekly">Weekly Sun 3 AM</button>
-        </div>
-
-        <div class="field">
-          <label data-i18n="my_cron_expr">Crontab Expression</label>
-          <input type="text" id="cron-expr" value="0 2 * * *" spellcheck="false" placeholder="0 2 * * *" />
-        </div>
-
-        <button class="btn-generate" onclick="generate()" data-i18n="my_generate">Generate backup.sh</button>
-
+  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap ui44">
+    <!-- What you will have, in one picture -->
+    <div class="form-panel" id="plan">
+      <div class="eg-row" id="presets">
+        <button type="button" data-cron="0 2 * * *" data-days="7" data-i18n="m_eg_day">Daily</button>
+        <button type="button" data-cron="0 */6 * * *" data-days="7" data-i18n="m_eg_six">6 hours</button>
+        <button type="button" data-cron="0 3 * * 0" data-days="35" data-i18n="m_eg_week">Weekly</button>
+        <button type="button" data-cron="0 2 * * *" data-days="7" data-remote="1" data-i18n="m_eg_two">2 servers</button>
       </div>
-
-      <!-- Output panel -->
-      <div class="output-panel">
-
-        <div class="output-block">
-          <div class="output-header">
-            <span class="output-title">backup.sh</span>
-            <div class="output-actions">
-              <button class="btn-copy" id="copy-script" onclick="copyText('script-out', 'copy-script')" data-i18n="copy_btn">Copy</button>
-              <button class="btn-copy" id="dl-script" onclick="downloadScript()" data-i18n="download_btn">Download</button>
-            </div>
-          </div>
-          <div id="script-out" class="output-code">
-            <div class="placeholder-msg" data-i18n="my_placeholder">Fill the form (or pick a cron preset) and click "Generate backup.sh"</div>
-          </div>
-        </div>
-
-        <div class="output-block" id="install-block" style="display:none">
-          <div class="output-header">
-            <span class="output-title" data-i18n="my_install_title">Install &amp; cron setup</span>
-            <div class="output-actions">
-              <button class="btn-copy" id="copy-install" onclick="copyText('install-out', 'copy-install')" data-i18n="copy_btn">Copy</button>
-            </div>
-          </div>
-          <div id="install-out" class="output-code"></div>
-        </div>
-
+      <p id="head" aria-live="polite"></p>
+      <div id="pic" aria-hidden="true">
+        <div class="files" id="files"></div>
+        <div class="files-t"><span id="t-old"></span><span id="t-num"></span><span id="t-new"></span></div>
       </div>
+      <div class="act">
+        <button class="btn btn-primary" type="button" id="copy-top" data-i18n="m_copy">Copy setup command</button>
+        <button class="btn btn-ghost" type="button" id="dl" data-i18n="download_btn">Download</button>
+      </div>
+      <p class="say" id="paste"></p>
+      <ol class="steps" id="steps"></ol>
+      <p class="say" data-i18n="m_steps">If a step fails, it stops there. Old backups stay.</p>
+    </div>
+
+    <!-- Form -->
+    <div class="form-panel" id="form">
+      <div class="two">
+        <div class="field">
+          <label for="db" data-i18n="my_dbname">Database name</label>
+          <input type="text" id="db" value="shop" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-db" />
+          <span class="err" id="e-db" role="alert" hidden></span>
+        </div>
+        <div class="field">
+          <label for="user" data-i18n="my_dbuser">New MySQL account for backups</label>
+          <input type="text" id="user" value="backup_shop" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-user" />
+          <span class="err" id="e-user" role="alert" hidden></span>
+          <span class="field-hint" data-i18n="my_dbuser_hint">Setup makes it. It can read, not change. Its password is made on your server and never shown.</span>
+        </div>
+        <div class="field">
+          <label for="cron" data-i18n="my_cron_expr">When (cron)</label>
+          <input type="text" id="cron" value="0 2 * * *" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-cron" />
+          <span class="err" id="e-cron" role="alert" hidden></span>
+          <span class="field-hint" id="h-cron"></span>
+        </div>
+        <div class="field" id="f-days">
+          <label for="days" data-i18n="my_retention">Keep for (days)</label>
+          <input type="text" inputmode="numeric" id="days" value="7" autocomplete="off" aria-describedby="e-days" />
+          <span class="err" id="e-days" role="alert" hidden></span>
+          <span class="field-hint" data-i18n="my_retention_hint">A file is deleted one hour after it passes this age, and only after a new backup worked.</span>
+        </div>
+        <div class="field">
+          <label for="dir" data-i18n="my_backupdir">Backup folder</label>
+          <input type="text" id="dir" value="/var/backups/mysql" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-dir" />
+          <span class="err" id="e-dir" role="alert" hidden></span>
+        </div>
+        <div>
+          <label class="toggle"><input type="checkbox" id="gzip" checked /> <span data-i18n="my_gzip">Compress with gzip</span></label>
+          <label class="toggle"><input type="checkbox" id="stamp" checked /> <span data-i18n="my_timestamp">Date and time in the file name</span></label>
+        </div>
+      </div>
+      <div class="more">
+        <label class="toggle"><input type="checkbox" id="remote" /> <span data-i18n="my_remote_enable">Also copy each backup to another server (rsync over SSH)</span></label>
+        <div class="two" id="remote-fields" hidden>
+          <div class="field">
+            <label for="host" data-i18n="my_remote_host">Other server</label>
+            <input type="text" id="host" value="backup@203.0.113.10" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-host" />
+            <span class="err" id="e-host" role="alert" hidden></span>
+          </div>
+          <div class="field">
+            <label for="path" data-i18n="my_remote_path">Folder there</label>
+            <input type="text" id="path" value="/home/backup/mysql" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-path" />
+            <span class="err" id="e-path" role="alert" hidden></span>
+          </div>
+        </div>
+      </div>
+      <p class="warn" id="warn" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg><span id="warn-t"></span></p>
+    </div>
+
+    <!-- Results -->
+    <div class="output-panel">
+      <section id="key-box" hidden>
+        <div class="top"><h2 data-i18n="m_key_h">First: let root log in to the other server</h2><button class="btn-copy" type="button" data-copy="key" data-i18n="copy_btn">Copy</button></div>
+        <p class="say" data-i18n="m_key_p">Run this before the setup. It keeps an SSH key you already have.</p>
+        <div class="code" id="o-key"></div>
+      </section>
+      <section>
+        <h2 data-i18n="m_use_h">Test it, then restore</h2>
+        <p class="say" data-i18n="m_use_p">A backup is only good if it loads. Run the test after setup and about once a month.</p>
+        <div id="cmds"></div>
+        <p class="say" data-i18n="m_out_p">What the test printed for our sample database on MySQL 8.4:</p>
+        <div class="code">TABLE                            ROWS(backup)   ROWS(live)
+audit                                  503384       503384
+customers                                   3            3
+orders                                   9000         9000
+PASS: the backup loads, and has every table, view, trigger, routine and event of shop</div>
+      </section>
+      <section>
+        <div class="top"><h2 data-i18n="my_install_title">Setup command</h2><button class="btn-copy" type="button" data-copy="install" data-i18n="copy_btn">Copy</button></div>
+        <p class="say" data-i18n="m_install_p">It makes the account, the script, one real backup, and then the schedule. If anything fails halfway, it takes itself back.</p>
+        <div class="code" id="o-install" tabindex="0"></div>
+      </section>
+      <section>
+        <div class="top"><h2 data-i18n="m_script_h">The backup script alone</h2><button class="btn-copy" type="button" data-copy="script" data-i18n="copy_btn">Copy</button></div>
+        <p class="say" id="p-script"></p>
+        <div class="code" id="o-script" tabindex="0"></div>
+      </section>
+      <section>
+        <div class="top"><h2 data-i18n="m_undo_h">Remove or change it</h2><button class="btn-copy" type="button" data-copy="undo" data-i18n="copy_btn">Copy</button></div>
+        <p class="say" data-i18n="m_undo_p">Removes the script, schedule and MySQL account made here. Your backup files stay. To change a setting, remove first, then paste the new setup.</p>
+        <div class="code" id="o-undo" tabindex="0"></div>
+      </section>
+    </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
   <div class="ad-slot"><!-- ADSENSE_SLOT_TOP --></div>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How we checked it, and where it does not fit</h2>
+      <p>On 2026-12-23 we ran these commands, as this page writes them, on real MySQL 8.4.13 and MariaDB 11.8.9 (Debian 13, in containers). Up to about 140&nbsp;MB compressed.</p>
+      <ul>
+        <li><b>Broken dump:</b> wrong password, broken view, dump or gzip killed, full disk. Each time it stopped, left no half file, and deleted nothing.</li>
+        <li><b>Clean-up:</b> old files of <code>shop_test</code> and other names in the same folder stayed. Only old files named exactly <code>shop_date_time</code> went.</li>
+        <li><b>Restore:</b> table checksums of the restored copy were the same as the live ones, with emoji and binary data.</li>
+        <li><b>Password:</b> we read the process list over 2,500 times during a dump. It never showed up. It is in <code>/etc/mysql-backup-*.cnf</code>, which only root can read.</li>
+      </ul>
+      <h3>Rights the account gets</h3>
+      <div class="tbl"><table>
+        <tr><th>Right</th><th>Needed for</th></tr>
+        <tr><td><code>SELECT</code>, <code>SHOW VIEW</code></td><td>tables and views</td></tr>
+        <tr><td><code>TRIGGER</code>, <code>EVENT</code></td><td>triggers and scheduled events</td></tr>
+        <tr><td><code>SHOW_ROUTINE</code> (MySQL 8) or <code>SELECT</code> on <code>mysql.proc</code> (MariaDB)</td><td>stored procedures and functions</td></tr>
+      </table></div>
+      <p>Without the last two rows the dump still ends without an error, but those parts are missing. The test command finds this. <code>PROCESS</code> and <code>LOCK TABLES</code> are not needed, because the script uses <code>--no-tablespaces</code> and <code>--single-transaction</code>.</p>
+      <h3>When this does not fit</h3>
+      <ul>
+        <li>MySQL in Docker or on another server (RDS and so on). This setup is for MySQL on the same Linux server.</li>
+        <li>Tables that are not InnoDB, or <code>ALTER TABLE</code> during a dump: the copy can be uneven. Setup tells you if you have such tables.</li>
+        <li>Very large databases. A full load can take hours, so use a physical backup.</li>
+        <li>MySQL accounts and other databases are not in the file. Files on the other server are never deleted for you.</li>
+        <li>Nobody is told when a backup fails. Look at <code>/var/log/mysql-backup-*.log</code>, or have your monitoring watch it.</li>
+        <li>Not tried by us: Ubuntu, Red Hat family, MySQL 5.7, 8.0 and 9, and older MariaDB.</li>
+      </ul>
+      <p>Sources: MySQL manual on <a href="https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html" target="_blank" rel="noopener">mysqldump</a> and <a href="https://dev.mysql.com/doc/refman/8.4/en/password-security-user.html" target="_blank" rel="noopener">password safety</a>, MariaDB on <a href="https://mariadb.com/docs/server/clients-and-utilities/backup-restore-and-import-clients/mariadb-dump" target="_blank" rel="noopener">mariadb-dump</a>, and <a href="https://man7.org/linux/man-pages/man5/crontab.5.html" target="_blank" rel="noopener">crontab(5)</a>.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>어떻게 확인했고, 언제 맞지 않나요</h2>
+      <p>2026-12-23에 이 페이지가 만든 명령을 그대로 진짜 MySQL 8.4.13과 MariaDB 11.8.9(컨테이너 안 Debian 13)에서 돌렸어요. 압축한 크기로 약 140MB까지예요.</p>
+      <ul>
+        <li><b>끊긴 덤프:</b> 틀린 비밀번호, 깨진 뷰, 덤프나 gzip이 죽음, 디스크 가득 참. 모두 거기서 멈췄고, 반쪽 파일이 남지 않았고, 아무것도 지우지 않았어요.</li>
+        <li><b>정리:</b> 같은 폴더에 있던 <code>shop_test</code>와 다른 이름의 옛 파일은 그대로였어요. 이름이 정확히 <code>shop_날짜_시각</code>인 옛 파일만 지웠어요.</li>
+        <li><b>복원:</b> 복원한 표의 체크섬이 원래 표와 같았어요. 이모지와 이진 자료도 넣어 봤어요.</li>
+        <li><b>비밀번호:</b> 덤프하는 동안 프로세스 목록을 2,500번 넘게 읽었는데 한 번도 안 보였어요. root만 읽는 <code>/etc/mysql-backup-*.cnf</code>에 있어요.</li>
+      </ul>
+      <h3>계정이 받는 권한</h3>
+      <div class="tbl"><table>
+        <tr><th>권한</th><th>필요한 까닭</th></tr>
+        <tr><td><code>SELECT</code>, <code>SHOW VIEW</code></td><td>표와 뷰</td></tr>
+        <tr><td><code>TRIGGER</code>, <code>EVENT</code></td><td>트리거와 예약 이벤트</td></tr>
+        <tr><td><code>SHOW_ROUTINE</code>(MySQL 8) 또는 <code>mysql.proc</code>의 <code>SELECT</code>(MariaDB)</td><td>저장 프로시저와 함수</td></tr>
+      </table></div>
+      <p>아래 두 줄이 없어도 덤프는 오류 없이 끝나지만 그 부분이 빠져요. 시험 명령이 이걸 찾아내요. 스크립트가 <code>--no-tablespaces</code>와 <code>--single-transaction</code>을 쓰기 때문에 <code>PROCESS</code>와 <code>LOCK TABLES</code>는 필요 없어요.</p>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>Docker 안이나 다른 서버(RDS 등)에 있는 MySQL. 이 설치는 같은 리눅스 서버에 깔린 MySQL용이에요.</li>
+        <li>InnoDB가 아닌 표가 있거나 덤프 중에 <code>ALTER TABLE</code>을 하면 자료의 시점이 어긋날 수 있어요. 그런 표가 있으면 설치할 때 알려 줘요.</li>
+        <li>아주 큰 DB. 다시 넣는 데 몇 시간이 걸릴 수 있으니 물리 백업을 쓰세요.</li>
+        <li>MySQL 계정과 다른 DB는 파일에 없어요. 다른 서버에 보낸 파일은 자동으로 지우지 않아요.</li>
+        <li>백업이 실패해도 알림은 가지 않아요. <code>/var/log/mysql-backup-*.log</code>를 보거나 모니터링에 걸어 두세요.</li>
+        <li>돌려 보지 못한 것: Ubuntu, Red Hat 계열, MySQL 5.7·8.0·9, 옛 MariaDB.</li>
+      </ul>
+      <p>출처: MySQL 설명서 <a href="https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html" target="_blank" rel="noopener">mysqldump</a>·<a href="https://dev.mysql.com/doc/refman/8.4/en/password-security-user.html" target="_blank" rel="noopener">비밀번호 안전</a>, MariaDB <a href="https://mariadb.com/docs/server/clients-and-utilities/backup-restore-and-import-clients/mariadb-dump" target="_blank" rel="noopener">mariadb-dump</a>, <a href="https://man7.org/linux/man-pages/man5/crontab.5.html" target="_blank" rel="noopener">crontab(5)</a>.</p>
+    </div>
+  </section>
 
   <!-- More in this category: previous / next tool -->
   <section class="more-tools" aria-labelledby="h-more">
@@ -418,20 +327,20 @@
       <h2 class="guide-title">How to Use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Set database &amp; backup options</h3>
-          <p>Enter the database name, MySQL user, and where backups should be stored. Keep gzip and timestamped filenames on for smaller, non-overwriting backups.</p>
+          <h3>1. Type your database name</h3>
+          <p>Use the exact name of your app's database. For several databases, make one setup for each.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Add remote transfer (optional)</h3>
-          <p>Enable rsync transfer and enter a <code style="color:var(--accent-text)">user@host</code> and remote path so backups leave the VPS — critical for real disaster recovery.</p>
+          <h3>2. Pick when and how long</h3>
+          <p>Look at the big line and the boxes: how far back you can go, and how much you can lose.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Pick a cron schedule</h3>
-          <p>Click a preset — daily 2 AM, every 6 hours, or weekly Sunday 3 AM — or type your own crontab expression.</p>
+          <h3>3. Paste the setup command</h3>
+          <p>Run it on the server as a user with sudo. It ends with DONE after one real backup. The downloaded file is the same: run it with <code style="color:var(--accent-text)">bash FILE</code>.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Generate, install &amp; schedule</h3>
-          <p>Copy or download <code style="color:var(--accent-text)">backup.sh</code>, follow the install instructions to save it as <code style="color:var(--accent-text)">/usr/local/bin/backup-db.sh</code>, chmod +x, and add the generated crontab line.</p>
+          <h3>4. Test it</h3>
+          <p>Run <code style="color:var(--accent-text)">sudo mysql-backup-NAME test</code>. PASS means the backup loads and nothing is missing.</p>
         </div>
       </div>
     </div>
@@ -439,20 +348,20 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. DB 및 백업 옵션 설정</h3>
-          <p>데이터베이스 이름, MySQL 사용자, 백업 저장 위치를 입력하세요. gzip 압축과 타임스탬프 파일명을 켜두면 더 작고 덮어쓰지 않는 백업을 얻을 수 있습니다.</p>
+          <h3>1. DB 이름 적기</h3>
+          <p>앱이 쓰는 DB 이름을 그대로 적으세요. DB가 여럿이면 하나씩 따로 설치하세요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 원격 전송 추가 (선택)</h3>
-          <p>rsync 전송을 켜고 <code style="color:var(--accent-text)">user@host</code>와 원격 경로를 입력하면 백업이 VPS 밖으로 전송됩니다 — 실제 재해 복구에 필수입니다.</p>
+          <h3>2. 언제, 얼마나 고르기</h3>
+          <p>큰 글씨와 상자를 보세요. 얼마나 전까지 되돌릴 수 있고 얼마나 잃을 수 있는지 나와요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 크론 스케줄 선택</h3>
-          <p>프리셋(매일 새벽 2시, 매 6시간, 매주 일요일 새벽 3시)을 클릭하거나 직접 crontab 표현식을 입력하세요.</p>
+          <h3>3. 설치 명령 붙여 넣기</h3>
+          <p>서버에서 sudo를 쓸 수 있는 사용자로 돌리세요. 진짜 백업을 하나 만들고 DONE으로 끝나요. 내려받은 파일도 같은 것이고 <code style="color:var(--accent-text)">bash FILE</code>로 돌려요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 생성, 설치 및 스케줄 등록</h3>
-          <p><code style="color:var(--accent-text)">backup.sh</code>를 복사·다운로드한 뒤, 설치 안내에 따라 <code style="color:var(--accent-text)">/usr/local/bin/backup-db.sh</code>로 저장, chmod +x, 생성된 crontab 라인을 등록하세요.</p>
+          <h3>4. 시험하기</h3>
+          <p><code style="color:var(--accent-text)">sudo mysql-backup-이름 test</code>를 돌리세요. PASS가 나오면 백업이 다시 들어가고 빠진 것이 없다는 뜻이에요.</p>
         </div>
       </div>
     </div>
@@ -463,47 +372,47 @@
     <div class="lang-en">
       <h2 class="faq-title">Frequently Asked Questions</h2>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>How do I avoid hardcoding the MySQL password in the backup script?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Never put a plaintext password directly in the script or on the mysqldump command line, since it becomes visible to anyone who reads the file or runs ps aux during the dump. Instead, create a <code style="color:var(--accent-text)">~/.my.cnf</code> file with a <code style="color:var(--accent-text)">[client]</code> section containing user and password, then run <code style="color:var(--accent-text)">chmod 600 ~/.my.cnf</code> so only that account can read it — mysqldump picks up these credentials automatically. An alternative is a dedicated backup MySQL user with SELECT, SHOW VIEW, TRIGGER, LOCK TABLES and PROCESS privileges only, further limiting the damage if credentials ever leak.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Where is the MySQL password kept?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">In <code style="color:var(--accent-text)">/etc/mysql-backup-NAME.cnf</code>, a file only root can read. The setup command makes a long random password on your server, so you never see or type it. The script hands MySQL the file name, not the password, so it does not show in the process list. Do not use <code style="color:var(--accent-text)">-pPASSWORD</code> on the command line: other users can see it with ps.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I restore a MySQL backup created with this script?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">For a gzip-compressed dump, run <code style="color:var(--accent-text)">gunzip -c backup_file.sql.gz | mysql -u root -p database_name</code> to decompress and pipe the SQL directly into the target database. For an uncompressed .sql file, use <code style="color:var(--accent-text)">mysql -u root -p database_name &lt; backup_file.sql</code> instead. Always restore into a freshly created or empty database first when testing, and confirm the dump completed successfully (no truncated file) before relying on it — periodically test-restoring backups is the only way to know they actually work.</div>
+        <div class="faq-a">Run <code style="color:var(--accent-text)">sudo mysql-backup-NAME restore</code>. It loads the newest backup into a new database next to the live one, so you can look first. To put a backup over the live database, stop your app and run <code style="color:var(--accent-text)">sudo mysql-backup-NAME replace FILE</code>. It saves the present state first and asks before it starts. On a server without the script, make an empty database and run <code style="color:var(--accent-text)">gunzip -c FILE | sudo mysql database_name</code>.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>Why is transferring backups to a remote server important?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">A backup stored only on the same VPS as the live database is not a real disaster-recovery plan — if the server is compromised, the disk fails, or the provider account is suspended, the backups disappear along with the data they were meant to protect. Copying dumps off-box with rsync (or to object storage) to a separate host, provider, or region means a single point of failure cannot take out both your database and its backups at the same time. This is often called the 3-2-1 rule: at least 3 copies, on 2 different types of storage, with 1 copy off-site.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Why should backups also go to another server?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">If the disk fails, someone breaks in, or your account is closed, backups on the same server go away with the database. A copy on another server, best at another provider, survives that. This script copies each new file with rsync and never deletes files on the other server, so clean up there yourself.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How many days of backups should I keep?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">A common baseline is 7 daily backups for quick recent-history recovery, but the right number depends on your recovery point objective and how quickly you would notice data corruption or accidental deletion. Sites with slow-to-detect issues (e.g. a bad migration discovered weeks later) benefit from a tiered approach: keep daily backups for 7-14 days, plus a few weekly or monthly snapshots retained longer. Balance this against available disk space — the retention_days setting in this generator only controls local cleanup via <code style="color:var(--accent-text)">find -mtime</code>, so remote or object-storage copies can follow a separate, longer retention policy.</div>
+        <div class="faq-a">Longer than it takes you to notice a problem. If a bad change is found after 10 days, 7 days of backups are all bad too. Many people start with 7 days and add a weekly copy kept for some months. After the first backup, setup prints the file size and free space, so you can work out how many fit.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>mysqldump is slow on my large database — what are the alternatives?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">mysqldump is single-threaded and reads every row through SQL, so on databases in the tens or hundreds of gigabytes it can take hours and place heavy load on the server. <code style="color:var(--accent-text)">mydumper</code> is a drop-in alternative that dumps tables in parallel across multiple threads, cutting backup time significantly. For very large or high-write databases, physical/hot backup tools like Percona XtraBackup (MySQL/MariaDB) copy the underlying data files directly with minimal locking, and cloud-VPS snapshot features (LVM or provider-level disk snapshots) can capture a consistent point-in-time image almost instantly. mysqldump remains the simplest and most portable option for small-to-medium databases where a few minutes of extra load is acceptable.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>mysqldump is slow on my large database. What else can I use?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">mysqldump writes SQL with one thread, and loading it back is slower still. mydumper dumps many tables at once, but it has its own file layout and its own loader, myloader. For very large databases, Percona XtraBackup (MySQL) or mariadb-backup (MariaDB) copies the data files themselves. The MySQL manual also says physical backups fit large data better.</div>
       </div>
     </div>
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>스크립트에 MySQL 비밀번호를 직접 넣지 않으려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">스크립트나 mysqldump 명령줄에 평문 비밀번호를 직접 넣지 마세요 — 파일을 읽거나 덤프 중 ps aux를 실행하는 누구에게나 노출됩니다. 대신 <code style="color:var(--accent-text)">~/.my.cnf</code> 파일에 <code style="color:var(--accent-text)">[client]</code> 섹션으로 user와 password를 넣고 <code style="color:var(--accent-text)">chmod 600 ~/.my.cnf</code>로 권한을 제한하면 mysqldump가 자동으로 이 값을 읽습니다. SELECT, SHOW VIEW, TRIGGER, LOCK TABLES, PROCESS 권한만 가진 전용 백업 계정을 쓰면 자격증명이 유출되어도 피해를 줄일 수 있습니다.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>MySQL 비밀번호는 어디에 있나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">root만 읽을 수 있는 <code style="color:var(--accent-text)">/etc/mysql-backup-이름.cnf</code>에 있어요. 설치 명령이 서버에서 긴 무작위 비밀번호를 만들어서, 보거나 칠 일이 없어요. 스크립트는 MySQL에 비밀번호가 아니라 파일 이름을 넘기기 때문에 프로세스 목록에 보이지 않아요. 명령줄에 <code style="color:var(--accent-text)">-p비밀번호</code>를 쓰지 마세요. 다른 사용자가 ps로 볼 수 있어요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>이 스크립트로 만든 백업을 복원하려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">gzip으로 압축된 덤프는 <code style="color:var(--accent-text)">gunzip -c backup_file.sql.gz | mysql -u root -p database_name</code>로 압축을 풀며 바로 대상 DB에 주입할 수 있습니다. 압축하지 않은 .sql 파일은 <code style="color:var(--accent-text)">mysql -u root -p database_name &lt; backup_file.sql</code>을 사용하세요. 테스트할 때는 항상 새로 만든 빈 데이터베이스에 먼저 복원하고, 덤프가 잘리지 않고 완전히 끝났는지 확인한 뒤 신뢰하세요 — 주기적으로 실제 복원 테스트를 해보는 것만이 백업이 실제로 작동하는지 아는 유일한 방법입니다.</div>
+        <div class="faq-a"><code style="color:var(--accent-text)">sudo mysql-backup-이름 restore</code>를 돌리세요. 가장 새 백업을 지금 DB 옆의 새 DB에 넣어서 먼저 볼 수 있어요. 지금 DB 위에 덮으려면 앱을 멈추고 <code style="color:var(--accent-text)">sudo mysql-backup-이름 replace FILE</code>을 돌리세요. 지금 상태를 먼저 저장하고, 시작하기 전에 물어봐요. 스크립트가 없는 서버라면 빈 DB를 만들고 <code style="color:var(--accent-text)">gunzip -c FILE | sudo mysql DB이름</code>을 돌리세요.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>백업을 원격 서버로 전송하는 것이 왜 중요한가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">실제 DB와 같은 VPS에만 저장된 백업은 진정한 재해 복구 계획이 아닙니다 — 서버가 침해되거나, 디스크가 고장 나거나, 제공업체 계정이 정지되면 백업이 지키려던 데이터와 함께 사라집니다. rsync로 덤프를 다른 호스트·제공업체·리전으로 전송하면(또는 오브젝트 스토리지에 저장) 하나의 장애 지점이 DB와 백업을 동시에 무너뜨릴 수 없습니다. 이를 흔히 3-2-1 규칙이라 부릅니다 — 최소 3개 사본, 2가지 다른 저장 매체, 1개는 오프사이트.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>백업을 다른 서버에도 보내야 하는 까닭은 무엇인가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">디스크가 고장 나거나, 누가 침입하거나, 계정이 닫히면 같은 서버의 백업은 DB와 함께 없어져요. 다른 서버, 되도록 다른 회사의 서버에 둔 사본은 남아요. 이 스크립트는 새 파일을 rsync로 복사만 하고 다른 서버의 파일은 지우지 않아요. 그쪽 정리는 직접 하세요.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>백업 보관 기간은 며칠로 설정해야 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">일반적인 기준은 빠른 최근 복구를 위한 7일치 일일 백업이지만, 적절한 기간은 복구 시점 목표(RPO)와 데이터 손상·실수 삭제를 얼마나 빨리 알아차리는지에 달려 있습니다. 문제 발견이 느린 사이트(예: 몇 주 뒤 발견되는 잘못된 마이그레이션)는 일일 백업 7-14일 + 주간·월간 스냅샷을 더 오래 보관하는 계층형 전략이 유리합니다. 사용 가능한 디스크 공간과 균형을 맞추세요 — 이 생성기의 retention_days는 <code style="color:var(--accent-text)">find -mtime</code>를 통한 로컬 정리만 제어하므로, 원격이나 오브젝트 스토리지 사본은 별도의 더 긴 보관 정책을 따를 수 있습니다.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>백업 보관 기간은 며칠로 해야 하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">문제를 알아차리는 데 걸리는 시간보다 길어야 해요. 잘못된 변경을 10일 뒤에 알았다면 7일치 백업에도 모두 그 잘못이 들어 있어요. 7일로 시작하고, 몇 달 두는 주간 사본을 더하는 경우가 많아요. 첫 백업이 끝나면 파일 크기와 남은 공간이 나오니 몇 개가 들어가는지 계산할 수 있어요.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>대용량 DB에서 mysqldump가 느릴 때 대안은 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">mysqldump는 단일 스레드로 SQL을 통해 모든 행을 읽기 때문에 수십~수백 기가바이트 규모 DB에서는 몇 시간이 걸리고 서버에 큰 부하를 줄 수 있습니다. <code style="color:var(--accent-text)">mydumper</code>는 여러 스레드로 테이블을 병렬 덤프하는 대체 도구로 백업 시간을 크게 줄여줍니다. 매우 크거나 쓰기가 많은 DB에는 Percona XtraBackup(MySQL/MariaDB) 같은 물리적·핫 백업 도구가 최소한의 잠금으로 데이터 파일을 직접 복사하며, 클라우드 VPS의 스냅샷 기능(LVM 또는 제공업체 디스크 스냅샷)은 거의 즉시 일관된 시점 이미지를 캡처할 수 있습니다. 몇 분의 추가 부하가 허용되는 중소 규모 DB에는 mysqldump가 여전히 가장 단순하고 이식성 좋은 선택입니다.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>큰 DB에서 mysqldump가 느려요. 다른 방법이 있나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">mysqldump는 한 스레드로 SQL을 쓰고, 다시 넣는 것은 더 느려요. mydumper는 여러 표를 한꺼번에 덤프하지만 파일 구조가 다르고 myloader로 넣어야 해요. 아주 큰 DB라면 Percona XtraBackup(MySQL)이나 mariadb-backup(MariaDB)이 자료 파일 자체를 복사해요. MySQL 설명서도 큰 자료에는 물리 백업이 더 맞다고 해요.</div>
       </div>
     </div>
   </section>
@@ -555,6 +464,248 @@
     </div>
   </footer>
 
+  <script type="text/plain" id="tpl-script">
+#!/usr/bin/env bash
+# stackfreeks-mysql-backup @@DBRAW@@
+# Made with tools.stackfreeks.com/tools/mysql-backup-script-generator/
+#   (nothing)            make a backup, then delete old ones
+#   keep                 make a backup, delete nothing
+#   list                 show the backups
+#   test [FILE]          load a backup into a throwaway database and compare
+#   restore [FILE] [DB]  load a backup into a new database next to the live one
+#   replace FILE         load a backup over the live database (asks first)
+set -Eeuo pipefail
+umask 077
+export LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+DB=@@DB@@
+DIR=@@DIR@@
+LOGIN=@@LOGIN@@   # user and password, readable by root only
+@@KEEPLINE@@
+STAMP='[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9]'
+EVENTS_OFF='/^-- Dumping events for database /,/^-- Dumping routines for database /d'
+PART= TMPDB=
+
+say()  { printf '%s  %s\n' "$(date '+%F %T')" "$*"; }
+stop() { say "STOP: $*" >&2; exit 1; }
+tidy() {
+  if [ -n "$PART" ]; then rm -f -- "$PART"; fi
+  if [ -n "$TMPDB" ]; then admin -e "DROP DATABASE IF EXISTS \`$TMPDB\`" || true; fi
+}
+trap tidy EXIT
+trap 'say "STOP: line $LINENO failed" >&2' ERR
+DUMP=$(command -v mariadb-dump || command -v mysqldump) || stop "mysqldump is not installed"
+CLIENT=$(command -v mariadb || command -v mysql) || stop "the mysql client is not installed"
+# Restoring uses root's own login (socket or /root/.my.cnf), not the backup account.
+admin()  { "$CLIENT" --default-character-set=utf8mb4 --init-command='SET SESSION sql_log_bin=0' "$@"; }
+unpack() { case $1 in *.gz) gzip -cd -- "$1" ;; *) cat -- "$1" ;; esac; }
+whole()  { unpack "$1" | tail -n 1 | grep '^-- Dump completed' >/dev/null; }
+files()  { find "$DIR" -maxdepth 1 -type f \( @@NAMES@@ \) "$@"; }
+
+backup() {
+  local opts out="$DIR/@@OUT@@"
+  # The copy "replace" makes first. It has its own name and is never deleted for you.
+  if [ "$1" = safety ]; then out="$DIR/$DB.before-replace_$(date +%F_%H%M%S).sql@@GZ@@"; fi
+  mkdir -p -- "$DIR"
+  exec 9>"$DIR/.$DB.lock"
+  flock -n 9 || stop "another backup of $DB is still running"
+  opts=(--defaults-extra-file="$LOGIN" --single-transaction --quick --routines --events --triggers
+        --hex-blob --no-tablespaces --comments --default-character-set=utf8mb4)
+  # MySQL only: leave replication positions out, so the file loads on any server.
+  case $("$DUMP" --version) in *MariaDB*) ;; *) opts+=(--set-gtid-purged=OFF) ;; esac
+
+  # Write under a hidden name. It gets its real name only when it is whole.
+  PART="$DIR/.$DB.partial.sql@@GZ@@"
+  # HOME is hidden so that /root/.my.cnf cannot replace the backup account.
+  HOME=/nonexistent "$DUMP" "${opts[@]}" "$DB" @@PIPE@@> "$PART" || stop "the dump failed. Older backups were not touched."
+  sync "$PART" || stop "the disk did not take the file. Older backups were not touched."
+  whole "$PART" || stop "the dump is cut short. Older backups were not touched."
+  mv -f -- "$PART" "$out"
+  PART=
+  say "OK: $out ($(du -h -- "$out" | cut -f1))"
+  if [ "$1" = safety ]; then return; fi
+@@AFTER@@}
+
+names() { # tables, views, triggers and routines of one database
+  admin -N -e "SELECT CONCAT(IF(table_type='VIEW','view ','table '), table_name) FROM information_schema.tables WHERE table_schema='$1'
+    UNION ALL SELECT CONCAT('trigger ', trigger_name) FROM information_schema.triggers WHERE trigger_schema='$1'
+    UNION ALL SELECT CONCAT(LOWER(routine_type), ' ', routine_name) FROM information_schema.routines WHERE routine_schema='$1'" | sort
+}
+
+pick() { # the file to load: the one given, or the newest
+  FILE=${1:-$(files | sort | tail -n 1)}
+  [ -n "$FILE" ] || stop "there is no backup in $DIR yet"
+  [ -f "$FILE" ] || stop "no such file: $FILE"
+  whole "$FILE" || stop "$FILE is damaged or cut short"
+}
+
+load_copy() { # FILE NEWDB. Scheduled events are left out, so they cannot run twice.
+  local cs
+  [ "$(admin -N -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='$2'")" = 0 ] \
+    || stop "database $2 already exists. It was not touched."
+  cs=$(admin -N -e "SELECT CONCAT('CHARACTER SET ', default_character_set_name, ' COLLATE ', default_collation_name)
+    FROM information_schema.schemata WHERE schema_name='$DB'")
+  if [ "$3" = throwaway ]; then TMPDB=$2; fi
+  admin -e "CREATE DATABASE \`$2\` $cs"
+  unpack "$1" | sed "$EVENTS_OFF" | admin "$2" || stop "loading $1 into $2 failed"
+}
+
+check() {
+  local t q a b missing in_file live
+  pick "${1:-}"
+  say "Testing $FILE"
+  load_copy "$FILE" "sf_restore_test" throwaway
+  printf '%-32s %12s %12s\n' TABLE "ROWS(backup)" "ROWS(live)"
+  while IFS= read -r t; do
+    q=${t//\`/\`\`}
+    a=$(admin -N -e "SELECT COUNT(*) FROM \`sf_restore_test\`.\`$q\`")
+    b=$(admin -N -e "SELECT COUNT(*) FROM \`$DB\`.\`$q\`" 2>/dev/null) || b=gone
+    printf '%-32s %12s %12s\n' "$t" "$a" "$b"
+  done < <(admin -N -r -e "SELECT table_name FROM information_schema.tables WHERE table_schema='sf_restore_test' AND table_type='BASE TABLE' ORDER BY 1")
+  missing=$(comm -13 <(names sf_restore_test) <(names "$DB"))
+  in_file=$(unpack "$FILE" | grep -c '^/\*!50106 CREATE\*/.* EVENT ') || true
+  live=$(admin -N -e "SELECT COUNT(*) FROM information_schema.events WHERE event_schema='$DB'")
+  if [ "$in_file" -lt "$live" ]; then missing="$missing${missing:+$'\n'}$((live - in_file)) scheduled event(s)"; fi
+  if [ -n "$missing" ]; then
+    printf '%s\n' "$missing" | sed 's/^/NOT IN BACKUP: /'
+    stop "the live database has things this backup does not (made later, or the account cannot read them)"
+  fi
+  say "PASS: the backup loads, and has every table, view, trigger, routine and event of $DB"
+}
+
+restore() {
+  local to=${2:-${DB}_restored}
+  case $to in *[^A-Za-z0-9_.-]*) stop "use only letters, numbers and _ . - in the new database name" ;; esac
+  pick "${1:-}"
+  load_copy "$FILE" "$to" stay
+  say "OK: $FILE is now in database $to. $DB was not changed. Scheduled events were left out."
+}
+
+replace() {
+  local answer
+  [ -n "${1:-}" ] || stop "say which file: $0 replace FILE   (see: $0 list)"
+  pick "$1"
+  echo "This puts $FILE over the live database $DB. Newer changes in its tables are lost."
+  read -r -p "Stop your app first. Then type the database name to go on: " answer || true
+  [ "$answer" = "$DB" ] || stop "nothing was changed"
+  if [ "$(admin -N -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='$DB'")" = 0 ]; then
+    "$CLIENT" -e "CREATE DATABASE \`$DB\`"
+  else
+    backup safety
+  fi
+  # Replicas must get this load too, so it goes in the binary log.
+  unpack "$FILE" | "$CLIENT" --default-character-set=utf8mb4 "$DB" || stop "the load stopped halfway. Fix the error above and run it again."
+  say "OK: $DB is back to $FILE. Tables made after that backup are still there."
+}
+
+case ${1:-} in
+  '')      backup clean ;;
+  keep)    backup keep ;;
+  list)    files -printf '%TY-%Tm-%Td %TH:%TM  %s bytes  %p\n' | sort ;;
+  test)    check "${2:-}" ;;
+  restore) restore "${2:-}" "${3:-}" ;;
+  replace) replace "${2:-}" ;;
+  *)       stop "unknown word: $1" ;;
+esac
+</script>
+  <script type="text/plain" id="tpl-install">
+sudo bash <<'SF_INSTALL'
+main() {
+set -euo pipefail
+umask 077
+export LC_ALL=C PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+DB=@@DB@@
+ACCOUNT=@@USER@@
+DIR=@@DIR@@
+NAME=@@NAME@@
+SCRIPT=/usr/local/sbin/$NAME
+LOGIN=/etc/$NAME.cnf
+JOB=/etc/cron.d/$NAME
+MARK="# stackfreeks-mysql-backup $DB"
+STARTED= ACCOUNT_MADE=
+
+leave() { # anything that goes wrong halfway is taken back
+  code=$?
+  if [ -n "$STARTED" ]; then
+    rm -f -- "$SCRIPT" "$LOGIN" "$JOB"
+    if [ -n "$ACCOUNT_MADE" ]; then "$SQL" -e "DROP USER '$ACCOUNT'@'localhost'" || true; fi
+    echo "STOP: the setup did not finish, so it was taken back. The reason is above."
+  fi
+  exit "$code"
+}
+trap leave EXIT
+stop() { echo "STOP: $*"; echo "Nothing was changed."; exit 1; }
+
+# 1. Look first
+SQL=$(command -v mariadb || command -v mysql) || stop "the mysql client is not installed"
+command -v mariadb-dump >/dev/null || command -v mysqldump >/dev/null || stop "mysqldump is not installed"
+for c in gzip flock find @@NEED@@; do command -v $c >/dev/null || stop "$c is not installed"; done
+[ -d /etc/cron.d ] || stop "cron is not installed. On Debian or Ubuntu: sudo apt install cron"
+"$SQL" -e 'SELECT 1' </dev/null >/dev/null || stop "root cannot log in to MySQL without a password. Put the admin login in /root/.my.cnf (chmod 600), then paste this again"
+[ "$("$SQL" -N -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='$DB'")" = 1 ] || stop "there is no database named $DB"
+for f in "$SCRIPT" "$LOGIN" "$JOB"; do [ ! -e "$f" ] || stop "$f already exists. To change a setup made here, run the remove command first"; done
+[ "$("$SQL" -N -e "SELECT COUNT(*) FROM mysql.user WHERE user='$ACCOUNT'")" = 0 ] || stop "the MySQL account $ACCOUNT already exists. Choose another name"
+@@REMOTECHECK@@
+# 2. A MySQL account that can only read. The password is made here and never shown.
+STARTED=1
+PASS="Aa1_$(od -An -N20 -tx1 /dev/urandom | tr -d ' \n')"
+printf '%s\n' "$MARK" '[client]' "user=$ACCOUNT" "password=$PASS" >"$LOGIN"
+# In GRANT, _ matches any letter unless it is escaped (or partial_revokes is on).
+ON=$DB
+if [ "$("$SQL" -N -e 'SELECT @@partial_revokes' 2>/dev/null || echo 0)" = 0 ]; then ON=${DB//_/\\_}; fi
+case $("$SQL" -N -e 'SELECT VERSION()') in
+  *MariaDB*)  ROUTINES='SELECT ON mysql.proc' ;;
+  5.*)        ROUTINES='SELECT ON mysql.proc' ;;
+  *)          ROUTINES='SHOW_ROUTINE ON *.*' ;;
+esac
+printf '%s\n' "CREATE USER '$ACCOUNT'@'localhost' IDENTIFIED BY '$PASS';" | "$SQL"
+ACCOUNT_MADE=1
+printf '%s\n' "GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON \`$ON\`.* TO '$ACCOUNT'@'localhost';" \
+  "GRANT $ROUTINES TO '$ACCOUNT'@'localhost';" | "$SQL"
+
+# 3. The backup script
+cat >"$SCRIPT" <<'SF_SCRIPT'
+@@SCRIPT@@
+SF_SCRIPT
+chmod 700 "$SCRIPT"
+bash -n "$SCRIPT"
+
+# 4. One real backup now. The schedule is added only if it works.
+"$SCRIPT" </dev/null
+printf '%s\n' "$MARK" "@@CRON@@ root $SCRIPT >>/var/log/$NAME.log 2>&1" >"$JOB"
+chmod 644 "$JOB"
+STARTED=
+
+OLD=$("$SQL" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DB' AND table_type='BASE TABLE' AND engine NOT IN ('InnoDB')")
+if [ "$OLD" != 0 ]; then echo "NOTE: $OLD table(s) are not InnoDB. Changes made during a backup can be half saved in them."; fi
+if ! pgrep -x 'cron|crond' >/dev/null; then echo "NOTE: cron is not running, so the schedule will not start by itself."; fi
+echo "Free space in $DIR: $(df -h --output=avail -- "$DIR" | tail -n 1 | tr -d ' '). You will keep about @@COUNT@@ of these files."
+echo "DONE. Next, test the backup:  sudo $NAME test"
+}
+main
+SF_INSTALL
+</script>
+  <script type="text/plain" id="tpl-undo">
+sudo bash <<'SF_REMOVE'
+main() {
+NAME=@@NAME@@
+MARK=@@MARK@@
+LOGIN=/etc/$NAME.cnf
+SQL=$(command -v mariadb || command -v mysql)
+if [ -f "$LOGIN" ] && grep -qxF -- "$MARK" "$LOGIN"; then
+  ACCOUNT=$(sed -n 's/^user=//p' "$LOGIN")
+  "$SQL" -e "DROP USER '$ACCOUNT'@'localhost'" || { echo "STOP: could not remove the MySQL account. Nothing was changed."; return 1; }
+  rm -f -- "$LOGIN"
+fi
+for f in "/etc/cron.d/$NAME" "/usr/local/sbin/$NAME"; do
+  if [ -f "$f" ] && grep -qxF -- "$MARK" "$f"; then rm -f -- "$f"; echo "removed $f"; fi
+done
+echo "DONE. Your backup files are still in "@@DIR@@
+}
+main
+SF_REMOVE
+</script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
     // i18n page-specific keys (must be before i18n.js)
     window.SF_PAGE_I18N = {
@@ -567,33 +718,84 @@
         badge_free: "Free",
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
-        my_db: 'Database',
-        my_dbname: 'Database Name',
-        my_dbuser: 'Database User',
-        my_dbuser_hint: 'Credentials are read from ~/.my.cnf, not stored in this script',
-        my_backup_opts: 'Backup Options',
-        my_backupdir: 'Backup Directory',
-        my_gzip: 'Compress with gzip',
-        my_bad_days: 'Keep backups for a whole number of days, 1 or more.',
-        my_bad_cron: 'The cron schedule needs five fields, like 0 2 * * *.',
-        my_bad_db: 'Use only letters, numbers and _ . $ - in the database name.',
-        my_timestamp: 'Include timestamp in filename (YYYY-MM-DD_HHMMSS)',
-        my_retention: 'Retention (days)',
-        my_retention_hint: 'Older local backups are auto-deleted after this many days',
-        my_remote: 'Remote Transfer (optional)',
-        my_remote_enable: 'Transfer backup to a remote host via rsync',
-        my_remote_host: 'Remote Host',
-        my_remote_path: 'Remote Path',
-        my_cron: 'Cron Schedule',
-        my_cron_daily: 'Daily 2 AM',
-        my_cron_sixhour: 'Every 6h',
-        my_cron_weekly: 'Weekly Sun 3 AM',
-        my_cron_expr: 'Crontab Expression',
-        my_generate: 'Generate backup.sh',
-        my_placeholder: 'Fill the form (or pick a cron preset) and click "Generate backup.sh"',
-        my_install_title: 'Install & cron setup',
-        copy_btn: 'Copy',
-        download_btn: 'Download',
+        my_dbname: "Database name",
+        my_dbuser: "New MySQL account for backups",
+        my_dbuser_hint: "Setup makes it. It can read, not change. Its password is made on your server and never shown.",
+        my_cron_expr: "When (cron)",
+        my_retention: "Keep for (days)",
+        my_retention_hint: "A file is deleted one hour after it passes this age, and only after a new backup worked.",
+        my_backupdir: "Backup folder",
+        my_gzip: "Compress with gzip",
+        my_timestamp: "Date and time in the file name",
+        my_remote_enable: "Also copy each backup to another server (rsync over SSH)",
+        my_remote_host: "Other server",
+        my_remote_path: "Folder there",
+        my_install_title: "Setup command",
+        copy_btn: "Copy",
+        download_btn: "Download",
+        m_eg_day: "Daily",
+        m_eg_six: "6 hours",
+        m_eg_week: "Weekly",
+        m_eg_two: "2 servers",
+        m_copy: "Copy setup command",
+        m_paste: "For the database {db}. Paste it on the server that runs MySQL. It checks first, and stops if something is wrong.",
+        m_steps: "If a step fails, it stops there. Old backups stay.",
+        m_s_dump: "Dump",
+        m_s_check: "Check it is whole",
+        m_s_save: "Save",
+        m_s_copy: "Copy to the other server",
+        m_s_clean: "Delete old",
+        m_head: "Go back {d}. Lose {g} at most.",
+        m_head_one: "One backup only, at most {g} old.",
+        m_head_bad: "Fix the marked box to get your setup.",
+        m_files: "{n} files",
+        m_file1: "1 file",
+        m_now: "newest",
+        m_d: "{n} days",
+        m_d1: "1 day",
+        m_h: "{n} hours",
+        m_h1: "1 hour",
+        m_m: "{n} minutes",
+        m_m1: "1 minute",
+        m_next: "Next: {t} (your server's clock)",
+        m_key_h: "First: let root log in to the other server",
+        m_key_p: "Run this before the setup. It keeps an SSH key you already have.",
+        m_use_h: "Test it, then restore",
+        m_use_p: "A backup is only good if it loads. Run the test after setup and about once a month.",
+        m_out_p: "What the test printed for our sample database on MySQL 8.4:",
+        m_c_test: "Test the newest backup. It loads into a throwaway database, compares it with the live one, and removes it. Needs free disk space about the size of your database.",
+        m_c_list: "See your backups",
+        m_c_restore: "Load the newest backup into a new database, {r}. The live one is not touched. Good for getting back a few rows.",
+        m_c_replace: "Put a backup over the live database. Change FILE to a name from the list. It saves the present state first and asks you to type the name.",
+        m_c_plain: "On a new server without this script. Change FILE.",
+        m_install_p: "It makes the account, the script, one real backup, and then the schedule. If anything fails halfway, it takes itself back.",
+        m_script_h: "The backup script alone",
+        m_script_p: "The setup already puts this in {f}. It reads the login from {c}, so it does not work without that file.",
+        m_undo_h: "Remove or change it",
+        m_undo_p: "Removes the script, schedule and MySQL account made here. Your backup files stay. To change a setting, remove first, then paste the new setup.",
+        e_db: "Use letters, numbers and _ . $ - only, up to 64, and do not start with . or -",
+        e_sysdb: "This is MySQL's own database. Type the name of your app's database.",
+        e_user: "Use letters, numbers and _ . - only, up to 32. For example backup_shop",
+        e_root: "Do not use root. Type a new name, and setup will make an account that can only read.",
+        e_cron: "Needs five parts: minute, hour, day, month, weekday. For example 0 2 * * * is 2:00 every day.",
+        e_cronpart: "\"{v}\" does not work as the {p}. Use {r}.",
+        e_never: "This date never comes. Check the day and month.",
+        e_reboot: "@reboot runs only when the server starts. Use a time, like 0 2 * * *",
+        e_days: "Type a whole number from 1 to 3650.",
+        e_dir: "Type the full path, starting with /. For example /var/backups/mysql",
+        e_tilde: "Type the full path, like /home/you/backups. The script runs as root, so ~ would be /root.",
+        e_dirsys: "{d} is not a place for files. Use a folder like /var/backups/mysql",
+        e_host: "Type it like user@server. For another SSH port, set it in /root/.ssh/config.",
+        e_path: "Type a full path without spaces, like /home/backup/mysql",
+        p_min: "minute",
+        p_hour: "hour",
+        p_dom: "day",
+        p_mon: "month",
+        p_dow: "weekday",
+        w_one: "At this schedule only one backup is ever kept. If you notice a problem after the next backup, there is nothing to go back to. Raise the days.",
+        w_stamp: "Each backup takes the place of the last one. If bad data is saved once, the good copy is gone. Turn on date and time.",
+        w_tmp: "Files in this folder can vanish when the server restarts.",
+        w_web: "This looks like a website folder. Anyone may be able to download your data from it. Choose a folder outside the site.",
       },
       ko: {
         cat_devops: "DevOps & 설정 생성기",
@@ -604,220 +806,271 @@
         badge_free: "무료",
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
-        my_db: '데이터베이스',
-        my_dbname: 'DB 이름',
-        my_dbuser: 'DB 사용자',
-        my_dbuser_hint: '자격증명은 ~/.my.cnf에서 읽으며 스크립트에 저장되지 않습니다',
-        my_backup_opts: '백업 옵션',
-        my_backupdir: '백업 저장 디렉터리',
-        my_gzip: 'gzip으로 압축',
-        my_bad_days: '보관 기간은 1일 이상의 정수로 적어 주세요.',
-        my_bad_cron: '크론 일정은 0 2 * * * 처럼 다섯 칸으로 적어 주세요.',
-        my_bad_db: '데이터베이스 이름에는 영문, 숫자, _ . $ - 만 쓸 수 있습니다.',
-        my_timestamp: '파일명에 타임스탬프 포함 (YYYY-MM-DD_HHMMSS)',
-        my_retention: '보관 기간 (일)',
-        my_retention_hint: '이 일수가 지난 로컬 백업은 자동 삭제됩니다',
-        my_remote: '원격 전송 (선택)',
-        my_remote_enable: 'rsync로 원격 호스트에 백업 전송',
-        my_remote_host: '원격 호스트',
-        my_remote_path: '원격 경로',
-        my_cron: '크론 스케줄',
-        my_cron_daily: '매일 새벽 2시',
-        my_cron_sixhour: '매 6시간',
-        my_cron_weekly: '매주 일 새벽 3시',
-        my_cron_expr: 'Crontab 표현식',
-        my_generate: 'backup.sh 생성',
-        my_placeholder: '폼을 채우거나 크론 프리셋 선택 후 "backup.sh 생성" 클릭',
-        my_install_title: '설치 및 크론 설정',
-        copy_btn: '복사',
-        download_btn: '다운로드',
+        my_dbname: "DB 이름",
+        my_dbuser: "백업용으로 새로 만들 MySQL 계정",
+        my_dbuser_hint: "설치할 때 만들어요. 읽기만 할 수 있어요. 비밀번호는 서버에서 만들고 화면에 보이지 않아요.",
+        my_cron_expr: "언제 (크론)",
+        my_retention: "보관 기간 (일)",
+        my_retention_hint: "이 나이를 한 시간 넘긴 파일을 지워요. 새 백업이 성공한 뒤에만 지워요.",
+        my_backupdir: "백업 폴더",
+        my_gzip: "gzip으로 압축",
+        my_timestamp: "파일 이름에 날짜와 시각 넣기",
+        my_remote_enable: "백업을 다른 서버에도 복사 (SSH로 rsync)",
+        my_remote_host: "다른 서버",
+        my_remote_path: "그 서버의 폴더",
+        my_install_title: "설치 명령",
+        copy_btn: "복사",
+        download_btn: "내려받기",
+        m_eg_day: "매일",
+        m_eg_six: "6시간마다",
+        m_eg_week: "매주",
+        m_eg_two: "서버 두 대",
+        m_copy: "설치 명령 복사",
+        m_paste: "{db} DB용이에요. MySQL이 도는 서버의 터미널에 붙여 넣으세요. 먼저 살펴보고, 문제가 있으면 멈춰요.",
+        m_steps: "한 단계라도 실패하면 거기서 멈춰요. 옛 백업은 그대로 있어요.",
+        m_s_dump: "덤프",
+        m_s_check: "끝까지 받았는지 확인",
+        m_s_save: "저장",
+        m_s_copy: "다른 서버로 복사",
+        m_s_clean: "옛것 지우기",
+        m_head: "{d} 전까지 되돌려요. 잃어도 {g}치예요.",
+        m_head_one: "백업은 하나뿐이고, 길어도 {g} 전 것이에요.",
+        m_head_bad: "표시된 칸을 고치면 설치 명령이 나와요.",
+        m_files: "파일 {n}개",
+        m_file1: "파일 1개",
+        m_now: "가장 새것",
+        m_d: "{n}일",
+        m_d1: "1일",
+        m_h: "{n}시간",
+        m_h1: "1시간",
+        m_m: "{n}분",
+        m_m1: "1분",
+        m_next: "다음: {t} (서버 시계 기준)",
+        m_key_h: "먼저: root가 다른 서버에 들어갈 수 있게 하기",
+        m_key_p: "설치 전에 돌리세요. 이미 있는 SSH 키는 그대로 써요.",
+        m_use_h: "시험하고, 복원하기",
+        m_use_p: "다시 넣을 수 있어야 백업이에요. 설치한 뒤에, 그리고 한 달에 한 번쯤 시험하세요.",
+        m_out_p: "MySQL 8.4의 예시 DB로 시험했을 때 나온 글:",
+        m_c_test: "가장 새 백업을 시험해요. 임시 DB에 넣어 지금 DB와 견준 뒤 지워요. DB만 한 디스크 빈자리가 필요해요.",
+        m_c_list: "백업 목록 보기",
+        m_c_restore: "가장 새 백업을 새 DB {r}에 넣어요. 지금 DB는 건드리지 않아요. 몇 줄만 되찾을 때 좋아요.",
+        m_c_replace: "백업을 지금 DB 위에 덮어요. FILE을 목록의 이름으로 바꾸세요. 지금 상태를 먼저 저장하고, DB 이름을 쳐야 시작해요.",
+        m_c_plain: "이 스크립트가 없는 새 서버에서. FILE을 바꾸세요.",
+        m_install_p: "계정, 스크립트, 진짜 백업 하나, 그다음 일정을 만들어요. 중간에 실패하면 스스로 되돌려요.",
+        m_script_h: "백업 스크립트만",
+        m_script_p: "설치하면 {f}에 들어가요. 로그인 정보를 {c}에서 읽기 때문에 그 파일이 없으면 돌지 않아요.",
+        m_undo_h: "지우거나 바꾸기",
+        m_undo_p: "여기서 만든 스크립트, 일정, MySQL 계정을 지워요. 백업 파일은 남아요. 설정을 바꾸려면 먼저 지우고 새 설치 명령을 붙여 넣으세요.",
+        e_db: "영문, 숫자, _ . $ - 만 64자까지 쓸 수 있고, . 이나 - 로 시작할 수 없어요.",
+        e_sysdb: "MySQL이 스스로 쓰는 DB예요. 앱이 쓰는 DB 이름을 적으세요.",
+        e_user: "영문, 숫자, _ . - 만 32자까지 쓸 수 있어요. 예: backup_shop",
+        e_root: "root는 쓰지 마세요. 새 이름을 적으면 읽기만 하는 계정을 만들어요.",
+        e_cron: "분, 시, 일, 월, 요일 다섯 칸이 필요해요. 예: 0 2 * * * 은 매일 2시예요.",
+        e_cronpart: "{p} 자리에 쓸 수 없는 값이에요: \"{v}\". {r} 안에서 적으세요.",
+        e_never: "이런 날짜는 오지 않아요. 일과 월을 확인하세요.",
+        e_reboot: "@reboot는 서버가 켜질 때만 돌아요. 0 2 * * * 처럼 시각을 적으세요.",
+        e_days: "1부터 3650까지의 정수를 적으세요.",
+        e_dir: "/로 시작하는 전체 경로를 적으세요. 예: /var/backups/mysql",
+        e_tilde: "/home/you/backups처럼 전체 경로를 적으세요. 스크립트가 root로 돌아서 ~는 /root가 돼요.",
+        e_dirsys: "파일을 두는 곳이 아니에요: {d}. /var/backups/mysql 같은 폴더를 쓰세요.",
+        e_host: "user@server처럼 적으세요. SSH 포트가 다르면 /root/.ssh/config에 적으세요.",
+        e_path: "빈칸 없는 전체 경로를 적으세요. 예: /home/backup/mysql",
+        p_min: "분",
+        p_hour: "시",
+        p_dom: "일",
+        p_mon: "월",
+        p_dow: "요일",
+        w_one: "이 일정이면 백업이 늘 하나뿐이에요. 다음 백업 뒤에 문제를 알면 되돌아갈 것이 없어요. 보관 기간을 늘리세요.",
+        w_stamp: "백업할 때마다 앞의 것을 덮어요. 잘못된 자료가 한 번 저장되면 좋은 백업이 없어져요. 날짜와 시각을 켜세요.",
+        w_tmp: "이 폴더의 파일은 서버를 다시 켜면 없어질 수 있어요.",
+        w_web: "웹사이트 폴더 같아요. 누구나 자료를 내려받을 수 있어요. 사이트 밖의 폴더를 고르세요.",
       }
     };
 
-    function toggleRemote() {
-      const enabled = document.getElementById('opt-remote').checked;
-      document.getElementById('remote-fields').style.display = enabled ? 'flex' : 'none';
+    const TPL = id => document.getElementById(id).textContent.trim();
+    // The three texts are templates in <script type="text/plain">. @@NAME@@ is filled in here.
+    const sq = v => "'" + v.replace(/'/g, "'\\''") + "'";
+    const fill = (id, map) => TPL(id).replace(/@@([A-Z]+)@@/g, (m, k) => map[k]);
+    function build(c) {
+      const name = 'mysql-backup-' + c.db.replace(/[^A-Za-z0-9_-]/g, '-'), gz = c.gzip ? '.gz' : '';
+      const mark = '# stackfreeks-mysql-backup ' + c.db;
+      const after = [];
+      if (c.host) after.push(
+        '  # Copy it to the other server. If this fails, old files here are kept.',
+        "  rsync -a -e 'ssh -o BatchMode=yes -o ConnectTimeout=15' -- \"$out\" " + sq(c.host + ':' + c.path + '/') + ' </dev/null \\',
+        '    || stop "the copy to the other server failed. The backup is still here, and nothing old was deleted."',
+        '  say "OK: copied to "' + sq(c.host + ':' + c.path + '/'));
+      after.push(...(c.stamp ? [
+        '  # Only files of this exact database, by full name: "shop" never matches "shop_test".',
+        '  if [ "$1" = clean ]; then',
+        '    files -mmin +$((KEEP_DAYS * 1440 + 60)) -print -delete | sed "s/^/deleted: /"',
+        '  fi'] : ['  # One file name, so each backup takes the place of the last one.']));
+      const script = fill('tpl-script', {
+        DBRAW: c.db, DB: sq(c.db), DIR: sq(c.dir), LOGIN: '/etc/' + name + '.cnf', GZ: gz,
+        KEEPLINE: c.stamp ? 'KEEP_DAYS=' + c.days : '# One file only: there is no list of old backups to clean.',
+        NAMES: ['.sql', '.sql.gz'].map(x => '-name "' + (c.stamp ? '${DB}_$STAMP' : '$DB') + x + '"').join(' -o '),
+        OUT: (c.stamp ? '${DB}_$(date +%F_%H%M%S)' : '$DB') + '.sql' + gz,
+        PIPE: c.gzip ? '| gzip ' : '', AFTER: after.join('\n') + '\n' });
+      const install = fill('tpl-install', {
+        DB: sq(c.db), USER: sq(c.user), DIR: sq(c.dir), NAME: sq(name), CRON: c.cron, COUNT: c.count, SCRIPT: script,
+        NEED: c.host ? 'rsync ssh' : 'sed',
+        REMOTECHECK: c.host ? "ssh -o BatchMode=yes -o ConnectTimeout=15 " + sq(c.host) + ' ' + sq('test -w ' + c.path + ' && command -v rsync') + ' </dev/null >/dev/null || stop "root cannot reach the other server with an SSH key, or the folder or rsync is missing there"\n' : '' });
+      const undo = fill('tpl-undo', { NAME: sq(name), MARK: sq(mark), DIR: sq(c.dir) });
+      return { name, script, install, undo };
+    }
+    const $ = id => document.getElementById(id);
+    const say = (key, map) => sfT(key).replace(/\{(\w+)\}/g, (m, k) => map[k]);
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    let out = {}, userTyped = false;
+
+    // ---- cron: a set of values for each part, then walk back day by day
+    const PARTS = [['p_min', 0, 59], ['p_hour', 0, 23], ['p_dom', 1, 31], ['p_mon', 1, 12, 'jan feb mar apr may jun jul aug sep oct nov dec'], ['p_dow', 0, 7, 'sun mon tue wed thu fri sat']];
+    const NICK = { '@yearly': '0 0 1 1 *', '@annually': '0 0 1 1 *', '@monthly': '0 0 1 * *', '@weekly': '0 0 * * 0', '@daily': '0 0 * * *', '@midnight': '0 0 * * *', '@hourly': '0 * * * *' };
+    function cronPart(text, [, lo, hi, names]) {
+      const num = v => { const i = names ? names.split(' ').indexOf(v.toLowerCase()) : -1; return i >= 0 ? i + (lo ? 1 : 0) : /^\d{1,2}$/.test(v) && +v >= lo && +v <= hi ? +v : NaN; };
+      const set = new Set();
+      for (const bit of text.split(',')) {
+        const m = /^(\*|\w+)(?:-(\w+))?(?:\/(\d{1,2}))?$/.exec(bit);
+        if (!m || (m[1] === '*' && m[2]) || (m[3] !== undefined && (+m[3] < 1 || (m[1] !== '*' && !m[2])))) return null;
+        const a = m[1] === '*' ? lo : num(m[1]), b = m[1] === '*' ? hi : m[2] ? num(m[2]) : a;
+        if (!(a <= b)) return null;
+        for (let v = a; v <= b; v += +(m[3] || 1)) set.add(v);
+      }
+      return set;
+    }
+    function readCron(text) {
+      if (text === '@reboot') return { err: sfT('e_reboot') };
+      const f = (NICK[text] || text).split(/\s+/);
+      if (f.length !== 5) return { err: sfT('e_cron') };
+      const sets = [];
+      for (let i = 0; i < 5; i++) {
+        const s = cronPart(f[i], PARTS[i]);
+        if (!s) return { err: say('e_cronpart', { v: f[i], p: sfT(PARTS[i][0]), r: PARTS[i][1] + '-' + PARTS[i][2] }) };
+        sets.push(s);
+      }
+      if (sets[4].has(7)) sets[4].add(0);
+      // When both day and weekday are limited, cron runs if either one fits.
+      const either = f[2][0] !== '*' && f[4][0] !== '*';
+      const mins = [...sets[0]].sort((a, b) => a - b), hours = [...sets[1]].sort((a, b) => a - b);
+      return { times: hours.flatMap(h => mins.map(m => h * 60 + m)), on: d => {
+        const a = sets[2].has(d.getUTCDate()), b = sets[4].has(d.getUTCDay());
+        return sets[3].has(d.getUTCMonth() + 1) && (either ? a || b : a && b);
+      } };
+    }
+    // Minutes since 1970 on the wall clock; the server's own time zone does not change the counts.
+    function plan(c, days, now) {
+      const today = Math.floor(now / 1440);
+      let next = null, last = null, prev = null, gap = 0, runs = [];
+      for (let d = today; d < today + 1500 && next === null; d++)
+        if (c.on(new Date(d * 864e5))) { const t = c.times.find(t => d * 1440 + t > now); if (t !== undefined) next = d * 1440 + t; }
+      if (next === null) return null;
+      for (let d = today; d > today - Math.max(days + 2, 1500); d--) {
+        if (!c.on(new Date(d * 864e5))) continue;
+        for (let i = c.times.length - 1; i >= 0; i--) {
+          const t = d * 1440 + c.times[i];
+          if (t > now) continue;
+          if (last === null) last = t;
+          if (prev !== null) gap = Math.max(gap, prev - t);
+          prev = t;
+          if (last - t <= days * 1440 + 60) runs.push(t);
+        }
+      }
+      return { next, runs, gap };
+    }
+    const span = m => m % 1440 === 0 && m > 1440 ? say('m_d', { n: m / 1440 }) : m === 60 ? sfT('m_h1') : m === 1 ? sfT('m_m1')
+      : m >= 2880 ? say('m_d', { n: Math.ceil(m / 1440) }) : m > 60 ? say('m_h', { n: Math.ceil(m / 60) }) : say('m_m', { n: m });
+    const when = (t, o) => new Date(t * 6e4).toLocaleString(document.documentElement.lang === 'ko' ? 'ko-KR' : 'en-US', { timeZone: 'UTC', ...o });
+
+    function read() {
+      const v = id => $(id).value.trim(), errs = {};
+      const c = { db: v('db'), user: v('user'), dir: v('dir').replace(/(.)\/+$/, '$1'), gzip: $('gzip').checked, stamp: $('stamp').checked, days: v('days'), cron: v('cron').replace(/\s+/g, ' '), host: '', path: '' };
+      if (/^(mysql|sys|information_schema|performance_schema)$/i.test(c.db)) errs.db = sfT('e_sysdb');
+      else if (!/^[A-Za-z0-9_$][\w$.-]{0,63}$/.test(c.db)) errs.db = sfT('e_db');
+      if (/^root$/i.test(c.user)) errs.user = sfT('e_root');
+      else if (!/^[A-Za-z0-9_][\w.-]{0,31}$/.test(c.user)) errs.user = sfT('e_user');
+      if (c.dir[0] === '~') errs.dir = sfT('e_tilde');
+      else if (!/^\/[^\x00-\x1f]+$/.test(c.dir) || /(^|\/)\.\.?(\/|$)/.test(c.dir)) errs.dir = sfT('e_dir');
+      else if (/^\/(proc|sys|dev|etc|bin|sbin|lib\w*|boot)(\/|$)/.test(c.dir)) errs.dir = say('e_dirsys', { d: c.dir });
+      if (c.stamp && !(/^\d{1,4}$/.test(c.days) && +c.days >= 1 && +c.days <= 3650)) errs.days = sfT('e_days');
+      c.days = errs.days || !c.stamp ? 1 : +c.days;
+      if ($('remote').checked) {
+        c.host = v('host'); c.path = v('path').replace(/(.)\/+$/, '$1');
+        if (!/^([A-Za-z0-9_][\w.-]*@)?[A-Za-z0-9][\w.-]*$/.test(c.host)) errs.host = sfT('e_host');
+        if (!/^\/[\w.\/@+-]*[\w@+-]$/.test(c.path) || c.path.includes('..')) errs.path = sfT('e_path');
+      }
+      const cron = readCron(c.cron), d = new Date();
+      if (cron.err) errs.cron = cron.err;
+      else if (!(c.plan = plan(cron, c.days, Math.floor((d - d.getTimezoneOffset() * 6e4) / 6e4)))) errs.cron = sfT('e_never');
+      c.count = c.plan ? (c.stamp ? c.plan.runs.length : 1) : 0;
+      return { c, errs };
     }
 
-    const CRON_PRESETS = {
-      daily: '0 2 * * *',
-      sixhour: '0 */6 * * *',
-      weekly: '0 3 * * 0',
-    };
+    function draw() {
+      const { c, errs } = read(), ok = !Object.keys(errs).length;
+      for (const id of ['db', 'user', 'cron', 'days', 'dir', 'host', 'path']) {
+        $('e-' + id).textContent = errs[id] || ''; $('e-' + id).hidden = !errs[id];
+        $(id).setAttribute('aria-invalid', String(!!errs[id]));
+      }
+      $('f-days').hidden = !c.stamp;
+      $('remote-fields').hidden = !$('remote').checked;
+      document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', String(ok && c.stamp && b.dataset.cron === c.cron && +b.dataset.days === c.days && !!b.dataset.remote === $('remote').checked)));
+      document.querySelectorAll('[data-copy], #copy-top, #dl').forEach(b => { b.disabled = !ok; });
+      $('pic').style.visibility = ok ? '' : 'hidden';
+      $('h-cron').textContent = c.plan ? say('m_next', { t: when(c.plan.next, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) }) : '';
 
-    function applyCronPreset(key) {
-      document.getElementById('cron-expr').value = CRON_PRESETS[key];
-      generate();
+      const w = !ok ? '' : !c.stamp ? 'w_stamp' : /\/(public_html|htdocs|www)(\/|$)/.test(c.dir) ? 'w_web' : /^\/(tmp|run|var\/tmp|var\/run)(\/|$)/.test(c.dir) ? 'w_tmp' : c.count < 2 ? 'w_one' : '';
+      $('warn').hidden = !w; $('warn-t').textContent = w ? sfT(w) : '';
+
+      const steps = ['m_s_dump', 'm_s_check', 'm_s_save'].concat(c.host ? 'm_s_copy' : [], c.stamp ? 'm_s_clean' : []);
+      $('steps').innerHTML = steps.map(k => '<li>' + sfT(k) + '</li>').join('');
+      out = ok ? build(c) : {};
+      const r = c.db + '_restored', n = out.name;
+      if (ok) {
+        const g = span(c.plan.gap);
+        $('head').textContent = c.stamp && c.count > 1 ? say('m_head', { d: c.days === 1 ? sfT('m_d1') : say('m_d', { n: c.days }), g }) : say('m_head_one', { g });
+        // Up to 40 boxes; with more files each box stands for several
+        const boxes = Math.min(c.count, 40);
+        $('files').innerHTML = '<i class="gone"><svg class="ico"><use href="/shared/icons.svg#i-x"/></svg></i>' + '<i></i>'.repeat(boxes - 1) + '<i class="new"></i>';
+        const runs = c.plan.runs;
+        $('t-old').textContent = c.count > 1 ? when(runs[runs.length - 1], { month: 'short', day: 'numeric' }) : '';
+        $('t-num').textContent = c.count > 1 ? say('m_files', { n: c.count.toLocaleString() }) : sfT('m_file1');
+        $('t-new').textContent = sfT('m_now');
+        out.key = 'sudo bash -c \'test -f /root/.ssh/id_ed25519 || ssh-keygen -t ed25519 -N "" -f /root/.ssh/id_ed25519\'\nsudo ssh-copy-id -i /root/.ssh/id_ed25519.pub ' + sq(c.host) + '\nsudo ssh ' + sq(c.host) + ' ' + sq('mkdir -p ' + c.path);
+      } else $('head').textContent = sfT('m_head_bad');
+
+      $('paste').textContent = ok ? say('m_paste', { db: c.db }) : '';
+      $('key-box').hidden = !(ok && c.host);
+      const cmds = ok ? [['m_c_test', `sudo ${n} test`], ['m_c_list', `sudo ${n} list`], ['m_c_restore', `sudo ${n} restore`], ['m_c_replace', `sudo ${n} replace FILE`],
+        ['m_c_plain', `sudo mysql -e ${sq('CREATE DATABASE `' + c.db + '`')}\n${c.gzip ? 'gunzip -c' : 'cat'} FILE | sudo mysql ${sq(c.db)}`]] : [];
+      $('cmds').innerHTML = cmds.map(([k, code], i) => `<div class="cmd"><p>${esc(say(k, { r }))}</p><code tabindex="0">${esc(code)}</code><button class="btn-copy" type="button" data-copy="c${i}">${sfT('copy_btn')}</button></div>`).join('');
+      cmds.forEach(([, code], i) => { out['c' + i] = code; });
+      $('p-script').textContent = ok ? say('m_script_p', { f: '/usr/local/sbin/' + n, c: '/etc/' + n + '.cnf' }) : '';
+      for (const k of ['key', 'install', 'script', 'undo'])
+        $('o-' + k).innerHTML = out[k] ? esc(out[k]).replace(/^(\s*#.*)$/gm, '<span class="c">$1</span>') : '';
+      SFTool.set($('head').textContent, ok ? n : '—', ok);
     }
 
-    function generate() {
-      const dbName = document.getElementById('db-name').value.trim() || 'mydb';
-      const dbUser = document.getElementById('db-user').value.trim() || 'dbuser';
-      // ~ is not expanded inside double quotes, so write it as $HOME.
-      const backupDir = (document.getElementById('backup-dir').value.trim() || '/var/backups/mysql').replace(/^~(?=\/|$)/, '$HOME');
-      const useGzip = document.getElementById('opt-gzip').checked;
-      const useTimestamp = document.getElementById('opt-timestamp').checked;
-      const retention = Number(document.getElementById('opt-retention').value);
-      const remoteEnabled = document.getElementById('opt-remote').checked;
-      const remoteHost = document.getElementById('remote-host').value.trim() || 'user@backup-host.example.com';
-      const remotePath = document.getElementById('remote-path').value.trim() || '/home/user/mysql-backups';
-      const cronExpr = document.getElementById('cron-expr').value.trim() || '0 2 * * *';
-
-      const ext = useGzip ? '.sql.gz' : '.sql';
-
-      const cronOk = /^@(reboot|yearly|annually|monthly|weekly|daily|hourly)$/.test(cronExpr) ||
-        (cronExpr.split(/\s+/).length === 5 && cronExpr.split(/\s+/).every(f => /^[\d*\/,\-a-z]+$/i.test(f) && /[\d*]|^[a-z]{3}/i.test(f)));
-      const problem = !(Number.isInteger(retention) && retention >= 1) ? 'my_bad_days'
-        : !cronOk ? 'my_bad_cron'
-        : !/^[\w$.-]+$/.test(dbName) ? 'my_bad_db' : '';
-      if (problem) {
-        const el = document.getElementById('script-out');
-        el.textContent = sfT(problem);
-        el._raw = '';
-        document.getElementById('install-block').style.display = 'none';
-        return;
-      }
-
-      const lines = [];
-      lines.push('#!/usr/bin/env bash');
-      lines.push('# backup.sh — Generated by tools.stackfreeks.com/tools/mysql-backup-script-generator/');
-      lines.push('set -euo pipefail');
-      lines.push('');
-      lines.push('# ==== Configuration ====');
-      lines.push('DB_NAME="' + dbName + '"');
-      lines.push('DB_USER="' + dbUser + '"');
-      lines.push('BACKUP_DIR="' + backupDir + '"');
-      if (useTimestamp) lines.push('RETENTION_DAYS=' + retention);
-      lines.push('');
-
-      if (useTimestamp) {
-        lines.push('TIMESTAMP=$(date +"%Y-%m-%d_%H%M%S")');
-        lines.push('BACKUP_FILE="${BACKUP_DIR}/${DB_NAME}_${TIMESTAMP}' + ext + '"');
-      } else {
-        lines.push('BACKUP_FILE="${BACKUP_DIR}/${DB_NAME}' + ext + '"');
-      }
-      lines.push('');
-
-      lines.push('mkdir -p "$BACKUP_DIR"');
-      lines.push('');
-      lines.push('# Write to a temporary name first, so a failed dump never looks like a good backup.');
-      lines.push('PARTIAL="${BACKUP_FILE}.partial"');
-      lines.push('trap \'rm -f "$PARTIAL"\' EXIT');
-      lines.push('');
-      lines.push('# ==== Dump the database ====');
-      lines.push('# Credentials come from ~/.my.cnf (see install instructions) — never hardcode a password here.');
-      if (useGzip) {
-        lines.push('mysqldump --user="$DB_USER" --single-transaction --quick --lock-tables=false "$DB_NAME" | gzip > "$PARTIAL"');
-      } else {
-        lines.push('mysqldump --user="$DB_USER" --single-transaction --quick --lock-tables=false "$DB_NAME" > "$PARTIAL"');
-      }
-      lines.push('mv "$PARTIAL" "$BACKUP_FILE"');
-      lines.push('');
-      lines.push('echo "Backup created: $BACKUP_FILE"');
-
-      if (remoteEnabled) {
-        lines.push('');
-        lines.push('# ==== Remote transfer (rsync) ====');
-        lines.push('REMOTE_HOST="' + remoteHost + '"');
-        lines.push('REMOTE_PATH="' + remotePath + '"');
-        lines.push('rsync -avz "$BACKUP_FILE" "${REMOTE_HOST}:${REMOTE_PATH}/"');
-        lines.push('echo "Backup transferred to ${REMOTE_HOST}:${REMOTE_PATH}/"');
-      }
-
-      lines.push('');
-      if (useTimestamp) {
-        lines.push('# ==== Remove local backups of this database older than RETENTION_DAYS ====');
-        lines.push('# The date pattern keeps other databases safe: "shop" never matches "shop_test_...".');
-        lines.push('find "$BACKUP_DIR" -maxdepth 1 -type f -name "${DB_NAME}_[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]_[0-9][0-9][0-9][0-9][0-9][0-9].sql*" -mtime +${RETENTION_DAYS} -delete');
-        lines.push('echo "Removed local backups older than ${RETENTION_DAYS} days."');
-      } else {
-        lines.push('# Without a timestamp every run replaces the same file, so there is nothing old to delete.');
-      }
-
-      const script = lines.join('\n');
-      const outEl = document.getElementById('script-out');
-      outEl.innerHTML = syntaxHighlight(script);
-      outEl._raw = script;
-
-      // Build install instructions
-      const instLines = [];
-      instLines.push('# 1. Save the script');
-      instLines.push('sudo nano /usr/local/bin/backup-db.sh');
-      instLines.push('# paste the generated backup.sh content above, then save and exit');
-      instLines.push('');
-      instLines.push('# 2. Make it executable');
-      instLines.push('sudo chmod +x /usr/local/bin/backup-db.sh');
-      instLines.push('');
-      instLines.push('# 3. Add to crontab (run: crontab -e)');
-      instLines.push(cronExpr + ' /usr/local/bin/backup-db.sh >> /var/log/mysql-backup.log 2>&1');
-      instLines.push('');
-      instLines.push('# 4. Store MySQL credentials safely — do NOT hardcode a password in the script');
-      instLines.push('#    Option A (recommended): ~/.my.cnf, readable only by this user');
-      instLines.push('#    [client]');
-      instLines.push('#    user=' + dbUser);
-      instLines.push('#    password=your-password-here');
-      instLines.push('#');
-      instLines.push('#    chmod 600 ~/.my.cnf');
-      instLines.push('#');
-      instLines.push('#    Option B: environment variable read at runtime (less safe — visible in process list)');
-      instLines.push('#    export MYSQL_PWD="your-password-here"');
-
-      const install = instLines.join('\n');
-      const instEl = document.getElementById('install-out');
-      instEl.innerHTML = syntaxHighlight(install);
-      instEl._raw = install;
-      document.getElementById('install-block').style.display = '';
-
-      resetCopy('copy-script');
-      resetCopy('copy-install');
-    }
-
-    // Simple bash syntax highlight (no external lib)
-    function syntaxHighlight(code) {
-      return code
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/^(\s*#.*)$/gm, '<span class="sd-comment">$1</span>')
-        .replace(/^([A-Z_][A-Z0-9_]*)(=)/gm, '<span class="sd-key">$1</span>$2')
-        .replace(/(&quot;[^&]*?&quot;)/g, '<span class="sd-string">$1</span>')
-        .replace(/^(mysqldump|rsync|gzip|find|mkdir|sudo|echo|chmod).*/gm, function(m) {
-          return '<span class="sd-cmd">' + m + '</span>';
-        });
-    }
-
-    function copyText(elId, btnId) {
-      const el = document.getElementById(elId);
-      const text = el._raw || el.textContent;
-      if (!text) return;
-      navigator.clipboard.writeText(text).then(() => {
-        const btn = document.getElementById(btnId);
-        btn.textContent = '✓ ' + sfT('x_copied_s');
-        btn.classList.add('copied');
-        setTimeout(() => {
-          btn.textContent = sfT('x_copy');
-          btn.classList.remove('copied');
-        }, 2000);
-      });
-    }
-
-    function downloadScript() {
-      const el = document.getElementById('script-out');
-      if (!el._raw) { generate(); }
-      const text = document.getElementById('script-out')._raw;
-      if (!text) return;
-      const blob = new Blob([text], { type: 'text/x-sh' });
+    SFTool.bar({ watch: '#copy-top', text: 'Copy', copy: () => out.install });
+    $('copy-top').addEventListener('click', function () { SFTool.copy(this, out.install); });
+    document.querySelector('.output-panel').addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) SFTool.copy(b, out[b.dataset.copy]); });
+    $('dl').addEventListener('click', () => {
+      // The file is the same command; run it with: bash FILE
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'backup.sh';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(a.href);
-    }
-
-    function resetCopy(btnId) {
-      const btn = document.getElementById(btnId);
-      if (btn) { btn.textContent = sfT('x_copy'); btn.classList.remove('copied'); }
-    }
+      a.href = URL.createObjectURL(new Blob([out.install + '\n'], { type: 'text/x-sh' }));
+      a.download = 'setup-' + out.name + '.sh'; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    $('presets').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      $('cron').value = b.dataset.cron; $('days').value = b.dataset.days; $('stamp').checked = true; $('remote').checked = !!b.dataset.remote;
+      draw();
+    });
+    // The account name follows the database name until you type your own.
+    $('user').addEventListener('input', () => { userTyped = true; });
+    $('db').addEventListener('input', () => { if (!userTyped) $('user').value = ('backup_' + $('db').value.trim().replace(/\$/g, '')).slice(0, 32); });
+    $('form').addEventListener('input', draw);
+    document.addEventListener('DOMContentLoaded', draw);
+    document.addEventListener('sfLangChanged', draw);
 
     function toggleFaq(btn) {
       btn.closest('.faq-item').classList.toggle('open');
