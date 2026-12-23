@@ -31,206 +31,111 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Markdown Previewer — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    /* ── Toolbar ── */
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-      padding: 10px 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-bottom: none;
-      border-radius: var(--radius) var(--radius) 0 0;
-    }
+    #md { display: block; padding: 18px; }
+    #md:hover { transform: none; }
+    .work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 16px; }
+    .work > * { min-width: 0; }
+    .verdict { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 20px; align-items: center; }
+    #headline { font-family: var(--font-d); font-size: 30px; line-height: 1.1; }
+    #headline.bad { color: var(--danger); }
+    #headline.good { color: var(--good-fg); }
+    /* The document as a strip: one bar per block, tall = higher heading, red pin = will break */
+    .map { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 58px; padding: 16px 6px 5px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface-2); cursor: pointer; }
+    .map > i { flex: 1 1 0; min-width: 1px; height: 28%; border-radius: 2px; background: var(--border-2); }
+    .map > i.h { background: var(--butter); outline: 1px solid var(--camp-ink); }
+    .map > i.c { height: 38%; background: var(--steel); }
+    .map > i.t { height: 38%; background: var(--water); }
+    .map > b { position: absolute; top: 2px; width: 12px; height: 12px; margin-left: -6px; border: 2px solid var(--camp-ink); border-radius: 50% 50% 50% 0; background: var(--orange); transform: rotate(-45deg); }
+    .key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key span { display: inline-flex; align-items: center; gap: 5px; }
+    .key i { width: 12px; height: 12px; border: 1px solid var(--camp-ink); border-radius: 3px; background: var(--c); }
+    .tb { grid-column: 1 / -1; display: flex; gap: 2px; margin-bottom: -8px; overflow-x: auto; scrollbar-width: thin; }
+    .tb button { flex: none; min-width: 40px; padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius-s); background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .tb button:hover { border-color: var(--border-2); color: var(--text-1); }
+    #md-input { display: block; width: 100%; height: 440px; padding: 12px; font-family: var(--font-mono); line-height: 1.55; resize: vertical; tab-size: 4; }
+    .pane-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin-bottom: 6px; }
+    .pane-top h2 { font-size: var(--fs-m); }
+    .preview-output { height: 440px; padding: 6px 18px 16px; overflow: auto; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--surface); overflow-wrap: anywhere; }
+    .part { content-visibility: auto; contain-intrinsic-size: auto 4000px; }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    .stats { margin-left: auto; color: var(--text-2); font-size: var(--fs-s); }
+    .seg { display: inline-flex; overflow: hidden; border: 2px solid var(--line); border-radius: 8px; }
+    .seg button { padding: 4px 12px; border: 0; background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    #msg:empty { display: none; }
+    #msg { margin-top: 6px; font-size: var(--fs-s); }
+    .iss { padding: 0; list-style: none; }
+    .iss li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .iss li:last-child { border: 0; }
+    .iss b { display: block; overflow-wrap: anywhere; }
+    .iss span { color: var(--text-2); font-size: var(--fs-s); }
+    .iss button { border: 2px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .iss button:hover { background: var(--surface-2); }
+    #checks h2 { font-size: var(--fs-l); }
+    #checks h2 + p { margin: 4px 0 6px; color: var(--text-2); font-size: var(--fs-s); }
+    #checks .iss + h2 { margin-top: 20px; }
 
-    .toolbar-sep {
-      width: 1px;
-      height: 24px;
-      background: var(--border-2);
-      align-self: center;
-      margin: 0 4px;
+    /* Rendered Markdown */
+    .preview-output :is(h1, h2, h3, h4, h5, h6) { margin: 1em 0 0.4em; font-family: var(--font); font-weight: 700; line-height: 1.3; }
+    .preview-output h1 { padding-bottom: 0.2em; border-bottom: 1px solid var(--border); font-size: 1.8em; }
+    .preview-output h2 { padding-bottom: 0.2em; border-bottom: 1px solid var(--border); font-size: 1.45em; }
+    .preview-output h3 { font-size: 1.2em; }
+    .preview-output :is(h4, h5) { font-size: 1em; }
+    .preview-output h6 { color: var(--text-2); font-size: 0.9em; }
+    .preview-output > div:first-child > :first-child { margin-top: 0.4em; }
+    .preview-output p { margin: 0.6em 0; line-height: 1.6; }
+    .preview-output a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+    .preview-output code { padding: 1px 5px; border-radius: 4px; background: var(--surface-2); font-family: var(--font-mono); font-size: 0.88em; }
+    .preview-output pre { margin: 0.8em 0; padding: 12px 14px; overflow-x: auto; border-radius: var(--radius-s); background: var(--surface-2); line-height: 1.5; overflow-wrap: normal; }
+    .preview-output pre code { padding: 0; background: none; }
+    .preview-output blockquote { margin: 0.8em 0; padding: 2px 14px; border-left: 3px solid var(--border-2); color: var(--text-2); }
+    .preview-output blockquote.md-alert { border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--accent-soft); color: var(--text-1); }
+    .preview-output :is(ul, ol) { margin: 0.5em 0; padding-left: 1.7em; }
+    .preview-output ul { list-style: disc; }
+    .preview-output ol { list-style: decimal; }
+    .preview-output li { margin: 0.2em 0; line-height: 1.6; }
+    .preview-output li:has(> input[type="checkbox"], > p > input[type="checkbox"]) { list-style: none; }
+    .preview-output li input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; margin: 0 6px 0 -22px; vertical-align: -2px; }
+    .preview-output table { display: block; width: max-content; max-width: 100%; margin: 0.8em 0; overflow-x: auto; border-collapse: collapse; overflow-wrap: normal; }
+    .preview-output :is(th, td) { padding: 6px 12px; border: 1px solid var(--border-2); }
+    .preview-output th { background: var(--surface-2); }
+    .preview-output hr { height: 3px; margin: 1.4em 0; border: 0; background: var(--border); }
+    .preview-output img { max-width: 100%; height: auto; }
+    .preview-output summary { cursor: pointer; }
+    .img-ph { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 10px 14px; border: 2px dashed var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font-size: var(--fs-s); }
+    .img-ph .ico { flex: none; width: 18px; height: 18px; }
+    .empty { padding: 24px 0; color: var(--text-2); }
+    @media (max-width: 760px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 10px; padding-bottom: 12px; }
+      #md { padding: 12px; }
+      .eg-row { gap: 6px; margin-bottom: 8px; }
+      .eg-row button { padding: 4px 11px; }
+      .work { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .edit { order: -1; }
+      .edit .pane-top { display: none; }
+      .tb { order: 2; margin: 0; }
+      .key { order: 3; }
+      #md-input { height: 104px; }
+      .verdict { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      #headline { font-size: 26px; }
+      .map { height: 48px; }
+      .pane-top { margin-bottom: 4px; }
+      .preview-output { height: 300px; padding: 0 14px 12px; }
+      .stats { width: 100%; margin: 0; }
+      .iss li { grid-template-columns: 78px minmax(0, 1fr); }
     }
-
-    .tb-btn {
-      background: transparent;
-      border: 1px solid transparent;
-      color: var(--text-2);
-      font-family: var(--font);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 4px 9px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: background 0.12s, border-color 0.12s, color 0.12s;
-      white-space: nowrap;
-    }
-    .tb-btn:hover {
-      background: var(--surface-2);
-      border-color: var(--border-2);
-      color: var(--text-1);
-    }
-    .tb-btn.bold { font-weight: 700; }
-    .tb-btn.italic { font-style: italic; }
-    .tb-btn.mono { font-family: var(--font-mono); }
-
-    /* ── Action buttons row ── */
-    .actions-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-top: 1px solid var(--border-2);
-      border-bottom: none;
-    }
-
-    .stats {
-      font-size: 12px;
-      color: var(--text-3);
-      margin-left: auto;
-    }
-
-    .action-btn {
-      background: var(--surface-2);
-      border: 1px solid var(--border-2);
-      color: var(--text-2);
-      font-family: var(--font);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 5px 12px;
-      border-radius: var(--radius);
-      cursor: pointer;
-      transition: background 0.12s, border-color 0.12s, color 0.12s;
-    }
-    .action-btn:hover {
-      background: var(--border);
-      border-color: var(--border);
-      color: var(--text-1);
-    }
-    .action-btn.copy-html {
-      background: var(--accent-soft);
-      border-color: var(--accent-soft-2);
-      color: var(--accent-text);
-    }
-    .action-btn.copy-html:hover {
-      background: var(--accent-soft);
-    }
-    .action-btn.copy-html.success {
-      background: var(--success);
-      border-color: var(--success);
-      color: var(--success-fg);
-    }
-
-    /* ── Split pane ── */
-    .split-pane {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      height: 540px;
-      border: 1px solid var(--border);
-      border-top: none;
-      border-radius: 0 0 var(--radius) var(--radius);
-      overflow: hidden;
-    }
-
-    .pane {
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    .pane + .pane {
-      border-left: 1px solid var(--border);
-    }
-
-    .pane-label {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      padding: 8px 14px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-
-    #md-input {
-      flex: 1;
-      background: var(--surface);
-      color: var(--text-1);
-      border: none;
-      outline: none;
-      padding: 16px;
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      line-height: 1.7;
-      resize: none;
-      tab-size: 2;
-    }
-    #md-input::placeholder { color: var(--text-3); }
-
-    .preview-pane {
-      background: var(--surface);
-      overflow-y: auto;
-    }
-
-    .preview-output {
-      padding: 16px 20px;
-      word-break: break-word;
-    }
-
-    /* ── Preview typography ── */
-    .preview-output h1 { font-size: 1.8em; font-weight: 700; color: var(--text-1); margin: 0.8em 0 0.4em; border-bottom: 1px solid var(--border); padding-bottom: 0.3em; }
-    .preview-output h2 { font-size: 1.4em; font-weight: 600; color: var(--text-1); margin: 0.8em 0 0.4em; border-bottom: 1px solid var(--border); padding-bottom: 0.2em; }
-    .preview-output h3 { font-size: 1.15em; font-weight: 600; color: var(--text-1); margin: 0.6em 0 0.3em; }
-    .preview-output p { color: var(--text-2); margin: 0.5em 0; line-height: 1.7; }
-    .preview-output a { color: var(--accent-text); }
-    .preview-output code { background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font-size: 0.88em; font-family: var(--font-mono); color: var(--accent-text); }
-    .preview-output pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; overflow-x: auto; margin: 0.8em 0; }
-    .preview-output pre code { background: none; border: none; padding: 0; color: var(--text-1); }
-    .preview-output blockquote { border-left: 3px solid var(--accent); margin: 0.8em 0; padding: 8px 16px; background: var(--surface-2); color: var(--text-2); border-radius: 0 var(--radius) var(--radius) 0; }
-    .preview-output ul, .preview-output ol { color: var(--text-2); padding-left: 1.5em; margin: 0.5em 0; }
-    .preview-output li { margin: 0.25em 0; line-height: 1.6; }
-    .preview-output table { width: 100%; border-collapse: collapse; margin: 0.8em 0; }
-    .preview-output th { background: var(--surface-2); padding: 8px 12px; text-align: left; font-size: 13px; color: var(--text-1); border-bottom: 1px solid var(--border-2); }
-    .preview-output td { padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--text-2); font-size: 13px; }
-    .preview-output hr { border: none; border-top: 1px solid var(--border); margin: 1.5em 0; }
-    .preview-output img { max-width: 100%; border-radius: var(--radius); }
-
-    /* ── Responsive ── */
-    @media (max-width: 700px) {
-      
-      .split-pane {
-        grid-template-columns: 1fr;
-        height: auto;
-      }
-      .pane + .pane {
-        border-left: none;
-        border-top: 1px solid var(--border);
-      }
-      #md-input { height: 280px; }
-      .preview-pane { min-height: 280px; }
-      .actions-bar { flex-wrap: wrap; }
-      .stats { margin-left: 0; width: 100%; }
-    }
-
-    @media (max-width: 480px) {
-      .toolbar { gap: 2px; }
-      .tb-btn { padding: 4px 6px; }
-    }
-  
-    
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Markdown Previewer","description":"Live Markdown preview tool with split-pane editor, quick-insert toolbar, HTML export, and dark theme. No install — runs in your browser.","url":"https://tools.stackfreeks.com/tools/markdown-previewer/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What Markdown features are supported?","acceptedAnswer":{"@type":"Answer","text":"GFM (GitHub Flavored Markdown) — headings, bold, italic, lists, links, images, tables, code blocks, blockquotes, and horizontal rules."}},{"@type":"Question","name":"Does it support syntax highlighting?","acceptedAnswer":{"@type":"Answer","text":"Not currently — code blocks render clearly but without language-specific color highlighting."}},{"@type":"Question","name":"Can I paste from a file?","acceptedAnswer":{"@type":"Answer","text":"Yes — open your .md file in any text editor, select all, and paste directly into the left editor panel."}},{"@type":"Question","name":"Is my content saved?","acceptedAnswer":{"@type":"Answer","text":"No — content lives in your browser only while the tab is open. Nothing is sent to a server. Copy your work before closing."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What Markdown features are supported?","acceptedAnswer":{"@type":"Answer","text":"GitHub Flavored Markdown: headings, bold, italic, strikethrough, nested lists, task lists, tables, links, automatic links, images, code blocks, quotes, footnotes, alerts such as [!NOTE], and the HTML tags GitHub allows. Emoji codes, math and Mermaid diagrams stay as text here, and the page tells you when your text has them."}},{"@type":"Question","name":"Why does my README look different on GitHub?","acceptedAnswer":{"@type":"Answer","text":"GitHub removes style, class and script from HTML, ignores a # heading without a space after it, and joins single line breaks in .md files. Paste your README here and the list under the preview shows each place with its line number."}},{"@type":"Question","name":"Does it support syntax highlighting?","acceptedAnswer":{"@type":"Answer","text":"No. Code blocks keep their text and layout, but without colours. GitHub adds colours when you name the language."}},{"@type":"Question","name":"Can I open a file?","acceptedAnswer":{"@type":"Answer","text":"Yes. Press Open file or drop a .md or .txt file on the box, up to 5 MB. The file is read in your browser and is not uploaded."}},{"@type":"Question","name":"Is my content saved?","acceptedAnswer":{"@type":"Answer","text":"No. Your text stays in this tab and is gone when you close it. It is not sent to us. If your text has images from other sites, your browser loads them from those sites, as GitHub readers would."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -260,11 +165,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Markdown Previewer</h1>
-        <p>Write Markdown on the left, see the rendered output on the right — live, as you type. Copy the HTML output or use the toolbar to insert formatting instantly.</p>
+        <p>See what GitHub will change.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">마크다운 미리보기</div>
-        <p>왼쪽에 마크다운을 작성하면 오른쪽에 실시간으로 렌더링됩니다. HTML 출력을 복사하거나 툴바로 서식을 빠르게 삽입하세요.</p>
+        <p>GitHub에서 달라질 곳을 찾아요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -275,46 +180,63 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrapper">
-  <div class="toolbar" role="toolbar" aria-label="Markdown formatting toolbar" data-i18n-aria="x_markdown_formatting_toolbar">
-      <button class="tb-btn bold" title="Bold" onclick="tbWrap('**','**','bold text')" data-i18n-title="x_bold">B</button>
-      <button class="tb-btn italic" title="Italic" onclick="tbWrap('*','*','italic text')" data-i18n-title="x_italic"><em>I</em></button>
-      <button class="tb-btn mono" title="Inline code" onclick="tbWrap('`','`','code')" data-i18n-title="x_inline_code">`code`</button>
-      <div class="toolbar-sep"></div>
-      <button class="tb-btn" title="Heading 1" onclick="tbLinePrefix('# ')" data-i18n-title="x_heading_1">H1</button>
-      <button class="tb-btn" title="Heading 2" onclick="tbLinePrefix('## ')" data-i18n-title="x_heading_2">H2</button>
-      <button class="tb-btn" title="Heading 3" onclick="tbLinePrefix('### ')" data-i18n-title="x_heading_3">H3</button>
-      <div class="toolbar-sep"></div>
-      <button class="tb-btn" title="Link" onclick="tbLink()" data-i18n-title="x_link" data-i18n="x_link">Link</button>
-      <button class="tb-btn" title="Image" onclick="tbImage()" data-i18n-title="x_image" data-i18n="x_image">Image</button>
-      <div class="toolbar-sep"></div>
-      <button class="tb-btn" title="Blockquote" onclick="tbLinePrefix('> ')" data-i18n-title="x_blockquote" data-i18n="x_quote">Quote</button>
-      <button class="tb-btn" title="Unordered list" onclick="tbLinePrefix('- ')" data-i18n-title="x_unordered_list">UL</button>
-      <button class="tb-btn" title="Ordered list" onclick="tbLinePrefix('1. ')" data-i18n-title="x_ordered_list">OL</button>
-      <div class="toolbar-sep"></div>
-      <button class="tb-btn" title="Horizontal rule" onclick="tbInsert('\n\n---\n\n')" data-i18n-title="x_horizontal_rule">HR</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card" id="md">
+      <div class="eg-row" id="samples">
+        <button type="button" data-s="readme" aria-pressed="true">README</button>
+        <button type="button" data-s="gfm" aria-pressed="false" data-i18n="s_gfm">Tables</button>
+        <button type="button" data-s="unsafe" aria-pressed="false" data-i18n="s_unsafe">HTML</button>
+        <button type="button" data-s="clean" aria-pressed="false" data-i18n="s_clean">Clean</button>
+      </div>
+      <div class="work">
+        <div class="verdict">
+          <p id="headline" role="status"></p>
+          <div class="map" id="map" role="img"></div>
+        </div>
+        <p class="key"><span><i style="--c:var(--butter)"></i><span data-i18n="k_head">Heading (taller = bigger)</span></span><span><i style="--c:var(--border-2)"></i><span data-i18n="k_text">Text</span></span><span><i style="--c:var(--steel)"></i><span data-i18n="k_code">Code</span></span><span><i style="--c:var(--water)"></i><span data-i18n="k_table">Table</span></span><span><i style="--c:var(--orange)"></i><span data-i18n="k_pin">To fix</span></span></p>
+        <div class="tb" role="toolbar" aria-label="Markdown formatting toolbar" data-i18n-aria="x_markdown_formatting_toolbar">
+          <button type="button" data-t="bold" title="Bold" data-i18n-title="x_bold"><b>B</b></button>
+          <button type="button" data-t="italic" title="Italic" data-i18n-title="x_italic"><em>I</em></button>
+          <button type="button" data-t="code" title="Inline code" data-i18n-title="x_inline_code"><code>code</code></button>
+          <button type="button" data-t="# " title="Heading 1" data-i18n-title="x_heading_1">H1</button>
+          <button type="button" data-t="## " title="Heading 2" data-i18n-title="x_heading_2">H2</button>
+          <button type="button" data-t="### " title="Heading 3" data-i18n-title="x_heading_3">H3</button>
+          <button type="button" data-t="link" data-i18n="x_link">Link</button>
+          <button type="button" data-t="image" data-i18n="x_image">Image</button>
+          <button type="button" data-t="> " data-i18n="x_quote">Quote</button>
+          <button type="button" data-t="- " title="Unordered list" data-i18n-title="x_unordered_list">UL</button>
+          <button type="button" data-t="1. " title="Ordered list" data-i18n-title="x_ordered_list">OL</button>
+          <button type="button" data-t="hr" title="Horizontal rule" data-i18n-title="x_horizontal_rule">HR</button>
+        </div>
+        <div class="edit">
+          <div class="pane-top"><h2>Markdown</h2></div>
+          <textarea id="md-input" aria-label="Markdown Input" data-i18n-aria="editor_label" aria-describedby="msg" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          <p class="error-text" id="msg" role="alert"></p>
+        </div>
+        <div class="view">
+          <div class="pane-top"><h2 data-i18n="preview_label">Preview</h2><button class="btn btn-primary" type="button" id="copyHtml" data-i18n="copy_html">Copy HTML</button></div>
+          <div class="preview-output" id="preview-output" tabindex="0" role="region" aria-label="Preview" data-i18n-aria="preview_label"></div>
+        </div>
+      </div>
+      <div class="acts">
+        <span class="seg" role="group" aria-label="Show as" data-i18n-aria="x_mode"><button type="button" data-m="readme" aria-pressed="true" data-i18n="m_file">.md file</button><button type="button" data-m="comment" aria-pressed="false" data-i18n="m_comment">Issue comment</button></span>
+        <button class="btn btn-secondary" type="button" id="openBtn" data-i18n="open_file">Open file</button>
+        <input type="file" id="file" accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain" hidden>
+        <button class="btn btn-secondary" type="button" id="dlHtml" data-i18n="dl_html">Download .html</button>
+        <button class="btn btn-secondary" type="button" id="dlMd" data-i18n="dl_md">Download .md</button>
+        <button class="btn btn-secondary" type="button" id="clearBtn" data-i18n="clear">Clear</button>
+        <span class="stats" id="stats-bar"></span>
+      </div>
+      <p class="hint" data-i18n="where">Copy HTML gives you the body only, to paste into a CMS or an HTML page. The .html file opens by itself in a browser.</p>
     </div>
 
-    <!-- Actions bar -->
-    <div class="actions-bar">
-      <button class="action-btn copy-html" id="copy-html-btn" onclick="copyHTML()" data-i18n="copy_html">Copy HTML</button>
-      <button class="action-btn" onclick="clearAll()" data-i18n="clear">Clear</button>
-      <span class="stats" id="stats-bar">0 <span data-i18n="word_count">words</span> &bull; 0 <span data-i18n="char_count">chars</span></span>
-    </div>
-
-    <!-- Split pane -->
-    <div class="split-pane">
-      <!-- Editor -->
-      <div class="pane">
-        <div class="pane-label" data-i18n="editor_label">Markdown Input</div>
-        <textarea id="md-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
-      </div>
-
-      <!-- Preview -->
-      <div class="pane preview-pane">
-        <div class="pane-label" data-i18n="preview_label">Preview</div>
-        <div class="preview-output" id="preview-output"></div>
-      </div>
+    <div class="card tool-section" id="checks" style="display:block;margin-top:16px">
+      <h2 data-i18n="c_fix">Fix before you push to GitHub</h2>
+      <p id="fixNone"></p>
+      <ul class="iss" id="fixList"></ul>
+      <h2 data-i18n="c_info">What this page cannot show or check</h2>
+      <p id="infoNone"></p>
+      <ul class="iss" id="infoList"></ul>
     </div>
   </main>
 
@@ -342,50 +264,53 @@
   <div class="guide-grid">
 
     <div class="guide-card">
-      <div class="lang-en">
-        <h3>1. Type or paste Markdown</h3>
-        <p>Write in the left editor — the preview on the right updates instantly on every keystroke.</p>
-      </div>
-      <div class="lang-ko">
-        <h3>1. 마크다운 입력</h3>
-        <p>왼쪽 에디터에 작성하세요. 오른쪽 미리보기가 키 입력마다 즉시 업데이트됩니다.</p>
-      </div>
+      <div class="lang-en"><h3>1. Type, paste or open a file</h3><p>Put your Markdown in the left box, drop a .md file on it, or press Open file. The preview follows as you type.</p></div>
+      <div class="lang-ko"><h3>1. 쓰거나 붙이거나 파일 열기</h3><p>왼쪽 칸에 마크다운을 넣거나, .md 파일을 끌어다 놓거나, 파일 열기를 누르세요. 치는 대로 미리보기가 바뀌어요.</p></div>
     </div>
 
     <div class="guide-card">
-      <div class="lang-en">
-        <h3>2. Use the toolbar</h3>
-        <p>Click toolbar buttons to quickly insert bold, italic, headings, links, lists, and more.</p>
-      </div>
-      <div class="lang-ko">
-        <h3>2. 툴바 활용</h3>
-        <p>툴바 버튼을 클릭해 굵게, 기울임, 제목, 링크, 목록 등 서식을 빠르게 삽입하세요.</p>
-      </div>
+      <div class="lang-en"><h3>2. Look at the strip</h3><p>Each bar is a part of your text. Tall yellow bars are headings. An orange pin marks a place that will go wrong on GitHub.</p></div>
+      <div class="lang-ko"><h3>2. 띠 보기</h3><p>막대 하나가 글의 한 부분이에요. 높은 노란 막대는 제목이고, 주황 핀은 GitHub에서 어긋날 곳이에요.</p></div>
     </div>
 
     <div class="guide-card">
-      <div class="lang-en">
-        <h3>3. Copy the HTML output</h3>
-        <p>Click "Copy HTML" to copy the rendered HTML to your clipboard — ready to paste anywhere.</p>
-      </div>
-      <div class="lang-ko">
-        <h3>3. HTML 복사</h3>
-        <p>"HTML 복사" 버튼을 클릭하면 렌더링된 HTML이 클립보드에 복사됩니다.</p>
-      </div>
+      <div class="lang-en"><h3>3. Fix the list</h3><p>Press a line number to jump there. The list gets shorter as you fix things.</p></div>
+      <div class="lang-ko"><h3>3. 목록 고치기</h3><p>줄 번호를 누르면 그 자리로 가요. 고칠수록 목록이 줄어요.</p></div>
     </div>
 
     <div class="guide-card">
-      <div class="lang-en">
-        <h3>4. Clear and start fresh</h3>
-        <p>Hit the Clear button to wipe the editor and preview so you can start a new document.</p>
-      </div>
-      <div class="lang-ko">
-        <h3>4. 초기화</h3>
-        <p>지우기 버튼을 누르면 에디터와 미리보기가 모두 초기화되어 새 문서를 작성할 수 있습니다.</p>
-      </div>
+      <div class="lang-en"><h3>4. Take it with you</h3><p>Copy HTML for a CMS, or download a finished .html page or your .md file.</p></div>
+      <div class="lang-ko"><h3>4. 가져가기</h3><p>CMS에는 HTML 복사를, 아니면 완성된 .html 페이지나 .md 파일을 내려받으세요.</p></div>
     </div>
 
   </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">What this is based on</h2>
+      <p>The preview follows the <a href="https://github.github.com/gfm/" target="_blank" rel="noopener">GitHub Flavored Markdown spec</a>. We ran all 672 examples of the spec on 2026-12-23. 663 gave the same result. In the other 9, a later rule of the same spec (automatic links, blocked tags) changes the answer.</p>
+      <ul>
+        <li><b>Tags and attributes.</b> Text is cleaned before it is shown: only the kinds of HTML tags GitHub keeps stay, and <code>style</code>, <code>class</code>, scripts and <code>javascript:</code> links are removed. We compared this with the answers of GitHub's own <a href="https://docs.github.com/en/rest/markdown/markdown" target="_blank" rel="noopener">Markdown API</a> on 2026-12-23.</li>
+        <li><b>Line breaks.</b> In a .md file one line break is a space. In issues, pull requests and discussions it <a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#line-breaks" target="_blank" rel="noopener">starts a new line</a>. Switch with “.md file” and “Issue comment”.</li>
+        <li><b>Heading links.</b> Lower case, spaces become hyphens, other punctuation goes away, and a repeated heading gets <code>-1</code> (<a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#section-links" target="_blank" rel="noopener">GitHub's rule</a>).</li>
+        <li><b>Length.</b> GitHub <a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes" target="_blank" rel="noopener">cuts a README after 500 KiB</a>.</li>
+      </ul>
+      <h3>When it does not fit</h3>
+      <p>GitLab, Reddit, Slack and Discord have their own rules, so the list may be wrong for them. A skipped heading level and a missing image description still show on GitHub, but they make the page harder to use with a screen reader. Links to other sites are not opened. Lists that mix many indent sizes are the place where Markdown readers disagree most, so look at those on GitHub once more.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>무엇을 기준으로 하나요</h2>
+      <p>미리보기는 <a href="https://github.github.com/gfm/" target="_blank" rel="noopener">GitHub Flavored Markdown 명세</a>를 따라요. 2026-12-23에 명세의 예시 672개를 모두 돌려 663개가 같았어요. 나머지 9개는 같은 명세의 뒤쪽 규칙(자동 링크, 막는 태그)이 답을 바꾸는 예시예요.</p>
+      <ul>
+        <li><b>태그와 속성.</b> 보여 주기 전에 글을 걸러요. GitHub가 남기는 HTML 태그만 두고 <code>style</code>, <code>class</code>, 스크립트, <code>javascript:</code> 링크는 지워요. 2026-12-23에 GitHub의 <a href="https://docs.github.com/en/rest/markdown/markdown" target="_blank" rel="noopener">Markdown API</a> 답과 견줘 봤어요.</li>
+        <li><b>줄바꿈.</b> .md 파일에서는 줄바꿈 한 번이 빈칸이에요. 이슈·PR·토론에서는 <a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#line-breaks" target="_blank" rel="noopener">새 줄이 돼요</a>. “.md 파일”과 “이슈 댓글”로 바꿔 보세요.</li>
+        <li><b>제목 링크.</b> 소문자로 바꾸고, 빈칸은 하이픈으로, 다른 문장 부호는 빼요. 같은 제목이 또 나오면 <code>-1</code>이 붙어요(<a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#section-links" target="_blank" rel="noopener">GitHub 규칙</a>).</li>
+        <li><b>길이.</b> GitHub는 <a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes" target="_blank" rel="noopener">README를 500 KiB에서 잘라요</a>.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <p>GitLab, Reddit, Slack, Discord는 규칙이 달라서 목록이 틀릴 수 있어요. 건너뛴 제목 단계와 빠진 이미지 설명은 GitHub에서도 보이기는 하지만, 화면 낭독기로 쓰기 어려워져요. 다른 사이트 링크는 열어 보지 않아요. 들여쓰기가 뒤섞인 목록은 해석기마다 가장 많이 갈리는 곳이니 GitHub에서 한 번 더 보세요.</p>
+    </div>
   </section>
 
   <!-- FAQ -->
@@ -395,41 +320,48 @@
       <div class="faq-list">
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What Markdown features are supported?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">GFM (GitHub Flavored Markdown) — headings, bold, italic, lists, links, images, tables, code blocks, blockquotes, and horizontal rules.</div>
+          <div class="faq-a">GitHub Flavored Markdown: headings, bold, italic, strikethrough, nested lists, task lists, tables, links, automatic links, images, code blocks, quotes, footnotes, alerts such as [!NOTE], and the HTML tags GitHub allows. Emoji codes, math and Mermaid diagrams stay as text here, and the page tells you when your text has them.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)"><span>Why does my README look different on GitHub?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">GitHub removes style, class and script from HTML, ignores a # heading without a space after it, and joins single line breaks in .md files. Paste your README here and the list under the preview shows each place with its line number.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Does it support syntax highlighting?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Not currently — code blocks render clearly but without language-specific color highlighting.</div>
+          <div class="faq-a">No. Code blocks keep their text and layout, but without colours. GitHub adds colours when you name the language.</div>
         </div>
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Can I paste from a file?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Yes — open your .md file in any text editor, select all, and paste directly into the left editor panel.</div>
+          <button class="faq-q" onclick="toggleFaq(this)"><span>Can I open a file?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">Yes. Press Open file or drop a .md or .txt file on the box, up to 5 MB. The file is read in your browser and is not uploaded.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Is my content saved?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">No — content lives in your browser only while the tab is open. Nothing is sent to a server. Copy your work before closing.</div>
+          <div class="faq-a">No. Your text stays in this tab and is gone when you close it. It is not sent to us. If your text has images from other sites, your browser loads them from those sites, as GitHub readers would.</div>
         </div>
       </div>
     </div>
-
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-list">
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>어떤 마크다운 기능이 지원되나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">GFM(GitHub Flavored Markdown)을 지원합니다 — 제목, 굵게, 기울임, 목록, 링크, 이미지, 표, 코드 블록, 인용구, 수평선 등이 포함됩니다.</div>
+          <div class="faq-a">GitHub Flavored Markdown을 지원해요. 제목, 굵게, 기울임, 취소선, 중첩 목록, 할 일 목록, 표, 링크, 자동 링크, 이미지, 코드 블록, 인용, 각주, [!NOTE] 같은 알림, GitHub가 허용하는 HTML 태그까지예요. 이모지 코드, 수식, Mermaid 다이어그램은 글자로 보이고, 글에 있으면 알려 줘요.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)"><span>README가 GitHub에서 왜 다르게 보이나요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">GitHub는 HTML의 style·class·script를 지우고, # 뒤에 빈칸이 없으면 제목으로 보지 않고, .md 파일에서는 줄바꿈 한 번을 이어 붙여요. README를 붙여 넣으면 미리보기 아래 목록에 줄 번호와 함께 나와요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>코드 구문 강조(Syntax Highlighting)를 지원하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">현재는 지원하지 않습니다. 코드 블록은 렌더링되지만 언어별 색상 강조는 없습니다.</div>
+          <div class="faq-a">아니요. 코드 블록의 글자와 모양은 그대로지만 색은 없어요. GitHub는 언어 이름을 적으면 색을 입혀요.</div>
         </div>
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>파일에서 붙여넣기 할 수 있나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">네 — .md 파일을 텍스트 에디터에서 열고, 전체 선택 후 왼쪽 에디터에 붙여넣기 하면 됩니다.</div>
+          <button class="faq-q" onclick="toggleFaq(this)"><span>파일을 열 수 있나요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">네. 파일 열기를 누르거나 .md·.txt 파일을 5 MB까지 끌어다 놓으세요. 파일은 브라우저 안에서 읽고 올리지 않아요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>작성한 내용이 저장되나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">아니요 — 내용은 탭이 열려 있는 동안 브라우저에만 존재합니다. 서버로 전송되지 않으며, 닫기 전에 복사해 두세요.</div>
+          <div class="faq-a">아니요. 글은 이 탭에만 있고 닫으면 사라져요. 저희에게 보내지 않아요. 글에 다른 사이트의 이미지가 있으면 브라우저가 그 사이트에서 이미지를 받아요.</div>
         </div>
       </div>
     </div>
@@ -494,24 +426,116 @@ window.SF_PAGE_I18N = {
     vultr_sub: "Get $300 free credit — valid for 30 days",
     vultr_cta: "Claim your credit →",
     footer_copy: "© 2026 StackFreeks",
-    editor_label: "Markdown Input", preview_label: "Preview",
-    copy_html: "Copy HTML", copied: "Copied!",
-    clear: "Clear", word_count: "words", char_count: "chars",
-        x_blockquote: "Blockquote",
-        x_bold: "Bold",
-        x_heading_1: "Heading 1",
-        x_heading_2: "Heading 2",
-        x_heading_3: "Heading 3",
-        x_horizontal_rule: "Horizontal rule",
-        x_image: "Image",
-        x_inline_code: "Inline code",
-        x_italic: "Italic",
-        x_link: "Link",
-        x_markdown_formatting_toolbar: "Markdown formatting toolbar",
-        x_ordered_list: "Ordered list",
-        x_quote: "Quote",
-        x_unordered_list: "Unordered list"
-      },
+    editor_label: "Markdown Input",
+    preview_label: "Preview",
+    copy_html: "Copy HTML",
+    clear: "Clear",
+    word_count: "words",
+    char_count: "characters",
+    x_bold: "Bold",
+    x_heading_1: "Heading 1",
+    x_heading_2: "Heading 2",
+    x_heading_3: "Heading 3",
+    x_horizontal_rule: "Horizontal rule",
+    x_image: "Image",
+    x_inline_code: "Inline code",
+    x_italic: "Italic",
+    x_link: "Link",
+    x_markdown_formatting_toolbar: "Markdown formatting toolbar",
+    x_ordered_list: "Ordered list",
+    x_quote: "Quote",
+    x_unordered_list: "Unordered list",
+    s_gfm: "Tables",
+    s_unsafe: "HTML",
+    s_clean: "Clean",
+    k_head: "Heading (taller = bigger)",
+    k_text: "Text",
+    k_code: "Code",
+    k_table: "Table",
+    k_pin: "To fix",
+    x_mode: "Show it as",
+    m_file: ".md file",
+    m_comment: "Issue comment",
+    open_file: "Open file",
+    dl_html: "Download .html",
+    dl_md: "Download .md",
+    where: "Copy HTML gives you the body only, to paste into a CMS or an HTML page. The .html file opens by itself in a browser.",
+    c_fix: "Fix before you push to GitHub",
+    c_info: "What this page cannot show or check",
+    fix_sub: "Press a line number to jump to it.",
+    fix_none: "Nothing found. Links to other sites are not opened, so check those yourself.",
+    info_none: "Nothing. Everything in this text is drawn above.",
+    line: "Line {n}",
+    more: "and {n} more. Fix some of these first.",
+    h_one: "1 thing to fix for GitHub",
+    h_many: "{n} things to fix for GitHub",
+    h_ok: "Ready for GitHub",
+    h_empty: "No text yet",
+    h_busy: "Drawing a long text…",
+    empty: "Paste Markdown into the box, open a file, or press an example above.",
+    map_aria: "Map of the text: {h} headings, {n} things to fix",
+    bar_label: "GitHub check",
+    e_lib: "The Markdown reader did not load, so nothing can be drawn. Check your connection or ad blocker for cdn.jsdelivr.net, then reload.",
+    e_deep: "This text is nested too deeply to draw. Look for a long run of > signs or list levels and shorten it.",
+    e_size: "That file is {x} MB. This page opens files up to 5 MB, so split it first.",
+    e_bin: "{x} is not a text file. Choose a .md or .txt file saved as UTF-8.",
+    img_dead: "Image did not load: {x}",
+    ph_bold: "bold text",
+    ph_italic: "italic text",
+    ph_code: "code",
+    ph_link: "link text",
+    ph_image: "what the picture shows",
+    f_skip: "Heading jumps from H{a} to H{b}",
+    f_skip_d: "“{t}”: the outline has a hole, and screen reader users may think a part is missing. Use the next level down.",
+    f_anchor: "{x} leads nowhere",
+    f_anchor_d: "No heading makes this address. GitHub builds it from the heading text: lower case, spaces become hyphens.",
+    f_anchorNear: "{x} does not match a heading",
+    f_anchorNear_d: "The closest heading address is {y}.",
+    f_nolink: "Link with no address",
+    f_nolink_d: "Put the address between the round brackets.",
+    f_badlink: "Address removed: {x}",
+    f_badlink_d: "GitHub keeps the words but drops script, data and file addresses.",
+    f_alt: "Image has no description: {x}",
+    f_alt_d: "Write what it shows between the square brackets. It appears when the picture does not load and is read aloud by screen readers.",
+    f_noimg: "Image with no address",
+    f_noimg_d: "Put the picture address between the round brackets.",
+    f_dataimg: "Picture pasted as data is removed",
+    f_dataimg_d: "GitHub drops data: images. Save it as a file in the repo and link to that.",
+    f_hash: "Not a heading: {x}",
+    f_hash_d: "Add a space after the # signs: {y}",
+    f_table: "Table is not drawn",
+    f_table_d: "The first row has {a} cells and the dash row has {b}. They must be the same.",
+    f_cells: "Table row is too long: {a} cells, {b} columns",
+    f_cells_d: "The extra cells disappear. A | inside a cell must be written as \\|.",
+    f_fence: "Code block is never closed",
+    f_fence_d: "Everything after this line turns into code. Add a closing line with the same marks.",
+    f_ref: "[{x}] is not defined",
+    f_ref_d: "The brackets show up as plain text. Add a line like [{x}]: https://…",
+    f_space: "Space in a link address",
+    f_space_d: "“{x}” is not turned into a link. Write %20 for each space, or put <…> around the address.",
+    f_filtered: "<{x}> shows up as text{times}",
+    f_filtered_d: "GitHub does not run this tag. It prints it.",
+    f_tag: "<{x}> is removed{times}",
+    f_tag_d: "GitHub deletes the tag and keeps only the words inside.",
+    f_attr: "{x}=\"…\" is removed{times}",
+    f_attr_d: "The tag stays, but this part has no effect on GitHub.",
+    f_big: "File is {x} KB. GitHub cuts a README after 500 KB",
+    f_big_d: "Everything after this line is not shown on the repo page.",
+    f_dead: "Image did not load: {x}",
+    f_dead_d: "Your browser asked for it and got no picture. Check the address.",
+    i_rel: "Links to files in your repo: {n}",
+    i_rel_d: "First one: {x}. They work on GitHub if the file is there. This page cannot see your repo.",
+    i_relimg: "Images from your repo: {n}",
+    i_relimg_d: "First one: {x}. A dashed box stands in for it here.",
+    i_emoji: "Emoji codes: {n}",
+    i_emoji_d: "GitHub turns {x} into a picture. Here it stays as text.",
+    i_math: "Math: {n}",
+    i_math_d: "GitHub draws $…$ as a formula. Here it stays as text.",
+    i_mermaid: "Diagram blocks: {n}",
+    i_mermaid_d: "GitHub draws these as a picture or map. Here you see the code.",
+    i_color: "Code blocks without colours: {n}",
+    i_color_d: "GitHub colours the code. The text is the same."
+  },
   ko: {
     cat_text_code: "텍스트 & 코드",
     more_tools: "텍스트 & 코드 툴 더 보기",
@@ -526,202 +550,552 @@ window.SF_PAGE_I18N = {
     vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)",
     vultr_cta: "크레딧 받기 →",
     footer_copy: "© 2026 StackFreeks",
-    editor_label: "마크다운 입력", preview_label: "미리보기",
-    copy_html: "HTML 복사", copied: "복사됨!",
-    clear: "지우기", word_count: "단어", char_count: "글자",
-        x_blockquote: "인용 블록",
-        x_bold: "굵게",
-        x_heading_1: "제목 1",
-        x_heading_2: "제목 2",
-        x_heading_3: "제목 3",
-        x_horizontal_rule: "수평선",
-        x_image: "이미지",
-        x_inline_code: "인라인 코드",
-        x_italic: "기울임",
-        x_link: "링크",
-        x_markdown_formatting_toolbar: "Markdown 서식 도구 모음",
-        x_ordered_list: "번호 목록",
-        x_quote: "인용",
-        x_unordered_list: "글머리 목록"
-      }
+    editor_label: "마크다운 입력",
+    preview_label: "미리보기",
+    copy_html: "HTML 복사",
+    clear: "지우기",
+    word_count: "단어",
+    char_count: "글자",
+    x_bold: "굵게",
+    x_heading_1: "제목 1",
+    x_heading_2: "제목 2",
+    x_heading_3: "제목 3",
+    x_horizontal_rule: "가로줄",
+    x_image: "이미지",
+    x_inline_code: "인라인 코드",
+    x_italic: "기울임",
+    x_link: "링크",
+    x_markdown_formatting_toolbar: "마크다운 서식 도구 모음",
+    x_ordered_list: "번호 목록",
+    x_quote: "인용",
+    x_unordered_list: "글머리 목록",
+    s_gfm: "표·할 일",
+    s_unsafe: "HTML",
+    s_clean: "깨끗한 글",
+    k_head: "제목 (높을수록 큰 제목)",
+    k_text: "글",
+    k_code: "코드",
+    k_table: "표",
+    k_pin: "고칠 곳",
+    x_mode: "보는 방식",
+    m_file: ".md 파일",
+    m_comment: "이슈 댓글",
+    open_file: "파일 열기",
+    dl_html: ".html 내려받기",
+    dl_md: ".md 내려받기",
+    where: "HTML 복사는 본문만 담아요. CMS나 HTML 페이지에 붙여 넣으세요. .html 파일은 브라우저에서 바로 열려요.",
+    c_fix: "GitHub에 올리기 전에 고칠 곳",
+    c_info: "여기서 보여 주거나 확인하지 못하는 것",
+    fix_sub: "줄 번호를 누르면 그 줄로 가요.",
+    fix_none: "찾은 것이 없어요. 다른 사이트 링크는 열어 보지 않으니 직접 확인하세요.",
+    info_none: "없어요. 이 글에 있는 것은 위에 다 그렸어요.",
+    line: "{n}번 줄",
+    more: "그 밖에 {n}개 더 있어요. 위의 것부터 고치세요.",
+    h_one: "GitHub에서 고칠 곳 1개",
+    h_many: "GitHub에서 고칠 곳 {n}개",
+    h_ok: "GitHub에 올려도 돼요",
+    h_empty: "아직 글이 없어요",
+    h_busy: "긴 글을 그리는 중…",
+    empty: "입력칸에 마크다운을 붙여 넣거나, 파일을 열거나, 위의 예시를 누르세요.",
+    map_aria: "글 지도: 제목 {h}개, 고칠 곳 {n}개",
+    bar_label: "GitHub 점검",
+    e_lib: "마크다운 해석기를 받지 못해서 그릴 수 없어요. 인터넷 연결이나 광고 차단기에서 cdn.jsdelivr.net을 확인한 뒤 새로고침하세요.",
+    e_deep: "너무 깊이 겹쳐 있어 그릴 수 없어요. > 기호나 목록이 길게 겹친 곳을 찾아 줄이세요.",
+    e_size: "파일이 {x} MB예요. 여기서는 5 MB까지 열 수 있으니 나눠서 여세요.",
+    e_bin: "{x} 파일은 글 파일이 아니에요. UTF-8로 저장한 .md나 .txt 파일을 고르세요.",
+    img_dead: "이미지를 불러오지 못했어요: {x}",
+    ph_bold: "굵은 글",
+    ph_italic: "기울인 글",
+    ph_code: "코드",
+    ph_link: "링크 글",
+    ph_image: "그림 설명",
+    f_skip: "제목이 H{a}에서 H{b}로 건너뛰어요",
+    f_skip_d: "“{t}”: 목차에 구멍이 생기고, 화면 낭독기로 듣는 사람은 빠진 부분이 있다고 느낄 수 있어요. 바로 아래 단계를 쓰세요.",
+    f_anchor: "{x} 링크는 갈 곳이 없어요",
+    f_anchor_d: "이 주소를 만드는 제목이 없어요. GitHub는 제목을 소문자로 바꾸고 빈칸을 하이픈으로 바꿔 주소를 만들어요.",
+    f_anchorNear: "{x}에 맞는 제목이 없어요",
+    f_anchorNear_d: "가장 비슷한 제목 주소는 {y}예요.",
+    f_nolink: "주소가 없는 링크",
+    f_nolink_d: "둥근 괄호 안에 주소를 넣으세요.",
+    f_badlink: "지워지는 주소: {x}",
+    f_badlink_d: "GitHub는 글자만 남기고 script·data·file 주소를 지워요.",
+    f_alt: "설명이 없는 이미지: {x}",
+    f_alt_d: "대괄호 안에 무엇이 보이는지 쓰세요. 그림이 안 뜰 때 보이고, 화면 낭독기가 읽어 줘요.",
+    f_noimg: "주소가 없는 이미지",
+    f_noimg_d: "둥근 괄호 안에 그림 주소를 넣으세요.",
+    f_dataimg: "데이터로 붙인 그림은 지워져요",
+    f_dataimg_d: "GitHub는 data: 이미지를 지워요. 저장소에 파일로 넣고 그 파일을 연결하세요.",
+    f_hash: "제목이 아니에요: {x}",
+    f_hash_d: "# 뒤에 빈칸을 넣으세요: {y}",
+    f_table: "표가 그려지지 않아요",
+    f_table_d: "첫 줄은 {a}칸, 대시 줄은 {b}칸이에요. 수가 같아야 해요.",
+    f_cells: "표의 줄이 너무 길어요: {a}칸, 열은 {b}개",
+    f_cells_d: "남는 칸은 사라져요. 칸 안의 |는 \\|로 쓰세요.",
+    f_fence: "닫지 않은 코드 블록",
+    f_fence_d: "이 줄 아래가 모두 코드가 돼요. 같은 기호로 닫는 줄을 넣으세요.",
+    f_ref: "[{x}] 정의가 없어요",
+    f_ref_d: "대괄호가 글자 그대로 보여요. [{x}]: https://… 같은 줄을 더하세요.",
+    f_space: "링크 주소에 빈칸이 있어요",
+    f_space_d: "“{x}” 부분이 링크가 되지 않아요. 빈칸을 %20으로 쓰거나 주소를 <…>로 감싸세요.",
+    f_filtered: "<{x}> 태그가 글자로 보여요{times}",
+    f_filtered_d: "GitHub는 이 태그를 실행하지 않고 글자로 보여 줘요.",
+    f_tag: "<{x}> 태그는 지워져요{times}",
+    f_tag_d: "GitHub는 태그를 지우고 안의 글자만 남겨요.",
+    f_attr: "{x}=\"…\"은(는) 지워져요{times}",
+    f_attr_d: "태그는 남지만 이 부분은 GitHub에서 효과가 없어요.",
+    f_big: "파일이 {x} KB예요. GitHub는 README를 500 KB에서 잘라요",
+    f_big_d: "이 줄 뒤는 저장소 첫 화면에 보이지 않아요.",
+    f_dead: "이미지를 불러오지 못했어요: {x}",
+    f_dead_d: "브라우저가 요청했지만 그림이 오지 않았어요. 주소를 확인하세요.",
+    i_rel: "저장소 안 파일로 가는 링크: {n}개",
+    i_rel_d: "첫 번째: {x}. 파일이 있으면 GitHub에서 열려요. 이 페이지는 저장소를 볼 수 없어요.",
+    i_relimg: "저장소 안 이미지: {n}개",
+    i_relimg_d: "첫 번째: {x}. 여기서는 점선 상자로 대신 보여요.",
+    i_emoji: "이모지 코드: {n}개",
+    i_emoji_d: "GitHub는 {x} 코드를 그림으로 바꿔요. 여기서는 글자로 보여요.",
+    i_math: "수식: {n}개",
+    i_math_d: "GitHub는 $…$를 수식으로 그려요. 여기서는 글자로 보여요.",
+    i_mermaid: "다이어그램 블록: {n}개",
+    i_mermaid_d: "GitHub는 그림이나 지도로 그려요. 여기서는 코드로 보여요.",
+    i_color: "색 없는 코드 블록: {n}개",
+    i_color_d: "GitHub는 코드에 색을 입혀요. 글자는 같아요."
+  }
 };
 </script>
 
-<!-- marked.js -->
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
-
+<!-- Pinned versions with integrity hashes: a changed file on the CDN will not run -->
+<script src="https://cdn.jsdelivr.net/npm/marked@18.4.4/lib/marked.umd.js" integrity="sha384-jNEnTuqSGgoM4cVRjeXME34uTqvv20hwdAqBzDjqmbTZwzOIJeKLFnuBpgC8yIYU" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.2/dist/purify.min.js" integrity="sha384-Zde7GXYEqivtf6MDEdlJYlSvFw8HvMuFNe97MxA/ZaALvsMNSB/+vUheqcIZyTlL" crossorigin="anonymous"></script>
+<script src="/shared/tool-ui.js?v=20261223a"></script>
 <script>
-  // ── marked config ──
-  marked.setOptions({ gfm: true });
+  /* Markdown -> marked (GFM) -> DOMPurify with GitHub's tag list -> preview. Pasted text never reaches the page unsanitized. */
+  const $ = id => document.getElementById(id);
+  const input = $('md-input'), output = $('preview-output');
+  const tr = (k, v) => { let s = window.sfT ? sfT(k) : SF_PAGE_I18N.en[k]; for (const n in v) s = s.split('{' + n + '}').join(v[n]); return s; };
 
-  // ── Default content ──
-  const DEFAULT_MD = `# Hello, Markdown!
+  const TAGS = 'h1 h2 h3 h4 h5 h6 br b i strong em a pre code img tt div ins del sup sub p picture ol ul table thead tbody tfoot blockquote dl dt dd kbd q samp var hr ruby rt rp li tr td th s strike summary details caption figure figcaption abbr bdo cite dfn mark small source span time wbr'.split(' ');
+  const FILTERED = /<(?=\/?(?:title|textarea|style|xmp|iframe|noembed|noframes|script|plaintext)(?:[\s>]|\/>))/gi;  // GFM "Disallowed Raw HTML"
+  const VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ready = () => window.marked && window.DOMPurify;
 
-This is a **live preview** of your markdown. Start typing to see changes instantly.
-
-## Features
-
-- Live rendering as you type
-- Copy rendered HTML output
-- Quick-insert toolbar for common formatting
-
-## Code Example
-
-\`\`\`javascript
-const greet = (name) => \`Hello, \${name}!\`;
-console.log(greet("World"));
-\`\`\`
-
-> Blockquotes look great in dark mode.
-
-| Column A | Column B | Column C |
-|----------|----------|----------|
-| Cell 1   | Cell 2   | Cell 3   |
-
----
-
-[Visit StackFreeks](https://stackfreeks.com)
-`;
-
-  const input  = document.getElementById('md-input');
-  const output = document.getElementById('preview-output');
-  const statsBar = document.getElementById('stats-bar');
-  const copyBtn  = document.getElementById('copy-html-btn');
-
-  function render() {
-    const val = input.value;
-    // Pasted Markdown can carry scripts; remove them before showing it
-    output.innerHTML = DOMPurify.sanitize(marked.parse(val));
-    updateStats(val);
+  // ── Markdown to tokens ──
+  let notes, mode = 'readme';
+  function makeParser(src) {
+    notes = { defs: new Map(), order: [] };
+    const N = notes;
+    return new marked.Marked({
+      gfm: true, breaks: mode === 'comment',
+      renderer: {
+        html(t) { return t.text.replace(FILTERED, '&lt;'); },
+        strong(t) { t.tokens.forEach(c => { if (c.type === 'strong') c.flat = true; }); const s = this.parser.parseInline(t.tokens); return t.flat ? s : '<strong>' + s + '</strong>'; }  // cmark-gfm joins strong inside strong
+      },
+      extensions: !src.includes('[^') ? [] : [
+        { name: 'noteDef', level: 'block', start: s => { const m = s.match(/^\[\^[^\]\s]+\]:/m); return m ? m.index : undefined; },
+          tokenizer(src) {
+            const m = /^\[\^([^\]\s]+)\]:[ \t]*([^\n]*(?:\n(?:(?: {2,}|\t)[^\n]+|(?![ \t]*\n|\[\^|#|[-*+>] |```)[^\n]+))*)(?:\n|$)/.exec(src);
+            if (!m) return;
+            const t = { type: 'noteDef', raw: m[0], id: m[1].toLowerCase(), tokens: [] };
+            this.lexer.inline(m[2].replace(/\n[ \t]+/g, '\n'), t.tokens);
+            if (!N.defs.has(t.id)) N.defs.set(t.id, t);
+            return t;
+          }, renderer: () => '' },
+        { name: 'noteRef', level: 'inline', start: s => { const i = s.indexOf('[^'); return i < 0 ? undefined : i; },
+          tokenizer(src) {
+            const m = /^\[\^([^\]\s]+)\]/.exec(src);
+            if (!m || !N.defs.has(m[1].toLowerCase())) return;
+            return { type: 'noteRef', raw: m[0], id: m[1].toLowerCase() };
+          },
+          renderer(t) {
+            let n = N.order.indexOf(t.id) + 1, first = !n;
+            if (first) n = N.order.push(t.id);
+            return `<sup><a href="#fn-${n}"${first ? ` id="fnref-${n}"` : ''}>${n}</a></sup>`;
+          } }
+      ]
+    });
+  }
+  function notesHtml(P) {
+    if (!notes.order.length) return '';
+    let s = '<hr><ol>';
+    for (let i = 0; i < notes.order.length; i++) s += `<li id="fn-${i + 1}">${P.Parser.parseInline(notes.defs.get(notes.order[i]).tokens, P.defaults)} <a href="#fnref-${i + 1}">↩</a></li>`;
+    return s + '</ol>';
   }
 
-  function updateStats(text) {
-    const chars = text.length;
-    const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
-    const wLabel = (window.SF_PAGE_I18N && window.sfLang && sfLang.current === 'ko')
-      ? window.SF_PAGE_I18N.ko.word_count
-      : (window.SF_PAGE_I18N && window.SF_PAGE_I18N.en.word_count) || 'words';
-    const cLabel = (window.SF_PAGE_I18N && window.sfLang && sfLang.current === 'ko')
-      ? window.SF_PAGE_I18N.ko.char_count
-      : (window.SF_PAGE_I18N && window.SF_PAGE_I18N.en.char_count) || 'chars';
-    statsBar.textContent = words + ' ' + wLabel + ' • ' + chars + ' ' + cLabel;
-  }
-
-  input.addEventListener('input', render);
-
-  // Refresh stats on language change
-  document.addEventListener('sfLangChanged', function() {
-    updateStats(input.value);
-  });
-
-  // ── Copy HTML ──
-  function copyHTML() {
-    const html = output.innerHTML;
-    navigator.clipboard.writeText(html).then(function() {
-      const lang = (window.sfLang && sfLang.current === 'ko') ? 'ko' : 'en';
-      const label = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang].copied) || 'Copied!';
-      copyBtn.textContent = label;
-      copyBtn.classList.add('success');
-      setTimeout(function() {
-        const origLang = (window.sfLang && sfLang.current === 'ko') ? 'ko' : 'en';
-        const origLabel = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[origLang].copy_html) || 'Copy HTML';
-        copyBtn.textContent = origLabel;
-        copyBtn.classList.remove('success');
-      }, 1800);
+  // ── Sanitize: GitHub's tags; no style, class, id tricks, event handlers or script addresses ──
+  const PURIFY = { ALLOWED_TAGS: TAGS.concat('input', '#text'), ALLOWED_ATTR: 'href src srcset media alt title align valign width height colspan rowspan start value open id name type checked disabled lang dir cite datetime border cellpadding cellspacing class'.split(' '),
+    ALLOW_DATA_ATTR: false, ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|xmpp|irc|ircs):|[^a-z]|[a-z+.-]+(?:[^a-z+.\-:]|$))/i, RETURN_DOM_FRAGMENT: true, SANITIZE_DOM: false };
+  function setupPurify() {
+    DOMPurify.addHook('uponSanitizeElement', (n, d) => { if (d.tagName === 'input' && !(n.getAttribute('type') === 'checkbox' && n.hasAttribute('disabled'))) n.remove(); });
+    DOMPurify.addHook('uponSanitizeAttribute', (n, d) => {
+      if (d.attrName === 'class') d.keepAttr = n.nodeName === 'CODE' && /^language-\S+$/.test(d.attrValue);
+      if (/^(src|srcset)$/.test(d.attrName) && /^\s*data:/i.test(d.attrValue)) d.keepAttr = false;
     });
   }
 
-  // ── Clear ──
-  function clearAll() {
-    input.value = '';
-    output.innerHTML = '';
-    updateStats('');
-    input.focus();
-  }
+  // GitHub's heading anchors: lower case, punctuation out, each space one hyphen, repeats get -1, -2
+  const slugOf = s => s.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '').replace(/ /g, '-');
+  function slugger() { const seen = new Map(); return s => { const b = slugOf(s); let n = seen.get(b), r = b; if (n === undefined) seen.set(b, 0); else { do r = b + '-' + (++n); while (seen.has(r)); seen.set(b, n); seen.set(r, 0); } return r; }; }
+  const dec = document.createElement('textarea');
+  const plain = s => { if (!s.includes('&')) return s; dec.innerHTML = s.replace(/</g, '&lt;'); return dec.value; };
+  const textOf = ts => (ts || []).map(t => t.type === 'image' || t.type === 'html' || t.type === 'noteRef' ? '' : t.type === 'br' ? ' ' : t.tokens ? textOf(t.tokens) : t.type === 'codespan' ? t.text : plain(t.text || '')).join('');
 
-  // ── Toolbar helpers ──
-  function getSelection() {
-    const start = input.selectionStart;
-    const end   = input.selectionEnd;
-    return { start, end, text: input.value.slice(start, end) };
-  }
-
-  function setCaretAt(pos) {
-    input.selectionStart = pos;
-    input.selectionEnd   = pos;
-    input.focus();
-  }
-
-  function replaceRange(start, end, replacement) {
-    const val = input.value;
-    input.value = val.slice(0, start) + replacement + val.slice(end);
-    render();
-  }
-
-  function tbWrap(before, after, placeholder) {
-    const { start, end, text } = getSelection();
-    const inner = text || placeholder;
-    const replacement = before + inner + after;
-    replaceRange(start, end, replacement);
-    // Select the inner text
-    const newStart = start + before.length;
-    const newEnd   = newStart + inner.length;
-    input.selectionStart = newStart;
-    input.selectionEnd   = newEnd;
-    input.focus();
-  }
-
-  function tbLinePrefix(prefix) {
-    const { start } = getSelection();
-    // Find start of line
-    const val = input.value;
-    let lineStart = val.lastIndexOf('\n', start - 1) + 1;
-    const lineEnd = val.indexOf('\n', start);
-    const endIdx  = lineEnd === -1 ? val.length : lineEnd;
-    const line    = val.slice(lineStart, endIdx);
-    // Toggle: remove if already present
-    if (line.startsWith(prefix)) {
-      replaceRange(lineStart, lineStart + prefix.length, '');
-      setCaretAt(start - prefix.length);
-    } else {
-      replaceRange(lineStart, lineStart, prefix);
-      setCaretAt(start + prefix.length);
+  // ── What GitHub will change ──
+  const attr = (a, n) => { const m = new RegExp('(?:^|\\s)' + n + '\\s*=\\s*("([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i').exec(a); return m && (m[2] ?? m[3] ?? m[4]); };
+  const cells = l => { let s = l.trim().replace(/^\|/, ''); if (/(^|[^\\])\|$/.test(s)) s = s.slice(0, -1); return s.split(/(?<!\\)\|/).length; };
+  const BIG = 500 * 1024;
+  function lint(tokens, src) {
+    const fix = [], info = new Map(), anchors = new Set(), hrefs = [], blocks = [], slug = slugger(), once = new Map();
+    let cur = 0, end = 0, last = 0;
+    const at = raw => { const f = raw.split('\n', 1)[0].trim().slice(0, 200), i = f ? src.indexOf(f, cur) : -1; if (i >= 0 && i < end) cur = i; return cur; };
+    const add = (k, pos, v) => fix.push({ k, pos, v: v || {} });
+    const group = (key, k, pos, v) => { const o = once.get(key); if (o) o.v.n++; else { const e = { k, pos, v: { n: 1, ...v } }; once.set(key, e); fix.push(e); } };
+    const note = (k, pos, x) => { const o = info.get(k); if (o) o.v.n++; else info.set(k, { k, pos, v: { n: 1, x: x || '' } }); };
+    const heading = (lv, text, pos) => { anchors.add(slug(text)); if (last && lv > last + 1) add('skip', pos, { a: last, b: lv, t: text.slice(0, 60) }); last = lv; };
+    const link = (href, pos) => {
+      const h = plain(href || '').trim();
+      if (!h) add('nolink', pos);
+      else if (/^(javascript|vbscript|data|file):/i.test(h.replace(/[\s\u0000-\u001f]/g, ''))) add('badlink', pos, { x: h.slice(0, 40) });
+      else if (h[0] === '#') { if (h !== '#' && h !== '#top') hrefs.push([h, pos]); }
+      else if (!/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(h)) note('rel', pos, h.slice(0, 60));
+    };
+    const image = (srcA, alt, pos) => {
+      if (alt === null || alt === '') add('alt', pos, { x: (srcA || '').slice(0, 60) });
+      if (!srcA) add('noimg', pos);
+      else if (/^\s*data:/i.test(srcA)) add('dataimg', pos);
+      else if (!/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(srcA)) note('relimg', pos, srcA.slice(0, 60));
+    };
+    const html = (raw, pos) => {
+      const s = raw.replace(/<!--[\s\S]*?(-->|$)/g, m => ' '.repeat(m.length));
+      const re = /<(\/?)([a-z][\w-]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/gi; let m;
+      while ((m = re.exec(s))) {
+        const tag = m[2].toLowerCase(), a = m[3], p = pos + m.index;
+        if (m[1]) continue;
+        if (/^(title|textarea|style|xmp|iframe|noembed|noframes|script|plaintext)$/.test(tag)) { group('f' + tag, 'filtered', p, { x: tag }); continue; }
+        if (!TAGS.includes(tag)) { group('t' + tag, 'tag', p, { x: tag }); continue; }
+        const bad = a.replace(/"[^"]*"|'[^']*'/g, '""').match(/\s(style|class|on[a-z]+)(?=\s*=)/i);
+        if (bad) group('a' + bad[1].toLowerCase(), 'attr', p, { x: bad[1].toLowerCase() });
+        const id = attr(a, 'id') || attr(a, 'name'); if (id) anchors.add(id.toLowerCase());
+        if (tag === 'a' && attr(a, 'href') !== null) link(attr(a, 'href'), p);
+        if (tag === 'img') image(attr(a, 'src'), /\salt(?=[\s=/]|$)/i.test(a) ? (attr(a, 'alt') || ' ') : null, p);
+        if (/^h[1-6]$/.test(tag)) { const close = s.indexOf('</' + m[2], re.lastIndex); heading(+tag[1], plain(s.slice(re.lastIndex, close < 0 ? undefined : close).replace(/<[^>]*>/g, '')).replace(/\s+/g, ' ').trim(), p); }
+      }
+    };
+    const inline = ts => {
+      let run = '', start = -1;
+      const flush = () => {
+        if (!run) return; let m;
+        const ref = /\[([^\[\]\n]+)\]\[([^\[\]\n]+)\]/g; while ((m = ref.exec(run))) add('ref', start + m.index, { x: m[2] });
+        const sp = /\]\(([^()\n]*\S[ \t]+[^()\n"']*)\)/g; while ((m = sp.exec(run))) add('space', start + m.index, { x: m[1].slice(0, 50) });
+        if ((m = /(?:^|[\s(]):(?:[a-z][a-z0-9_+-]+|[+-]1):(?=$|[\s).,!?])/.exec(run))) note('emoji', start + m.index, m[0].trim());
+        if ((m = /(?:^|\s)\$[^\s$](?:[^$\n]*[^\s$])?\$(?=$|[\s.,)])|\$\$/.exec(run))) note('math', start + m.index);
+        run = ''; start = -1;
+      };
+      for (const t of ts || []) {
+        if (t.type === 'text' && !t.tokens || t.type === 'escape') { const p = at(t.raw); if (start < 0) start = p; run += t.type === 'escape' ? '..' : t.raw; if (end - p >= t.raw.length) cur = p + t.raw.length; continue; }
+        flush();
+        const p = at(t.raw);
+        if (t.type === 'link') { link(t.href, p); inline(t.tokens); }
+        else if (t.type === 'image') image(plain(t.href), t.text, p);
+        else if (t.type === 'html') html(t.raw, p);
+        else if (t.tokens) inline(t.tokens);
+        else cur = Math.min(end, p + t.raw.length);
+      }
+      flush();
+    };
+    const para = (raw, p) => {
+      raw.split('\n').forEach((l, i, a) => {
+        const m = /^ {0,3}(#{1,6})([^\s#\d!].*)/.exec(l);
+        if (m) add('hash', p + a.slice(0, i).join('\n').length + (i ? 1 : 0), { x: l.trim().slice(0, 40), y: m[1] + ' ' + m[2].slice(0, 36) });
+        if (i && /^[\s|:-]*-[\s|:-]*$/.test(l) && l.includes('|')) add('table', p, { a: cells(a[i - 1]), b: cells(l) });
+      });
+    };
+    const block = t => {
+      const p = at(t.raw);
+      switch (t.type) {
+        case 'heading': { const x = textOf(t.tokens).replace(/\s+/g, ' ').trim(); inline(t.tokens); if (!x && !t.tokens.length) break; heading(t.depth, x, p); break; }
+        case 'paragraph': para(t.raw, p); inline(t.tokens); break;
+        case 'text': if (t.tokens) { para(t.raw, p); inline(t.tokens); } break;
+        case 'code': {
+          const f = /^ {0,3}(`{3,}|~{3,})/.exec(t.raw);
+          if (f) { const L = t.raw.replace(/\n+$/, '').split('\n'); if (L.length < 2 || !new RegExp('^\\s*' + f[1][0] + '{' + f[1].length + ',}\\s*$').test(L[L.length - 1])) add('fence', p); }
+          if (/^mermaid$/i.test(t.lang || '')) note('mermaid', p); else if (/^(geojson|topojson|stl)$/i.test(t.lang || '')) note('mermaid', p); else if (/^math$/i.test(t.lang || '')) note('math', p); else if (t.lang) note('color', p, t.lang);
+          break; }
+        case 'table': { let o = 0; t.raw.replace(/\n+$/, '').split('\n').forEach((l, i) => { const n = cells(l); if (i > 1 && n > t.header.length) add('cells', p + o, { a: n, b: t.header.length }); o += l.length + 1; }); t.header.forEach(c => inline(c.tokens)); t.rows.forEach(r => r.forEach(c => inline(c.tokens))); break; }
+        case 'list': t.items.forEach(i => i.tokens.forEach(block)); break;
+        case 'blockquote': t.tokens.forEach(block); break;
+        case 'noteDef': inline(t.tokens); break;
+        case 'html': html(t.raw, p); break;
+      }
+    };
+    let pos = 0;
+    for (const t of tokens) {
+      cur = pos; end = pos + t.raw.length;
+      if (t.type !== 'space' && t.type !== 'def') blocks.push([pos, t.type === 'heading' ? 'h' + t.depth : t.type === 'html' && /<h([1-6])/i.test(t.raw) ? 'h' + RegExp.$1 : t.type === 'code' ? 'c' : t.type === 'table' ? 't' : '', t.raw.length]);
+      block(t); pos = end;
     }
+    const known = [...anchors].filter(Boolean), nearest = new Map();
+    for (const [h, p] of hrefs) {
+      let id = h.slice(1); try { id = decodeURIComponent(id); } catch (e) { /* keep as typed */ }
+      const n = id.replace(/^user-content-/, '');
+      if (anchors.has(n) || notes.defs.has(n)) continue;
+      if (!nearest.has(n)) { const g = slugOf(n); nearest.set(n, anchors.has(g) ? g : known.find(a => a.includes(g) || g.includes(a))); }
+      const near = nearest.get(n);
+      fix.push({ k: near ? 'anchorNear' : 'anchor', pos: p, v: { x: h, y: '#' + near } });
+    }
+    const bytes = src.length * 3 > BIG ? new Blob([src]).size : 0;
+    if (mode === 'readme' && bytes > BIG) add('big', cutAt(src), { x: Math.round(bytes / 1024).toLocaleString('en-US') });
+    fix.sort((a, b) => a.pos - b.pos);
+    return { fix, info: [...info.values()].sort((a, b) => a.pos - b.pos), blocks };
   }
+  function cutAt(src) { return new TextDecoder().decode(new TextEncoder().encode(src).subarray(0, BIG)).length; }
 
-  function tbInsert(text) {
-    const { start, end } = getSelection();
-    replaceRange(start, end, text);
-    setCaretAt(start + text.length);
+  // ── Render ──
+  let html = '', run = 0, timer, found = { fix: [], info: [], blocks: [] }, lines = [0], dead = [];
+  const tick = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+
+  const inert = document.implementation.createHTMLDocument('');
+  function finish(frag, slug) {  // same DOM for the copied HTML and the preview
+    frag.querySelectorAll('h1,h2,h3,h4,h5,h6').forEach(h => { const s = slug(h.textContent.replace(/\s+/g, ' ')); if (!h.id && s) h.id = s; });
+    frag.querySelectorAll('blockquote > p:first-child').forEach(p => {
+      const q = p.parentNode, t = p.firstChild, m = t && t.nodeType === 3 && /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*(\n|$)/i.exec(t.data);
+      if (!m || q.parentNode !== frag || (!m[2] && t.nextSibling && t.nextSibling.nodeName !== 'BR')) return;
+      t.data = t.data.slice(m[0].length); if (!t.data && t.nextSibling && t.nextSibling.nodeName === 'BR') t.nextSibling.remove();
+      q.className = 'md-alert'; const b = document.createElement('p'); b.innerHTML = '<strong></strong>'; b.firstChild.textContent = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(); q.prepend(b);
+      if (!p.textContent.trim() && !p.children.length) p.remove();
+    });
+    const box = inert.createElement('div'); box.append(frag);  // inert document: nothing loads or runs yet
+    const out = box.innerHTML;
+    // Preview only: prefix ids so they cannot clash with this page, open links in a new tab, never ask our server for your files
+    box.querySelectorAll('[id],[name]').forEach(e => { if (e.id) e.id = 'user-content-' + e.id; e.removeAttribute('name'); });
+    box.querySelectorAll('a[href]').forEach(a => { if (/^(https?:|\/\/|mailto:)/i.test(a.getAttribute('href'))) { a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; } });
+    box.querySelectorAll('source').forEach(s => s.remove());
+    box.querySelectorAll('img').forEach(i => { const s = i.getAttribute('src') || ''; if (/^(https?:)?\/\//i.test(s)) { i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; } else i.replaceWith(ph(i.alt || s, 'image')); });
+    return [out, box];
   }
+  function ph(text, icon) { const s = document.createElement('span'); s.className = 'img-ph'; s.innerHTML = `<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-${icon}"/></svg><span></span>`; s.lastChild.textContent = text; return s; }
 
-  function tbLink() {
-    const { start, end, text } = getSelection();
-    const url = 'url';
-    const label = text || 'text';
-    const replacement = '[' + label + '](' + url + ')';
-    replaceRange(start, end, replacement);
-    // Select the url part
-    const urlStart = start + label.length + 3; // after "[label]("
-    input.selectionStart = urlStart;
-    input.selectionEnd   = urlStart + url.length;
-    input.focus();
+  function buttons(ok) { ['copyHtml', 'dlHtml', 'dlMd'].forEach(i => { $(i).disabled = !ok; }); }
+  function fail(k, v) { html = ''; found = { fix: [], info: [], blocks: [] }; $('msg').textContent = tr(k, v); output.innerHTML = ''; buttons(false); report('—', ''); }
+
+  async function render() {
+    const id = ++run, src = input.value;
+    dead = [];
+    if (!ready()) return fail('e_lib');
+    $('msg').textContent = '';
+    if (!src.trim()) { html = ''; found = { fix: [], info: [], blocks: [] }; output.innerHTML = '<p class="empty"></p>'; output.firstChild.textContent = tr('empty'); buttons(false); return report(tr('h_empty'), ''); }
+    const big = src.length > 60000;
+    if (big) { $('headline').className = ''; $('headline').textContent = tr('h_busy'); buttons(false); await new Promise(r => setTimeout(r, 30)); if (id !== run) return; }
+    try {
+      const P = makeParser(src), tokens = P.lexer(src);
+      const f = lint(tokens, src);
+      const slug = slugger(), parts = []; let out = '', group = [], size = 0, depth = 0, t0 = performance.now();
+      const flush = tail => { const [h, b] = finish(DOMPurify.sanitize(P.parser(group) + (tail || ''), PURIFY), slug); out += h; if (big) b.className = 'part'; parts.push(b); group = []; size = 0; };
+      for (const t of tokens) {
+        group.push(t); size += t.raw.length;
+        if (t.type === 'html') t.raw.replace(/<!--[\s\S]*?-->/g, '').replace(/<(\/?)([a-z][\w-]*)[^>]*?(\/?)>/gi, (m, c, n, s) => { if (!VOID.test(n) && !s) depth = Math.max(0, depth + (c ? -1 : 1)); });
+        if (big && size > 20000 && !depth) { flush(); if (performance.now() - t0 > 12) { await tick(); if (id !== run) return; t0 = performance.now(); } }
+      }
+      flush(notesHtml(P));
+      html = out.trim(); found = f;
+      const top = output.scrollTop; output.replaceChildren(...parts); output.scrollTop = top;
+      buttons(true); report();
+    } catch (e) { if (id === run) fail('e_deep'); if (!(e instanceof RangeError)) console.error(e); }
   }
+  function changed() { clearTimeout(timer); const n = input.value.length; if (n < 60000) render(); else timer = setTimeout(render, 450); }
 
-  function tbImage() {
-    const { start, end } = getSelection();
-    const replacement = '![alt](url)';
-    replaceRange(start, end, replacement);
-    // Select "alt"
-    input.selectionStart = start + 2;
-    input.selectionEnd   = start + 5;
-    input.focus();
+  function lineOf(p) { let a = 0, b = lines.length - 1; while (a < b) { const m = (a + b + 1) >> 1; if (lines[m] <= p) a = m; else b = m - 1; } return a + 1; }
+  function report(text, cls) {
+    const src = input.value; lines = [0]; for (let i = src.indexOf('\n'); i >= 0; i = src.indexOf('\n', i + 1)) lines.push(i + 1);
+    const fix = found.fix.concat(dead), n = fix.length, h = $('headline');
+    h.className = text != null ? cls : n ? 'bad' : 'good';
+    h.textContent = text != null ? text : tr(n === 1 ? 'h_one' : n ? 'h_many' : 'h_ok', { n });
+    // Map: at most 90 bars, a bar keeps the biggest heading in its slice
+    const map = $('map'); map.textContent = '';
+    const B = found.blocks, step = Math.max(1, Math.ceil(B.length / 90)), H = { h1: 100, h2: 80, h3: 62, h4: 50, h5: 44, h6: 40 };
+    for (let i = 0; i < B.length; i += step) {
+      const s = B.slice(i, i + step), hs = s.map(b => b[1]).filter(k => H[k]).sort()[0], k = hs || (s.find(b => b[1]) || s[0])[1], e = document.createElement('i');
+      e.className = hs ? 'h' : k; if (hs) e.style.height = H[hs] + '%'; e.style.flexGrow = Math.min(6, 1 + s.reduce((a, b) => a + b[2], 0) / (step * 90)); e.dataset.p = s[0][0]; map.append(e);
+    }
+    const seen = new Set();
+    fix.slice(0, 300).forEach(f => { let i = B.length - 1; while (i > 0 && B[i][0] > f.pos) i--; const e = map.querySelectorAll(':scope > i')[Math.floor(i / step)]; if (!e || seen.has(e)) return; seen.add(e); const p = document.createElement('b'); p.style.left = e.offsetLeft + e.offsetWidth / 2 + 'px'; map.append(p); });
+    map.setAttribute('aria-label', tr('map_aria', { n, h: B.filter(b => b[1][0] === 'h').length }));
+    fill('fixList', fix, 'f_'); fill('infoList', found.info, 'i_');
+    $('fixNone').textContent = !html ? '' : n ? tr('fix_sub') : tr('fix_none'); $('infoNone').textContent = !html ? '' : found.info.length ? '' : tr('info_none');
+    const w = (src.match(/\S+/g) || []).length;
+    $('stats-bar').textContent = `${w.toLocaleString('en-US')} ${tr('word_count')} · ${src.length.toLocaleString('en-US')} ${tr('char_count')}`;
+    if (window.SFTool && bar) SFTool.set(tr('bar_label'), h.textContent, !!html);
   }
+  function fill(id, list, pre) {
+    const ul = $(id); ul.textContent = '';
+    list.slice(0, 100).forEach(f => {
+      const li = document.createElement('li'), b = document.createElement('button'), d = document.createElement('div'), t = document.createElement('b'), s = document.createElement('span');
+      b.type = 'button'; b.textContent = tr('line', { n: lineOf(f.pos) }); b.onclick = () => jump(f.pos);
+      const v = { ...f.v, times: f.v.n > 1 ? ' (' + f.v.n + '×)' : '' };
+      t.textContent = tr(pre + f.k, v); s.textContent = tr(pre + f.k + '_d', v); d.append(t, s); li.append(b, d); ul.append(li);
+    });
+    if (list.length > 100) { const li = document.createElement('li'); li.append('', document.createElement('span')); li.lastChild.style.gridColumn = '1 / -1'; li.lastChild.textContent = tr('more', { n: list.length - 100 }); ul.append(li); }
+  }
+  function jump(pos) {
+    const n = lineOf(pos), a = lines[n - 1], b = (lines[n] || input.value.length + 1) - 1;
+    const c = input.cloneNode(); c.removeAttribute('id'); c.style.cssText = `position:absolute;visibility:hidden;height:0;min-height:0;width:${input.offsetWidth}px;left:0;top:0`; c.style.padding = '12px'; c.className = 'x'; const cs = getComputedStyle(input); c.style.font = cs.font; c.style.lineHeight = cs.lineHeight;
+    input.after(c); c.value = input.value.slice(0, a); const y = c.scrollHeight; c.remove();
+    input.focus({ preventScroll: true }); input.setSelectionRange(a, b); input.scrollTop = Math.max(0, y - input.clientHeight / 2);
+    const r = input.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) input.scrollIntoView({ block: 'center' });
+  }
+  $('map').addEventListener('click', e => { let p = e.target.dataset.p; if (!p) { const r = $('map').getBoundingClientRect(), x = e.clientX - r.left, bars = [...$('map').querySelectorAll('i')]; const c = bars.find(i => i.offsetLeft + i.offsetWidth >= x) || bars.pop(); p = c && c.dataset.p; } if (p) jump(+p); });
 
-  // ── Init ──
-  input.value = DEFAULT_MD;
+  output.addEventListener('click', e => {
+    const a = e.target.closest('a[href]'); if (!a || a.target) return;
+    e.preventDefault(); const h = a.getAttribute('href'); if (h[0] !== '#') return;
+    let id = h.slice(1); try { id = decodeURIComponent(id); } catch (x) { /* as typed */ }
+    const to = output.querySelector('#' + CSS.escape('user-content-' + id)); if (to) output.scrollTop += to.getBoundingClientRect().top - output.getBoundingClientRect().top - 8;
+  });
+  output.addEventListener('error', e => {  // a remote image that does not load is a broken link we can see
+    const i = e.target; if (i.nodeName !== 'IMG') return; const s = i.getAttribute('src'); i.replaceWith(ph(tr('img_dead', { x: s }), 'circle-x'));
+    const p = input.value.indexOf(s); if (!dead.some(d => d.v.x === s)) { dead.push({ k: 'dead', pos: Math.max(0, p), v: { x: s } }); report(); }
+  }, true);
+
+  // ── Editing ──
+  function put(a, b, text, s, e) {  // insertText keeps Ctrl+Z working
+    input.focus(); input.setSelectionRange(a, b);
+    if (!document.execCommand('insertText', false, text)) { input.setRangeText(text, a, b); changed(); }
+    input.setSelectionRange(s, e == null ? s : e);
+  }
+  function edit(k) {
+    const a = input.selectionStart, b = input.selectionEnd, v = input.value, t = v.slice(a, b), w = { bold: '**', italic: '*', code: '`' }[k];
+    if (w) { const x = t || tr('ph_' + k); return put(a, b, w + x + w, a + w.length, a + w.length + x.length); }
+    if (k === 'link') { const x = t || tr('ph_link'); return put(a, b, `[${x}](https://)`, a + x.length + 3, a + x.length + 11); }
+    if (k === 'image') { const x = t || tr('ph_image'); return put(a, b, `![${x}](https://)`, a + 2, a + 2 + x.length); }
+    if (k === 'hr') { const pre = !v.slice(0, a).trim() ? '' : /\n\n$/.test(v.slice(0, a)) ? '' : /\n$/.test(v.slice(0, a)) ? '\n' : '\n\n'; return put(a, b, pre + '---\n\n', a + pre.length + 5); }
+    const s = v.lastIndexOf('\n', a - 1) + 1; let e = v.indexOf('\n', b); if (e < 0) e = v.length;
+    const L = v.slice(s, e).split('\n'), on = L.every(l => l.startsWith(k)), out = L.map((l, i) => on ? l.slice(k.length) : (k === '1. ' ? (i + 1) + '. ' : k) + (k[0] === '#' ? l.replace(/^#{1,6} /, '') : l)).join('\n');
+    put(s, e, out, s + out.length);
+  }
+  document.querySelector('.tb').addEventListener('click', e => { const b = e.target.closest('button'); if (b) edit(b.dataset.t); });
+  document.querySelector('.tb').addEventListener('mousedown', e => e.preventDefault());
+
+  function press(sel, on) { document.querySelectorAll(sel).forEach(b => b.setAttribute('aria-pressed', String(b === on))); }
+  input.addEventListener('input', () => { press('#samples button', null); changed(); });
+  $('samples').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; press('#samples button', b); input.value = SAMPLES[b.dataset.s]; input.scrollTop = 0; output.scrollTop = 0; render(); });
+  document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; press('.seg button', b); mode = b.dataset.m; render(); });
+  $('clearBtn').addEventListener('click', () => { input.value = ''; press('#samples button', null); render(); input.focus(); });
+
+  // ── Files ──
+  let name = 'document';
+  async function load(f) {
+    if (!f) return;
+    if (f.size > 5e6) { $('msg').textContent = tr('e_size', { x: (f.size / 1e6).toFixed(1) }); return; }
+    const t = await f.text();
+    if (t.includes('\0') || (t.match(/\ufffd/g) || []).length > 20) { $('msg').textContent = tr('e_bin', { x: f.name }); return; }
+    name = f.name.replace(/\.[^.]*$/, '') || 'document'; input.value = t; input.scrollTop = 0; output.scrollTop = 0; press('#samples button', null); render();
+  }
+  $('openBtn').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', e => { load(e.target.files[0]); e.target.value = ''; });
+  $('md').addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  $('md').addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); load(e.dataTransfer.files[0]); } });
+  function save(text, ext, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name + ext; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  function page() {
+    const h = output.querySelector('h1,h2,h3'), line = 'color-mix(in srgb, currentColor 25%, transparent)', soft = 'color-mix(in srgb, currentColor 8%, transparent)';
+    return `<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${esc(h ? h.textContent.trim() : name)}</title>\n<style>\n:root { color-scheme: light dark; }\nbody { max-width: 860px; margin: 32px auto; padding: 0 16px; font: 16px/1.6 system-ui, sans-serif; overflow-wrap: anywhere; }\nimg { max-width: 100%; }\npre, code { background: ${soft}; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 0.9em; }\ncode { padding: 1px 4px; }\npre { padding: 12px; overflow: auto; }\npre code { padding: 0; background: none; }\nblockquote { margin: 16px 0; padding: 0 16px; border-left: 4px solid ${line}; }\ntable { border-collapse: collapse; }\nth, td { padding: 6px 12px; border: 1px solid ${line}; }\nhr { border: 0; border-top: 2px solid ${line}; }\nli:has(> input[type=checkbox]) { list-style: none; }\n</style>\n</head>\n<body>\n${html}\n</body>\n</html>\n`;
+  }
+  $('dlHtml').addEventListener('click', () => save(page(), '.html', 'text/html'));
+  $('dlMd').addEventListener('click', () => save(input.value, '.md', 'text/markdown'));
+  $('copyHtml').addEventListener('click', e => SFTool.copy(e.currentTarget, html));
+
+  const F = '```';
+  const SAMPLES = {
+    readme: `# Campfire Timer
+
+A small **CLI** that rings when the fire needs wood.
+
+[Install](#install) · [Usage](#how-to-use) · [Changes](CHANGELOG.md)
+
+![](docs/screen.png)
+
+### Install
+
+${F}bash
+npm install -g campfire-timer
+${F}
+
+##Usage
+
+| Flag | What it does |
+|------|--------------|
+| \`-m\` | Minutes between bells |
+| \`-q\` | No sound |
+
+> [!TIP]
+> Try \`-m 20\` first.
+
+- [x] Linux
+- [ ] Windows
+`,
+    gfm: `# Trip list
+
+| Item | Count | Packed |
+|:-----|------:|:------:|
+| Tent | 1 | yes |
+| Pegs | 12 | ~~no~~ yes |
+
+## To do
+
+- [x] Buy gas
+- [ ] Check the lamp
+  - [ ] Batteries
+  - [x] Cable
+    1. USB-C
+    2. Long one
+
+Map: https://www.openstreetmap.org or www.example.com[^1]
+
+[^1]: Both turn into links on their own.
+`,
+    unsafe: `# Raw HTML test
+
+<script>alert('script')<\/script>
+
+<p align="center" style="color:red">Centred, but not red</p>
+
+<img src="x" alt="x" onerror="alert('onerror')">
+
+[Bad link](javascript:alert('link'))
+
+| Cell | Code |
+|------|------|
+| <svg onload="alert('svg')"></svg> hi | \`<b>safe</b>\` |
+
+<details><summary>Open me</summary>
+
+This part **works** on GitHub.
+
+</details>
+`,
+    clean: `# Weather notes
+
+Short notes on [clouds](#clouds) and [wind](#wind).
+
+## Clouds
+
+High thin clouds often come a day before rain.
+
+## Wind
+
+1. Look at the smoke.
+2. Look at the leaves.
+
+> Smoke that sinks can mean low pressure.
+`
+  };
+
+  // ── Start ──
+  let bar = false;
+  input.value = SAMPLES.readme;
+  if (ready()) setupPurify();
   render();
+  document.addEventListener('DOMContentLoaded', () => { SFTool.bar({ watch: '.verdict', text: tr('copy_html'), copy: () => html }); bar = true; report(ready() ? undefined : '—', ''); });
+  document.addEventListener('sfLangChanged', () => { if (html) report(); else render(); });
+  addEventListener('resize', () => { if (html) report(); });
 </script>
 
 <script src="/shared/i18n.js?v=20261223b"></script>
