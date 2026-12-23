@@ -34,107 +34,80 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* LLM GPU Cost Calculator — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    /* Main layout */
-    
-    .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 768px) { .tool-grid { grid-template-columns: 1fr; }
+    [hidden] { display: none !important; }
+    .panel { margin-bottom: 16px; padding: 14px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .panel h2 { margin-bottom: 4px; font-size: var(--fs-l); }
+    .panel h3 { margin: 14px 0 4px; font-size: var(--fs-s); }
+    .panel p, .say { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .lab { display: block; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-s); line-height: 1.35; }
+    .panel :is(input[type="text"], input[type="password"], input[type="date"], select, textarea) { width: 100%; }
+    .panel .err { margin-top: 4px; color: var(--danger); font-size: var(--fs-s); line-height: 1.4; }
+    [aria-invalid="true"] { border-color: var(--danger) !important; }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px 12px; margin-top: 10px; align-items: start; }
+    .fields .say { margin-top: 4px; }
+    .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .facts { display: grid; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+    .facts li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; color: var(--text-1); font-size: var(--fs-s); line-height: 1.5; }
+    .facts .ico { width: 18px; height: 18px; margin-top: 2px; color: var(--accent-text); }
+    .code { margin-top: 12px; }
+    .code .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .code h3 { margin: 0; }
+    .code pre { margin: 0; padding: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .plain { flex: none; padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .list { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+    .list th { padding: 4px 8px 4px 0; color: var(--text-2); font-weight: 600; text-align: left; }
+    .list td { padding: 7px 8px 7px 0; border-top: 1px solid var(--border); }
+    .list :is(td, th):last-child { padding-right: 0; text-align: right; }
+    #cp { width: 100%; margin-top: 10px; }
+    #answer { scroll-margin-top: 112px; }
+    .ans-bar :is(b, small) { white-space: normal; }
+    .panel .eg-row { margin: 12px 0 0; }
+    @media (max-width: 600px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 4px; padding-bottom: 10px; gap: 10px; align-items: center; }
+      .tool-head :is(h1, .h1) { font-size: 20px; }
+      .tool-head :is(.lang-en, .lang-ko) p { margin-top: 0; font-size: var(--fs-s); line-height: 1.35; }
+      #answer { padding-top: 10px; scroll-margin-top: 12px; }
+      .tool-bar { padding-top: 4px; }
+      .tool #plot { height: 116px; margin-top: 6px; }
+      .panel .eg-row { gap: 6px; margin-top: 10px; }
+      .eg-row button { padding: 6px 10px; }
+      .ans-bar b { font-size: 17px; }
     }
 
-    /* Card */
-    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
-    .tool .card { display: block; height: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
-    .tool .card + .card { margin-top: 12px; }
-    .card-label {
-      font-size: 12px; font-weight: 500;
-      letter-spacing: 0.08em; text-transform: uppercase;
-      color: var(--text-3); margin-bottom: 16px;
-    }
-
-    .form-group { margin-bottom: 14px; }
-    .form-group:last-child { margin-bottom: 0; }
-    .form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-
-    input[type="number"] { -moz-appearance: textfield; }
-    input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
-
-    .hint { font-size: 12px; color: var(--text-3); margin-top: 4px; line-height: 1.5; }
-
-    /* Results */
-    .total-row {
-      background: var(--surface-2);
-      border: 1px solid var(--border-2);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 16px;
-    }
-    .total-label { font-size: 12px; color: var(--text-2); margin-bottom: 4px; }
-    .total-val { font-size: 2.2rem; font-weight: 500; letter-spacing: -0.04em; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .total-unit { font-size: 14px; color: var(--text-3); margin-left: 4px; }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1px;
-      background: var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      margin-bottom: 16px;
-    }
-    .summary-cell { background: var(--surface-2); padding: 14px 16px; }
-    .summary-label { font-size: 12px; color: var(--text-3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
-    .summary-val { font-size: 1rem; font-weight: 500; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .summary-val.accent { color: var(--accent-text); }
-
-    .plan-box {
-      background: var(--success);
-      border: 1px solid var(--success);
-      border-radius: var(--radius);
-      padding: 18px;
-    }
-    .plan-box-label { font-size: 12px; font-weight: 500; color: var(--success-fg); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
-    .plan-box-title { font-size: 1rem; font-weight: 500; color: var(--text-1); margin-bottom: 4px; }
-    .plan-box-desc { font-size: 12px; color: var(--text-2); line-height: 1.5; margin-bottom: 14px; }
-
-    .btn-vultr-plan {
-      background: var(--accent-strong);
-      color: var(--accent-fg); border: none;
-      border-radius: var(--radius-s);
-      padding: 9px 18px;
-      font-size: 13px; font-weight: 500;
-      cursor: pointer; font-family: var(--font);
-      text-decoration: none; display: inline-block;
-      transition: background-color var(--t);
-    }
+    #big { display: block; font-family: var(--font-d); font-weight: 400; font-size: 25px; line-height: 1.2; }
+    #why { margin-top: 3px; }
+    #plot { height: 138px; margin-top: 8px; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); overflow: hidden; }
+    #plot svg { display: block; width: 100%; height: 100%; }
+    #plot text { fill: var(--text-1); paint-order: stroke; stroke: var(--surface-2); stroke-width: 3px; font-size: 12px; font-family: var(--font); }
+    .win { fill: var(--good); stroke: var(--text-2); }
+    .band { fill: var(--text-2); opacity: .28; }
+    .l-gpu, .l-api, .l-me { fill: none; stroke: var(--text-1); stroke-width: 3; }
+    .l-api { stroke: var(--accent-text); stroke-dasharray: 7 4; }
+    .l-me { stroke-width: 1.5; stroke-dasharray: 2 3; }
+    .dot { fill: var(--text-1); stroke: var(--surface); stroke-width: 2; }
+    .key { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 5px 0 8px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key i { display: inline-block; width: 18px; margin-right: 5px; border-top: 3px solid var(--text-1); vertical-align: middle; }
+    .key .k-api { border-top: 3px dashed var(--accent-text); }
+    .key .k-win { height: 12px; border: 1px solid var(--line); background: var(--good); }
+    .use { min-width: 64px; }
+    .low { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--success); color: var(--success-fg); font-size: 12px; font-weight: 600; }
+    .fix { margin-top: 6px; }
+    .btn-vultr-plan { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 6px 16px; border-radius: var(--radius-s); background: var(--accent-strong); color: var(--accent-fg); font-size: var(--fs-s); font-weight: 600; text-decoration: none; }
     .btn-vultr-plan:hover { background: var(--accent-hover); }
-
-    .disclaimer {
-      font-size: 12px; color: var(--text-3);
-      margin-top: 14px; line-height: 1.6;
-      padding-top: 14px; border-top: 1px solid var(--border);
-    }
-
-    /* Responsive */
-    @media (max-width: 640px) {
-
-      .summary-grid { grid-template-columns: 1fr; }
-    }
-    
-    /* form fields fill their column (the old page's generic input rule) */
-    .tool :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) { width: 100%; }
-    /* sf.css gives every input 9px 12px padding; a range track must not get it */
-    .tool input[type="range"] { padding: 0; }
+    @media (min-width: 760px) { #plot { height: 200px; } #big { font-size: 38px; } #cp { width: auto; } }
   </style>
 
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"LLM GPU Cost Calculator","description":"Compare the cost of self-hosting an LLM on a rented GPU against paying per token for an LLM API. Enter your monthly request volume and average input/output tokens to see self-hosted monthly cost, API monthly cost, break-even volume, and cost per million tokens.","url":"https://tools.stackfreeks.com/tools/llm-gpu-cost-calculator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is self-hosting an LLM cheaper than the API?","acceptedAnswer":{"@type":"Answer","text":"It depends almost entirely on volume and GPU utilization. A rented GPU costs the same whether it runs at 5 percent or 95 percent load, so self-hosting only wins once you push enough tokens through it to beat the per-token API price. At low volume the API is far cheaper because you pay nothing for idle capacity. This calculator estimates the break-even request volume for your specific token sizes, GPU price, and throughput assumptions. In practice real utilization sits around 30 to 60 percent, so the honest break-even is usually 2 to 3 times higher than a naive spreadsheet suggests."}},{"@type":"Question","name":"How much does it cost to run Llama on a GPU?","acceptedAnswer":{"@type":"Answer","text":"For a small model like Llama 3 8B, a single mid-range GPU such as an RTX 4090 (around 0.69 USD per hour rented) or an A100 40GB (around 1.29 USD per hour) can serve roughly 1500 to 3000 output tokens per second before batching limits. Running one GPU continuously for a month is about 730 hours, so the monthly floor is roughly 500 to 1500 USD per GPU depending on the card. Larger models (70B and up) need multiple GPUs or an H100, pushing the monthly cost into the thousands. Divide that fixed cost by the tokens you actually generate to get your real cost per million tokens."}},{"@type":"Question","name":"What GPU do I need for LLM inference?","acceptedAnswer":{"@type":"Answer","text":"Model size and quantization decide the GPU. An 8B model in fp16 needs about 16GB of VRAM and runs well on an RTX 4090, RTX 3090, or L40S. A 13B model wants 24GB or more. A 70B model in fp16 needs roughly 140GB, so two A100 80GB or H100 cards, or aggressive 4-bit quantization to fit on one 48GB card. For production serving you also want headroom for the KV cache, which grows with context length and batch size, so size up one tier from the bare model weights."}},{"@type":"Question","name":"LLM cost per million tokens","acceptedAnswer":{"@type":"Answer","text":"Cost per million tokens for a self-hosted GPU is the monthly GPU bill divided by the millions of tokens you generate that month. At full utilization an RTX 4090 generating 2000 tokens per second produces about 5.2 billion tokens per month, which at roughly 500 USD per month is under 0.10 USD per million tokens. At a realistic 40 percent utilization the same GPU costs about 0.24 USD per million tokens. Commercial APIs for comparable small models charge roughly 0.15 to 0.60 USD per million input and output tokens, which is why self-hosting only pays off at steady high volume."}},{"@type":"Question","name":"How do I estimate GPU hours for inference?","acceptedAnswer":{"@type":"Answer","text":"Start with total output tokens per month, which is monthly requests multiplied by average output tokens per request. Divide that by your effective token throughput, which is the GPU's raw tokens per second multiplied by your realistic utilization percentage. That gives GPU-seconds; divide by 3600 for GPU-hours. Multiply GPU-hours by the rented GPU price per hour for the compute cost. Input tokens are processed during the prefill phase and are much cheaper per token than generation, so output tokens dominate the estimate."}}]}
+  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is self-hosting an LLM cheaper than the API?", "acceptedAnswer": {"@type": "Answer", "text": "Only when the GPU stays busy. A rented GPU costs the same when it sits idle, and an API costs nothing when nobody calls it. There is a second limit: one GPU can only answer so many requests. If the break-even point is above that limit, renting more GPUs does not help, because the bill grows with the work. In that case this calculator says the API is cheaper at any volume."}}, {"@type": "Question", "name": "How much does it cost to run Llama on a GPU?", "acceptedAnswer": {"@type": "Answer", "text": "At the RunPod prices we read on 2026-12-23, one L40S all month is $795.70 and can hold Llama 3.1 8B. Llama 3.3 70B in 8-bit needs 72.7 GB for the model files alone, so it needs one H200 ($3,861.70 a month), two H100 SXM ($6,409.40) or two or more L40S. Add more copies when one cannot carry your requests."}}, {"@type": "Question", "name": "What GPU do I need for LLM inference?", "acceptedAnswer": {"@type": "Answer", "text": "Start with memory. The model files must fit with room left for running requests. Llama 3.1 8B is 16.1 GB in 16-bit and 9.1 GB in 8-bit, so it fits a 24 GB card. Llama 3.3 70B is 141.1 GB in 16-bit and 72.7 GB in 8-bit. gpt-oss-20b is 13.8 GB and gpt-oss-120b is 65.2 GB. Then check speed: more memory also lets the GPU answer more requests at the same time."}}, {"@type": "Question", "name": "LLM cost per million tokens", "acceptedAnswer": {"@type": "Answer", "text": "Divide the monthly GPU bill by the millions of tokens you really handled, input and output together. In the first example, 500,000 requests of 1,500 + 500 tokens are 1,000 million tokens, so one L40S at $795.70 costs $0.80 per million. The API in that example costs $0.20 per million. The same L40S gets cheaper per token only as you send it more work."}}, {"@type": "Question", "name": "How do I estimate GPU hours for inference?", "acceptedAnswer": {"@type": "Answer", "text": "Multiply requests by output tokens, then divide by the measured output tokens a second and by 3,600. That is the busy time at full speed. You pay for more than that: every hour the server is on, for every GPU, even when it waits. Measure the speed with your own model and request size, because it changes a lot with both."}}]}
   </script>
 
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
@@ -165,11 +138,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>LLM GPU Cost Calculator</h1>
-        <p>Compare the monthly cost of self-hosting an LLM on a rented GPU against paying per token for an API — with a break-even volume and cost per million tokens.</p>
+        <p>See when renting a GPU beats paying for an API.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">LLM GPU 비용 계산기</div>
-        <p>GPU를 빌려 LLM을 직접 호스팅하는 월 비용과 토큰당 API 비용을 비교합니다 — 손익분기 요청량과 100만 토큰당 비용까지 계산합니다.</p>
+        <p>GPU를 빌리는 게 API보다 싼 때를 보세요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -180,119 +153,70 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-  <div class="tool-grid">
-
-        <!-- Input card -->
-        <div class="card">
-          <p class="card-label" data-i18n="tool_input_label">Workload</p>
-
-          <div class="form-group">
-            <label data-i18n="tool_reqvol_lbl">Monthly request volume</label>
-            <input type="number" id="reqVol" value="500000" min="0" step="10000" oninput="recalc()" />
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label data-i18n="tool_intok_lbl">Avg input tokens</label>
-              <input type="number" id="inTok" value="1500" min="0" step="100" oninput="recalc()" />
-            </div>
-            <div class="form-group">
-              <label data-i18n="tool_outtok_lbl">Avg output tokens</label>
-              <input type="number" id="outTok" value="500" min="0" step="50" oninput="recalc()" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label data-i18n="tool_gpu_lbl">GPU type</label>
-            <select id="gpu" onchange="onGpuChange()">
-              <option value="a100_40">A100 40GB</option>
-              <option value="a100_80">A100 80GB</option>
-              <option value="h100">H100</option>
-              <option value="l40s">L40S</option>
-              <option value="rtx4090">RTX 4090</option>
-              <option value="rtx3090">RTX 3090</option>
-            </select>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label data-i18n="tool_gpuprice_lbl">GPU price ($/hr)</label>
-              <input type="number" id="gpuPrice" value="1.99" min="0" step="0.01" oninput="recalc()" />
-            </div>
-            <div class="form-group">
-              <label data-i18n="tool_thru_lbl">Throughput (tokens/sec)</label>
-              <input type="number" id="thru" value="2500" min="1" step="50" oninput="recalc()" />
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label data-i18n="tool_util_lbl">Realistic utilization (%)</label>
-            <input type="number" id="util" value="40" min="1" max="100" step="1" oninput="recalc()" />
-            <p class="hint" data-i18n="tool_util_hint">Real production utilization is usually 30–60%. A rented GPU costs the same idle or busy, so low utilization pushes cost up 2–3x versus a naive estimate.</p>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label data-i18n="tool_apiin_lbl">API price ($/1M input)</label>
-              <input type="number" id="apiIn" value="0.15" min="0" step="0.01" oninput="recalc()" />
-            </div>
-            <div class="form-group">
-              <label data-i18n="tool_apiout_lbl">API price ($/1M output)</label>
-              <input type="number" id="apiOut" value="0.60" min="0" step="0.01" oninput="recalc()" />
-            </div>
-          </div>
-
-          <p class="hint" data-i18n="tool_input_hint">GPU prices were read on RunPod and Lambda (A100 40GB) on 2026-12-23, USD before tax. Throughput is our rough figure for a 7-8B model. Replace both with your own numbers.</p>
-        </div>
-
-        <!-- Results card -->
-        <div class="card">
-          <p class="card-label" data-i18n="tool_results_label">Cost Comparison</p>
-
-          <div class="total-row">
-            <div class="total-label" data-i18n="tool_total_label">Self-hosted monthly cost</div>
-            <div>
-              <span class="total-val" id="totalVal">$0</span>
-              <span class="total-unit" data-i18n="tool_permo">/ mo</span>
-            </div>
-          </div>
-
-          <div class="summary-grid">
-            <div class="summary-cell">
-              <div class="summary-label" data-i18n="tool_sum_api">API monthly cost</div>
-              <div class="summary-val" id="sumApi">$0</div>
-            </div>
-            <div class="summary-cell">
-              <div class="summary-label" data-i18n="tool_sum_hours">GPU-hours needed / mo</div>
-              <div class="summary-val" id="sumHours">0</div>
-            </div>
-            <div class="summary-cell">
-              <div class="summary-label" data-i18n="tool_sum_selfcpm">Self-host $/1M tokens</div>
-              <div class="summary-val accent" id="sumSelfCpm">$0</div>
-            </div>
-            <div class="summary-cell">
-              <div class="summary-label" data-i18n="tool_sum_breakeven">Break-even volume</div>
-              <div class="summary-val" id="sumBreakeven">0 / mo</div>
-            </div>
-          </div>
-
-          <div class="plan-box">
-            <div class="plan-box-label" data-i18n="tool_verdict_label">Verdict</div>
-            <div class="plan-box-title" id="verdictTitle">—</div>
-            <div class="plan-box-desc" id="verdictDesc" data-i18n="tool_verdict_desc">Self-hosting wins only above the break-even volume, assuming you keep at least one GPU running 24/7 (~730 hours/month).</div>
-            <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
-            <a href="https://www.vultr.com/?ref=9907834-9J"
-               class="btn-vultr-plan"
-               rel="nofollow sponsored"
-               target="_blank"
-               data-i18n="tool_vultr_cta">Rent a Cloud GPU on Vultr →</a>
-          </div>
-
-          <p class="disclaimer" data-i18n="tool_disclaimer">Rough model. Actual cost depends on model size, quantization, batch size, context length, KV-cache pressure, and provider pricing. Output tokens dominate; input (prefill) is cheaper per token. Verify with a load test before committing to hardware.</p>
-        </div>
-
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="panel" id="answer">
+      <strong id="big" aria-live="polite">API saves $595.70 a month</strong>
+      <p id="why">API $200 · your GPU $795.70</p>
+      <div id="plot"></div>
+      <div class="key"><span><i class="k-api"></i><span data-i18n="k_api">API bill</span></span><span><i></i><span data-i18n="k_gpu">GPU bill</span></span><span><i class="k-win"></i><span data-i18n="k_win">GPU is cheaper</span></span></div>
+      <label class="lab" for="reqVol" data-i18n="l_req">Requests a month</label>
+      <input type="text" inputmode="numeric" id="reqVol" value="500,000" autocomplete="off" aria-describedby="e-reqVol">
+      <p class="err" id="e-reqVol" role="alert" hidden></p>
+      <button type="button" class="btn btn-primary" id="cp" data-i18n="cp">Copy speed test commands</button>
+      <div class="eg-row" id="eg">
+        <span data-i18n="eg">Try:</span>
+        <button type="button" data-eg="small" aria-pressed="true" data-i18n="eg_small">Small chatbot</button>
+        <button type="button" data-eg="busy" data-i18n="eg_busy">Busy app, 3 GPUs</button>
+        <button type="button" data-eg="big" data-i18n="eg_big">70B model</button>
+        <button type="button" data-eg="night" data-i18n="eg_night">Night batch job</button>
+        <button type="button" data-eg="same" data-i18n="eg_same">Same open model, hosted</button>
       </div>
+    </div>
+
+    <div class="panel">
+      <h2 data-i18n="h_why">What this means</h2>
+      <ul class="facts" id="facts"></ul>
+    </div>
+
+    <div class="panel" id="work">
+      <h2 data-i18n="h_work">Your work and your GPU</h2>
+      <div class="fields">
+        <div><label class="lab" for="inTok" data-i18n="l_in">Input tokens per request</label><input type="text" inputmode="numeric" id="inTok" value="1,500" autocomplete="off" aria-describedby="e-inTok"><p class="err" id="e-inTok" role="alert" hidden></p></div>
+        <div><label class="lab" for="outTok" data-i18n="l_out">Output tokens per request</label><input type="text" inputmode="numeric" id="outTok" value="500" autocomplete="off" aria-describedby="e-outTok"><p class="err" id="e-outTok" role="alert" hidden></p></div>
+        <div><label class="lab" for="model" data-i18n="l_model">Model you would run</label><select id="model"></select></div>
+        <div id="ownBox" hidden><label class="lab" for="ownGb" data-i18n="l_own">Size of the model files (GB)</label><input type="text" inputmode="decimal" id="ownGb" value="" autocomplete="off" aria-describedby="e-ownGb"><p class="err" id="e-ownGb" role="alert" hidden></p><label class="lab" style="margin-top:10px" for="ownMax" data-i18n="l_ownmax">Longest request it takes (tokens)</label><input type="text" inputmode="numeric" id="ownMax" value="" autocomplete="off" aria-describedby="e-ownMax s-ownMax"><p class="err" id="e-ownMax" role="alert" hidden></p><p class="say" id="s-ownMax"></p></div>
+        <div><label class="lab" for="gpu" data-i18n="l_gpu">GPU</label><select id="gpu"></select></div>
+        <div id="vramBox" hidden><label class="lab" for="vram" data-i18n="l_vram">Memory of one GPU (GB)</label><input type="text" inputmode="decimal" id="vram" value="" autocomplete="off" aria-describedby="e-vram"><p class="err" id="e-vram" role="alert" hidden></p></div>
+        <div><label class="lab" for="per" data-i18n="l_per">GPUs for one copy of the model</label><select id="per" aria-describedby="e-per s-per"><option>1</option><option>2</option><option>4</option><option>8</option></select><p class="err" id="e-per" role="alert" hidden></p><button type="button" class="plain fix" id="fix" hidden></button><p class="say" id="s-per"></p></div>
+        <div><label class="lab" for="gpuPrice" data-i18n="l_price">Price of one GPU ($ an hour)</label><input type="text" inputmode="decimal" id="gpuPrice" value="1.09" autocomplete="off" aria-describedby="e-gpuPrice s-price"><p class="err" id="e-gpuPrice" role="alert" hidden></p><p class="say" id="s-price"></p></div>
+        <div><label class="lab" for="thru" data-i18n="l_thru">Speed of one copy (output tokens a second)</label><input type="text" inputmode="decimal" id="thru" value="2693" autocomplete="off" aria-describedby="e-thru s-thru"><p class="err" id="e-thru" role="alert" hidden></p><p class="say" id="s-thru"></p></div>
+        <div><label class="lab" for="util" data-i18n="l_util">How full you keep it, on average (%)</label><input type="text" inputmode="decimal" id="util" value="40" autocomplete="off" aria-describedby="e-util s-util"><p class="err" id="e-util" role="alert" hidden></p><p class="say" id="s-util" data-i18n="s_util">40 is our starting guess, not a measured value. Users do not arrive evenly, so 100 would mean long waits.</p></div>
+        <div><label class="lab" for="hours" data-i18n="l_hours">Hours a day you rent it</label><input type="text" inputmode="decimal" id="hours" value="24" autocomplete="off" aria-describedby="e-hours s-hours"><p class="err" id="e-hours" role="alert" hidden></p><p class="say" id="s-hours" data-i18n="s_hours">Less than 24 only works if you really stop the GPU for the rest of the day.</p></div>
+      </div>
+      <h2 style="margin-top:20px" data-i18n="h_api">The API you would pay instead</h2>
+      <div class="fields">
+        <div><label class="lab" for="api" data-i18n="l_api">API</label><select id="api" aria-describedby="e-api s-api"></select><p class="err" id="e-api" role="alert" hidden></p><p class="say" id="s-api"></p></div>
+        <div class="two">
+          <div><label class="lab" for="apiIn" data-i18n="l_apiin">$ per 1M input</label><input type="text" inputmode="decimal" id="apiIn" value="0.10" autocomplete="off" aria-describedby="e-apiIn"><p class="err" id="e-apiIn" role="alert" hidden></p></div>
+          <div><label class="lab" for="apiOut" data-i18n="l_apiout">$ per 1M output</label><input type="text" inputmode="decimal" id="apiOut" value="0.50" autocomplete="off" aria-describedby="e-apiOut"><p class="err" id="e-apiOut" role="alert" hidden></p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="cmp">
+      <h2 data-i18n="h_cmp">The same work on every GPU with public tests</h2>
+      <p id="cmpSay"></p>
+      <table class="list"><thead><tr><th scope="col" data-i18n="t_set">One copy</th><th scope="col" data-i18n="t_need">GPUs to rent</th><th scope="col" data-i18n="t_mo">A month</th><th scope="col"><span class="sr-only" data-i18n="t_use">Use</span></th></tr></thead><tbody id="cmpRows"></tbody></table>
+    </div>
+
+    <div class="panel" id="test">
+      <h2 data-i18n="h_test">Measure your own speed</h2>
+      <p data-i18n="p_test">This matters more than any other number here. Rent the GPU for an hour, run these on it, and type the result above.</p>
+      <div class="code"><div class="row"><h3 data-i18n="c_cmd">For vLLM, filled in with your model and request size</h3></div><pre id="cmd" tabindex="0"></pre></div>
+      <p class="aff-note" style="margin-top:14px" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
+      <p data-i18n="p_vultr">Vultr listed one L40S at $1.671 an hour on 2026-12-23, and its plan list showed no location with one free at that moment.</p>
+      <a href="https://www.vultr.com/?ref=9907834-9J" class="btn-vultr-plan" rel="nofollow sponsored" target="_blank" data-i18n="tool_vultr_cta">See Cloud GPUs on Vultr →</a>
+    </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -314,13 +238,11 @@
   <section class="guide about-section">
     <div class="lang-en">
       <h2 class="guide-title">About this LLM GPU cost calculator</h2>
-      <p>Deciding whether to self-host an open model like Llama, Mistral, or Qwen on a rented GPU or to keep paying a commercial LLM API comes down to one question: at your request volume, which is cheaper per million tokens? A rented GPU is a fixed monthly cost — it bills the same whether it sits idle or runs flat out — while an API charges per token with zero idle cost. This LLM inference GPU cost calculator estimates both sides from your monthly request volume, average input and output tokens, GPU hourly price, assumed token throughput, and a realistic utilization percentage, then reports the break-even request volume where self-hosting starts to win.</p>
-      <p>It is aimed at backend and platform engineers sizing an inference stack, indie developers weighing a self-hosted AI coding assistant against API bills, and teams on a Vultr Cloud GPU or similar rented-GPU plan who want a defensible cost-per-million-tokens number. Every GPU $/hr and tokens-per-second value is editable because published throughput figures vary widely by model, quantization, batch size, and serving framework (vLLM, TGI, TensorRT-LLM). The default utilization of 40 percent reflects the awkward truth that most self-hosted inference GPUs run well below capacity, which is why naive spreadsheets underestimate the true cost by two to three times.</p>
+      <p>You can rent a GPU and run an open model such as Llama yourself, or pay an API for each token. The GPU bill goes up in steps, one copy of the model at a time. The API bill goes up in a straight line. This page draws both for your own volume, so you can see where the lines cross, and when they never do. Prices are ones we read ourselves, and speeds are estimated from published tests. You can replace every one of them.</p>
     </div>
     <div class="lang-ko">
       <h2 class="guide-title">LLM GPU 비용 계산기 소개</h2>
-      <p>Llama, Mistral, Qwen 같은 오픈 모델을 GPU를 빌려 직접 호스팅할지, 아니면 상용 LLM API를 계속 사용할지는 결국 하나의 질문으로 귀결됩니다. 우리 요청량에서 100만 토큰당 어느 쪽이 더 저렴한가? 빌린 GPU는 놀든 풀가동하든 동일한 고정 월 비용이고, API는 유휴 비용 없이 토큰당 과금됩니다. 이 계산기는 월 요청량, 평균 입력·출력 토큰, GPU 시간당 가격, 가정 처리량(tokens/sec), 현실적 가동률을 입력받아 양쪽 비용을 추정하고, 자체 호스팅이 유리해지는 손익분기 요청량을 알려줍니다.</p>
-      <p>추론 스택을 설계하는 백엔드·플랫폼 엔지니어, 자체 호스팅 AI 코딩 어시스턴트와 API 요금을 저울질하는 개인 개발자, Vultr Cloud GPU 등 GPU 임대 플랜에서 100만 토큰당 비용 근거가 필요한 팀에게 유용합니다. GPU $/hr와 초당 토큰 값은 모두 수정 가능합니다 — 공개된 처리량 수치는 모델, 양자화, 배치 크기, 서빙 프레임워크(vLLM, TGI, TensorRT-LLM)에 따라 크게 달라지기 때문입니다. 기본 가동률 40%는 대부분의 자체 호스팅 추론 GPU가 용량 이하로 돌아간다는 현실을 반영한 것이며, 순진한 스프레드시트가 실제 비용을 2~3배 과소평가하는 이유이기도 합니다.</p>
+      <p>GPU를 빌려 Llama 같은 공개 모델을 직접 돌릴 수도 있고, 토큰마다 API 요금을 낼 수도 있어요. GPU 요금은 모델 한 벌을 늘릴 때마다 계단처럼 오르고, API 요금은 곧은 선으로 올라요. 이 페이지는 내 요청량으로 둘을 그려서 어디서 만나는지, 끝까지 안 만나는지를 보여 줘요. 가격은 직접 읽은 값이고 속도는 공개된 시험에서 어림한 값이에요. 모두 바꿀 수 있어요.</p>
     </div>
   </section>
 
@@ -330,140 +252,166 @@
       <h2 class="guide-title">How to use this calculator</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Enter your volume</h3>
-          <div class="guide-desc">Type your monthly request count and the average input and output tokens per request.</div>
+          <h3>1. Type your volume</h3>
+          <p>Enter requests a month, then the tokens in and out of one request.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Pick a GPU</h3>
-          <div class="guide-desc">Choose A100, H100, L40S, RTX 4090, or RTX 3090. The $/hr and throughput defaults fill in automatically.</div>
+          <h3>2. Pick a model and a GPU</h3>
+          <p>The price fills in. The speed is estimated only where public tests exist. If the model does not fit the GPU, the page says so.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Tune the assumptions</h3>
-          <div class="guide-desc">Adjust GPU price, tokens/sec, utilization, and API prices to match your model and provider quotes.</div>
+          <h3>3. Pick the API</h3>
+          <p>Choose the one you would really use, or type your own price.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Read the verdict</h3>
-          <div class="guide-desc">Compare self-hosted vs API monthly cost, check the break-even volume, and see cost per million tokens.</div>
+          <h3>4. Measure, then decide</h3>
+          <p>Copy the two commands, run them on a rented GPU, and replace our speed with yours.</p>
         </div>
       </div>
     </div>
-
     <div class="lang-ko">
       <h2 class="guide-title">계산기 사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 요청량 입력</h3>
-          <div class="guide-desc">월 요청 수와 요청당 평균 입력·출력 토큰을 입력하세요.</div>
+          <h3>1. 요청량 넣기</h3>
+          <p>한 달 요청 수와 요청 하나의 입력·출력 토큰을 넣으세요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. GPU 선택</h3>
-          <div class="guide-desc">A100, H100, L40S, RTX 4090, RTX 3090 중 선택하세요. $/hr와 처리량 기본값이 자동 입력됩니다.</div>
+          <h3>2. 모델과 GPU 고르기</h3>
+          <p>가격은 채워져요. 속도는 공개된 시험이 있을 때만 어림해서 채워요. 모델이 GPU에 안 들어가면 알려 줘요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 가정값 조정</h3>
-          <div class="guide-desc">GPU 가격, tokens/sec, 가동률, API 가격을 사용 모델과 제공업체 견적에 맞게 수정하세요.</div>
+          <h3>3. API 고르기</h3>
+          <p>실제로 쓸 API를 고르거나 단가를 직접 넣으세요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 결과 확인</h3>
-          <div class="guide-desc">자체 호스팅과 API 월 비용을 비교하고, 손익분기 요청량과 100만 토큰당 비용을 확인하세요.</div>
+          <h3>4. 재 보고 정하기</h3>
+          <p>명령 두 개를 복사해 빌린 GPU에서 돌리고, 나온 속도로 바꿔 넣으세요.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- FAQ -->
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Where the numbers come from</h2>
+      <p>GPU bill = copies × GPUs per copy × price × hours. Copies = requests ÷ what one copy can carry at the fullness you set, rounded up, because you cannot rent part of a server. A month is 730 hours (365 days ÷ 12). The API bill is tokens × price.</p>
+      <h3>Prices, read on 2026-12-23, in USD before tax</h3>
+      <div class="tbl"><table>
+        <tr><th>What</th><th>Price</th><th>Page</th></tr>
+        <tr><td>L40S · A100 SXM 80 GB · H100 SXM · H200</td><td>$1.09 · $2.19 · $4.39 · $5.29 an hour</td><td><a href="https://www.runpod.io/pricing" target="_blank" rel="noopener">RunPod</a></td></tr>
+        <tr><td>RTX 4090 · RTX 3090</td><td>$0.89 · $0.50 an hour</td><td><a href="https://www.runpod.io/pricing" target="_blank" rel="noopener">RunPod</a></td></tr>
+        <tr><td>A100 40 GB</td><td>$1.99 an hour</td><td><a href="https://lambda.ai/pricing" target="_blank" rel="noopener">Lambda</a></td></tr>
+        <tr><td>gpt-6-luna · gpt-6.1-terra</td><td>$0.10 / $0.50 · $1 / $5 per 1M</td><td><a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">OpenAI</a></td></tr>
+        <tr><td>Claude Haiku 5.5 · Sonnet 5.6</td><td>$0.10 / $0.50 · $2 / $10 per 1M</td><td><a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">Anthropic</a></td></tr>
+        <tr><td>Llama 3.1 8B · 3.3 70B (both 8-bit) · gpt-oss-20b · 120b</td><td>$0.02 / $0.04 · $0.10 / $0.32 · $0.03 / $0.14 · $0.037 / $0.17 per 1M</td><td><a href="https://deepinfra.com/pricing" target="_blank" rel="noopener">DeepInfra</a></td></tr>
+      </table></div>
+      <p>Prices move. Check the page before you decide. Discounts for cached input and batch jobs are not counted, and long prompts cost more on some APIs: we switch to the long price above 100,000 input tokens for Haiku and 272,000 for the two OpenAI models.</p>
+      <h3>Speed</h3>
+      <ul>
+        <li>We fill in a speed only where NVIDIA published tests: <a href="https://nvidia.github.io/TensorRT-LLM/0.19.0rc0/performance/perf-overview.html" target="_blank" rel="noopener">Llama 3.1 8B and 70B</a> and <a href="https://nvidia.github.io/TensorRT-LLM/developer-guide/perf-overview.html" target="_blank" rel="noopener">gpt-oss</a>. Llama 3.3 70B has the same size and shape as 3.1 70B, so we use that test for it.</li>
+        <li>NVIDIA tested fixed sizes, such as 5,000 tokens in and 500 out. Yours is usually between them, so we estimate. We fit one line of math to all tests of the same model and GPU: seconds per request = a × input + b × output + c × output × (input + half the output). The last part is there because an answer keeps its tokens in GPU memory until it is done. Example: 8B in 8-bit on one L40S with 1,500 in and 500 out gives 0.186 seconds, or 2,693 tokens a second.</li>
+        <li>To see how wrong this can be, we hid each test in turn and guessed it from the others. With 8 or 9 tests the worst miss was 14%, so we show ±15%. gpt-oss, and 70B in 16-bit on two A100s, have only 5 to 7 tests. There the worst miss was 52%, so we show ±55%. Outside the tested sizes we fill in nothing.</li>
+        <li>If the cheaper side changes inside that range, the answer says it is too close and asks you to measure. The range covers only the request size. Another server program or version can differ by more.</li>
+        <li>Those tests push as hard as they can, with no care for waiting time, using NVIDIA's own server (TensorRT-LLM). In <a href="https://nvidia.github.io/TensorRT-LLM/0.19.0rc0/performance/perf-overview.html#online-serving-measurements" target="_blank" rel="noopener">the same report</a>, one H100 answered 37 requests a second at full push but took 3.3 seconds to start each answer. At 26 a second it took 0.05 seconds. That is why "how full" should stay well below 100.</li>
+      </ul>
+      <h3>Memory</h3>
+      <p>Model size is the size of the files on Hugging Face (<a href="https://huggingface.co/RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8" target="_blank" rel="noopener">8B 8-bit</a>, <a href="https://huggingface.co/RedHatAI/Llama-3.3-70B-Instruct-FP8-dynamic" target="_blank" rel="noopener">70B 8-bit</a>, <a href="https://huggingface.co/openai/gpt-oss-20b" target="_blank" rel="noopener">gpt-oss-20b</a>, <a href="https://huggingface.co/openai/gpt-oss-120b" target="_blank" rel="noopener">gpt-oss-120b</a>). We keep 10% of GPU memory back. What is left holds the running requests: 2 × layers × KV heads × head size × 2 bytes for each token.</p>
+      <h3>Longest request</h3>
+      <p>All four open models take at most 131,072 tokens in one request, input and output together (max_position_embeddings in the config.json of the pages above). gpt-6-luna and gpt-6.1-terra take 922,000 in and 128,000 out, 1,050,000 together (<a href="https://developers.openai.com/api/docs/models/gpt-6-luna" target="_blank" rel="noopener">OpenAI</a>). Claude Haiku 5.5 and Sonnet 5.6 take 1M together and write up to 128K (<a href="https://platform.claude.com/docs/en/about-claude/models/overview" target="_blank" rel="noopener">Anthropic</a>). Read on 2026-12-23. Above a limit we show no answer.</p>
+      <h3>When this is wrong</h3>
+      <ul>
+        <li>An open 8B or 70B model does not answer as well as every paid API. Compare the answers first, then the bills.</li>
+        <li>Disk, network, a spare copy for failures and the hours you spend on the server are not in the GPU bill.</li>
+        <li>When one copy uses several GPUs, they must sit in the same server. We did not check how many each seller has free.</li>
+        <li>If all your traffic comes in one hour of the day, set "how full" much lower.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>숫자의 근거</h2>
+      <p>GPU 요금 = 복사본 수 × 복사본당 GPU 수 × 가격 × 시간이에요. 복사본 수는 요청 수를 한 벌이 (정한 만큼만 채웠을 때) 처리하는 양으로 나누어 올림해요. 서버를 반만 빌릴 수는 없으니까요. 한 달은 730시간(365일 ÷ 12)이에요. API 요금은 토큰 × 단가예요.</p>
+      <h3>가격 (2026-12-23에 읽음, 세전 달러)</h3>
+      <div class="tbl"><table>
+        <tr><th>무엇</th><th>가격</th><th>페이지</th></tr>
+        <tr><td>L40S · A100 SXM 80 GB · H100 SXM · H200</td><td>시간당 $1.09 · $2.19 · $4.39 · $5.29</td><td><a href="https://www.runpod.io/pricing" target="_blank" rel="noopener">RunPod</a></td></tr>
+        <tr><td>RTX 4090 · RTX 3090</td><td>시간당 $0.89 · $0.50</td><td><a href="https://www.runpod.io/pricing" target="_blank" rel="noopener">RunPod</a></td></tr>
+        <tr><td>A100 40 GB</td><td>시간당 $1.99</td><td><a href="https://lambda.ai/pricing" target="_blank" rel="noopener">Lambda</a></td></tr>
+        <tr><td>gpt-6-luna · gpt-6.1-terra</td><td>100만 토큰당 $0.10 / $0.50 · $1 / $5</td><td><a href="https://developers.openai.com/api/docs/pricing" target="_blank" rel="noopener">OpenAI</a></td></tr>
+        <tr><td>Claude Haiku 5.5 · Sonnet 5.6</td><td>100만 토큰당 $0.10 / $0.50 · $2 / $10</td><td><a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">Anthropic</a></td></tr>
+        <tr><td>Llama 3.1 8B · 3.3 70B(둘 다 8비트) · gpt-oss-20b · 120b</td><td>100만 토큰당 $0.02 / $0.04 · $0.10 / $0.32 · $0.03 / $0.14 · $0.037 / $0.17</td><td><a href="https://deepinfra.com/pricing" target="_blank" rel="noopener">DeepInfra</a></td></tr>
+      </table></div>
+      <p>가격은 바뀌어요. 정하기 전에 그 페이지를 확인하세요. 캐시 입력과 배치 할인은 넣지 않았어요. 긴 입력은 더 비싼 API가 있어서, Haiku는 입력 100,000토큰, OpenAI 두 모델은 272,000토큰을 넘으면 긴 입력 단가로 바꿔 계산해요.</p>
+      <h3>속도</h3>
+      <ul>
+        <li>NVIDIA가 공개한 시험이 있을 때만 속도를 채워요: <a href="https://nvidia.github.io/TensorRT-LLM/0.19.0rc0/performance/perf-overview.html" target="_blank" rel="noopener">Llama 3.1 8B와 70B</a>, <a href="https://nvidia.github.io/TensorRT-LLM/developer-guide/perf-overview.html" target="_blank" rel="noopener">gpt-oss</a>. Llama 3.3 70B는 3.1 70B와 크기와 구조가 같아서 그 시험을 써요.</li>
+        <li>NVIDIA는 입력 5,000 · 출력 500처럼 정해진 크기로 쟀어요. 내 요청은 보통 그 사이라서 어림해요. 같은 모델·GPU의 시험 전부에 식 하나를 맞춰요: 요청 하나의 초 = a × 입력 + b × 출력 + c × 출력 × (입력 + 출력의 절반). 마지막 항은 답이 끝날 때까지 토큰이 GPU 메모리를 차지하기 때문에 넣었어요. 예: 8B 8비트를 L40S 한 장에서 입력 1,500 · 출력 500으로 돌리면 0.186초, 초당 2,693토큰이에요.</li>
+        <li>얼마나 틀릴 수 있는지 보려고 시험을 하나씩 숨기고 나머지로 맞혀 봤어요. 시험이 8~9개면 가장 크게 빗나간 것이 14%라서 ±15%로 적어요. gpt-oss와, A100 두 장에서 돌린 70B 16비트는 시험이 5~7개뿐이고 52%까지 빗나가서 ±55%로 적어요. 시험한 크기 밖이면 아무 값도 채우지 않아요.</li>
+        <li>그 폭 안에서 싼 쪽이 바뀌면 답은 비슷하다고 말하고 직접 재라고 해요. 이 폭은 요청 크기 때문에 생기는 오차만 담아요. 서버 프로그램이나 버전이 다르면 더 벌어질 수 있어요.</li>
+        <li>그 시험은 기다리는 시간을 보지 않고 NVIDIA의 서버(TensorRT-LLM)로 끝까지 몰아붙인 값이에요. <a href="https://nvidia.github.io/TensorRT-LLM/0.19.0rc0/performance/perf-overview.html#online-serving-measurements" target="_blank" rel="noopener">같은 보고서</a>에서 H100 한 장은 최대로 밀면 1초에 37건을 처리했지만 답이 시작되기까지 3.3초가 걸렸고, 26건에서는 0.05초였어요. 그래서 채우는 정도는 100보다 한참 낮아야 해요.</li>
+      </ul>
+      <h3>메모리</h3>
+      <p>모델 크기는 Hugging Face에 올라온 파일 크기예요(<a href="https://huggingface.co/RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8" target="_blank" rel="noopener">8B 8비트</a>, <a href="https://huggingface.co/RedHatAI/Llama-3.3-70B-Instruct-FP8-dynamic" target="_blank" rel="noopener">70B 8비트</a>, <a href="https://huggingface.co/openai/gpt-oss-20b" target="_blank" rel="noopener">gpt-oss-20b</a>, <a href="https://huggingface.co/openai/gpt-oss-120b" target="_blank" rel="noopener">gpt-oss-120b</a>). GPU 메모리의 10%는 남겨 둬요. 나머지에 처리 중인 요청이 들어가고, 토큰 하나에 2 × 층 × KV 헤드 × 헤드 크기 × 2바이트를 써요.</p>
+      <h3>한 요청의 최대 길이</h3>
+      <p>공개 모델 네 개는 한 요청에 입력과 출력을 합쳐 131,072토큰까지예요(위 페이지의 config.json에 있는 max_position_embeddings). gpt-6-luna와 gpt-6.1-terra는 입력 922,000, 출력 128,000, 합쳐서 1,050,000이에요(<a href="https://developers.openai.com/api/docs/models/gpt-6-luna" target="_blank" rel="noopener">OpenAI</a>). Claude Haiku 5.5와 Sonnet 5.6은 합쳐서 1M, 출력은 128K까지예요(<a href="https://platform.claude.com/docs/en/about-claude/models/overview" target="_blank" rel="noopener">Anthropic</a>). 2026-12-23에 읽었어요. 한도를 넘으면 답을 내지 않아요.</p>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>공개 8B·70B 모델이 모든 유료 API만큼 잘 답하지는 않아요. 답을 먼저 견주고 요금을 견주세요.</li>
+        <li>디스크, 네트워크, 고장에 대비한 여분, 서버를 돌보는 시간은 GPU 요금에 없어요.</li>
+        <li>한 벌이 GPU 여러 장을 쓰면 그 GPU들은 한 서버에 있어야 해요. 파는 곳마다 몇 장까지 비어 있는지는 확인하지 않았어요.</li>
+        <li>요청이 하루 한 시간에 몰린다면 채우는 정도를 훨씬 낮추세요.</li>
+      </ul>
+    </div>
+  </section>
+
   <section class="faq">
     <div class="lang-en">
       <h2 class="faq-title">Frequently asked questions</h2>
       <div class="faq-list">
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>Is self-hosting an LLM cheaper than the API?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">It depends almost entirely on volume and GPU utilization. A rented GPU costs the same whether it runs at 5 percent or 95 percent load, so self-hosting only wins once you push enough tokens through it to beat the per-token API price. At low volume the API is far cheaper because you pay nothing for idle capacity. This calculator estimates the break-even request volume for your specific token sizes, GPU price, and throughput assumptions. In practice real utilization sits around 30 to 60 percent, so the honest break-even is usually 2 to 3 times higher than a naive spreadsheet suggests.</div>
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>Is self-hosting an LLM cheaper than the API?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">Only when the GPU stays busy. A rented GPU costs the same when it sits idle, and an API costs nothing when nobody calls it. There is a second limit: one GPU can only answer so many requests. If the break-even point is above that limit, renting more GPUs does not help, because the bill grows with the work. In that case this calculator says the API is cheaper at any volume.</div>
         </div>
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>How much does it cost to run Llama on a GPU?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">For a small model like Llama 3 8B, a single mid-range GPU such as an RTX 4090 (around 0.69 USD per hour rented) or an A100 40GB (around 1.29 USD per hour) can serve roughly 1500 to 3000 output tokens per second before batching limits. Running one GPU continuously for a month is about 730 hours, so the monthly floor is roughly 500 to 1500 USD per GPU depending on the card. Larger models (70B and up) need multiple GPUs or an H100, pushing the monthly cost into the thousands. Divide that fixed cost by the tokens you actually generate to get your real cost per million tokens.</div>
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>How much does it cost to run Llama on a GPU?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">At the RunPod prices we read on 2026-12-23, one L40S all month is $795.70 and can hold Llama 3.1 8B. Llama 3.3 70B in 8-bit needs 72.7 GB for the model files alone, so it needs one H200 ($3,861.70 a month), two H100 SXM ($6,409.40) or two or more L40S. Add more copies when one cannot carry your requests.</div>
         </div>
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>What GPU do I need for LLM inference?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">Model size and quantization decide the GPU. An 8B model in fp16 needs about 16GB of VRAM and runs well on an RTX 4090, RTX 3090, or L40S. A 13B model wants 24GB or more. A 70B model in fp16 needs roughly 140GB, so two A100 80GB or H100 cards, or aggressive 4-bit quantization to fit on one 48GB card. For production serving you also want headroom for the KV cache, which grows with context length and batch size, so size up one tier from the bare model weights.</div>
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>What GPU do I need for LLM inference?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">Start with memory. The model files must fit with room left for running requests. Llama 3.1 8B is 16.1 GB in 16-bit and 9.1 GB in 8-bit, so it fits a 24 GB card. Llama 3.3 70B is 141.1 GB in 16-bit and 72.7 GB in 8-bit. gpt-oss-20b is 13.8 GB and gpt-oss-120b is 65.2 GB. Then check speed: more memory also lets the GPU answer more requests at the same time.</div>
         </div>
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>LLM cost per million tokens</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">Cost per million tokens for a self-hosted GPU is the monthly GPU bill divided by the millions of tokens you generate that month. At full utilization an RTX 4090 generating 2000 tokens per second produces about 5.2 billion tokens per month, which at roughly 500 USD per month is under 0.10 USD per million tokens. At a realistic 40 percent utilization the same GPU costs about 0.24 USD per million tokens. Commercial APIs for comparable small models charge roughly 0.15 to 0.60 USD per million input and output tokens, which is why self-hosting only pays off at steady high volume.</div>
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>LLM cost per million tokens</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">Divide the monthly GPU bill by the millions of tokens you really handled, input and output together. In the first example, 500,000 requests of 1,500 + 500 tokens are 1,000 million tokens, so one L40S at $795.70 costs $0.80 per million. The API in that example costs $0.20 per million. The same L40S gets cheaper per token only as you send it more work.</div>
         </div>
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>How do I estimate GPU hours for inference?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">Start with total output tokens per month, which is monthly requests multiplied by average output tokens per request. Divide that by your effective token throughput, which is the GPU's raw tokens per second multiplied by your realistic utilization percentage. That gives GPU-seconds; divide by 3600 for GPU-hours. Multiply GPU-hours by the rented GPU price per hour for the compute cost. Input tokens are processed during the prefill phase and are much cheaper per token than generation, so output tokens dominate the estimate.</div>
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>How do I estimate GPU hours for inference?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">Multiply requests by output tokens, then divide by the measured output tokens a second and by 3,600. That is the busy time at full speed. You pay for more than that: every hour the server is on, for every GPU, even when it waits. Measure the speed with your own model and request size, because it changes a lot with both.</div>
         </div>
-
       </div>
     </div>
-
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-list">
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>LLM을 직접 호스팅하는 게 API보다 저렴한가요?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">거의 전적으로 요청량과 GPU 가동률에 달려 있습니다. 빌린 GPU는 5% 부하든 95% 부하든 비용이 같으므로, 토큰당 API 가격을 이길 만큼 충분한 토큰을 처리해야만 자체 호스팅이 유리해집니다. 요청량이 적을 때는 유휴 용량에 비용을 내지 않는 API가 훨씬 저렴합니다. 이 계산기는 입력한 토큰 크기, GPU 가격, 처리량 가정에 대한 손익분기 요청량을 추정합니다. 실제 가동률은 보통 30~60% 수준이라, 솔직한 손익분기점은 순진한 계산보다 2~3배 높습니다.</div>
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>LLM을 직접 호스팅하는 게 API보다 저렴한가요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">GPU가 계속 바쁠 때만 그래요. 빌린 GPU는 놀아도 요금이 같고, API는 아무도 부르지 않으면 0원이에요. 한계가 하나 더 있어요. GPU 한 장이 처리할 수 있는 요청 수가 정해져 있어요. 손익분기점이 그보다 위라면 GPU를 더 빌려도 소용없어요. 일이 늘어나는 만큼 요금도 같이 늘기 때문이에요. 그럴 때 이 계산기는 요청이 얼마든 API가 싸다고 말해요.</div>
         </div>
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>GPU에서 Llama를 돌리는 비용은 얼마인가요?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">Llama 3 8B 같은 소형 모델은 RTX 4090(임대 시 시간당 약 0.69달러)이나 A100 40GB(시간당 약 1.29달러) 한 장으로 배치 한계 전까지 초당 약 1500~3000 출력 토큰을 처리할 수 있습니다. GPU 한 장을 한 달 내내 돌리면 약 730시간이므로, 카드에 따라 월 최소 약 500~1500달러입니다. 70B 이상 대형 모델은 GPU 여러 장이나 H100이 필요해 월 비용이 수천 달러대로 올라갑니다. 이 고정 비용을 실제 생성한 토큰 수로 나누면 100만 토큰당 실비용이 나옵니다.</div>
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>GPU에서 Llama를 돌리는 비용은 얼마인가요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">2026-12-23에 읽은 RunPod 가격으로 L40S 한 장을 한 달 내내 빌리면 $795.70이고 Llama 3.1 8B가 들어가요. Llama 3.3 70B 8비트는 모델 파일만 72.7 GB라서 H200 한 장(월 $3,861.70), H100 SXM 두 장($6,409.40), 또는 L40S 두 장 이상이 필요해요. 한 벌로 모자라면 복사본을 늘려야 해요.</div>
         </div>
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>LLM 추론에는 어떤 GPU가 필요한가요?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">모델 크기와 양자화가 GPU를 결정합니다. fp16 기준 8B 모델은 약 16GB VRAM이 필요하고 RTX 4090, RTX 3090, L40S에서 잘 돌아갑니다. 13B 모델은 24GB 이상이 필요합니다. fp16 기준 70B 모델은 약 140GB가 필요해 A100 80GB나 H100 2장, 또는 48GB 한 장에 맞추려면 공격적인 4비트 양자화가 필요합니다. 프로덕션 서빙에서는 컨텍스트 길이와 배치 크기에 따라 커지는 KV 캐시 여유분도 필요하므로 모델 가중치보다 한 단계 위 GPU를 선택하세요.</div>
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>LLM 추론에는 어떤 GPU가 필요한가요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">메모리부터 보세요. 모델 파일이 들어가고도 처리 중인 요청이 쓸 자리가 남아야 해요. Llama 3.1 8B는 16비트 16.1 GB, 8비트 9.1 GB라서 24 GB 카드에 들어가요. Llama 3.3 70B는 16비트 141.1 GB, 8비트 72.7 GB예요. gpt-oss-20b는 13.8 GB, gpt-oss-120b는 65.2 GB예요. 그다음 속도를 보세요. 메모리가 넉넉하면 한 번에 더 많은 요청을 처리해요.</div>
         </div>
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>100만 토큰당 LLM 비용은?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">자체 호스팅 GPU의 100만 토큰당 비용은 월 GPU 청구액을 그 달에 생성한 토큰 수(백만 단위)로 나눈 값입니다. 완전 가동 시 초당 2000 토큰을 생성하는 RTX 4090은 월 약 52억 토큰을 생성하며, 월 약 500달러 기준 100만 토큰당 0.10달러 미만입니다. 현실적인 40% 가동률에서는 같은 GPU가 100만 토큰당 약 0.24달러입니다. 비슷한 소형 모델의 상용 API는 100만 입력·출력 토큰당 약 0.15~0.60달러를 청구하므로, 자체 호스팅은 꾸준한 대량 처리에서만 이득입니다.</div>
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>100만 토큰당 LLM 비용은?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">한 달 GPU 요금을 실제로 처리한 토큰(입력과 출력 합계, 백만 단위)으로 나누세요. 첫 예시는 1,500 + 500토큰짜리 요청 500,000건이라 10억 토큰이고, $795.70인 L40S 한 장이면 100만 토큰당 $0.80이에요. 같은 예시의 API는 $0.20이에요. L40S는 일을 더 줄수록 토큰당 값이 내려가요.</div>
         </div>
-
         <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>추론용 GPU 시간은 어떻게 추정하나요?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">월 총 출력 토큰(월 요청 수 × 요청당 평균 출력 토큰)에서 시작하세요. 이를 실효 처리량(GPU의 초당 토큰 × 현실적 가동률)으로 나누면 GPU-초가 나오고, 3600으로 나누면 GPU-시간입니다. GPU-시간에 시간당 임대 가격을 곱하면 컴퓨팅 비용입니다. 입력 토큰은 prefill 단계에서 처리되며 생성보다 토큰당 훨씬 저렴하므로, 출력 토큰이 추정치를 좌우합니다.</div>
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>추론용 GPU 시간은 어떻게 추정하나요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">요청 수에 출력 토큰을 곱하고, 직접 잰 초당 출력 토큰과 3,600으로 나누세요. 그게 최고 속도로 일하는 시간이에요. 실제로는 그보다 많이 내요. 서버가 켜져 있는 모든 시간에, GPU마다, 기다리는 동안에도 요금이 나와요. 속도는 모델과 요청 크기에 따라 크게 달라지니 직접 재세요.</div>
         </div>
-
       </div>
     </div>
   </section>
@@ -533,7 +481,6 @@
     </div>
   </footer>
 
-<!-- Page-specific i18n -->
 <script>
 window.SF_PAGE_I18N = {
   en: {
@@ -545,30 +492,132 @@ window.SF_PAGE_I18N = {
     badge_free: "Free",
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
-    tool_input_label: "Workload",
-    tool_reqvol_lbl: "Monthly request volume",
-    tool_intok_lbl: "Avg input tokens",
-    tool_outtok_lbl: "Avg output tokens",
-    tool_gpu_lbl: "GPU type",
-    tool_gpuprice_lbl: "GPU price ($/hr)",
-    tool_thru_lbl: "Throughput (tokens/sec)",
-    tool_util_lbl: "Realistic utilization (%)",
-    tool_util_hint: "Real production utilization is usually 30–60%. A rented GPU costs the same idle or busy, so low utilization pushes cost up 2–3x versus a naive estimate.",
-    tool_apiin_lbl: "API price ($/1M input)",
-    tool_apiout_lbl: "API price ($/1M output)",
-    tool_input_hint: "GPU prices were read on RunPod and Lambda (A100 40GB) on 2026-12-23, USD before tax. Throughput is our rough figure for a 7-8B model. Replace both with your own numbers.",
-    tool_results_label: "Cost Comparison",
-    tool_total_label: "Self-hosted monthly cost",
-    tool_permo: "/ mo",
-    tool_sum_api: "API monthly cost",
-    tool_sum_hours: "GPU-hours needed / mo",
-    tool_sum_selfcpm: "Self-host $/1M tokens",
-    tool_sum_breakeven: "Break-even volume",
-    tool_verdict_label: "Verdict",
-    tool_verdict_desc: "Self-hosting wins only above the break-even volume, assuming you keep at least one GPU running 24/7 (~730 hours/month).",
-    tool_vultr_cta: "Rent a Cloud GPU on Vultr →",
-    tool_disclaimer: "Rough model. Actual cost depends on model size, quantization, batch size, context length, KV-cache pressure, and provider pricing. Output tokens dominate; input (prefill) is cheaper per token. Verify with a load test before committing to hardware.",
-    vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)"
+    vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)",
+    k_api: "API bill",
+    k_gpu: "GPU bill",
+    k_win: "GPU is cheaper",
+    l_req: "Requests a month",
+    cp: "Copy speed test commands",
+    eg: "Try:",
+    eg_small: "Small chatbot",
+    eg_busy: "Busy app, 3 GPUs",
+    eg_big: "70B model",
+    eg_night: "Night batch job",
+    eg_same: "Same open model, hosted",
+    h_why: "What this means",
+    h_work: "Your work and your GPU",
+    l_in: "Input tokens per request",
+    l_out: "Output tokens per request",
+    l_model: "Model you would run",
+    l_own: "Size of the model files (GB)",
+    s_ownmax: "Not checked yet. Look for max_position_embeddings in the model's config.json.",
+    l_ownmax: "Longest request it takes (tokens)",
+    l_gpu: "GPU",
+    l_vram: "Memory of one GPU (GB)",
+    l_per: "GPUs for one copy of the model",
+    l_price: "Price of one GPU ($ an hour)",
+    l_thru: "Speed of one copy (output tokens a second)",
+    l_util: "How full you keep it, on average (%)",
+    s_util: "40 is our starting guess, not a measured value. Users do not arrive evenly, so 100 would mean long waits.",
+    l_hours: "Hours a day you rent it",
+    s_hours: "Less than 24 only works if you really stop the GPU for the rest of the day.",
+    h_api: "The API you would pay instead",
+    l_api: "API",
+    l_apiin: "$ per 1M input",
+    l_apiout: "$ per 1M output",
+    h_cmp: "The same work on every GPU with public tests",
+    t_set: "One copy",
+    t_need: "GPUs to rent",
+    t_mo: "A month",
+    t_use: "Use",
+    h_test: "Measure your own speed",
+    p_test: "This matters more than any other number here. Rent the GPU for an hour, run these on it, and type the result above.",
+    c_cmd: "For vLLM, filled in with your model and request size",
+    p_vultr: "Vultr listed one L40S at $1.671 an hour on 2026-12-23, and its plan list showed no location with one free at that moment.",
+    tool_vultr_cta: "See Cloud GPUs on Vultr →",
+    m_own: "Another model",
+    g_own: "Another GPU",
+    a_same: "This model, hosted by DeepInfra",
+    a_own: "My own price",
+    bit8: "8-bit",
+    bit16: "16-bit",
+    b_api: "API saves {x} a month",
+    b_gpu: "Your GPU saves {x} a month",
+    b_tie: "Both cost the same",
+    b_api_span: "API saves {x} to {y} a month",
+    b_gpu_span: "Your GPU saves {x} to {y} a month",
+    b_unsure: "Too close. Measure to know",
+    b_need: "Type a measured speed",
+    b_api_min: "API saves at least {x} a month",
+    w: "API {a} · your GPU {g} ({n})",
+    bar_min: "API {a} · GPU {g} or more",
+    bar: "API {a} · GPU {g}",
+    w_span: "API {a} · your GPU {g} to {h} ({m} to {n})",
+    w_need: "API {a} · your GPU at least {g} ({n}), more if one copy is too slow",
+    ax_you: "you",
+    ax_req: "requests a month",
+    f_never: "Sending more requests will not change this. One full copy carries {k} requests a month, and that work costs {c} on the API but {g} on your GPU. More GPUs only repeat the same loss.",
+    f_never_u: "It would change only if you kept the GPU more than {u}% full.",
+    f_never_all: "Even a GPU that is 100% full would cost more than this API.",
+    f_be: "The GPU starts to win at {n} requests a month. One copy can carry up to {k}.",
+    f_win: "The GPU wins from {n} requests a month.",
+    f_gap: "Watch the step: above {k} requests you must rent another copy, and the API is cheaper again until {m}.",
+    f_gapnow: "You are just past a step. {c} copies pay off from {m} requests a month. With one copy less, the GPU wins up to {k}.",
+    f_always: "From {n} requests a month the GPU stays cheaper, even with each new copy.",
+    f_copies: "You need {c} copies, so {t} GPUs, because one copy carries {k} requests a month at {u}% full.",
+    f_idle: "The work uses {p}% of what you rent. {x} of the {g} pays for empty time.",
+    f_rate: "On average that is {r} requests a second while the GPU is on.",
+    f_cpm: "Per 1M tokens (input + output): GPU {g}, API {a}.",
+    f_free: "The API price is zero, so there is nothing to beat.",
+    f_fp8: "This GPU has no 8-bit (FP8) math. vLLM can still run this model by using 8-bit only for storage, but NVIDIA has no speed test for it, so measure.",
+    f_own_max: " We also do not know its longest request, so check that yours is allowed.",
+    f_own: "We cannot check these for your own model: the memory running requests need, and whether its attention heads divide by the number of GPUs. vLLM does not start if they do not.{l}",
+    about: "about {n}",
+    f_close: "One copy matches the API bill at {n} requests a month, but it can carry only {a} to {b}. We cannot tell if the GPU ever wins until you measure.",
+    f_unsure: "At {s} tokens a second you rent {m} ({g}). At {v} you rent {n} ({h}). Both fit the public tests and the API bill is in between, so type your measured speed.",
+    f_few: "Only {n} public tests exist for this setup, so the speed is a rough estimate, give or take {e}%. Measure your own before you decide.",
+    f_band: "The speed is our estimate from {n} NVIDIA tests of this model and GPU, give or take {e}%. The grey area in the picture is that range. Another server program can differ by more.",
+    f_need: "There is no public speed test for this model on this GPU. Without a speed we cannot say how many GPUs you need or where the break-even is.",
+    f_need_range: "NVIDIA tested this setup with {a} to {b} tokens in and {c} to {d} out, up to {t} together. Yours is outside that, so we do not guess the speed.",
+    f_need_ok: "Speed does not change the answer here: even one copy costs more than the whole API bill.",
+    e_int: "Type a whole number from {a} to {b}.",
+    e_num: "Type a number from {a} to {b}.",
+    e_gt: "Type a number above 0, up to {b}.",
+    need_thru: "No public test for this setup. Run the commands below, then type the speed.",
+    need_range: "Your request is outside the tested sizes ({a} to {b} in, {c} to {d} out, {t} together). Run the commands below, then type the speed.",
+    e_fit: "Does not fit. The model is {w} GB. {n}: {v} GB usable, with 10% kept back.",
+    e_fit_req: "The model fits, but one request of {t} tokens needs {k} GB more and only {v} GB is left.",
+    e_nofit: "Does not fit on 8 of these. Pick a GPU with more memory.",
+    e_api_all: "This API cannot do the job. {m} takes at most {l} tokens, input and output together. Lower one of them or pick another API.",
+    e_api_out: "This API cannot do the job. {m} writes at most {l} tokens in one answer. Lower the output or pick another API.",
+    e_api_in: "This API cannot do the job. {m} takes at most {l} input tokens. Lower the input or pick another API.",
+    e_ctx_out: "{m} takes at most {l} tokens in one request, input and output together. Yours is {t}. Use {x} output tokens or fewer, or pick a model with a longer limit.",
+    e_ctx_in: "{m} takes at most {l} tokens in one request, input and output together. Yours is {t}. Use {x} input tokens or fewer, split the text, or pick a model with a longer limit.",
+    fix: "Use {n} GPUs",
+    s_fit: "{w} GB model, {v} GB usable. Room for about {r} requests of your size at once.",
+    s_fit_own: "{w} GB model, {v} GB usable.",
+    s_price: "{s}, read on 2026-12-23.",
+    s_price_own: "Your own price.",
+    s_price_none: "We have no checked price. Type yours.",
+    s_thru: "Our estimate from {n} NVIDIA tests, give or take {e}%. That is {r} requests a second at full push.",
+    s_thru_few: "A rough estimate from only {n} NVIDIA tests, give or take {e}%. Type your measured speed instead.",
+    s_thru_own: "Your own number: {r} requests a second.",
+    s_thru_high: "That is {x} times our estimate from NVIDIA tests. Check that you typed output tokens a second.",
+    s_api: "Read on 2026-12-23. This is a different model, so compare its answers too.",
+    s_api_same: "Read on DeepInfra on 2026-12-23. The same open model without a server.",
+    s_api_long: "Read on 2026-12-23. Your input is long, so this is the long prompt price.",
+    s_api_own: "Your own price. We cannot check how long a request this API takes.",
+    s_api_none: "We have no checked price for this model. Type one.",
+    cmp_say: "List prices from 2026-12-23, your request size, {u}% full, {h} hours a day. Lowest cost first. A range means the speed estimate allows both, and ranges that overlap are too close to call.",
+    cmp_none: "No public test of this model covers this request size on a GPU it fits.",
+    low: "Lowest",
+    cmp_none_own: "We have no public test for this model. Measure it below.",
+    fixerr: "Fix the box marked in red",
+    cm1: "# 1. On the GPU server: start the model",
+    cm2: "# 2. In a second terminal, after \"Application startup complete\"",
+    cm3: "# 3. Type \"Output token throughput (tok/s)\" into the speed box",
+    cm_gate: "# Llama from Meta needs an approved Hugging Face account: run hf auth login first",
+    t_copy: "Copy test"
   },
   ko: {
     cat_vps_server: "VPS & 서버",
@@ -579,169 +628,450 @@ window.SF_PAGE_I18N = {
     badge_free: "무료",
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
-    tool_input_label: "워크로드",
-    tool_reqvol_lbl: "월 요청량",
-    tool_intok_lbl: "평균 입력 토큰",
-    tool_outtok_lbl: "평균 출력 토큰",
-    tool_gpu_lbl: "GPU 종류",
-    tool_gpuprice_lbl: "GPU 가격 ($/hr)",
-    tool_thru_lbl: "처리량 (tokens/sec)",
-    tool_util_lbl: "현실적 가동률 (%)",
-    tool_util_hint: "실제 프로덕션 가동률은 보통 30~60%입니다. 빌린 GPU는 놀든 바쁘든 비용이 같으므로, 낮은 가동률은 순진한 추정 대비 비용을 2~3배 높입니다.",
-    tool_apiin_lbl: "API 가격 ($/1M 입력)",
-    tool_apiout_lbl: "API 가격 ($/1M 출력)",
-    tool_input_hint: "GPU $/hr와 처리량 기본값은 수정 가능합니다 — 실제 수치는 제공업체, 모델, 양자화, 배치 크기에 따라 달라집니다.",
-    tool_results_label: "비용 비교",
-    tool_total_label: "자체 호스팅 월 비용",
-    tool_permo: "/ 월",
-    tool_sum_api: "API 월 비용",
-    tool_sum_hours: "월 필요 GPU-시간",
-    tool_sum_selfcpm: "자체 호스팅 $/1M 토큰",
-    tool_sum_breakeven: "손익분기 요청량",
-    tool_verdict_label: "결론",
-    tool_verdict_desc: "GPU 한 장을 24/7(월 약 730시간) 가동한다고 가정할 때, 손익분기 요청량을 넘어야만 자체 호스팅이 유리합니다.",
-    tool_vultr_cta: "Vultr에서 Cloud GPU 임대 →",
-    tool_disclaimer: "대략적인 모델입니다. 실제 비용은 모델 크기, 양자화, 배치 크기, 컨텍스트 길이, KV 캐시 부하, 제공업체 가격에 따라 달라집니다. 출력 토큰이 지배적이며 입력(prefill)은 토큰당 더 저렴합니다. 하드웨어 도입 전 부하 테스트로 검증하세요.",
-    vultr_sub: "최대 $300 무료 크레딧 — 30일 유효 (기간 한정 혜택)"
+    vultr_sub: "최대 $300 무료 크레딧 — 30일 유효 (기간 한정 혜택)",
+    k_api: "API 요금",
+    k_gpu: "GPU 요금",
+    k_win: "GPU가 쌈",
+    l_req: "한 달 요청 수",
+    cp: "속도 재는 명령 복사",
+    eg: "예시:",
+    eg_small: "작은 챗봇",
+    eg_busy: "바쁜 앱, GPU 3장",
+    eg_big: "70B 모델",
+    eg_night: "밤에만 도는 작업",
+    eg_same: "같은 공개 모델을 API로",
+    h_why: "무슨 뜻인가요",
+    h_work: "내 작업과 GPU",
+    l_in: "요청당 입력 토큰",
+    l_out: "요청당 출력 토큰",
+    l_model: "직접 돌릴 모델",
+    l_own: "모델 파일 크기 (GB)",
+    s_ownmax: "아직 확인하지 못했어요. 모델의 config.json에서 max_position_embeddings 값을 찾아 넣으세요.",
+    l_ownmax: "한 요청의 최대 길이 (토큰)",
+    l_gpu: "GPU",
+    l_vram: "GPU 한 장 메모리 (GB)",
+    l_per: "모델 한 벌에 쓰는 GPU 수",
+    l_price: "GPU 한 장 가격 (시간당 $)",
+    l_thru: "한 벌의 속도 (초당 출력 토큰)",
+    l_util: "평균으로 얼마나 채우나요 (%)",
+    s_util: "40은 저희가 정한 시작값이고 잰 값이 아니에요. 요청은 고르게 오지 않아서 100이면 오래 기다리게 돼요.",
+    l_hours: "하루에 빌리는 시간",
+    s_hours: "24보다 작게 넣으려면 나머지 시간에 GPU를 정말로 꺼야 해요.",
+    h_api: "대신 쓸 API",
+    l_api: "API",
+    l_apiin: "입력 100만당 $",
+    l_apiout: "출력 100만당 $",
+    h_cmp: "같은 작업을 공개 시험이 있는 GPU마다 견주면",
+    t_set: "한 벌",
+    t_need: "빌릴 GPU",
+    t_mo: "한 달",
+    t_use: "쓰기",
+    h_test: "내 속도 재기",
+    p_test: "여기 있는 어떤 숫자보다 중요해요. GPU를 한 시간 빌려 이 명령을 돌리고, 나온 값을 위에 넣으세요.",
+    c_cmd: "vLLM용, 내 모델과 요청 크기로 채웠어요",
+    p_vultr: "2026-12-23에 Vultr는 L40S 한 장을 시간당 $1.671로 올려 두었고, 그때 플랜 목록에 바로 빌릴 수 있는 지역은 없었어요.",
+    tool_vultr_cta: "Vultr Cloud GPU 보기 →",
+    m_own: "다른 모델",
+    g_own: "다른 GPU",
+    a_same: "이 모델을 DeepInfra API로",
+    a_own: "직접 넣은 단가",
+    bit8: "8비트",
+    bit16: "16비트",
+    b_api: "API가 월 {x} 싸요",
+    b_gpu: "GPU가 월 {x} 싸요",
+    b_tie: "둘의 요금이 같아요",
+    b_api_span: "API가 월 {x} ~ {y} 싸요",
+    b_gpu_span: "GPU가 월 {x} ~ {y} 싸요",
+    b_unsure: "비슷해요. 재 봐야 알아요",
+    b_need: "잰 속도를 넣어 주세요",
+    b_api_min: "API가 월 {x} 이상 싸요",
+    w: "API {a} · 내 GPU {g} ({n})",
+    bar_min: "API {a} · GPU 최소 {g}",
+    bar: "API {a} · GPU {g}",
+    w_span: "API {a} · 내 GPU {g} ~ {h} ({m} ~ {n})",
+    w_need: "API {a} · 내 GPU 최소 {g} ({n}), 한 벌로 모자라면 더 들어요",
+    ax_you: "나",
+    ax_req: "한 달 요청 수",
+    f_never: "요청이 늘어도 바뀌지 않아요. 꽉 채운 한 벌이 한 달에 {k}건을 처리하는데, 그 일은 API로 {c}, 내 GPU로 {g}예요. GPU를 늘려도 같은 손해가 되풀이돼요.",
+    f_never_u: "GPU를 {u}%보다 더 채울 수 있을 때만 뒤집혀요.",
+    f_never_all: "GPU를 100% 채워도 이 API보다 비싸요.",
+    f_be: "한 달 {n}건부터 GPU가 싸져요. 한 벌은 {k}건까지 처리해요.",
+    f_win: "한 달 {n}건부터 GPU가 싸요.",
+    f_gap: "계단을 조심하세요. {k}건을 넘으면 한 벌을 더 빌려야 해서, {m}건이 될 때까지는 다시 API가 싸요.",
+    f_gapnow: "막 계단을 넘은 자리예요. {c}벌은 한 달 {m}건부터 이득이에요. 한 벌 적을 때는 {k}건까지 GPU가 싸요.",
+    f_always: "한 달 {n}건부터는 한 벌씩 늘려도 계속 GPU가 싸요.",
+    f_copies: "{c}벌, GPU {t}장이 필요해요. {u}% 채운 한 벌이 한 달에 {k}건을 처리하기 때문이에요.",
+    f_idle: "빌린 힘의 {p}%만 써요. {g} 중 비어 있는 시간의 값이 {x}예요.",
+    f_rate: "GPU가 켜진 동안 평균 1초에 {r}건이에요.",
+    f_cpm: "100만 토큰(입력+출력)당 GPU {g}, API {a}예요.",
+    f_free: "API 단가가 0이라 이길 수 없어요.",
+    f_fp8: "이 GPU에는 8비트(FP8) 계산 장치가 없어요. vLLM은 저장만 8비트로 해서 돌릴 수 있지만, 공개된 속도 시험이 없으니 직접 재세요.",
+    f_own_max: " 한 요청의 최대 길이도 몰라요. 내 요청이 되는 크기인지 확인하세요.",
+    f_own: "직접 넣은 모델은 확인할 수 없는 것이 있어요. 처리 중인 요청이 쓸 메모리와, 어텐션 헤드 수가 GPU 수로 나누어떨어지는지예요. 나누어떨어지지 않으면 vLLM이 켜지지 않아요.{l}",
+    about: "약 {n}",
+    f_close: "한 벌의 요금은 한 달 {n}건에서 API와 같아지는데, 한 벌은 {a} ~ {b}건까지만 처리해요. GPU가 이기는 때가 있는지는 재 봐야 알아요.",
+    f_unsure: "초당 {s}토큰이면 {m} ({g}), {v}토큰이면 {n} ({h})만큼 빌려야 해요. 둘 다 공개 시험과 맞는 속도이고 API 요금이 그 사이라서, 직접 잰 속도를 넣어야 알 수 있어요.",
+    f_few: "이 구성은 공개 시험이 {n}개뿐이라 속도를 거칠게 어림했고 오차는 ±{e}%예요. 정하기 전에 직접 재세요.",
+    f_band: "속도는 같은 모델·GPU의 NVIDIA 공개 시험 {n}개에서 어림한 값이고 오차는 ±{e}%예요. 그림의 회색 자리가 그 폭이에요. 서버 프로그램이 다르면 더 벌어질 수 있어요.",
+    f_need: "이 모델을 이 GPU에서 잰 공개 시험이 없어요. 속도를 모르면 GPU가 몇 장 필요한지, 손익분기가 어디인지 말할 수 없어요.",
+    f_need_range: "NVIDIA는 이 구성을 입력 {a} ~ {b}토큰, 출력 {c} ~ {d}토큰, 합쳐서 {t}토큰까지 시험했어요. 내 크기는 그 밖이라 속도를 어림하지 않아요.",
+    f_need_ok: "여기서는 속도와 상관없이 답이 같아요. 한 벌만 빌려도 API 요금 전체보다 비싸요.",
+    e_int: "{a}부터 {b} 사이의 정수를 넣으세요.",
+    e_num: "{a}부터 {b} 사이의 숫자를 넣으세요.",
+    e_gt: "0보다 크고 {b} 이하인 숫자를 넣으세요.",
+    need_thru: "이 구성은 공개된 시험이 없어요. 아래 명령으로 재서 넣어 주세요.",
+    need_range: "내 요청은 시험한 크기(입력 {a} ~ {b}, 출력 {c} ~ {d}, 합계 {t}) 밖이에요. 아래 명령으로 재서 넣어 주세요.",
+    e_fit: "안 들어가요. 모델은 {w} GB예요. {n}: 10%를 남기고 {v} GB를 쓸 수 있어요.",
+    e_fit_req: "모델은 들어가지만 {t}토큰짜리 요청 하나에 {k} GB가 더 필요하고 {v} GB만 남아요.",
+    e_nofit: "8장으로도 안 들어가요. 메모리가 더 큰 GPU를 고르세요.",
+    e_api_all: "이 API로는 할 수 없어요. {m}: 입력과 출력을 합쳐 {l}토큰까지예요. 둘 중 하나를 줄이거나 다른 API를 고르세요.",
+    e_api_out: "이 API로는 할 수 없어요. {m}: 한 답의 출력은 {l}토큰까지예요. 출력을 줄이거나 다른 API를 고르세요.",
+    e_api_in: "이 API로는 할 수 없어요. {m}: 입력은 {l}토큰까지예요. 입력을 줄이거나 다른 API를 고르세요.",
+    e_ctx_out: "{m}: 한 요청에 입력과 출력을 합쳐 {l}토큰까지만 돼요. 지금은 {t}토큰이에요. 출력을 {x}토큰 이하로 줄이거나, 한도가 더 긴 모델을 고르세요.",
+    e_ctx_in: "{m}: 한 요청에 입력과 출력을 합쳐 {l}토큰까지만 돼요. 지금은 {t}토큰이에요. 입력을 {x}토큰 이하로 줄이거나, 글을 나누거나, 한도가 더 긴 모델을 고르세요.",
+    fix: "GPU {n}장으로",
+    s_fit: "모델 {w} GB, 쓸 수 있는 메모리 {v} GB. 내 크기의 요청이 한 번에 {r}건쯤 들어가요.",
+    s_fit_own: "모델 {w} GB, 쓸 수 있는 메모리 {v} GB.",
+    s_price: "{s}에서 2026-12-23에 읽었어요.",
+    s_price_own: "직접 넣은 가격이에요.",
+    s_price_none: "확인한 가격이 없어요. 직접 넣어 주세요.",
+    s_thru: "NVIDIA 공개 시험 {n}개에서 어림한 값, 오차 ±{e}%. 끝까지 밀 때 1초에 {r}건이에요.",
+    s_thru_few: "NVIDIA 공개 시험 {n}개뿐이라 거칠게 어림한 값, 오차 ±{e}%. 직접 잰 속도로 바꿔 주세요.",
+    s_thru_own: "직접 넣은 값: 1초에 {r}건이에요.",
+    s_thru_high: "NVIDIA 시험에서 어림한 값의 {x}배예요. 초당 출력 토큰을 넣었는지 확인하세요.",
+    s_api: "2026-12-23에 읽었어요. 다른 모델이니 답도 견줘 보세요.",
+    s_api_same: "DeepInfra에서 2026-12-23에 읽었어요. 같은 공개 모델을 서버 없이 쓰는 값이에요.",
+    s_api_long: "2026-12-23에 읽었어요. 입력이 길어서 긴 입력 단가예요.",
+    s_api_own: "직접 넣은 단가예요. 이 API가 받는 요청 길이는 확인할 수 없어요.",
+    s_api_none: "이 모델은 확인한 단가가 없어요. 직접 넣어 주세요.",
+    cmp_say: "2026-12-23 정가, 내 요청 크기, {u}% 채움, 하루 {h}시간 기준이고 싼 것부터예요. 범위로 적힌 것은 속도 어림의 오차 폭이고, 범위가 겹치면 어느 쪽이 싼지 재 봐야 알아요.",
+    cmp_none: "이 모델이 들어가는 GPU에서 이 크기의 요청을 잰 공개 시험이 없어요.",
+    low: "가장 쌈",
+    cmp_none_own: "이 모델은 공개 시험이 없어요. 아래에서 직접 재세요.",
+    fixerr: "빨간 표시 칸을 고쳐 주세요",
+    cm1: "# 1. GPU 서버에서 모델을 켜요",
+    cm2: "# 2. \"Application startup complete\"가 나오면 다른 터미널에서",
+    cm3: "# 3. \"Output token throughput (tok/s)\" 값을 속도 칸에 넣어요",
+    cm_gate: "# Meta의 Llama는 Hugging Face 승인이 필요해요. 먼저 hf auth login을 하세요",
+    t_copy: "명령 복사"
   }
 };
 </script>
-
+<script src="/shared/i18n.js?v=20261223b"></script>
+<script src="/shared/tool-ui.js?v=20261223a"></script>
 <script>
-// ─────────────────────────────────────────────────────────────────────────────
-// LLM GPU Cost Calculator — self-hosted GPU vs API cost for LLM inference
-//
-// ponytail: rough model; GPU $/hr and throughput are editable because real
-// numbers drift by provider and model.
-// ─────────────────────────────────────────────────────────────────────────────
-
-// ── Constants: GPU $/hr + output tokens/sec defaults ──────────────────────────
-// pricePerHr : on-demand USD per hour read on 2026-12-23. A100 40GB: lambda.ai/pricing.
-//              The rest: runpod.io/pricing (PCIe cards for A100 80GB and H100).
-// tokPerSec  : approximate sustained OUTPUT throughput for a ~7-8B model
-//              (fp16/int8, modest batching, vLLM-class server). Editable.
-const GPU_DEFAULTS = {
-  a100_40: { pricePerHr: 1.99, tokPerSec: 2500 },
-  a100_80: { pricePerHr: 2.09, tokPerSec: 3000 },
-  h100:    { pricePerHr: 2.89, tokPerSec: 5000 },
-  l40s:    { pricePerHr: 1.09, tokPerSec: 2000 },
-  rtx4090: { pricePerHr: 0.89, tokPerSec: 1800 },
-  rtx3090: { pricePerHr: 0.50, tokPerSec: 1200 },
+// Prices read on 2026-12-23. GPUs: runpod.io/pricing, except A100 40GB: lambda.ai/pricing. gb = memory of one card.
+const GPUS = {
+  l40s:    { n: 'L40S', gb: 48, p: 1.09, s: 'RunPod' },
+  a100:    { n: 'A100 SXM 80 GB', gb: 80, p: 2.19, s: 'RunPod' },
+  h100:    { n: 'H100 SXM 80 GB', gb: 80, p: 4.39, s: 'RunPod' },
+  h200:    { n: 'H200 141 GB', gb: 141, p: 5.29, s: 'RunPod' },
+  rtx4090: { n: 'RTX 4090', gb: 24, p: 0.89, s: 'RunPod' },
+  rtx3090: { n: 'RTX 3090', gb: 24, p: 0.5, s: 'RunPod' },
+  a100_40: { n: 'A100 40 GB', gb: 40, p: 1.99, s: 'Lambda' }
 };
+// w = size of the weight files on Hugging Face (GB). kv = bytes one token holds: 2 x layers x KV heads x head size x 2.
+// max = longest request, input + output (max_position_embeddings in config.json, read 2026-12-23).
+// api = DeepInfra $ per 1M tokens in / out, 2026-12-23. fam groups the precisions of one model.
+const MODELS = {
+  l8f8:   { n: 'Llama 3.1 8B', bit: 'bit8', fam: 'l8', w: 9.1, kv: 131072, max: 131072, hf: 'RedHatAI/Meta-Llama-3.1-8B-Instruct-FP8', api: [0.02, 0.04] },
+  l8f16:  { n: 'Llama 3.1 8B', bit: 'bit16', fam: 'l8', w: 16.1, kv: 131072, max: 131072, hf: 'meta-llama/Llama-3.1-8B-Instruct', api: [0.02, 0.04] },
+  l70f8:  { n: 'Llama 3.3 70B', bit: 'bit8', fam: 'l70', w: 72.7, kv: 327680, max: 131072, hf: 'RedHatAI/Llama-3.3-70B-Instruct-FP8-dynamic', api: [0.1, 0.32] },
+  l70f16: { n: 'Llama 3.3 70B', bit: 'bit16', fam: 'l70', w: 141.1, kv: 327680, max: 131072, hf: 'meta-llama/Llama-3.3-70B-Instruct', api: [0.1, 0.32] },
+  o20:    { n: 'gpt-oss-20b', fam: 'o20', w: 13.8, kv: 49152, max: 131072, hf: 'openai/gpt-oss-20b', api: [0.03, 0.14] },
+  o120:   { n: 'gpt-oss-120b', fam: 'o120', w: 65.2, kv: 73728, max: 131072, hf: 'openai/gpt-oss-120b', api: [0.037, 0.17] }
+};
+// lim = [longest input, longest output, both together], from the same model pages, 2026-12-23.
+// $ per 1M in / out. long = [input tokens above which the second pair applies, in, out]
+const APIS = {
+  luna:   { n: 'OpenAI gpt-6-luna', p: [0.1, 0.5], long: [272000, 0.2, 0.75], lim: [922000, 128000, 1050000] },
+  haiku:  { n: 'Claude Haiku 5.5', p: [0.1, 0.5], long: [100000, 0.5, 2.5], lim: [1000000, 128000, 1000000] },
+  terra:  { n: 'OpenAI gpt-6.1-terra', p: [1, 5], long: [272000, 2, 7.5], lim: [922000, 128000, 1050000] },
+  sonnet: { n: 'Claude Sonnet 5.6', p: [2, 10], lim: [1000000, 128000, 1000000] }
+};
+// NVIDIA TensorRT-LLM tests, 'model|gpu|GPUs per copy': [input, output, output tokens/s of the whole copy]
+const TESTS = {
+  'l8f8|h200|1': [[128,128,29526.04],[128,2048,25398.86],[128,4096,17370.8],[500,2000,21020.81],[1000,1000,17537.96],[2048,128,3794.14],[2048,2048,11968.5],[5000,500,3987.79],[20000,2000,1804.1]],
+  'l8f8|h100|1': [[128,128,28836.77],[128,2048,21109.38],[128,4096,13593.65],[500,2000,16500.69],[1000,1000,15244.78],[2048,128,3556.73],[2048,2048,9488.42],[5000,500,3559.36],[20000,2000,1401.31]],
+  'l8f8|l40s|1': [[128,128,9104.61],[128,2048,5365.81],[128,4096,3025.92],[500,2000,4273.75],[1000,1000,4054.71],[2048,128,1066.52],[2048,2048,2225.27],[5000,500,981.2],[20000,2000,327.97]],
+  'l8f16|a100|1': [[128,128,6627.27],[128,2048,5255.99],[128,4096,3453.79],[500,2000,4276.58],[1000,1000,3786.83],[2048,128,799.61],[2048,2048,2424.16],[5000,500,825.13],[20000,2000,330.04]],
+  'l70f8|h200|1': [[128,128,4020.75],[128,2048,4165.68],[128,4096,2651.75],[500,2000,3018.39],[1000,1000,2823.45],[2048,128,465.99],[2048,2048,1913.8],[5000,500,560.16],[20000,2000,279.52]],
+  'l70f8|h200|2': [[128,128,6823.01],[128,2048,8290.35],[128,4096,6526.67],[500,2000,6848.02],[1000,1000,5164.76],[2048,128,809.0],[2048,2048,4183.88],[5000,500,1025.38],[20000,2000,640.62]],
+  'l70f8|h100|2': [[128,128,6645.12],[128,2048,6169.58],[128,4096,3897.06],[500,2000,4972.57],[1000,1000,4390.53],[2048,128,772.66],[2048,2048,2898.16],[5000,500,919.73],[20000,2000,443.01]],
+  'l70f16|a100|2': [[128,128,1313.96],[128,2048,531.26],[500,2000,439.41],[1000,1000,472.94],[2048,128,148.96],[2048,2048,261.1],[5000,500,121.47]],
+  'l70f8|h200|4': [[128,128,11098.63],[128,2048,14156.0],[128,4096,10574.06],[500,2000,12452.79],[1000,1000,8911.29],[2048,128,1358.06],[2048,2048,7130.44],[5000,500,1811.55],[20000,2000,1199.68]],
+  'l70f8|h100|4': [[128,128,11127.53],[128,2048,11511.93],[128,4096,7439.41],[500,2000,9836.7],[1000,1000,7430.99],[2048,128,1302.6],[2048,2048,5480.03],[5000,500,1602.78],[20000,2000,920.19]],
+  'l70f8|l40s|4': [[128,128,1523.52],[128,2048,1942.66],[128,4096,1440.23],[500,2000,1634.72],[1000,1000,1209.25],[2048,128,177.72],[2048,2048,969.68],[5000,500,249.52],[20000,2000,162.25]],
+  'l70f16|a100|4': [[128,128,2733.48],[128,2048,2811.27],[128,4096,1976.49],[500,2000,2275.79],[1000,1000,1921.77],[2048,128,325.15],[2048,2048,1393.64],[5000,500,392.62],[20000,2000,212.08]],
+  'l70f8|h200|8': [[128,128,15355.84],[128,2048,21195.88],[128,4096,16941.52],[500,2000,17278.4],[1000,1000,13181.24],[2048,128,1983.03],[2048,2048,11142.47],[5000,500,2717.83],[20000,2000,1920.45]],
+  'l70f8|h100|8': [[128,128,14730.69],[128,2048,17061.82],[128,4096,14171.43],[500,2000,14679.33],[1000,1000,11451.16],[2048,128,1923.41],[2048,2048,8801.95],[5000,500,2457.42],[20000,2000,1512.6]],
+  'l70f8|l40s|8': [[128,128,1464.03],[128,2048,2303.31],[128,4096,2018.22],[500,2000,1971.96],[1000,1000,1333.62],[2048,128,176.16],[2048,2048,1200.16],[5000,500,259.71],[20000,2000,209.87]],
+  'l70f16|a100|8': [[128,128,4717.62],[128,2048,5241.5],[128,4096,3724.67],[500,2000,4445.37],[1000,1000,3320.41],[2048,128,542.38],[2048,2048,2553.71],[5000,500,696.34],[20000,2000,413.38]],
+  'o20|h100|1': [[1000,1000,11557],[1024,1024,11403],[1024,8192,8617],[8192,1024,3366],[32768,1024,785]],
+  'o20|h200|1': [[1000,1000,13858],[1024,1024,13890],[1024,8192,12743],[8192,1024,4015],[32768,1024,915]],
+  'o120|h200|1': [[1000,1000,6868],[1024,1024,6798],[1024,8192,3543],[8192,1024,1828],[32768,1024,519]]
+};
+// Seconds of GPU one request takes = (a x input + b x output + c x output x (input + output / 2)) / 1e6.
+// The c part: a running answer holds its tokens in GPU memory until it is done. a, b, c >= 0, least squares on the relative error over TESTS.
+// Leave one test out and guess it from the rest: worst miss 14% with 8 or 9 tests, 52% with 5 to 7. Refit when TESTS changes.
+const FIT = {
+  'l8f8|h200|1': [13.22857, 16.69382, 0.01852648],
+  'l8f8|h100|1': [13.0043, 16.44204, 0.02592895],
+  'l8f8|l40s|1': [38.40339, 46.54546, 0.1197455],
+  'l8f16|a100|1': [61.34917, 66.02622, 0.1009446],
+  'l70f8|h200|1': [109.4931, 114.129, 0.1086914],
+  'l70f8|h200|2': [68.71874, 71.73071, 0.03648309],
+  'l70f8|h100|2': [63.52907, 72.42395, 0.07343829],
+  'l70f16|a100|2': [224.5514, 344.2684, 1.137116],
+  'l70f8|h200|4': [40.08323, 45.97101, 0.01875888],
+  'l70f8|h100|4': [39.25682, 46.30138, 0.03313068],
+  'l70f8|l40s|4': [298.1587, 337.9045, 0.1386308],
+  'l70f16|a100|4': [159.6806, 181.8776, 0.1371689],
+  'l70f8|h200|8': [27.8487, 35.00694, 0.009773117],
+  'l70f8|h100|8': [28.26739, 36.75009, 0.01593094],
+  'l70f8|l40s|8': [321.171, 348.32, 0.05728997],
+  'l70f16|a100|8': [97.01306, 106.5679, 0.06584918],
+  'o20|h100|1': [20.68652, 45.20128, 0.01333072],
+  'o20|h200|1': [21.73692, 38.40787, 0.007292821],
+  'o120|h200|1': [14.94597, 68.57967, 0.04136679]
+};
+const EG = {
+  small: { reqVol: 5e5, inTok: 1500, outTok: 500, model: 'l8f8', gpu: 'l40s', per: 1, util: 40, hours: 24, api: 'luna' },
+  busy:  { reqVol: 14e6, inTok: 1500, outTok: 500, model: 'l8f8', gpu: 'l40s', per: 1, util: 40, hours: 24, api: 'terra' },
+  big:   { reqVol: 2e6, inTok: 1500, outTok: 500, model: 'l70f8', gpu: 'h100', per: 2, util: 40, hours: 24, api: 'terra' },
+  night: { reqVol: 1e6, inTok: 4000, outTok: 400, model: 'l8f8', gpu: 'l40s', per: 1, util: 80, hours: 8, api: 'luna' },
+  same:  { reqVol: 5e6, inTok: 1500, outTok: 500, model: 'l70f8', gpu: 'h200', per: 1, util: 40, hours: 24, api: 'same' }
+};
+const $ = id => document.getElementById(id);
+const T = (k, v) => sfT(k).replace(/\{(\w+)\}/g, (m, n) => v && n in v ? v[n] : m);
+const int = v => Math.round(v).toLocaleString('en-US');
+const down = v => int(Math.floor(v * (1 + 1e-12)));
+const up = v => int(Math.ceil(v * (1 - 1e-12)));
+const usd = x => { const v = Math.round(x * 100) / 100; return x > 0 && v < 0.01 ? '<$0.01' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: v % 1 && v < 1e5 ? 2 : 0, maximumFractionDigits: v < 1e5 ? 2 : 0 }); };
+const whole = v => v < 10 ? usd(v) : '$' + int(v);
+const rate = v => v >= 100 ? int(v) : v >= 0.01 ? String(+v.toPrecision(3)) : '<0.01';
+let typedSpeed = false, typedPrice = false, cmdText = '';
 
-// Hours in an average month if one GPU runs continuously (24 * 365 / 12).
-const HOURS_PER_MONTH = 730;
+function read(id, min, max, whole, above) {
+  const raw = $(id).value.trim(), ok = /^(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?$/.test(raw) && /\d/.test(raw);
+  const v = ok ? Number(raw.replace(/,/g, '')) : NaN, good = v >= min && v <= max && (!whole || v % 1 === 0) && (!above || v > 0);
+  say(id, good ? '' : T(above ? 'e_gt' : whole ? 'e_int' : 'e_num', { a: int(min), b: int(max) }));
+  return good ? v : null;
+}
+function say(id, msg) { $('e-' + id).textContent = msg; $('e-' + id).hidden = !msg; $(id).setAttribute('aria-invalid', String(!!msg)); }
 
-const $ = (id) => document.getElementById(id);
+// Speed of one copy from the public tests, or { out: true } when the request is outside the sizes NVIDIA tested.
+function estimate(key, i, o) {
+  const d = TESTS[key], f = FIT[key]; if (!d) return null;
+  const col = k => d.map(t => t[k]), r = { a: Math.min(...col(0)), b: Math.max(...col(0)), c: Math.min(...col(1)), d: Math.max(...col(1)), t: Math.max(...d.map(t => t[0] + t[1])) };
+  if (i < r.a || i > r.b || o < r.c || o > r.d || i + o > r.t) return { out: true, r };
+  return { s: o * 1e6 / (f[0] * i + f[1] * o + f[2] * o * (i + o / 2)), n: d.length, few: d.length < 8, e: d.length < 8 ? 0.55 : 0.15 };
+}
+const copiesFor = (req, cap) => Math.max(1, Math.ceil(req / cap - 1e-9));
+const modelName = m => MODELS[m].n + (MODELS[m].bit ? ', ' + T(MODELS[m].bit) : '');
 
-function onGpuChange() {
-  const d = GPU_DEFAULTS[$('gpu').value];
-  $('gpuPrice').value = d.pricePerHr;
-  $('thru').value = d.tokPerSec;
-  recalc();
+function fillLists() {
+  const put = (id, list) => { const was = $(id).value; $(id).replaceChildren(...list.map(([v, n]) => new Option(n, v))); if (was) $(id).value = was; };
+  put('model', Object.keys(MODELS).map(k => [k, modelName(k)]).concat([['own', T('m_own')]]));
+  put('gpu', Object.keys(GPUS).map(k => [k, GPUS[k].n]).concat([['own', T('g_own')]]));
+  put('api', Object.keys(APIS).map(k => [k, APIS[k].n]).concat([['same', T('a_same')], ['own', T('a_own')]]));
 }
 
-function fmtMoney(v) {
-  if (!isFinite(v)) return '—';
-  if (v >= 1000) return '$' + Math.round(v).toLocaleString('en-US');
-  if (v >= 1) return '$' + v.toFixed(2);
-  return '$' + v.toFixed(3);
+function money(copyCost, perReq, cap, n) { return { gpu: copyCost * copiesFor(n, cap), api: perReq * n }; }
+
+function draw(c) {
+  const box = $('plot'), W = box.clientWidth, H = box.clientHeight, top = 18, bot = 20, w = W - 2;
+  const X = Math.max(c.req * 1.5, c.cap ? c.cap * 1.25 : 0, c.be && c.be <= c.cap ? c.be * 1.5 : 0);
+  const at = n => c.cap ? money(c.copy, c.perReq, c.cap, n) : { gpu: c.copy, api: c.perReq * n };
+  const Y = Math.max(c.lo ? money(c.copy, 0, c.lo, X).gpu : c.copy, at(X).api) * 1.08, x = n => n / X * w, y = v => top + (H - top - bot) * (1 - v / Y);
+  // Bill line for one copy carrying `cap` requests, as steps, or as a slope when there are too many steps to see
+  const line = cap => {
+    const n = cap ? Math.ceil(X / cap - 1e-9) : 1, p = [];
+    if (n > 60) return [[0, y(c.copy)], [w, y(c.copy * n)]];
+    for (let i = 1; i <= n; i++) p.push([x((i - 1) * (cap || X)), y(c.copy * i)], [x(Math.min(X, i * (cap || X))), y(c.copy * i)]);
+    return p;
+  };
+  const str = p => 'M' + p.map(q => q.join(' ')).join('L'), path = str(line(c.cap));
+  const band = c.lo < c.hi ? `<path class="band" d="${str(line(c.lo).concat(line(c.hi).reverse()))}Z"/>` : '';
+  // Shade only where the GPU wins even at the slow end of the estimate
+  let win = '';
+  const steps = c.lo ? Math.ceil(X / c.lo - 1e-9) : 0;
+  if (steps > 60 && c.perReq * c.lo > c.copy) win = `<rect class="win" width="${w}" height="${H - bot}"/>`;
+  for (let i = 1; i <= steps && steps <= 60; i++) {
+    const a = x((i - 1) * c.lo), b = x(Math.min(X, i * c.lo)), from = c.perReq ? x(c.copy * i / c.perReq) : Infinity;
+    if (from < b) win += `<rect class="win" x="${Math.max(a, from)}" y="0" width="${b - Math.max(a, from)}" height="${H - bot}"/>`;
+  }
+  const me = x(c.req), m = at(c.req), right = me > W * 0.6;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${$('big').textContent}. ${$('why').textContent}">${win}${band}` +
+    `<path class="l-me" d="M${me} 0V${H - bot}"/><path class="l-gpu" d="${path}"/><path class="l-api" d="M0 ${y(0)}L${w} ${y(c.perReq * X)}"/>` +
+    `<circle class="dot" cx="${me}" cy="${y(m.gpu)}" r="5"/><circle class="dot" cx="${me}" cy="${y(m.api)}" r="5"/>` +
+    `<text x="${me + (right ? -6 : 6)}" y="13" text-anchor="${right ? 'end' : 'start'}">${T('ax_you')}: ${int(c.req)}</text>` +
+    `<text x="6" y="${H - 6}">0</text><text x="${W - 8}" y="${H - 6}" text-anchor="end">${int(X)} ${T('ax_req')}</text></svg>`;
 }
 
-function fmtInt(v) {
-  if (!isFinite(v)) return '—';
-  return Math.round(v).toLocaleString('en-US');
+function clearAll(msg) {
+  $('big').textContent = '—'; $('why').textContent = msg; $('plot').innerHTML = ''; $('facts').innerHTML = ''; $('cmd').textContent = cmdText = '';
+  $('cp').disabled = true; $('cmpSay').textContent = msg; $('cmpRows').innerHTML = '';
+  SFTool.set(T('fixerr'), '—', false);
+}
+
+function compare(i, o, req, util, hours, fam) {
+  const rows = [];
+  Object.keys(TESTS).forEach(k => {
+    const [m, g, per] = k.split('|'), t = estimate(k, i, o);
+    if (!t || t.out || MODELS[m].fam !== fam || GPUS[g].gb * per * 0.9 - MODELS[m].w < MODELS[m].kv * (i + o) / 1e9) return;
+    const cap = t.s / o * util / 100 * hours * 3600 * 365 / 12, one = per * GPUS[g].p * hours * 365 / 12, n = [1 + t.e, 1, 1 - t.e].map(f => copiesFor(req, cap * f));
+    rows.push({ m, g, per, n: n.map(v => v * per), cost: n.map(v => v * one) });
+  });
+  rows.sort((a, b) => a.cost[1] - b.cost[1]);
+  const span = (v, f) => v[0] === v[2] ? f(v[0]) : f(v[0]) + ' – ' + f(v[2]), sure = rows.length > 1 && rows.slice(1).every(r => r.cost[0] > rows[0].cost[2]);
+  $('cmpSay').textContent = rows.length ? T('cmp_say', { u: util, h: hours }) : T(fam ? 'cmp_none' : 'cmp_none_own');
+  $('cmpRows').innerHTML = rows.map((r, k) => `<tr><td>${r.per} × ${GPUS[r.g].n}${MODELS[r.m].bit ? ', ' + T(MODELS[r.m].bit) : ''}</td><td>${span(r.n, int)}</td><td>${span(r.cost, r.cost[0] === r.cost[2] ? usd : whole)}${k || !sure ? '' : ` <span class="low">${T('low')}</span>`}</td>` +
+    `<td><button type="button" class="plain use" data-m="${r.m}" data-g="${r.g}" data-p="${r.per}">${T('t_use')}</button></td></tr>`).join('');
 }
 
 function recalc() {
-  // ── Inputs ──
-  const reqVol  = Math.max(0, parseFloat($('reqVol').value)  || 0);
-  const inTok   = Math.max(0, parseFloat($('inTok').value)   || 0);
-  const outTok  = Math.max(0, parseFloat($('outTok').value)  || 0);
-  const gpuHr   = Math.max(0, parseFloat($('gpuPrice').value) || 0);
-  const thru    = Math.max(1, parseFloat($('thru').value)    || 1);
-  const utilPct = Math.min(100, Math.max(1, parseFloat($('util').value) || 1));
-  const apiIn   = Math.max(0, parseFloat($('apiIn').value)   || 0);
-  const apiOut  = Math.max(0, parseFloat($('apiOut').value)  || 0);
-
-  const util = utilPct / 100;
-
-  // ── Self-hosted GPU cost ──
-  // Effective throughput accounts for real-world idle time / poor batching.
-  const effThroughput = thru * util;                        // tokens/sec actually delivered
-  const totalOutputTokens = reqVol * outTok;                // output tokens generated per month
-  const gpuSeconds = totalOutputTokens / effThroughput;     // seconds of GPU time needed
-  const gpuHoursNeeded = gpuSeconds / 3600;                 // -> GPU-hours
-
-  // You can't fractionally rent a production server: assume at least one GPU
-  // runs 24/7, so the billed hours are max(needed, 730).
-  const billedHours = Math.max(gpuHoursNeeded, HOURS_PER_MONTH);
-  const selfHostCost = billedHours * gpuHr;
-
-  // ── API cost ──
-  // per-request cost = input side + output side, priced per 1M tokens
-  const apiCostPerReq = (inTok / 1e6) * apiIn + (outTok / 1e6) * apiOut;
-  const apiCost = reqVol * apiCostPerReq;
-
-  // ── Cost per 1M tokens (self-host) ──
-  // total tokens billed = input + output; GPU bill / millions of tokens
-  const totalTokens = reqVol * (inTok + outTok);
-  const selfCostPerM = totalTokens > 0 ? (selfHostCost / (totalTokens / 1e6)) : Infinity;
-
-  // ── Break-even volume ──
-  // Below capacity of one GPU the self-host bill is flat at 730h * $/hr, while
-  // the API bill scales linearly with volume. They cross where:
-  //   apiCostPerReq * N = 730 * gpuHr
-  const flatSelfHost = HOURS_PER_MONTH * gpuHr;
-  // Past one GPU's capacity both bills grow with volume. If the GPU time for one request
-  // already costs as much as the API call, no volume ever makes self-hosting cheaper.
-  const gpuCostPerReq = outTok / effThroughput / 3600 * gpuHr;
-  const breakEvenVol = apiCostPerReq > gpuCostPerReq ? (flatSelfHost / apiCostPerReq) : Infinity;
-
-  // ── Render ──
-  $('totalVal').textContent   = fmtMoney(selfHostCost);
-  $('sumApi').textContent     = fmtMoney(apiCost);
-  $('sumHours').textContent   = fmtInt(gpuHoursNeeded) + ' h';
-  $('sumSelfCpm').textContent = fmtMoney(selfCostPerM);
-  const lang = (window.sfLang && sfLang.current === 'ko') ? 'ko' : 'en';
-  $('sumBreakeven').textContent = !isFinite(breakEvenVol) ? (lang === 'ko' ? '없음' : 'Never') : fmtInt(breakEvenVol) + (lang === 'ko' ? ' / 월' : ' / mo');
-
-  // ── Verdict ──
-  let verdict;
-  if (reqVol === 0) {
-    verdict = lang === 'ko' ? '요청량을 입력하세요' : 'Enter a request volume';
-  } else if (selfHostCost < apiCost) {
-    const save = apiCost - selfHostCost;
-    verdict = lang === 'ko'
-      ? '자체 호스팅 우세 — 월 약 ' + fmtMoney(save) + ' 절감'
-      : 'Self-hosting wins — saves ~' + fmtMoney(save) + '/mo';
-  } else if (!isFinite(breakEvenVol)) {
-    verdict = lang === 'ko'
-      ? 'API 우세 — 요청 한 건의 GPU 비용이 API보다 비싸서, 요청이 늘어도 뒤집히지 않습니다'
-      : 'API wins at any volume — the GPU time for one request costs more than the API call';
-  } else {
-    const save = selfHostCost - apiCost;
-    verdict = lang === 'ko'
-      ? 'API 우세 — ' + fmtInt(breakEvenVol) + ' req/mo 이상에서 자체 호스팅이 유리 (월 약 ' + fmtMoney(save) + ' 차이)'
-      : 'API wins — self-host above ' + fmtInt(breakEvenVol) + ' req/mo (gap ~' + fmtMoney(save) + '/mo)';
+  const mk = $('model').value, gk = $('gpu').value, ak = $('api').value, per = +$('per').value, model = MODELS[mk], card = GPUS[gk];
+  $('ownBox').hidden = !!model; $('vramBox').hidden = !!card;
+  const req = read('reqVol', 1, 1e12, true), i = read('inTok', 1, 2e6, true), o = read('outTok', 1, 2e6, true);
+  const w = model ? model.w : read('ownGb', 0, 5000, false, true), gb = card ? card.gb : read('vram', 0, 2000, false, true);
+  let top = model ? model.max : null, topOk = true;
+  $('s-ownMax').textContent = '';
+  if (!model) {
+    if ($('ownMax').value.trim()) { top = read('ownMax', 1, 1e8, true); topOk = top !== null; } else { say('ownMax', ''); $('s-ownMax').textContent = T('s_ownmax'); }
   }
-  $('verdictTitle').textContent = verdict;
+  // Longer than the model can read: no server setting makes this run
+  if (top && i !== null && o !== null && i + o > top) {
+    const id = i >= o ? 'inTok' : 'outTok', other = i >= o ? o : i;
+    topOk = false; say(id, T(id === 'inTok' ? 'e_ctx_in' : 'e_ctx_out', { m: model ? model.n : T('m_own'), l: int(top), t: int(i + o), x: int(Math.max(1, top - other)) }));
+  }
+  const util = read('util', 1, 100), hours = read('hours', 0, 24, false, true);
+
+  // Prices follow the lists until the user types one
+  if (!typedPrice) $('gpuPrice').value = card ? card.p.toFixed(2) : '';
+  $('s-price').textContent = typedPrice ? T('s_price_own') : card ? T('s_price', { s: card.s }) : T('s_price_none');
+  const pair = ak === 'same' ? model && model.api : APIS[ak] && (APIS[ak].long && i > APIS[ak].long[0] ? APIS[ak].long.slice(1) : APIS[ak].p);
+  if (ak !== 'own') { $('apiIn').value = pair ? pair[0].toFixed(pair[0] % 0.01 > 1e-9 && pair[0] < 0.1 ? 3 : 2).replace(/^(0\.\d\d)0$/, '$1') : ''; $('apiOut').value = pair ? pair[1].toFixed(2) : ''; }
+  $('s-api').textContent = T(ak === 'own' ? 's_api_own' : ak === 'same' ? (pair ? 's_api_same' : 's_api_none') : APIS[ak].long && i > APIS[ak].long[0] ? 's_api_long' : 's_api');
+  const lim = APIS[ak] && APIS[ak].lim, over = !lim || i === null || o === null ? -1 : [i > lim[0], o > lim[1], i + o > lim[2]].indexOf(true);
+  say('api', over < 0 ? '' : T(['e_api_in', 'e_api_out', 'e_api_all'][over], { m: APIS[ak].n, l: int(lim[over]) }));
+  const price = read('gpuPrice', 0, 1000, false, true), pin = read('apiIn', 0, 1e4), pout = read('apiOut', 0, 1e4);
+
+  // Does it fit?
+  say('per', ''); $('fix').hidden = true; $('s-per').textContent = '';
+  let fits = w !== null && gb !== null && i !== null && o !== null;
+  if (fits && topOk) {
+    const need = model ? model.kv * (i + o) / 1e9 : 0, room = n => gb * n * 0.9 - w, name = n => n + ' × ' + (card ? card.n : 'GPU'), g1 = v => String(+v.toFixed(1));
+    if (room(per) <= 0 || room(per) < need) {
+      fits = false;
+      const ok = [1, 2, 4, 8].find(n => room(n) > 0 && room(n) >= need);
+      say('per', (room(per) <= 0 ? T('e_fit', { w: g1(w), n: name(per), v: g1(gb * per * 0.9) }) : T('e_fit_req', { t: int(i + o), k: g1(need), v: g1(room(per)) })) + (ok ? '' : ' ' + T('e_nofit')));
+      if (ok) { $('fix').hidden = false; $('fix').textContent = T('fix', { n: ok }); $('fix').dataset.n = ok; }
+    } else $('s-per').textContent = T(model ? 's_fit' : 's_fit_own', { w: g1(w), v: g1(gb * per * 0.9), r: model ? down(room(per) * 1e9 / (model.kv * (i + o))) : '' });
+  }
+
+  // Speed: typed by the user, or estimated from the public tests, or unknown
+  const found = i !== null && o !== null ? estimate([mk, gk, per].join('|'), i, o) : null, est = !typedSpeed && found && !found.out ? found : null;
+  const range = !typedSpeed && found && found.out ? { a: int(found.r.a), b: int(found.r.b), c: int(found.r.c), d: int(found.r.d), t: int(found.r.t) } : null;
+  if (!typedSpeed) $('thru').value = est ? String(+est.s.toFixed(est.s < 100 ? 1 : 0)) : '';
+  let speed = null; $('s-thru').textContent = '';
+  if (est) { say('thru', ''); speed = est.s; $('s-thru').textContent = T(est.few ? 's_thru_few' : 's_thru', { n: est.n, e: Math.round(est.e * 100), r: rate(speed / o) }); }
+  else if (typedSpeed) { speed = read('thru', 0, 1e7, false, true); if (speed && o) $('s-thru').textContent = T('s_thru_own', { r: rate(speed / o) }) + (found && !found.out && speed > 2 * found.s ? ' ' + T('s_thru_high', { x: rate(speed / found.s) }) : ''); }
+  else { say('thru', ''); $('s-thru').textContent = range ? T('need_range', range) : T('need_thru'); }
+  const badSpeed = typedSpeed && speed === null;
+
+  if ([req, i, o, w, gb, util, hours, price, pin, pout].includes(null) || !fits || !topOk || over >= 0 || badSpeed) {
+    if (!topOk && !typedSpeed) $('s-thru').textContent = '';
+    const first = [...document.querySelectorAll('.err:not([hidden])')].find(e => e.offsetParent);
+    return clearAll(first ? first.textContent : T('fixerr'));
+  }
+  compare(i, o, req, util, hours, model && model.fam);
+
+  const month = hours * 365 / 12, copy = per * price * month, perReq = (i * pin + o * pout) / 1e6, api = req * perReq;
+  const conc = Math.max(1, Math.min(100, model ? Math.floor((gb * per * 0.9 - w) * 1e9 / (model.kv * (i + o))) : 32)), hf = model ? model.hf : 'your-name/your-model';
+  cmdText = [T('cm1')].concat(hf.startsWith('meta-llama') ? [T('cm_gate')] : [], `vllm serve ${hf} --tensor-parallel-size ${per} --max-model-len ${Math.min(top || Infinity, Math.ceil((i + o + 64) / 256) * 256)}`, '', T('cm2'),
+    `vllm bench serve --model ${hf} --dataset-name random --random-input-len ${Math.max(1, i)} --random-output-len ${o} --ignore-eos --num-prompts ${conc * 10} --max-concurrency ${conc}`, '', T('cm3')).join('\n') + '\n';
+  $('cmd').textContent = cmdText; $('cp').disabled = false;
+
+  let bill = usd(copy);
+  const facts = [], gname = (n) => int(n) + ' × ' + (card ? card.n : 'GPU'), c = { req, copy, perReq, cap: null, lo: null, hi: null, be: perReq ? copy / perReq : null };
+  if (speed === null) {
+    const sure = copy > api;
+    $('big').textContent = sure ? T('b_api_min', { x: usd(copy - api) }) : T('b_need');
+    $('why').textContent = T('w_need', { a: usd(api), g: usd(copy), n: gname(per) });
+    facts.push(range ? T('f_need_range', range) : T('f_need')); if (sure) facts.push(T('f_need_ok'));
+  } else {
+    const full = speed / o * 3600 * month, cap = c.cap = full * util / 100, copies = copiesFor(req, cap), gpu = copies * copy, diff = Math.abs(gpu - api), e = est ? est.e : 0;
+    c.lo = cap * (1 - e); c.hi = cap * (1 + e);
+    const most = copiesFor(req, c.lo), least = copiesFor(req, c.hi), gMost = most * copy, gLeast = least * copy;
+    const unsure = est && gLeast <= api && gMost >= api && gLeast < gMost;  // the winner changes inside the error of the estimate
+    // Counts that rest on the estimate are shown as 'about', with two digits
+    const cut = v => { if (!est) return down(v); const p = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(v, 1))) - 1); return T('about', { n: int(Math.round(v / p) * p) }); };
+    const k = cut(cap), be = c.be, v1 = copies * be;
+    $('big').textContent = unsure ? T('b_unsure') : diff < 0.005 ? T('b_tie') : least < most ? T(gpu < api ? 'b_gpu_span' : 'b_api_span', { x: whole(gpu < api ? api - gMost : gLeast - api), y: whole(gpu < api ? api - gLeast : gMost - api) }) : T(gpu < api ? 'b_gpu' : 'b_api', { x: usd(diff) });
+    $('why').textContent = least < most ? T('w_span', { a: usd(api), g: usd(gLeast), h: usd(gMost), m: int(least * per), n: gname(most * per) }) : T('w', { a: usd(api), g: usd(gpu), n: gname(copies * per) });
+    bill = least < most ? whole(gLeast) + ' – ' + whole(gMost) : usd(gpu);
+    if (est) facts.push(T(est.few ? 'f_few' : 'f_band', { n: est.n, e: Math.round(est.e * 100) }));
+    // Copy number n is cheaper than the API from n x be up to n x cap. It never is when be > cap.
+    if (!perReq) facts.push(T('f_free'));
+    else if (unsure) facts.push(T('f_unsure', { s: int(speed * (1 + e)), m: gname(least * per), g: usd(gLeast), v: int(speed * (1 - e)), n: gname(most * per), h: usd(gMost) }));
+    else if (est && be > c.lo && be < c.hi) facts.push(T('f_close', { n: up(be), a: int(c.lo), b: int(c.hi) }));
+    else if (be >= cap) {
+      const u = be / full * 100;
+      facts.push(T('f_never', { k, c: usd(cap * perReq), g: usd(copy) }), u < 100 ? T('f_never_u', { u: up(u) }) : T('f_never_all'));
+    } else {
+      const calm = Math.max(1, Math.ceil(be / (cap - be) - 1e-9)), gap = n => (n + 1) * be > n * cap;  // from copy `calm` on there is no gap left
+      if (gpu >= api && copies === 1) facts.push(T('f_be', { n: up(be), k }));
+      else if (gpu >= api) facts.push(T('f_gapnow', { c: int(copies), m: up(v1), k: cut((copies - 1) * cap) }));
+      else facts.push(T('f_win', { n: up(copies > 1 && !gap(copies - 1) ? calm * be : v1) }));
+      if (gap(copies)) facts.push(T('f_gap', { k: cut(copies * cap), m: up((copies + 1) * be) }));
+      if (calm > 1) facts.push(T('f_always', { n: up(calm * be) }));
+    }
+    if (copies > 1 && !unsure) facts.push(T('f_copies', { c: int(copies), t: int(copies * per), k, u: util }));
+    const used = req / (full * copies);
+    if (!unsure) facts.push(T('f_idle', { p: used < 0.01 ? '<1' : Math.round(used * 100), x: usd(gpu * (1 - used)), g: usd(gpu) }));
+    facts.push(T('f_rate', { r: rate(req / (month * 3600)) }));
+    if (!unsure) facts.push(T('f_cpm', { g: usd(gpu / (req * (i + o)) * 1e6), a: usd(api / (req * (i + o)) * 1e6) }));
+  }
+  if (!model) facts.push(T('f_own', { l: top ? '' : T('f_own_max') }));
+  if (model && model.bit === 'bit8' && ['a100', 'a100_40', 'rtx3090'].includes(gk)) facts.push(T('f_fp8'));
+  $('facts').innerHTML = facts.map(f => `<li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-info"/></svg><span>${f.replace(/</g, '&lt;')}</span></li>`).join('');
+  draw(c);
+  SFTool.set(T(speed === null ? 'bar_min' : 'bar', { a: usd(api), g: bill }), $('big').textContent, true);
 }
 
-// FAQ accordion
-function toggleFaq(btn) {
-  btn.closest('.faq-item').classList.toggle('open');
+function load(name) {
+  const e = EG[name]; typedSpeed = typedPrice = false;
+  Object.keys(e).forEach(k => { $(k).value = typeof e[k] === 'number' && !['per', 'util', 'hours'].includes(k) ? int(e[k]) : e[k]; });
+  press(name); recalc();
 }
+function press(name) { document.querySelectorAll('#eg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.eg === name))); }
 
-// Re-render verdict text on language switch
-document.addEventListener('sfLangChanged', recalc);
-
-// Init
-onGpuChange();
+$('eg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) load(b.dataset.eg); });
+document.querySelector('main').addEventListener('input', e => {
+  const id = e.target.id; press('');
+  if (id === 'thru') typedSpeed = true;
+  if (id === 'gpuPrice') typedPrice = true;
+  if (id === 'apiIn' || id === 'apiOut') $('api').value = 'own';
+  if (['model', 'gpu', 'per'].includes(id)) typedSpeed = false;
+  if (id === 'gpu') typedPrice = false;
+  recalc();
+});
+$('fix').addEventListener('click', () => { $('per').value = $('fix').dataset.n; typedSpeed = false; press(''); recalc(); });
+$('cmpRows').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('model').value = b.dataset.m; $('gpu').value = b.dataset.g; $('per').value = b.dataset.p; typedSpeed = typedPrice = false; press(''); recalc();
+  $('answer').scrollIntoView({ block: 'start' });
+});
+$('cp').addEventListener('click', () => SFTool.copy($('cp'), cmdText));
+document.addEventListener('DOMContentLoaded', () => {
+  SFTool.bar({ watch: '#big', text: T('t_copy'), copy: () => cmdText });
+  fillLists(); load('small');
+  let w = 0; new ResizeObserver(() => { if ($('plot').clientWidth !== w) { w = $('plot').clientWidth; recalc(); } }).observe($('plot'));
+});
+document.addEventListener('sfLangChanged', () => { fillLists(); recalc(); const b = document.querySelector('.ans-bar .btn'); if (b) b.textContent = T('t_copy'); });
+function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
 </script>
-
-<!-- 10. i18n -->
-<script src="/shared/i18n.js?v=20261223b"></script>
-  <script src="/shared/card.js?v=20261209d" defer></script>
+<script src="/shared/card.js?v=20261209d" defer></script>
 </body>
 </html>

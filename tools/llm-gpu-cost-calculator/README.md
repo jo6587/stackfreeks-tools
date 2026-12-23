@@ -2,26 +2,32 @@
 
 > Live: https://tools.stackfreeks.com/tools/llm-gpu-cost-calculator/
 
-Self-hosted GPU vs. LLM API cost comparison for inference. Enter your monthly request
-volume and token sizes to see self-hosted monthly cost, API monthly cost, break-even
-volume, and cost per million tokens.
+See when renting a GPU beats paying for an LLM API, and when it never does.
 
 ## Features
 
-- Self-hosted GPU cost from request volume, output tokens, GPU $/hr, throughput, and utilization
-- API cost from editable $/1M input and $/1M output pricing
-- Break-even request volume and a plain-language verdict
-- Self-host cost per 1M tokens
-- 6 GPU presets (A100 40GB/80GB, H100, L40S, RTX 4090, RTX 3090) with editable $/hr and tokens/sec
-- EN / KO bilingual UI
-- Transparent, commented formulas
+- Draws the stepped GPU bill (one more copy at a time) against the API line, and shades where the GPU wins
+- Counts how many copies and GPUs the volume needs, and how much of the bill pays for idle time
+- Says so when the API stays cheaper at any volume
+- Checks that the model files and one request fit in GPU memory
+- Gives no answer when a request is longer than the model or the API accepts
+- Estimates the speed from NVIDIA's public tests of the same model and GPU, shows the error (±15%, or ±55% with fewer than 8 tests), and asks for a measured speed outside the tested sizes
+- Says "too close" when the cheaper side changes inside that error
+- Copies `vllm serve` + `vllm bench serve` commands for the chosen model and request size
+- Prices come from official pages, with the date read shown (last read 2026-12-23)
+- EN / KO
 
 ## Formulas
 
-- GPU-hours needed = (requests × output tokens) / (throughput × utilization × 3600)
-- Self-hosted cost = max(GPU-hours needed, 730) × GPU $/hr  _(assumes one GPU runs 24/7)_
-- API cost = requests × (input/1M × $in + output/1M × $out)
-- Break-even volume = (730 × GPU $/hr) / API cost per request
+- GPU seconds per request = a x input + b x output + c x output x (input + output / 2), with a, b, c >= 0 fitted per model and GPU (`FIT`)
+- Copies = ceil(requests / (requests per second of one copy x fullness x seconds rented))
+- GPU bill = copies x GPUs per copy x $/hr x hours a day x 365 / 12
+- API bill = requests x (input tokens x $in + output tokens x $out) / 1M
+- Break-even = bill of one copy / API price of one request, valid only below what that copy can carry
+
+## Updating prices and speeds
+
+Edit `GPUS`, `MODELS`, `APIS` and `TESTS` in `index.html`, refit `FIT` when `TESTS` changes (non-negative least squares on the relative error), the source table and FAQ, and the dates.
 
 ## Tech Stack
 
