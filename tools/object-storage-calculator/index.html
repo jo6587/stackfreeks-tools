@@ -27,49 +27,88 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
-    /* Object Storage Cost Calculator — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
-    .tool-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
-    .card-label { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
-    .form-group { margin-bottom: 20px; }
-    .form-group:last-child { margin-bottom: 0; }
-    .field-label { display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 8px; }
-    .label-value { font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; margin-bottom: 8px; padding: 0; border: 0; }
-    input[type="number"] { width: 100%; font-variant-numeric: tabular-nums; }
-
-    .results-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-    .results-header { padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
-    .results-title { font-size: 15px; font-weight: 600; }
-    .provider-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 12px; align-items: center; padding: 14px 20px; border-bottom: 1px solid var(--border); transition: background-color var(--t); }
-    .provider-row:last-child { border-bottom: none; }
-    .provider-row:hover { background: var(--surface-2); }
-    .provider-row.vultr-row { background: var(--accent-soft); }
-    .provider-name-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .provider-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .provider-name { font-size: 14px; font-weight: 600; color: var(--text-1); }
-    a.provider-name:hover { color: var(--accent-text) !important; }
-    .provider-note { font-size: 13px; color: var(--text-3); margin-top: 1px; }
-    .provider-cost { font-size: 13px; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .provider-total { font-size: 17px; font-weight: 650; color: var(--text-1); text-align: right; font-variant-numeric: tabular-nums; min-width: 80px; white-space: nowrap; }
-    .provider-badge { min-width: 76px; text-align: right; }
-    .badge-best, .badge-vultr { display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 8px; }
-    .badge-best { color: var(--success-fg); background: var(--success); }
-    .badge-vultr { color: var(--accent-text); background: var(--accent-soft); border: 1px solid var(--accent-soft-2); }
-
-    @media (max-width: 768px) {
-      .tool-grid { grid-template-columns: 1fr; }
-      .provider-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 12px 16px; }
-      .provider-cost, .provider-badge { display: none; }
+    /* Object Storage Cost Calculator: tool-specific only; the shell lives in /shared/sf.css */
+    /* One colour per provider, the same in the bars' map and its key */
+    .tool { --p-r2: var(--orange); --p-s3: var(--butter); --p-do: var(--water); --p-b2: #b5423a; /* content-color */ --p-wasabi: #4f9a5b; /* content-color */ --p-vultr: #7d68c4; /* content-color */ padding-bottom: 8px; }
+    .tool > .card { display: block; padding: 18px; }
+    .tool > .card:hover { transform: none; }
+    .tool > .card + .card { margin-top: 16px; }
+    .tool h2 { margin-bottom: 6px; font-size: var(--fs-l); }
+    .calc { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 12px 28px; align-items: start; }
+    .calc > * { min-width: 0; }
+    .out { grid-column: 2; grid-row: 1 / 3; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+    .two:has(.error-text:not(:empty)) { align-items: start; }
+    .f { min-width: 0; }
+    .f label { display: block; margin-bottom: 4px; font-size: var(--fs-s); }
+    .f :is(input, select) { width: 100%; font-variant-numeric: tabular-nums; }
+    .f input[aria-invalid="true"] { border-color: var(--danger); }
+    .f .error-text { margin-top: 4px; font-size: var(--fs-s); }
+    .f .error-text:empty { display: none; }
+    .more { display: grid; gap: 10px; }
+    .hint { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .ans-l { color: var(--text-2); font-size: var(--fs-s); }
+    .ans-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #ans { font-family: var(--font-d); font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .ans-r .btn { flex: none; }
+    #sub { margin: 4px 0 8px; font-size: var(--fs-s); line-height: 1.5; }
+    /* Bars: length = monthly cost, split into storage, download and requests */
+    .bars { list-style: none; }
+    .bars li { display: grid; grid-template-columns: 128px minmax(0, 1fr) max(78px, var(--num, 0px)); gap: 2px 10px; align-items: center; padding: 4px 0; font-size: var(--fs-s); }
+    .bars a { overflow: hidden; color: var(--text-1); text-decoration: underline; text-decoration-color: var(--border-2); text-underline-offset: 3px; text-overflow: ellipsis; white-space: nowrap; }
+    .bars .bar { display: flex; height: 18px; }
+    .bars .bar i { height: 100%; border-block: 2px solid var(--line); }
+    .bars .bar i:first-child { border-left: 2px solid var(--line); border-radius: 4px 0 0 4px; }
+    .bars .bar i:last-child { border-right: 2px solid var(--line); border-radius: 0 4px 4px 0; }
+    .bars .bar i:only-child { border-radius: 4px; }
+    .c-st { background: var(--butter); } .c-eg { background: var(--orange); } .c-rq { background: var(--water); }
+    .bars b { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+    .bars small { grid-column: 1 / -1; margin-top: -4px; color: var(--danger); font-size: var(--fs-xs); }
+    .bars li.no .bar { opacity: 0.45; }
+    .bars li.best b { color: var(--good-fg); }
+    .key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key span { display: inline-flex; align-items: center; gap: 5px; }
+    .key i { width: 12px; height: 12px; border: 1px solid var(--camp-ink); border-radius: 3px; }
+    .r2 { margin-top: 12px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 8px; font-size: var(--fs-s); line-height: 1.5; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; margin-top: 8px; border: 2px solid var(--line); border-radius: 8px; }
+    .seg button { padding: 4px 8px; border: 0; background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .seg button + button { border-left: 1px solid var(--line); }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    #map { display: block; overflow: visible; width: 100%; margin-top: 10px; }
+    #map text { fill: var(--text-2); font-family: var(--font); font-size: 13px; }
+    .tbl { overflow-x: auto; }
+    #tab { width: 100%; border-collapse: collapse; font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+    #tab :is(th, td) { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); text-align: right; vertical-align: top; }
+    #tab :is(th, td):first-child { text-align: left; white-space: nowrap; }
+    #tab :is(th, td):last-child { min-width: 190px; padding-right: 0; text-align: left; color: var(--text-2); }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+    @media (max-width: 760px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 8px; padding-bottom: 10px; }
+      .tool-head .tool-head-text :is(h1, .h1) { font-size: 25px; line-height: 1.15; }
+      .tool > .card { padding: 12px; }
+      .calc { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 10px; }
+      .out { grid-column: 1; grid-row: auto; }
+      .eg-row { flex-wrap: nowrap; margin-bottom: 8px; overflow-x: auto; }
+      .eg-row button { flex: none; }
+      #ans { font-size: 28px; }
+      /* Phone table: name, then the four amounts, then the note, so the total is never cut off */
+      #tab tr { display: grid; grid-template-columns: repeat(4, minmax(var(--num, 0px), 1fr)); column-gap: 3px; min-width: calc(4 * var(--num, 0px) + 9px); padding: 8px 0; border-bottom: 1px solid var(--border); }
+      #tab :is(th, td) { min-width: 0; padding: 0 0 2px; border: 0; }
+      #tab :is(th, td):first-child, #tab :is(th, td):last-child { grid-column: 1 / -1; min-width: 0; }
+      #tab td:first-child { font-weight: 700; }
+      #tab th:is(:first-child, :last-child) { display: none; }
+      .bars li { grid-template-columns: 104px minmax(0, 1fr) max(66px, var(--num, 0px)); gap: 2px 8px; }
     }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Object Storage Cost Calculator","description":"Compare monthly object storage costs for AWS S3, Backblaze B2, Cloudflare R2, Vultr, Wasabi and DigitalOcean Spaces. Find the cheapest plan.","url":"https://tools.stackfreeks.com/tools/object-storage-calculator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is egress in object storage pricing?","acceptedAnswer":{"@type":"Answer","text":"Egress (data transfer out) is the fee charged when users download files from your bucket to the internet. AWS S3 gives the first 100 GB per month free and then charges $0.09/GB, so sending out 1 TB (1,024 GB) costs about $83/mo in egress alone. Cloudflare R2 charges no egress, and Wasabi charges none as long as monthly egress stays within your stored volume."}},{"@type":"Question","name":"Is Cloudflare R2 really free for egress?","acceptedAnswer":{"@type":"Answer","text":"Yes — R2 egress to the public internet is always free. You pay only for storage ($0.015/GB/month, first 10 GB free) and API requests (Class A writes at $4.50/million, Class B reads at $0.36/million). For assets served through Cloudflare CDN, R2 is one of the most cost-efficient choices available."}},{"@type":"Question","name":"When should I choose Vultr Object Storage?","acceptedAnswer":{"@type":"Answer","text":"Vultr Object Storage fits when you already run workloads on Vultr VPS instances, since the data stays with one provider. The Standard tier is $18/month and includes 1,000 GB of storage and 1,000 GB of outbound transfer; extra storage is $0.018/GB and extra transfer $0.01/GB. Its S3-compatible API works with existing S3 SDKs."}},{"@type":"Question","name":"When does Backblaze B2 beat AWS S3?","acceptedAnswer":{"@type":"Answer","text":"Mostly for storage-heavy workloads. B2 charges $6.95/TB ($0.00695/GB), about 3.3× less than S3 Standard's $0.023/GB. Egress is free up to 3× your average monthly storage, then $0.01/GB; Backblaze also lists CDN and compute partners through which egress beyond that is free."}},{"@type":"Question","name":"Does Wasabi really charge zero for egress?","acceptedAnswer":{"@type":"Answer","text":"Wasabi charges no egress fees as long as your monthly egress does not exceed your active stored volume. It publishes no per-GB overage price; instead it says it may limit or suspend service for accounts that regularly exceed this. Pay-as-you-go storage is $7.99/TB/month with a 1 TB monthly minimum, a 90-day minimum storage duration and a 4 KB minimum billable object size."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is egress in object storage pricing?","acceptedAnswer":{"@type":"Answer","text":"Egress is data that leaves the storage, such as people downloading your files. This page calls it downloads. AWS S3 gives the first 100 GB a month free and then charges $0.09 a GB, so 1,000 GB costs $81. Cloudflare R2 charges nothing for it."}},{"@type":"Question","name":"Is Cloudflare R2 really free for egress?","acceptedAnswer":{"@type":"Answer","text":"Yes, R2 has no fee for downloads. You pay for storage above 10 GB and for requests: $4.50 a million writes after the first million, and $0.36 a million reads after the first 10 million. Storage is $0.015 a GB now and $0.0185 from 2027-01-01 for new subscriptions, from 2027-03-15 for older ones."}},{"@type":"Question","name":"When should I choose Vultr Object Storage?","acceptedAnswer":{"@type":"Answer","text":"When your servers already run at Vultr and you want one bill, or when you have very many requests, because its price page lists no request fee. The Standard tier is $18 a month with 1,000 GB stored and 1,000 GB downloaded. For a small bucket, B2 or R2 is cheaper."}},{"@type":"Question","name":"When does Backblaze B2 beat AWS S3?","acceptedAnswer":{"@type":"Answer","text":"For most sizes. B2 storage is $0.00695 a GB against $0.023, and downloads are free up to three times what you store. The exception is a tiny bucket: S3 gives the first 100 GB of downloads free, so 5 GB stored and 80 GB downloaded costs less there. S3 also has things B2 does not: many regions, storage classes, and free traffic to other AWS services in the same region."}},{"@type":"Question","name":"Does Wasabi really charge zero for egress?","acceptedAnswer":{"@type":"Answer","text":"Yes, as long as you download no more in a month than you store. Wasabi may limit or suspend accounts that go over this often, so this page does not rank it in that case. It also bills at least 1 TB ($7.99) a month, at least 90 days per file, and at least 4 KB per file."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -99,11 +138,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Object Storage Cost Calculator</h1>
-        <p>Compare monthly costs across AWS S3, Backblaze B2, Cloudflare R2, Vultr Object Storage, Wasabi, and DigitalOcean Spaces — based on your actual usage.</p>
+        <p>See which provider costs you least, and why.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">오브젝트 스토리지 비용 계산기</div>
-        <p>AWS S3, Backblaze B2, Cloudflare R2, Vultr, Wasabi, DigitalOcean Spaces의 월간 비용을 실제 사용량 기준으로 즉시 비교합니다.</p>
+        <p>어디가 가장 싼지, 왜 그런지 봐요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -114,42 +153,59 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-        <div class="tool-grid">
-
-          <!-- Inputs -->
-          <div class="card-box">
-            <p class="card-label" data-i18n="input_label">Your Usage</p>
-
-            <div class="form-group">
-              <div class="field-label">
-                <span data-i18n="storage_label">Storage</span>
-                <span class="label-value" id="storageDisplay">100 GB</span>
-              </div>
-              <input type="range" id="storageSlider" min="1" max="10000" value="100" step="1" oninput="syncStorage('slider')">
-              <input type="number" id="storageNum" min="1" max="999999" value="100" placeholder="GB" oninput="syncStorage('num')">
-            </div>
-
-            <div class="form-group">
-              <div class="field-label">
-                <span data-i18n="egress_label">Monthly Egress</span>
-                <span class="label-value" id="egressDisplay">50 GB</span>
-              </div>
-              <input type="range" id="egressSlider" min="0" max="10000" value="50" step="1" oninput="syncEgress('slider')">
-              <input type="number" id="egressNum" min="0" max="999999" value="50" placeholder="GB" oninput="syncEgress('num')">
-            </div>
-          </div>
-
-          <!-- Results -->
-          <div class="results-card">
-            <div class="results-header">
-              <span class="results-title" data-i18n="results_label">Monthly Cost Comparison</span>
-            </div>
-            <p class="aff-note" style="margin:0;padding:12px 20px 4px" data-i18n="aff_note_vultr">The Vultr link is an affiliate link. We may earn a commission if you sign up, at no extra cost to you.</p>
-            <div id="providerList"></div>
-          </div>
-
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card" id="calc">
+      <div class="eg-row" id="eg" role="group" aria-label="Examples" data-i18n-aria="x_eg">
+        <button type="button" data-e="backup" aria-pressed="true" data-i18n="g_backup">Backups</button>
+        <button type="button" data-e="site" aria-pressed="false" data-i18n="g_site">Website</button>
+        <button type="button" data-e="video" aria-pressed="false" data-i18n="g_video">Video</button>
+        <button type="button" data-e="tiny" aria-pressed="false" data-i18n="g_tiny">Tiny files</button>
+        <button type="button" data-e="logs" aria-pressed="false" data-i18n="g_logs">Short-lived logs</button>
+      </div>
+      <div class="calc">
+        <div class="two">
+          <div class="f"><label for="storageNum" data-i18n="f_st">Stored (GB)</label><input id="storageNum" inputmode="decimal" autocomplete="off" value="500" aria-describedby="e-storageNum"><p class="error-text" id="e-storageNum" role="alert"></p></div>
+          <div class="f"><label for="egressNum" data-i18n="f_eg">Downloads a month (GB)</label><input id="egressNum" inputmode="decimal" autocomplete="off" value="50" aria-describedby="e-egressNum"><p class="error-text" id="e-egressNum" role="alert"></p></div>
         </div>
+        <div class="out">
+          <p class="ans-l" data-i18n="l_best">Cheapest for this use</p>
+          <div class="ans-r"><p id="ans" role="status"></p><button class="btn btn-primary" type="button" id="copyTab" data-i18n="b_copy">Copy table</button></div>
+          <p id="sub"></p>
+          <ul class="bars" id="bars"></ul>
+          <p class="key"><span><i class="c-st"></i><span data-i18n="k_st">Storage</span></span><span><i class="c-eg"></i><span data-i18n="k_eg">Downloads</span></span><span><i class="c-rq"></i><span data-i18n="k_rq">Requests</span></span></p>
+          <p class="aff-note" data-i18n="aff_note_vultr">The Vultr link is an affiliate link. We may earn a commission if you sign up, at no extra cost to you.</p>
+          <div class="r2">
+            <p id="r2note"></p>
+            <div class="seg" id="r2seg" role="group" aria-label="R2 price" data-i18n-aria="x_r2">
+              <button type="button" data-r="old" aria-pressed="true" data-i18n="r_old">R2 at $0.015</button>
+              <button type="button" data-r="new" aria-pressed="false" data-i18n="r_new">R2 at $0.0185</button>
+            </div>
+          </div>
+        </div>
+        <div class="more">
+          <div class="two">
+            <div class="f"><label for="putNum" data-i18n="f_put">Uploads a month</label><input id="putNum" inputmode="numeric" autocomplete="off" value="1000" aria-describedby="e-putNum"><p class="error-text" id="e-putNum" role="alert"></p></div>
+            <div class="f"><label for="getNum" data-i18n="f_get">Reads a month</label><input id="getNum" inputmode="numeric" autocomplete="off" value="1000" aria-describedby="e-getNum"><p class="error-text" id="e-getNum" role="alert"></p></div>
+          </div>
+          <div class="f"><label for="life" data-i18n="f_life">A file is deleted after</label><select id="life"><option value="90" data-i18n="o_90">90 days or more</option><option value="60" data-i18n="o_60">60 days</option><option value="30" data-i18n="o_30">30 days</option><option value="7" data-i18n="o_7">7 days</option><option value="1" data-i18n="o_1">1 day</option></select></div>
+          <p class="hint" data-i18n="h_in">For 1 TB type 1000, or 1024 if your bill counts that way, as AWS and Wasabi do. Count each file you upload or open as one; a large file sent in parts counts once per part. The last box matters for Wasabi, which bills every file for at least 90 days.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="t_map">Who is cheapest at other sizes</h2>
+      <p class="hint" data-i18n="h_map">Each colour is the cheapest provider at that point, with your requests, file life and R2 price. The ring is you.</p>
+      <svg id="map" role="img"></svg>
+      <p class="key" id="mapKey"></p>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="t_tab">The numbers</h2>
+      <div class="tbl" tabindex="0" role="region" aria-label="Cost table" data-i18n-aria="t_tab"><table id="tab"></table></div>
+      <div class="acts"><button class="btn btn-secondary" type="button" id="dlCsv" data-i18n="b_csv">Download CSV</button></div>
+      <p class="hint" data-i18n="h_tab">Copy table pastes into Excel, Google Sheets or Notion as cells. US dollars a month, before tax. Prices read on 2026-12-23.</p>
+    </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -169,174 +225,147 @@
 
   <!-- How to use -->
   <section class="guide">
-        <div class="lang-en">
-          <h2 class="guide-title">How to use</h2>
-          <div class="guide-grid">
-            <div class="guide-card">
-              <h3>1. Set storage amount</h3>
-              <p>Drag the slider or type the total GB you plan to store each month.</p>
-            </div>
-            <div class="guide-card">
-              <h3>2. Set monthly egress</h3>
-              <p>Enter how much data users will download from your buckets per month.</p>
-            </div>
-            <div class="guide-card">
-              <h3>3. Compare providers</h3>
-              <p>Results rank from cheapest to most expensive and update instantly.</p>
-            </div>
-            <div class="guide-card">
-              <h3>4. Choose your plan</h3>
-              <p>Click any provider name to open their pricing page and sign up.</p>
-            </div>
-          </div>
-        </div>
-        <div class="lang-ko">
-          <h2 class="guide-title">사용 방법</h2>
-          <div class="guide-grid">
-            <div class="guide-card">
-              <h3>1. 스토리지 용량 설정</h3>
-              <p>슬라이더를 조절하거나 월간 저장할 GB를 직접 입력합니다.</p>
-            </div>
-            <div class="guide-card">
-              <h3>2. 월 이그레스 설정</h3>
-              <p>사용자가 매월 버킷에서 다운로드할 데이터 양을 입력합니다.</p>
-            </div>
-            <div class="guide-card">
-              <h3>3. 제공사 비교</h3>
-              <p>가장 저렴한 순서로 즉시 결과가 업데이트됩니다.</p>
-            </div>
-            <div class="guide-card">
-              <h3>4. 플랜 선택</h3>
-              <p>제공사 이름을 클릭해 요금 페이지를 방문하고 가입하세요.</p>
-            </div>
-          </div>
-        </div>
+  <div class="lang-en">
+    <h2 class="guide-title">How to Use</h2>
+    <div class="guide-grid">
+      <div class="guide-card">
+        <h3>1. Enter what you store</h3>
+        <p>Type the GB you keep on average over the month and the GB people download.</p>
+      </div>
+      <div class="guide-card">
+        <h3>2. Add requests</h3>
+        <p>With many small files, requests can cost more than storage. Try the Tiny files example.</p>
+      </div>
+      <div class="guide-card">
+        <h3>3. Read the bars</h3>
+        <p>Yellow is storage, orange is downloads, blue is requests. You see at once which part makes a provider expensive.</p>
+      </div>
+      <div class="guide-card">
+        <h3>4. Take the table</h3>
+        <p>Copy the table into a sheet, or download the CSV. Check the price page of the one you choose before you sign up.</p>
+      </div>
+    </div>
+  </div>
+  <div class="lang-ko">
+    <h2 class="guide-title">사용 방법</h2>
+    <div class="guide-grid">
+      <div class="guide-card">
+        <h3>1. 저장량 넣기</h3>
+        <p>한 달 평균으로 갖고 있는 GB와 사람들이 내려받는 GB를 넣으세요.</p>
+      </div>
+      <div class="guide-card">
+        <h3>2. 요청 수 넣기</h3>
+        <p>작은 파일이 많으면 요청 요금이 저장 요금보다 클 수 있어요. 작은 파일 예시를 눌러 보세요.</p>
+      </div>
+      <div class="guide-card">
+        <h3>3. 막대 읽기</h3>
+        <p>노랑은 저장, 주황은 내려받기, 파랑은 요청이에요. 어느 몫 때문에 비싼지 바로 보여요.</p>
+      </div>
+      <div class="guide-card">
+        <h3>4. 표 가져가기</h3>
+        <p>표를 복사해 시트에 붙이거나 CSV를 내려받으세요. 가입 전에 고른 회사의 요금 페이지를 한 번 더 보세요.</p>
+      </div>
+    </div>
+  </div>
   </section>
 
-  <!-- How the numbers are built -->
-  <section class="guide">
-        <div class="lang-en">
-          <h2 class="guide-title">How the calculation works</h2>
-          <div class="guide-grid">
-            <div class="guide-card">
-              <h3>The formula per provider</h3>
-              <p>S = stored GB, E = monthly egress GB. Values below zero count as zero. Requests are not included.</p>
-              <ul>
-                <li>AWS S3: S × $0.023 + (E − 100) × $0.09</li>
-                <li>Cloudflare R2: (S − 10) × $0.015, egress $0</li>
-                <li>Backblaze B2: (S − 10) × $0.00695 + egress above 3 × S at $0.01</li>
-                <li>Wasabi: the larger of S and 1,024 GB × $0.00799, egress $0</li>
-                <li>DigitalOcean Spaces: $5 + storage above 250 GB at $0.02 + egress above 1,024 GB at $0.01</li>
-                <li>Vultr: $18 + storage above 1,000 GB at $0.018 + egress above 1,000 GB at $0.01</li>
-              </ul>
-            </div>
-            <div class="guide-card">
-              <h3>Rate check (2026-12-05)</h3>
-              <p>All six rates were taken from the linked official pages and checked on 2026-12-05: <a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">AWS S3</a> (Standard, us-east-1), <a href="https://developers.cloudflare.com/r2/pricing/" target="_blank" rel="noopener">Cloudflare R2</a>, <a href="https://www.backblaze.com/cloud-storage/pricing" target="_blank" rel="noopener">Backblaze B2</a> ($6.95/TB), <a href="https://wasabi.com/cloud-storage-pricing/" target="_blank" rel="noopener">Wasabi</a> ($7.99/TB, 1 TB minimum), <a href="https://www.digitalocean.com/pricing/spaces-object-storage" target="_blank" rel="noopener">DigitalOcean Spaces</a> and <a href="https://docs.vultr.com/support/platform/billing/how-is-object-storage-billed" target="_blank" rel="noopener">Vultr</a> (Standard tier). Not modelled: request charges, and the lower S3 rates above 50 TB stored or 10 TB egress. When egress exceeds storage, the Wasabi row shows a note: Wasabi publishes no overage price but may limit or suspend accounts that do this regularly (<a href="https://wasabi.com/pricing/faq" target="_blank" rel="noopener">Wasabi FAQ</a>).</p>
-            </div>
-            <div class="guide-card">
-              <h3>Worked examples</h3>
-              <p>500 GB backups, 50 GB egress: B2 $3.41, R2 $7.35, Wasabi $8.18 (1 TB minimum), Spaces $10.00, S3 $11.50 (egress within the free 100 GB), Vultr $18.00.</p>
-              <p>2,000 GB media, 5,000 GB egress: B2 $13.83, Wasabi $15.98 (but egress is 2.5× storage, outside its free egress policy), R2 $29.85, Vultr $76.00, Spaces $79.76, S3 $487.00 ($441 of it egress).</p>
-              <p>100 GB of small files, 20 million uploads a month, no egress: the tool shows S3 $2.30 and R2 $1.35, but S3 PUT requests add $100.00 (20,000 × $0.005 per 1,000) and R2 Class A requests add $85.50 (19 million billable × $4.50 per million).</p>
-            </div>
-            <div class="guide-card">
-              <h3>Common mistakes</h3>
-              <ul>
-                <li>Ignoring egress. S3 charges $0.090/GB for the first 10 TB out per month after the free 100 GB (<a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">AWS</a>).</li>
-                <li>Missing minimums. Wasabi bills 90 days minimum per object, a 4 KB minimum object size and at least 1 TB per month (<a href="https://wasabi.com/pricing/faq" target="_blank" rel="noopener">Wasabi FAQ</a>). S3 Standard-IA bills 30 days and 128 KB minimum; R2 Infrequent Access bills 30 days.</li>
-                <li>Forgetting requests for many small files: S3 PUT is $0.005 per 1,000, R2 Class A is $4.50 per million after 1 million free.</li>
-                <li>Treating "free egress" as unlimited. Wasabi's policy covers egress up to your stored volume and may limit or suspend accounts that exceed it regularly; B2 is free up to 3× average storage, then $0.01/GB. S3-compatible APIs do not mean S3-compatible prices.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-        <div class="lang-ko">
-          <h2 class="guide-title">계산 방식</h2>
-          <div class="guide-grid">
-            <div class="guide-card">
-              <h3>제공사별 공식</h3>
-              <p>S = 저장 용량(GB), E = 월간 이그레스(GB). 0보다 작은 값은 0으로 봅니다. 요청(API) 비용은 포함하지 않습니다.</p>
-              <ul>
-                <li>AWS S3: S × $0.023 + (E − 100) × $0.09</li>
-                <li>Cloudflare R2: (S − 10) × $0.015, 이그레스 $0</li>
-                <li>Backblaze B2: (S − 10) × $0.00695 + 3 × S를 넘는 이그레스에 $0.01</li>
-                <li>Wasabi: S와 1,024 GB 중 큰 값 × $0.00799, 이그레스 $0</li>
-                <li>DigitalOcean Spaces: $5 + 250 GB 초과 저장분에 $0.02 + 1,024 GB 초과 이그레스에 $0.01</li>
-                <li>Vultr: $18 + 1,000 GB 초과 저장분에 $0.018 + 1,000 GB 초과 이그레스에 $0.01</li>
-              </ul>
-            </div>
-            <div class="guide-card">
-              <h3>요금 확인 (2026-12-05)</h3>
-              <p>여섯 곳의 요금은 모두 링크한 공식 페이지에서 가져왔고 2026-12-05에 확인했습니다: <a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">AWS S3</a>(Standard, us-east-1), <a href="https://developers.cloudflare.com/r2/pricing/" target="_blank" rel="noopener">Cloudflare R2</a>, <a href="https://www.backblaze.com/cloud-storage/pricing" target="_blank" rel="noopener">Backblaze B2</a>($6.95/TB), <a href="https://wasabi.com/cloud-storage-pricing/" target="_blank" rel="noopener">Wasabi</a>($7.99/TB, 월 최소 1 TB), <a href="https://www.digitalocean.com/pricing/spaces-object-storage" target="_blank" rel="noopener">DigitalOcean Spaces</a>, <a href="https://docs.vultr.com/support/platform/billing/how-is-object-storage-billed" target="_blank" rel="noopener">Vultr</a>(Standard 등급). 요청 비용과, 저장 50 TB·이그레스 10 TB를 넘을 때의 S3 할인 구간은 반영하지 않았습니다. 이그레스가 저장 용량보다 크면 Wasabi 줄에 안내가 붙습니다. Wasabi는 초과분 단가를 공개하지 않지만, 이를 자주 넘는 계정은 제한하거나 중지할 수 있다고 밝힙니다(<a href="https://wasabi.com/pricing/faq" target="_blank" rel="noopener">Wasabi FAQ</a>).</p>
-            </div>
-            <div class="guide-card">
-              <h3>계산 예시</h3>
-              <p>백업 500 GB, 이그레스 50 GB: B2 $3.41, R2 $7.35, Wasabi $8.18(월 최소 1 TB), Spaces $10.00, S3 $11.50(이그레스가 무료 100 GB 이내), Vultr $18.00.</p>
-              <p>미디어 2,000 GB, 이그레스 5,000 GB: B2 $13.83, Wasabi $15.98(단, 이그레스가 저장 용량의 2.5배라 무료 이그레스 정책 범위를 벗어남), R2 $29.85, Vultr $76.00, Spaces $79.76, S3 $487.00(그중 이그레스 $441).</p>
-              <p>작은 파일 100 GB, 월 업로드 2천만 건, 이그레스 없음: 도구는 S3 $2.30, R2 $1.35로 보여 주지만, S3 PUT 요청이 $100.00(20,000 × 1,000건당 $0.005), R2 Class A 요청이 $85.50(과금 대상 1,900만 건 × 백만 건당 $4.50) 더 붙습니다.</p>
-            </div>
-            <div class="guide-card">
-              <h3>자주 하는 실수</h3>
-              <ul>
-                <li>이그레스를 빼고 계산하기. S3는 무료 100 GB 이후 월 첫 10 TB까지 아웃바운드에 $0.090/GB를 받습니다(<a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">AWS</a>).</li>
-                <li>최소 과금 놓치기. Wasabi는 객체마다 최소 90일, 최소 객체 크기 4 KB, 월 최소 1 TB를 과금합니다(<a href="https://wasabi.com/pricing/faq" target="_blank" rel="noopener">Wasabi FAQ</a>). S3 Standard-IA는 최소 30일·128 KB, R2 Infrequent Access는 최소 30일을 과금합니다.</li>
-                <li>작은 파일이 많을 때 요청 비용 잊기: S3 PUT은 1,000건당 $0.005, R2 Class A는 무료 100만 건 이후 백만 건당 $4.50입니다.</li>
-                <li>"이그레스 무료"를 무제한으로 여기기. Wasabi 정책은 저장 용량만큼의 이그레스까지이며, 이를 자주 넘으면 서비스를 제한하거나 중지할 수 있다고 밝힙니다. B2는 평균 저장량의 3배까지 무료이고 그 이상은 $0.01/GB입니다. S3 호환 API라고 S3와 요금이 같지는 않습니다.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">What this is based on</h2>
+      <p>Pay-as-you-go list prices in US dollars, read on the official pages on 2026-12-23. S is stored GB, E is downloaded GB a month.</p>
+      <div class="tbl"><table>
+        <tr><th>Provider</th><th>What we calculate</th><th>Source</th></tr>
+        <tr><td>Backblaze B2</td><td>(S − 10) × $0.00695, downloads above 3 × S at $0.01, normal requests free</td><td><a href="https://www.backblaze.com/cloud-storage/pricing" target="_blank" rel="noopener">Pricing</a></td></tr>
+        <tr><td>Cloudflare R2</td><td>(S − 10) × $0.015, or $0.0185 with the new price. Writes above 1 million at $4.50 a million, reads above 10 million at $0.36 a million. Rounded up to whole GB and whole millions, as Cloudflare does</td><td><a href="https://developers.cloudflare.com/r2/pricing/" target="_blank" rel="noopener">Pricing</a></td></tr>
+        <tr><td>Wasabi</td><td>$7.99 per TB of 1,024 GB ($0.0078 a GB), at least 1 TB = $7.99. One FAQ example uses $0.00799 a GB instead ($818 for 100 TB); this page follows the price list ($799). Files deleted before 90 days are billed to day 90: S × (90 − days) ÷ days is added. Files under 4 KB count as 4 KB (not included here)</td><td><a href="https://wasabi.com/pricing" target="_blank" rel="noopener">Pricing</a>, <a href="https://wasabi.com/pricing/faq" target="_blank" rel="noopener">FAQ</a>, <a href="https://docs.wasabi.com/docs/does-wasabi-use-base-2-or-base-10-in-billing-calculations" target="_blank" rel="noopener">GB size</a>, <a href="https://docs.wasabi.com/docs/how-do-i-interpret-the-charges-on-my-pay-go-pricing-model-invoice" target="_blank" rel="noopener">Invoice example</a></td></tr>
+        <tr><td>DigitalOcean Spaces</td><td>$5 with 250 GB stored and 1,024 GB downloaded, then $0.02 and $0.01 a GB</td><td><a href="https://docs.digitalocean.com/products/spaces/details/pricing/" target="_blank" rel="noopener">Pricing</a></td></tr>
+        <tr><td>Vultr (Standard)</td><td>$18 with 1,000 GB stored and 1,000 GB downloaded, then $0.018 and $0.01 a GB</td><td><a href="https://docs.vultr.com/support/platform/billing/how-is-object-storage-billed" target="_blank" rel="noopener">Billing</a></td></tr>
+        <tr><td>AWS S3 (Standard, us-east-1)</td><td>$0.023 to 50 TB, $0.022 to 500 TB, then $0.021. Downloads: 100 GB free, $0.09 for the next 10 TB, $0.085 for 40 TB, $0.07 for 100 TB, then $0.05. Writes $0.005 and reads $0.0004 a thousand</td><td><a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">Pricing</a></td></tr>
+      </table></div>
+      <p>Example, 2,000 GB stored and 5,000 GB downloaded, without requests: B2 1,990 × $0.00695 = $13.83. R2 1,990 × $0.015 = $29.85. S3 $46 + 4,900 × $0.09 = $487.</p>
+      <h3>When it does not fit</h3>
+      <ul>
+        <li><b>Wasabi above the free download rule.</b> Wasabi asks you to download no more than you store, and may limit or suspend accounts that go over it often. It lists no price for more, so we show the storage price but do not rank it.</li>
+        <li><b>GB and GB.</b> AWS, Wasabi and DigitalOcean bill in units of 1,024 (a GB is 1,073,741,824 bytes). Backblaze's own calculator uses 1 TB = 1,000 GB. Cloudflare and Vultr do not say on their price pages. This page puts the number you type into every bill as it is. The difference can move a price by up to 7.4%, so a smaller gap is shown as a tie.</li>
+        <li><b>B2 behind a CDN.</b> Downloads through partners such as Cloudflare, Fastly and bunny.net are free without the 3 × limit. Then enter 0 GB for B2.</li>
+        <li><b>Left out:</b> tax, other regions, cold storage classes, replication, S3 list requests, contract discounts and first-year AWS credits.</li>
+      </ul>
+      <h3>Find your own numbers</h3>
+      <p>Look at last month's bill, or on AWS run <code>aws s3 ls s3://BUCKET --recursive --summarize | tail -2</code> for the size and the number of files. It lists every file, so on a bucket with millions of them it takes long and costs list requests. Downloaded GB is “Data Transfer Out” on the bill.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>무엇을 기준으로 하나요</h2>
+      <p>2026-12-23에 공식 페이지에서 읽은 종량제 정가(미국 달러)예요. S는 저장한 GB, E는 한 달에 내려받은 GB예요.</p>
+      <div class="tbl"><table>
+        <tr><th>회사</th><th>계산하는 것</th><th>출처</th></tr>
+        <tr><td>Backblaze B2</td><td>(S − 10) × $0.00695, 3 × S를 넘는 내려받기는 $0.01, 보통 요청은 무료</td><td><a href="https://www.backblaze.com/cloud-storage/pricing" target="_blank" rel="noopener">요금</a></td></tr>
+        <tr><td>Cloudflare R2</td><td>(S − 10) × $0.015, 새 요금은 $0.0185. 쓰기는 100만 건을 넘으면 100만 건당 $4.50, 읽기는 1,000만 건을 넘으면 100만 건당 $0.36. Cloudflare처럼 GB와 100만 건 단위로 올림해요</td><td><a href="https://developers.cloudflare.com/r2/pricing/" target="_blank" rel="noopener">요금</a></td></tr>
+        <tr><td>Wasabi</td><td>1,024 GB인 1 TB에 $7.99(GB당 $0.0078), 최소 1 TB = $7.99. FAQ의 예시 하나는 GB당 $0.00799로 셈해요(100 TB에 $818). 이 페이지는 요금표를 따라요($799). 90일 전에 지운 파일은 90일째까지 내서 S × (90 − 일수) ÷ 일수를 더해요. 4 KB보다 작은 파일은 4 KB로 세요(여기서는 넣지 않아요)</td><td><a href="https://wasabi.com/pricing" target="_blank" rel="noopener">요금</a>, <a href="https://wasabi.com/pricing/faq" target="_blank" rel="noopener">FAQ</a>, <a href="https://docs.wasabi.com/docs/does-wasabi-use-base-2-or-base-10-in-billing-calculations" target="_blank" rel="noopener">GB 크기</a>, <a href="https://docs.wasabi.com/docs/how-do-i-interpret-the-charges-on-my-pay-go-pricing-model-invoice" target="_blank" rel="noopener">청구서 예시</a></td></tr>
+        <tr><td>DigitalOcean Spaces</td><td>$5에 저장 250 GB와 내려받기 1,024 GB, 그 뒤로 GB당 $0.02와 $0.01</td><td><a href="https://docs.digitalocean.com/products/spaces/details/pricing/" target="_blank" rel="noopener">요금</a></td></tr>
+        <tr><td>Vultr (Standard)</td><td>$18에 저장 1,000 GB와 내려받기 1,000 GB, 그 뒤로 GB당 $0.018과 $0.01</td><td><a href="https://docs.vultr.com/support/platform/billing/how-is-object-storage-billed" target="_blank" rel="noopener">요금</a></td></tr>
+        <tr><td>AWS S3 (Standard, us-east-1)</td><td>50 TB까지 $0.023, 500 TB까지 $0.022, 그 뒤 $0.021. 내려받기는 100 GB 무료, 다음 10 TB $0.09, 40 TB $0.085, 100 TB $0.07, 그 뒤 $0.05. 1,000건당 쓰기 $0.005, 읽기 $0.0004</td><td><a href="https://aws.amazon.com/s3/pricing/" target="_blank" rel="noopener">요금</a></td></tr>
+      </table></div>
+      <p>예: 저장 2,000 GB, 내려받기 5,000 GB, 요청 빼고. B2는 1,990 × $0.00695 = $13.83, R2는 1,990 × $0.015 = $29.85, S3는 $46 + 4,900 × $0.09 = $487이에요.</p>
+      <h3>맞지 않는 때</h3>
+      <ul>
+        <li><b>Wasabi의 무료 내려받기 조건을 넘을 때.</b> Wasabi는 저장한 만큼까지만 내려받으라고 하고, 자주 넘으면 계정을 제한하거나 멈출 수 있어요. 넘은 몫의 가격은 없어서, 저장 요금만 보여 주고 순위에서 빼요.</li>
+        <li><b>GB의 뜻.</b> AWS, Wasabi, DigitalOcean은 1,024 단위로 세요(1 GB = 1,073,741,824바이트). Backblaze 계산기는 1 TB를 1,000 GB로 세요. Cloudflare와 Vultr는 요금 쪽에 적지 않았어요. 이 페이지는 넣은 숫자를 회사마다 그대로 써요. 이 차이로 요금이 7.4%까지 달라질 수 있어 그보다 작은 차이는 비긴 것으로 보여요.</li>
+        <li><b>CDN 뒤의 B2.</b> Cloudflare, Fastly, bunny.net 같은 제휴사를 거친 내려받기는 3배 제한 없이 무료예요. 그때 B2는 0 GB로 보세요.</li>
+        <li><b>넣지 않은 것:</b> 세금, 다른 지역, 차가운 저장 등급, 복제, S3 목록 요청, 계약 할인, 첫해 AWS 크레딧.</li>
+      </ul>
+      <h3>내 숫자 찾기</h3>
+      <p>지난달 청구서를 보거나, AWS에서는 <code>aws s3 ls s3://BUCKET --recursive --summarize | tail -2</code>로 크기와 파일 수를 보세요. 파일을 모두 훑어서, 수백만 개면 오래 걸리고 목록 요청 요금이 들어요. 내려받은 GB는 청구서의 “Data Transfer Out”이에요.</p>
+    </div>
   </section>
 
   <!-- FAQ -->
   <section class="faq">
-        <div class="lang-en">
-          <h2 class="faq-title">Frequently Asked Questions</h2>
-          <div class="faq-item">
-            <button class="faq-q" onclick="toggleFaq(this)"><span>What is egress in object storage pricing?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Egress (data transfer out) is the fee charged when users download files from your bucket to the internet. AWS S3 gives the first 100 GB per month free and then charges $0.09/GB, so sending out 1 TB (1,024 GB) costs about $83/mo in egress alone. Cloudflare R2 charges no egress, and Wasabi charges none as long as monthly egress stays within your stored volume.</div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-q" onclick="toggleFaq(this)"><span>Is Cloudflare R2 really free for egress?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Yes — R2 egress to the public internet is always free. You pay only for storage ($0.015/GB/month, first 10 GB free) and API requests (Class A writes at $4.50/million, Class B reads at $0.36/million). For assets served through Cloudflare CDN, R2 is one of the most cost-efficient choices available.</div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-q" onclick="toggleFaq(this)"><span>When should I choose Vultr Object Storage?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Vultr Object Storage fits when you already run workloads on Vultr VPS instances, since the data stays with one provider. The Standard tier is $18/month and includes 1,000 GB of storage and 1,000 GB of outbound transfer; extra storage is $0.018/GB and extra transfer $0.01/GB. Its S3-compatible API works with existing S3 SDKs.</div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-q" onclick="toggleFaq(this)"><span>When does Backblaze B2 beat AWS S3?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Mostly for storage-heavy workloads. B2 charges $6.95/TB ($0.00695/GB), about 3.3× less than S3 Standard's $0.023/GB. Egress is free up to 3× your average monthly storage, then $0.01/GB; Backblaze also lists CDN and compute partners through which egress beyond that is free.</div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-q" onclick="toggleFaq(this)"><span>Does Wasabi really charge zero for egress?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Wasabi charges no egress fees as long as your monthly egress does not exceed your active stored volume. It publishes no per-GB overage price; instead it says it may limit or suspend service for accounts that regularly exceed this. Pay-as-you-go storage is $7.99/TB/month with a 1 TB monthly minimum, a 90-day minimum storage duration and a 4 KB minimum billable object size.</div>
-          </div>
-        </div>
-        <div class="lang-ko">
-          <h2 class="faq-title">자주 묻는 질문</h2>
-          <div class="faq-item">
-            <button class="faq-q" onclick="toggleFaq(this)"><span>오브젝트 스토리지에서 이그레스(egress)란 무엇인가요?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">이그레스(데이터 전송 아웃)는 사용자가 버킷에서 인터넷으로 파일을 내려받을 때 붙는 요금입니다. AWS S3는 매월 첫 100 GB가 무료이고 그 뒤로 $0.09/GB를 받으므로, 1 TB(1,024 GB)를 내보내면 이그레스만 약 $83/월입니다. Cloudflare R2는 이그레스 요금이 없고, Wasabi는 월 이그레스가 저장 용량 이내일 때 요금이 없습니다.</div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-q" onclick="toggleFaq(this)"><span>Cloudflare R2의 이그레스는 정말 무료인가요?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">네, R2의 공개 인터넷 이그레스는 항상 무료입니다. 스토리지($0.015/GB/월, 처음 10GB 무료)와 API 요청(쓰기 $4.50/백만, 읽기 $0.36/백만)에만 비용이 발생합니다. Cloudflare CDN을 통해 파일을 제공하면 가장 비용 효율적인 선택 중 하나입니다.</div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-q" onclick="toggleFaq(this)"><span>Vultr Object Storage는 언제 선택하나요?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Vultr VPS에서 이미 워크로드를 실행 중이라면 데이터를 한 제공사 안에 둘 수 있습니다. Standard 등급은 월 $18이며 저장 1,000 GB와 아웃바운드 전송 1,000 GB가 포함되고, 초과분은 저장 $0.018/GB, 전송 $0.01/GB입니다. S3 호환 API라서 기존 S3 SDK를 그대로 쓸 수 있습니다.</div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-q" onclick="toggleFaq(this)"><span>Backblaze B2가 AWS S3보다 저렴한 경우는?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">저장 용량이 큰 워크로드에서 주로 유리합니다. B2는 $6.95/TB($0.00695/GB)로 S3 Standard의 $0.023/GB보다 약 3.3배 저렴합니다. 평균 월 저장량의 3배까지 이그레스가 무료이고 그 이상은 $0.01/GB이며, Backblaze가 안내하는 CDN·컴퓨트 파트너를 거치면 초과분도 무료입니다.</div>
-          </div>
-          <div class="faq-item">
-            <button class="faq-q" onclick="toggleFaq(this)"><span>Wasabi는 정말 이그레스가 무료인가요?</span><span class="faq-icon">+</span></button>
-            <div class="faq-a">Wasabi는 월 이그레스가 저장 중인 용량을 넘지 않으면 이그레스 요금이 없습니다. 초과분 단가는 공개하지 않으며, 대신 이를 자주 넘는 계정은 서비스를 제한하거나 중지할 수 있다고 밝힙니다. 종량제 저장 요금은 $7.99/TB/월이고 월 최소 1 TB, 최소 보관 90일, 최소 과금 객체 크기 4 KB가 적용됩니다.</div>
-          </div>
-        </div>
+  <div class="lang-en">
+    <h2 class="faq-title">Frequently Asked Questions</h2>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>What is egress in object storage pricing?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">Egress is data that leaves the storage, such as people downloading your files. This page calls it downloads. AWS S3 gives the first 100 GB a month free and then charges $0.09 a GB, so 1,000 GB costs $81. Cloudflare R2 charges nothing for it.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>Is Cloudflare R2 really free for egress?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">Yes, R2 has no fee for downloads. You pay for storage above 10 GB and for requests: $4.50 a million writes after the first million, and $0.36 a million reads after the first 10 million. Storage is $0.015 a GB now and $0.0185 from 2027-01-01 for new subscriptions, from 2027-03-15 for older ones.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>When should I choose Vultr Object Storage?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">When your servers already run at Vultr and you want one bill, or when you have very many requests, because its price page lists no request fee. The Standard tier is $18 a month with 1,000 GB stored and 1,000 GB downloaded. For a small bucket, B2 or R2 is cheaper.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>When does Backblaze B2 beat AWS S3?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">For most sizes. B2 storage is $0.00695 a GB against $0.023, and downloads are free up to three times what you store. The exception is a tiny bucket: S3 gives the first 100 GB of downloads free, so 5 GB stored and 80 GB downloaded costs less there. S3 also has things B2 does not: many regions, storage classes, and free traffic to other AWS services in the same region.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>Does Wasabi really charge zero for egress?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">Yes, as long as you download no more in a month than you store. Wasabi may limit or suspend accounts that go over this often, so this page does not rank it in that case. It also bills at least 1 TB ($7.99) a month, at least 90 days per file, and at least 4 KB per file.</div>
+    </div>
+  </div>
+  <div class="lang-ko">
+    <h2 class="faq-title">자주 묻는 질문</h2>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>오브젝트 스토리지에서 이그레스(egress)란 무엇인가요?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">저장소에서 밖으로 나가는 데이터예요. 사람들이 파일을 내려받는 것이 여기에 들어가고, 이 페이지에서는 내려받기라고 불러요. AWS S3는 한 달 첫 100 GB가 무료이고 그 뒤로 GB당 $0.09라서 1,000 GB면 $81이에요. Cloudflare R2는 받지 않아요.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>Cloudflare R2의 이그레스는 정말 무료인가요?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">네, R2는 내려받기 요금이 없어요. 10 GB를 넘는 저장과 요청에 내요. 쓰기는 첫 100만 건 뒤로 100만 건당 $4.50, 읽기는 첫 1,000만 건 뒤로 100만 건당 $0.36이에요. 저장은 지금 GB당 $0.015이고, 새 가입은 2027-01-01, 기존 가입은 2027-03-15부터 $0.0185예요.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>Vultr Object Storage는 언제 선택하나요?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">서버가 이미 Vultr에 있어 청구서를 하나로 받고 싶을 때, 또는 요청이 아주 많을 때예요. 요금 안내에 요청 요금이 없거든요. Standard는 한 달 $18에 저장 1,000 GB와 내려받기 1,000 GB가 들어 있어요. 작은 버킷이라면 B2나 R2가 더 싸요.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>Backblaze B2가 AWS S3보다 저렴한 경우는?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">대부분의 크기에서 그래요. B2 저장은 GB당 $0.00695, S3는 $0.023이고, B2는 저장한 양의 3배까지 내려받기가 무료예요. 아주 작은 버킷은 달라요. S3는 첫 100 GB 내려받기가 무료라서, 5 GB를 두고 80 GB를 내려받으면 S3가 더 싸요. S3는 지역과 저장 등급이 많고, 같은 지역의 다른 AWS 서비스로 보내는 트래픽이 무료예요.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>Wasabi는 정말 이그레스가 무료인가요?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">한 달에 저장한 양보다 많이 내려받지 않으면 그래요. 자주 넘으면 계정을 제한하거나 멈출 수 있어서, 그때는 이 페이지에서 순위를 매기지 않아요. 또 한 달에 최소 1 TB($7.99), 파일마다 최소 90일과 4 KB를 받아요.</div>
+    </div>
+  </div>
   </section>
 
   <!-- Related tools -->
@@ -389,210 +418,323 @@
 
 
   <script>
-    window.SF_PAGE_I18N = {
-      en: {
-        cat_vps_server: 'VPS & Server',
-        more_tools: 'More server tools',
-        all_in_cat: 'All VPS & Server tools',
-        prev_tool: 'Previous tool',
-        next_tool: 'Next tool',
-        badge_free: 'Free',
-        badge_signup: 'No sign-up',
-        badge_browser: 'Runs in your browser',
-        input_label: 'Your Usage',
-        storage_label: 'Storage',
-        egress_label: 'Monthly Egress',
-        results_label: 'Monthly Cost Comparison',
-        egress_cost_label: 'Egress',
-        unit_per_mo: '/mo',
-        badge_best: 'Best value',
-        aff_note_vultr: 'The Vultr link is an affiliate link. We may earn a commission if you sign up, at no extra cost to you.',
-        note_wasabi: 'No egress fees up to stored amount · 1 TB minimum',
-        note_wasabi_over: 'Egress exceeds storage: Wasabi may limit or suspend accounts that do this regularly',
-        note_b2: '3× monthly storage free egress',
-        note_r2: 'Zero egress fees always',
-        note_vultr: '$18/mo: 1,000 GB + 1,000 GB egress included',
-        note_do: '$5/mo: 250 GB + 1 TB egress included',
-        note_s3: 'Standard · us-east-1 · first 100 GB egress free'
-      },
-      ko: {
-        cat_vps_server: 'VPS & 서버',
-        more_tools: '서버 툴 더 보기',
-        all_in_cat: 'VPS & 서버 전체',
-        prev_tool: '이전 툴',
-        next_tool: '다음 툴',
-        badge_free: '무료',
-        badge_signup: '가입 없음',
-        badge_browser: '브라우저에서 실행',
-        input_label: '사용량 입력',
-        storage_label: '스토리지',
-        egress_label: '월간 이그레스',
-        results_label: '월간 비용 비교',
-        egress_cost_label: '이그레스',
-        unit_per_mo: '/월',
-        badge_best: '최저가',
-        aff_note_vultr: 'Vultr 링크는 제휴 링크예요. 가입하면 수수료를 받을 수 있고, 추가 비용은 없어요.',
-        note_wasabi: '저장 용량까지 이그레스 무료 · 월 최소 1 TB',
-        note_wasabi_over: '이그레스가 저장 용량 초과: 자주 넘으면 Wasabi가 서비스를 제한·중지할 수 있음',
-        note_b2: '월 저장 용량의 3배까지 이그레스 무료',
-        note_r2: '이그레스 요금 항상 무료',
-        note_vultr: '월 $18: 저장 1,000 GB + 이그레스 1,000 GB 포함',
-        note_do: '월 $5: 250 GB + 이그레스 1 TB 포함',
-        note_s3: 'Standard · us-east-1 · 이그레스 첫 100 GB 무료'
-      }
-    };
+window.SF_PAGE_I18N = {
+  en: {
+    cat_vps_server: 'VPS & Server',
+    more_tools: 'More server tools',
+    all_in_cat: 'All VPS & Server tools',
+    prev_tool: 'Previous tool',
+    next_tool: 'Next tool',
+    badge_free: 'Free',
+    badge_signup: 'No sign-up',
+    badge_browser: 'Runs in your browser',
+    aff_note_vultr: "The Vultr link is an affiliate link. We may earn a commission if you sign up, at no extra cost to you.",
+    x_eg: "Examples",
+    x_r2: "R2 price",
+    g_backup: "Backups",
+    g_site: "Website",
+    g_video: "Video",
+    g_tiny: "Tiny files",
+    g_logs: "Short-lived logs",
+    f_st: "Stored (GB)",
+    f_eg: "Downloads a month (GB)",
+    f_put: "Uploads a month",
+    f_get: "Reads a month",
+    f_life: "A file is deleted after",
+    o_90: "90 days or more",
+    o_60: "60 days",
+    o_30: "30 days",
+    o_7: "7 days",
+    o_1: "1 day",
+    h_in: "For 1 TB type 1000, or 1024 if your bill counts that way, as AWS and Wasabi do. Count each file you upload or open as one; a large file sent in parts counts once per part. The last box matters for Wasabi, which bills every file for at least 90 days.",
+    l_best: "Cheapest for this use, per month",
+    b_copy: "Copy table",
+    b_csv: "Download CSV",
+    k_st: "Storage",
+    k_eg: "Downloads",
+    k_rq: "Requests",
+    r_old: "R2 at $0.015",
+    r_new: "R2 at $0.0185",
+    r_rise: "Cloudflare R2 storage goes from $0.015 to $0.0185 a GB: on 2027-01-01 for new subscriptions, on 2027-03-15 for older ones.",
+    r_you: "For this use: {a} now, {b} after.",
+    s_next: "Next is {a} at {p}.",
+    s_tie: "{a} at {p} is about the same: providers do not count a GB the same way.",
+    s_s3: "AWS S3 would be {p}.",
+    b_out: "Not ranked: you download more than you store, which breaks its free download rule.",
+    t_map: "Who is cheapest at other sizes",
+    h_map: "Each colour is the cheapest provider at that point, with your requests, file life and R2 price. The ring is you.",
+    m_x: "Stored → / downloaded a month ↑",
+    m_aria: "Map of the cheapest provider by stored and downloaded GB: {l}. You are at {s} GB stored and {e} GB downloaded, where {b} is cheapest.",
+    t_tab: "The numbers",
+    h_tab: "Copy table pastes into Excel, Google Sheets or Notion as cells. US dollars a month, before tax. Prices read on 2026-12-23.",
+    h_p: "Provider",
+    h_sum: "Total",
+    h_n: "Note",
+    h_d: "Prices read on",
+    n_b2: "Downloads free up to {f} GB (3 × stored)",
+    n_b2o: "Downloads above {f} GB (3 × stored) cost $0.01 a GB, free through partner CDNs",
+    n_r2: "No download fee. Storage at ${p} a GB",
+    n_w: "No download fee up to the stored amount. 90 day minimum",
+    n_wm: "Billed as 1 TB (1,024 GB), the $7.99 minimum",
+    n_wd: "Includes {n} GB of deleted files still billed to day 90",
+    n_wo: "Not ranked: downloads are above the stored amount",
+    n_do: "$5 covers 250 GB stored and 1,024 GB downloaded",
+    n_v: "Standard tier: $18 covers 1,000 GB stored and 1,000 GB downloaded",
+    n_s3: "Standard, us-east-1. First 100 GB of downloads free",
+    fix: "Fix the marked box to see the prices.",
+    e_empty: "Enter a number.",
+    e_num: "Use digits only, like 500.",
+    e_comma: "Leave out the comma.",
+    e_min: "Must be {n} or more.",
+    e_max: "Must be {n} or less.",
+    e_int: "Must be a whole number."
+  },
+  ko: {
+    cat_vps_server: 'VPS & 서버',
+    more_tools: '서버 툴 더 보기',
+    all_in_cat: 'VPS & 서버 전체',
+    prev_tool: '이전 툴',
+    next_tool: '다음 툴',
+    badge_free: '무료',
+    badge_signup: '가입 없음',
+    badge_browser: '브라우저에서 실행',
+    aff_note_vultr: "Vultr 링크는 제휴 링크예요. 가입하면 수수료를 받을 수 있고, 추가 비용은 없어요.",
+    x_eg: "예시",
+    x_r2: "R2 요금",
+    g_backup: "백업",
+    g_site: "웹사이트",
+    g_video: "영상",
+    g_tiny: "작은 파일",
+    g_logs: "금방 지우는 로그",
+    f_st: "저장 (GB)",
+    f_eg: "한 달 내려받기 (GB)",
+    f_put: "한 달 업로드 수",
+    f_get: "한 달 읽기 수",
+    f_life: "파일을 지우는 때",
+    o_90: "90일 넘어서",
+    o_60: "60일 뒤",
+    o_30: "30일 뒤",
+    o_7: "7일 뒤",
+    o_1: "하루 뒤",
+    h_in: "1 TB면 1000을 넣어요. AWS나 Wasabi처럼 1,024로 세는 청구서를 보고 있다면 1024를 넣어요. 올리거나 여는 파일마다 한 번으로 세고, 나눠 올리는 큰 파일은 조각마다 한 번이에요. 마지막 칸은 파일마다 최소 90일을 받는 Wasabi 때문에 있어요.",
+    l_best: "이 사용량에서 가장 싼 곳, 한 달",
+    b_copy: "표 복사",
+    b_csv: "CSV 내려받기",
+    k_st: "저장",
+    k_eg: "내려받기",
+    k_rq: "요청",
+    r_old: "R2 $0.015",
+    r_new: "R2 $0.0185",
+    r_rise: "Cloudflare R2 저장 요금이 GB당 $0.015에서 $0.0185로 올라요. 새 가입은 2027-01-01, 기존 가입은 2027-03-15부터예요.",
+    r_you: "이 사용량이면 지금 {a}, 오른 뒤 {b}예요.",
+    s_next: "다음은 {a}, {p}예요.",
+    s_tie: "{a}도 {p}로 거의 같아요. 회사마다 GB를 세는 법이 달라요.",
+    s_s3: "AWS S3라면 {p}예요.",
+    b_out: "순위에서 뺐어요. 저장한 것보다 많이 내려받으면 무료 내려받기 조건에 맞지 않아요.",
+    t_map: "다른 크기에서는 어디가 싼가요",
+    h_map: "색은 그 자리에서 가장 싼 회사예요. 요청 수, 파일 수명, R2 요금은 위에 넣은 대로예요. 고리가 지금 사용량이에요.",
+    m_x: "저장 → / 한 달 내려받기 ↑",
+    m_aria: "저장과 내려받기에 따라 가장 싼 회사를 그린 지도: {l}. 지금은 저장 {s} GB, 내려받기 {e} GB이고, 가장 싼 곳: {b}.",
+    t_tab: "숫자로 보기",
+    h_tab: "표 복사는 Excel, Google Sheets, Notion에 칸으로 붙어요. 한 달 미국 달러, 세금 전이에요. 요금은 2026-12-23에 읽었어요.",
+    h_p: "회사",
+    h_sum: "합계",
+    h_n: "설명",
+    h_d: "요금 읽은 날",
+    n_b2: "내려받기 {f} GB까지 무료(저장의 3배)",
+    n_b2o: "{f} GB(저장의 3배)를 넘은 내려받기는 GB당 $0.01, 제휴 CDN을 거치면 무료",
+    n_r2: "내려받기 요금 없음. 저장은 GB당 ${p}",
+    n_w: "저장한 만큼까지 내려받기 무료. 최소 90일",
+    n_wm: "최소인 1 TB(1,024 GB), $7.99로 받음",
+    n_wd: "90일째까지 내야 하는 지운 파일 {n} GB 포함",
+    n_wo: "순위에서 뺌: 내려받기가 저장보다 많음",
+    n_do: "$5에 저장 250 GB, 내려받기 1,024 GB",
+    n_v: "Standard: $18에 저장 1,000 GB, 내려받기 1,000 GB",
+    n_s3: "Standard, us-east-1. 내려받기 첫 100 GB 무료",
+    fix: "표시된 칸을 고치면 요금이 나와요.",
+    e_empty: "숫자를 넣으세요.",
+    e_num: "500처럼 숫자만 넣으세요.",
+    e_comma: "쉼표를 빼세요.",
+    e_min: "{n} 이상이어야 해요.",
+    e_max: "{n} 이하여야 해요.",
+    e_int: "정수여야 해요."
+  }
+};
   </script>
   <script src="/shared/i18n.js?v=20261223b"></script>
+<script src="/shared/tool-ui.js?v=20261223a"></script>
+<script>
+// Prices read from the official pages on 2026-12-23. Sources are listed under "What this is based on".
+// Each function gets s = stored GB, e = downloaded GB, put/get = requests, days = life of a file,
+// and returns the monthly cost in dollars as { st, eg, rq }.
+function tiers(n, list) { // list = [[size of the step, price], …]
+  var sum = 0;
+  for (var i = 0; i < list.length && n > 0; i++) { var q = Math.min(n, list[i][0]); sum += q * list[i][1]; n -= q; }
+  return sum;
+}
+var R2_OLD = 0.015, R2_NEW = 0.0185;
+var P = [
+  { id: 'b2', name: 'Backblaze B2', url: 'https://www.backblaze.com/cloud-storage/pricing', calc: function (u) {
+    return { st: Math.max(0, u.s - 10) * 0.00695, eg: Math.max(0, u.e - 3 * u.s) * 0.01, rq: 0 }; } },
+  { id: 'r2', name: 'Cloudflare R2', url: 'https://developers.cloudflare.com/r2/pricing/', calc: function (u) {
+    // Cloudflare rounds up to whole GB and whole millions of requests. Free: 10 GB, 1 million writes, 10 million reads.
+    return { st: Math.max(0, Math.ceil(u.s) - 10) * u.r2, eg: 0, rq: Math.max(0, Math.ceil(u.put / 1e6) - 1) * 4.5 + Math.max(0, Math.ceil(u.get / 1e6) - 10) * 0.36 }; } },
+  { id: 'wasabi', name: 'Wasabi', url: 'https://wasabi.com/pricing', calc: function (u) {
+    // $7.99 per TB, and Wasabi's TB is 1,024 GB, with 1 TB a month as the minimum. A file deleted before day 90 is billed for the rest of the 90 days:
+    // every month s × 30 / days GB are deleted, each with (90 − days) / 30 months left to pay.
+    return { st: (Math.max(u.s, 1024) + u.s * (90 - u.days) / u.days) * 7.99 / 1024, eg: 0, rq: 0 }; } },
+  { id: 'do', name: 'DO Spaces', full: 'DigitalOcean Spaces', url: 'https://docs.digitalocean.com/products/spaces/details/pricing/', calc: function (u) {
+    return { st: 5 + Math.max(0, u.s - 250) * 0.02, eg: Math.max(0, u.e - 1024) * 0.01, rq: 0 }; } },
+  { id: 'vultr', name: 'Vultr', full: 'Vultr Object Storage', url: 'https://www.vultr.com/?ref=9907834-9J', calc: function (u) {
+    return { st: 18 + Math.max(0, u.s - 1000) * 0.018, eg: Math.max(0, u.e - 1000) * 0.01, rq: 0 }; } },
+  { id: 's3', name: 'AWS S3', url: 'https://aws.amazon.com/s3/pricing/', calc: function (u) {
+    return { st: tiers(u.s, [[51200, 0.023], [460800, 0.022], [Infinity, 0.021]]),
+      eg: tiers(u.e - 100, [[10240, 0.09], [40960, 0.085], [102400, 0.07], [Infinity, 0.05]]),
+      rq: u.put / 1000 * 0.005 + u.get / 1000 * 0.0004 }; } }
+];
+// [min, max, whole number]
+var FIELDS = { storageNum: [1, 5000000], egressNum: [0, 5000000], putNum: [0, 100000000000, 1], getNum: [0, 100000000000, 1] };
+var EG = {
+  backup: [500, 50, 1000, 1000, 90], site: [100, 1500, 20000, 3000000, 90], video: [2000, 5000, 1000, 500000, 90],
+  tiny: [100, 20, 20000000, 2000000, 90], logs: [2000, 100, 500000, 10000, 7]
+};
+// New Cloudflare subscriptions pay the new price from 2027-01-01, so that is the honest default from then on.
+var r2 = Date.now() >= Date.UTC(2027, 0, 1) ? 'new' : 'old', rows = [];
+var $ = function (id) { return document.getElementById(id); };
+function T(key, o) { return sfT(key).replace(/\{(\w+)\}/g, function (m, k) { return o && k in o ? o[k] : m; }); }
+function n0(n, d) { return n.toLocaleString('en-US', { maximumFractionDigits: d || 0 }); }
+// The only rounding on this page. Each part is rounded to a cent and the total adds the rounded parts,
+// so the answer, bars, table, copied table and CSV show the same amounts and every row adds up.
+function cents(n) { return Math.round(n * 100 + 1e-6); }
+function cost(p, u) {
+  var c = p.calc(u), a = cents(c.st), b = cents(c.eg), d = cents(c.rq);
+  return { p: p, st: a / 100, eg: b / 100, rq: d / 100, sum: (a + b + d) / 100 };
+}
+function usd(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 
-  <script>
-    const PROVIDERS = [
-      {
-        id: 'wasabi',
-        name: 'Wasabi',
-        dot: 'var(--border-2)',
-        note: 'note_wasabi',
-        noteOver: 'note_wasabi_over',
-        url: 'https://wasabi.com/cloud-storage-pricing/',
-        calc(s, e) {
-          // 1 TB monthly minimum; no published egress overage price (may limit/suspend if e > s regularly)
-          return { storage: Math.max(s, 1024) * 0.00799, egress: 0 };
-        }
-      },
-      {
-        id: 'backblaze-b2',
-        name: 'Backblaze B2',
-        dot: 'var(--border-2)',
-        note: 'note_b2',
-        url: 'https://www.backblaze.com/b2/cloud-storage-pricing.html',
-        calc(s, e) {
-          const storage = Math.max(0, s - 10) * 0.00695;
-          const freeEgress = Math.min(s * 3, e);
-          const egress = Math.max(0, e - freeEgress) * 0.01;
-          return { storage, egress };
-        }
-      },
-      {
-        id: 'cloudflare-r2',
-        name: 'Cloudflare R2',
-        dot: 'var(--border-2)',
-        note: 'note_r2',
-        url: 'https://developers.cloudflare.com/r2/pricing/',
-        calc(s, e) {
-          const storage = Math.max(0, s - 10) * 0.015;
-          return { storage, egress: 0 };
-        }
-      },
-      {
-        id: 'vultr',
-        name: 'Vultr Object Storage',
-        dot: 'var(--accent)',
-        note: 'note_vultr',
-        url: 'https://www.vultr.com/?ref=9907834-9J',
-        isVultr: true,
-        calc(s, e) {
-          // Standard tier: $18/mo incl. 1,000 GB stored + 1,000 GB out
-          return { storage: 18 + Math.max(0, s - 1000) * 0.018, egress: Math.max(0, e - 1000) * 0.01 };
-        }
-      },
-      {
-        id: 'do-spaces',
-        name: 'DigitalOcean Spaces',
-        dot: 'var(--border-2)',
-        note: 'note_do',
-        url: 'https://www.digitalocean.com/pricing/spaces-object-storage',
-        calc(s, e) {
-          const base = 5;
-          const storageExtra = Math.max(0, s - 250) * 0.02;
-          const egressExtra = Math.max(0, e - 1024) * 0.01;
-          return { storage: base + storageExtra, egress: egressExtra };
-        }
-      },
-      {
-        id: 'aws-s3',
-        name: 'AWS S3',
-        dot: 'var(--border-2)',
-        note: 'note_s3',
-        url: 'https://aws.amazon.com/s3/pricing/',
-        calc(s, e) {
-          return { storage: s * 0.023, egress: Math.max(0, e - 100) * 0.09 };
-        }
+// Reads every field. A bad one gets its message right below and makes the result null.
+function read() {
+  var v = {}, ok = true;
+  Object.keys(FIELDS).forEach(function (id) {
+    var f = FIELDS[id], el = $(id), s = el.value.trim(), msg = '', n = Number(s);
+    if (s === '') msg = T('e_empty');
+    else if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) msg = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) ? T('e_comma') : T('e_num');
+    else if (n < f[0]) msg = T('e_min', { n: f[0] });
+    else if (n > f[1]) msg = T('e_max', { n: n0(f[1]) });
+    else if (f[2] && n % 1) msg = T('e_int');
+    $('e-' + id).textContent = msg; el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    if (msg) ok = false; v[id] = n;
+  });
+  return ok ? { s: v.storageNum, e: v.egressNum, put: v.putNum, get: v.getNum, days: Number($('life').value), r2: r2 === 'new' ? R2_NEW : R2_OLD } : null;
+}
+// Cheapest first. Wasabi is only free of download fees up to the stored amount, so above that it is not ranked.
+function rank(u) {
+  return P.map(function (p) {
+    var c = cost(p, u); c.out = p.id === 'wasabi' && u.e > u.s; return c;
+  }).sort(function (a, b) { return a.out - b.out || a.sum - b.sum; });
+}
+function note(c, u) {
+  switch (c.p.id) {
+    case 'b2': return T(u.e > 3 * u.s ? 'n_b2o' : 'n_b2', { f: n0(3 * u.s) });
+    case 'r2': return T('n_r2', { p: u.r2 });
+    case 'wasabi': return c.out ? T('n_wo') : u.days < 90 ? T('n_wd', { n: n0(u.s * (90 - u.days) / u.days) }) : T(u.s < 1024 ? 'n_wm' : 'n_w');
+    case 'do': return T('n_do');
+    case 'vultr': return T('n_v');
+    default: return T('n_s3');
+  }
+}
+
+function render() {
+  var u = read(), ok = !!u, best;
+  rows = ok ? rank(u) : [];
+  ['copyTab', 'dlCsv'].forEach(function (id) { $(id).disabled = !ok; });
+  $('map').style.display = ok ? '' : 'none';
+  if (!ok) {
+    $('ans').textContent = '—'; $('sub').textContent = T('fix'); $('r2note').textContent = T('r_rise');
+    $('bars').innerHTML = $('tab').innerHTML = $('mapKey').innerHTML = '';
+    SFTool.set(T('l_best'), '—', false); return;
+  }
+  best = rows[0];
+  $('ans').textContent = best.p.name + ' ' + usd(best.sum);
+  var s3 = rows.filter(function (r) { return r.p.id === 's3'; })[0];
+  // Providers count a GB as 1,000 or 1,024 MB, up to 7.4% apart. Closer than that is a tie.
+  var tie = rows[1].sum <= best.sum * 1.074 + 0.005;
+  $('sub').textContent = T(tie ? 's_tie' : 's_next', { a: rows[1].p.name, p: usd(rows[1].sum) }) + (best !== s3 && rows[1] !== s3 ? ' ' + T('s_s3', { p: usd(s3.sum) }) : '');
+  var max = Math.max.apply(null, rows.map(function (r) { return r.sum; })) || 1;
+  // Room for the longest amount, so millions fit too
+  $('main').style.setProperty('--num', (usd(max).length * 0.515).toFixed(1) + 'em');
+  $('bars').innerHTML = rows.map(function (r, i) {
+    var seg = [['c-st', r.st], ['c-eg', r.eg], ['c-rq', r.rq]].filter(function (q) { return q[1] > 0; }).map(function (q) { return '<i class="' + q[0] + '" style="width:' + (q[1] / max * 100).toFixed(2) + '%"></i>'; }).join('');
+    return '<li class="' + (r.out ? 'no' : i === 0 ? 'best' : '') + '"><a href="' + r.p.url + '" target="_blank" rel="' + (r.p.id === 'vultr' ? 'nofollow sponsored noopener' : 'noopener') + '">' + r.p.name + '</a><span class="bar" aria-hidden="true">' + seg + '</span><b>' + usd(r.sum) + '</b>' +
+      (r.out ? '<small>' + esc(T('b_out')) + '</small>' : '') + '</li>';
+  }).join('');
+  var a = cost(P[1], Object.assign({}, u, { r2: R2_OLD })), b = cost(P[1], Object.assign({}, u, { r2: R2_NEW }));
+  $('r2note').textContent = T('r_rise') + ' ' + T('r_you', { a: usd(a.sum), b: usd(b.sum) });
+  $('tab').innerHTML = '<thead><tr>' + head().map(function (h) { return '<th scope="col">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    rows.map(function (r) { return '<tr><td>' + (r.p.full || r.p.name) + '</td><td>' + usd(r.st) + '</td><td>' + usd(r.eg) + '</td><td>' + usd(r.rq) + '</td><td><b>' + usd(r.sum) + '</b></td><td>' + esc(note(r, u)) + '</td></tr>'; }).join('') + '</tbody>';
+  drawMap(u);
+  SFTool.set(T('l_best'), best.p.name + ' ' + usd(best.sum), true);
+}
+function head() { return ['h_p', 'k_st', 'k_eg', 'k_rq', 'h_sum', 'h_n'].map(function (k) { return T(k); }); }
+function grid() {
+  var u = read(); if (!u) return [];
+  return [head().concat([T('f_st'), T('f_eg'), T('f_put'), T('f_get'), T('f_life'), T('h_d')])].concat(rows.map(function (r) {
+    return [r.p.full || r.p.name, r.st.toFixed(2), r.eg.toFixed(2), r.rq.toFixed(2), r.sum.toFixed(2), note(r, u), u.s, u.e, u.put, u.get, $('life').selectedOptions[0].textContent, '2026-12-23'];
+  }));
+}
+function tsv() { return grid().map(function (r) { return r.join('\t'); }).join('\n'); }
+function csv() { return '\ufeff' + grid().map(function (r) { return r.map(function (c) { c = String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n') + '\r\n'; }
+
+// Cheapest provider over 10 GB to 1 PB stored (across) and downloaded (up), both in steps of ten.
+function drawMap(u) {
+  var W = Math.max(280, Math.round($('map').clientWidth || 340)), L = 48, B = 36, w = W - L - 8, h = Math.round(Math.min(300, w * 0.7)), nx = 60, ny = 40, out = '', seen = {};
+  var X = function (s) { return L + Math.min(1, Math.max(0, (Math.log10(s) - 1) / 5)) * w; }, Y = function (e) { return 8 + (1 - Math.min(1, Math.max(0, (Math.log10(Math.max(e, 1)) - 1) / 5))) * h; };
+  for (var j = 0; j < ny; j++) {
+    var run = null, from = 0;
+    for (var i = 0; i <= nx; i++) {
+      var id = i < nx ? rank(Object.assign({}, u, { s: Math.pow(10, 1 + (i + 0.5) / nx * 5), e: Math.pow(10, 1 + (j + 0.5) / ny * 5) }))[0].p.id : null;
+      if (id !== run) {
+        if (run) { seen[run] = 1; out += '<rect x="' + (L + from / nx * w).toFixed(1) + '" y="' + (8 + h - (j + 1) / ny * h).toFixed(1) + '" width="' + ((i - from) / nx * w + 0.3).toFixed(1) + '" height="' + (h / ny + 0.8).toFixed(1) + '" fill="var(--p-' + run + ')"/>'; }
+        run = id; from = i;
       }
-    ];
-
-    function fmt(n) {
-      if (n < 0.005) return '$0.00';
-      if (n >= 1000) return '$' + Math.round(n).toLocaleString();
-      return '$' + n.toFixed(2);
     }
+  }
+  ['10 GB', '100', '1 TB', '10', '100', '1 PB'].forEach(function (t, k) {
+    var x = L + k / 5 * w, y = 8 + h - k / 5 * h;
+    out += '<text x="' + x + '" y="' + (h + 24) + '" text-anchor="' + (k === 0 ? 'start' : k === 5 ? 'end' : 'middle') + '">' + t + '</text><text x="' + (L - 6) + '" y="' + (y + (k === 5 ? 10 : k ? 4 : 0)) + '" text-anchor="end">' + t + '</text>';
+  });
+  out += '<rect x="' + L + '" y="8" width="' + w + '" height="' + h + '" fill="none" stroke="var(--line)" stroke-width="2"/>';
+  out += '<circle cx="' + X(u.s) + '" cy="' + Y(u.e) + '" r="9" fill="none" stroke="var(--camp-ink)" stroke-width="6"/><circle cx="' + X(u.s) + '" cy="' + Y(u.e) + '" r="9" fill="none" stroke="#fff" stroke-width="3"/>'; /* content-color */
+  out += '<text x="' + (L + w / 2) + '" y="' + (h + 42) + '" text-anchor="middle">' + esc(T('m_x')) + '</text>';
+  var s = $('map'); s.setAttribute('viewBox', '0 0 ' + W + ' ' + (h + 8 + B)); s.setAttribute('height', h + 8 + B); s.innerHTML = out;
+  var won = P.filter(function (p) { return seen[p.id]; });
+  s.setAttribute('aria-label', T('m_aria', { l: won.map(function (p) { return p.name; }).join(', '), s: n0(u.s), e: n0(u.e), b: rows[0].p.name }));
+  $('mapKey').innerHTML = won.map(function (p) { return '<span><i style="background:var(--p-' + p.id + ')"></i>' + p.name + '</span>'; }).join('');
+}
 
-    function getValues() {
-      const s = Math.max(0, parseFloat(document.getElementById('storageNum').value) || 0);
-      const e = Math.max(0, parseFloat(document.getElementById('egressNum').value) || 0);
-      return { s, e };
-    }
-
-    function syncStorage(src) {
-      const sl = document.getElementById('storageSlider');
-      const sn = document.getElementById('storageNum');
-      if (src === 'slider') sn.value = sl.value;
-      else sl.value = Math.min(parseFloat(sn.value) || 0, 10000);
-      render();
-    }
-
-    function syncEgress(src) {
-      const el = document.getElementById('egressSlider');
-      const en = document.getElementById('egressNum');
-      if (src === 'slider') en.value = el.value;
-      else el.value = Math.min(parseFloat(en.value) || 0, 10000);
-      render();
-    }
-
-    function render() {
-      const { s, e } = getValues();
-      document.getElementById('storageDisplay').textContent = (s || 0).toLocaleString() + ' GB';
-      document.getElementById('egressDisplay').textContent = (e || 0).toLocaleString() + ' GB';
-
-      const results = PROVIDERS.map(p => {
-        const { storage, egress } = p.calc(s, e);
-        return { ...p, noteKey: p.noteOver && e > s ? p.noteOver : p.note, storageCost: storage, egressCost: egress, total: storage + egress };
-      }).sort((a, b) => a.total - b.total);
-
-      const minTotal = results[0].total;
-
-      document.getElementById('providerList').innerHTML = results.map(p => {
-        const isBest = Math.abs(p.total - minTotal) < 0.001;
-        const badge = p.isVultr
-          ? `<span class="badge-vultr">Vultr</span>`
-          : isBest
-          ? `<span class="badge-best">${sfT('badge_best')}</span>`
-          : '';
-        const nameLink = `<a href="${p.url}" target="_blank" rel="${p.isVultr ? 'nofollow sponsored noopener' : 'noopener nofollow'}" style="color:var(--text-1);text-decoration:none;" class="provider-name">${p.name}</a>`;
-        return `
-          <div class="provider-row${p.isVultr ? ' vultr-row' : ''}">
-            <div class="provider-name-wrap">
-              <div class="provider-dot" style="background:${p.dot}"></div>
-              <div>
-                ${nameLink}
-                <div class="provider-note">${sfT(p.noteKey)}</div>
-              </div>
-            </div>
-            <div class="provider-cost">
-              <div>${sfT('storage_label')}: ${fmt(p.storageCost)}</div>
-              <div>${sfT('egress_cost_label')}: ${fmt(p.egressCost)}</div>
-            </div>
-            <div class="provider-total">${fmt(p.total)}<span style="font-size:12px;color:var(--text-3);font-weight:400">${sfT('unit_per_mo')}</span></div>
-            <div class="provider-badge">${badge}</div>
-          </div>`;
-      }).join('');
-    }
-
-    render();
-    document.addEventListener('sfLangChanged', render);
-
-    function toggleFaq(btn) {
-      btn.closest('.faq-item').classList.toggle('open');
-    }
-  </script>
+function press(sel, on) { document.querySelectorAll(sel).forEach(function (b) { b.setAttribute('aria-pressed', on(b) ? 'true' : 'false'); }); }
+function setR2(k) { r2 = k; press('#r2seg button', function (b) { return b.dataset.r === k; }); }
+function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
+function manual() { press('#eg button', function () { return false; }); render(); }
+$('eg').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  ['storageNum', 'egressNum', 'putNum', 'getNum', 'life'].forEach(function (id, i) { $(id).value = EG[b.dataset.e][i]; });
+  press('#eg button', function (q) { return q === b; }); render();
+});
+$('r2seg').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (b) { setR2(b.dataset.r); render(); } });
+Object.keys(FIELDS).forEach(function (id) { $(id).addEventListener('input', manual); });
+$('life').addEventListener('change', manual);
+$('copyTab').addEventListener('click', function () { SFTool.copy(this, tsv()); });
+$('dlCsv').addEventListener('click', function () {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv()], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'object-storage-cost.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+});
+window.addEventListener('resize', render);
+document.addEventListener('sfLangChanged', render);
+function start() { SFTool.bar({ watch: '#ans', text: T('b_copy'), copy: tsv }); setR2(r2); render(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+</script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
 
