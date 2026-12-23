@@ -39,39 +39,77 @@
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
 
   <style>
-    /* Click Speed Test (CPS) — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
-    .game { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
-    .duration-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-    .dur-label { font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); width: 100%; margin-bottom: 4px; }
-    .dur-btn { min-height: 44px; min-width: 44px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-2); font-family: var(--font); font-size: 13px; font-weight: 500; padding: 7px 14px; cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+    /* Click Speed Test — tool-specific only; the shell lives in /shared/sf.css */
+    .tool { padding-bottom: 8px; --g-gap: 20px; }
+    .cs { max-width: 640px; margin: 0 auto; }
+    .duration-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+    .dur-btn { min-height: 44px; min-width: 44px; flex: 0 1 72px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-2); font-family: var(--font); font-size: 14px; font-weight: 500; padding: 6px 4px; cursor: pointer; }
     .dur-btn:hover { border-color: var(--border-2); color: var(--text-1); }
-    .dur-btn.active { border-color: var(--accent); color: var(--text-1); }
-    .stat-bar { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 10px; }
-    .stat { flex: 1; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 14px; text-align: center; }
-    .stat-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); margin-bottom: 3px; }
-    .stat-val { font-size: 1.3rem; font-weight: 500; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .pad { width: 100%; min-height: 320px; background: var(--surface-2); border: 1px solid var(--border-2); border-radius: var(--radius); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; padding: 24px; transition: border-color 0.1s, background 0.1s; }
-    .pad:hover { border-color: var(--accent); }
-    .pad.running { border-color: var(--success); background: var(--success); }
-    .pad.done { border-color: var(--accent); }
-    .pad-big { font-size: 2.6rem; font-weight: 500; color: var(--text-1); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
-    .pad-sub { font-size: 13px; color: var(--text-2); max-width: 320px; }
-    .pad-cps { font-size: 3.4rem; font-weight: 500; color: var(--success-fg); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-    .pad-rank { font-size: 1rem; font-weight: 500; color: var(--text-1); }
-    .best-line { font-size: 12px; color: var(--text-3); margin-top: 12px; text-align: center; }
-    .btn-retry { margin: 14px auto 0; display: block; background: var(--accent-strong); color: var(--accent-fg); border: none; border-radius: var(--radius-s); padding: 10px 22px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: var(--font); transition: opacity 0.15s; }
-    .btn-retry:hover { opacity: 0.85; }
-    .context-line { font-size: 12px; color: var(--text-3); text-align: center; margin-top: 10px; }
+    .dur-btn.active { border: 2px solid var(--accent); color: var(--text-1); font-weight: 700; }
+    .hud { display: flex; align-items: center; gap: 12px; font-size: var(--fs-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .hud b { font-family: var(--font-d); font-weight: 400; font-size: 24px; color: var(--text-1); }
+    .hud > span { min-width: 74px; } .hud > span:last-child { text-align: right; }
+    .time-bar { flex: 1; height: 10px; border-radius: 999px; background: var(--border); overflow: hidden; }
+    .time-bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); transform-origin: left; }
+    /* 달리기 줄: 위는 나, 아래는 지난 최고 판(처음이면 6 CPS) */
+    .race { margin: 6px 0 12px; font-size: 13px; color: var(--text-2); }
+    .lane { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 8px; height: 28px; }
+    .track { position: relative; height: 4px; margin-right: 22px; border-radius: 999px; background: var(--border-2); }
+    .track i { position: absolute; top: -8px; left: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-strong); border: 2px solid var(--line); }
+    .lane.pace .track i { border-radius: 4px; background: var(--camp-mustard); transition: left .1s linear; }
+    .race.idle .track i { animation: cs-run 3s infinite linear; } .race.idle .pace .track i { animation-name: cs-run2; }
+    .pad { position: relative; overflow: hidden; width: 100%; min-height: max(320px, calc(100dvh - 330px)); max-height: 520px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 16px; text-align: center; background: var(--surface-2); border: 2px solid var(--line); border-radius: var(--radius); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    .pad > * { pointer-events: none; }
+    /* 큰 글쇠: 누를 때마다 눌린다 */
+    .key { position: relative; display: grid; place-content: center; justify-items: center; width: min(76%, 270px); height: 176px; margin-bottom: 14px; border: 3px solid var(--line); border-radius: 26px; background: var(--accent-soft); box-shadow: 0 16px 0 var(--line); color: var(--text-1); }
+    .key .ico { width: 58px; height: 58px; stroke-width: 1.8; }
+    .pad-big { font-family: var(--font-d); font-size: 27px; line-height: 1.2; }
+    .pad.running .pad-big { font-size: 84px; line-height: 1; font-variant-numeric: tabular-nums; }
+    .pad.running .key .ico { display: none; }
+    .pad.running .key.alt { background: var(--accent-soft-2); }
+    .pad-sub { min-height: 22px; font-size: 15px; color: var(--text-2); }
+    .pad:not(.running) .key { animation: cs-demo 1.1s infinite; }
+    .fx { position: absolute; width: 56px; height: 56px; border: 4px solid var(--accent); border-radius: 50%; transform: translate(-50%, -50%); animation: cs-ring .32s ease-out forwards; }
+    .ten { position: absolute; top: 8%; left: 50%; font-family: var(--font-d); font-size: 40px; color: var(--accent-text); transform: translateX(-50%); animation: cs-ten .7s ease-out forwards; }
+
+    /* 결과 */
+    .result { padding: 12px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: center; }
+    .res-top { font-size: 13px; color: var(--text-2); }
+    .res-name { font-family: var(--font-d); font-size: 30px; line-height: 1.2; }
+    .res-score { font-family: var(--font-d); font-size: 46px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .res-score small { font-size: 18px; color: var(--text-2); }
+    .res-wave { display: block; width: 100%; height: 176px; margin-top: 8px; border-radius: var(--radius-s); background: var(--camp-ticket); }
+    .res-line { margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--text-1); }
+    .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: 10px; font-size: 12px; line-height: 1.35; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .scale span { padding-top: 4px; border-top: 8px solid var(--border); }
+    .scale .on { border-color: var(--accent); color: var(--text-1); font-weight: 700; }
+    .res-goal { margin-top: 10px; font-size: var(--fs-s); line-height: 1.45; color: var(--text-1); }
+    .res-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 10px; transition: opacity .2s; }
+    .res-btns.two { grid-template-columns: 1fr 1fr; }
+    .res-btns[inert] { opacity: .35; }
+    .res-btns .btn { justify-content: center; padding: 6px 4px; font-size: 16px; background: var(--surface); color: var(--text-1); }
+    .res-btns .btn-primary { grid-column: 1 / -1; min-height: 52px; font-size: 20px; background: var(--accent-strong); color: var(--accent-fg); }
+    .res-btns .btn-primary:hover { background: var(--accent-hover); }
+    .share-note { margin: 8px 0 0; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .share-note:empty { display: none; }
+    .res-src { margin-top: 12px; font-size: 13px; line-height: 1.6; color: var(--text-2); }
+    .res-src a { color: var(--accent-text); }
+    .best-line, .context-line { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--text-3); text-align: center; }
+    .best-line:empty { display: none; }
+    @keyframes cs-demo { 0%, 100% { transform: none; box-shadow: 0 16px 0 var(--line); } 18% { transform: translateY(12px); box-shadow: 0 4px 0 var(--line); } 40% { transform: none; box-shadow: 0 16px 0 var(--line); } }
+    @keyframes cs-run { 0% { left: 0; } 30% { left: 24%; } 80%, 100% { left: 92%; } }
+    @keyframes cs-run2 { 0% { left: 0; } 80%, 100% { left: 80%; } }
+    @keyframes cs-ring { from { opacity: 1; } to { opacity: 0; width: 120px; height: 120px; } }
+    @keyframes cs-ten { from { transform: translate(-50%, 30px) scale(.6); } 40% { transform: translate(-50%, 0) scale(1.15); opacity: 1; } to { transform: translate(-50%, -8px); opacity: 0; } }
     @media (max-width: 768px) {
-      .pad { min-height: 300px; }
-      .pad-big { font-size: 2.2rem; }
-      .pad-cps { font-size: 2.8rem; }
+      .tool { --g-gap: 12px; }
+      .duration-row { gap: 6px; }
+      .result { padding: 10px 12px 14px; }
     }
+    @media (prefers-reduced-motion: reduce) { .pad .key, .race .track i, .fx, .ten { animation: none !important; } .fx { opacity: .6; } }
     .about p { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 72ch; }
     .about p + p { margin-top: 12px; }
-      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
-</style>
+  </style>
 
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Click Speed Test","description":"A free click speed test (CPS test) that measures how many clicks per second you can do over a chosen duration from 1 to 100 seconds, shows a CPS rank, and saves your best score in the browser.","url":"https://tools.stackfreeks.com/test/click-speed/","applicationCategory":"GameApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
@@ -115,39 +153,31 @@
   </header>
 
   <main id="main" tabindex="-1" class="tool wrap-tool">
-    <div class="game">
+    <div class="cs">
 
-      <div class="duration-row" id="durationRow">
-        <span class="dur-label" data-i18n="dur_label">Test duration</span>
-        <button class="dur-btn" data-dur="1">1s</button>
-        <button class="dur-btn active" data-dur="5">5s</button>
-        <button class="dur-btn" data-dur="10">10s</button>
-        <button class="dur-btn" data-dur="30">30s</button>
-        <button class="dur-btn" data-dur="60">60s</button>
-        <button class="dur-btn" data-dur="100">100s</button>
+      <div class="duration-row" id="durationRow" role="group" aria-label="Test duration" data-i18n-aria="dur_label">
+        <button class="dur-btn" type="button" data-dur="1">1s</button>
+        <button class="dur-btn active" type="button" data-dur="5">5s</button>
+        <button class="dur-btn" type="button" data-dur="10">10s</button>
+        <button class="dur-btn" type="button" data-dur="30">30s</button>
+        <button class="dur-btn" type="button" data-dur="60">60s</button>
+        <button class="dur-btn" type="button" data-dur="100">100s</button>
       </div>
 
-      <div class="stat-bar">
-        <div class="stat">
-          <div class="stat-label" data-i18n="stat_time">Time left</div>
-          <div class="stat-val" id="timeLeft">5.0</div>
+      <div id="play">
+        <div class="hud"><span><b id="timeLeft">5.0</b> <span data-i18n="sec">s</span></span><div class="time-bar"><i id="timeBar"></i></div><span><span data-i18n="stat_clicks">Clicks</span> <b id="clickCount">0</b></span></div>
+        <div class="race idle" id="race" aria-hidden="true">
+          <div class="lane"><span data-i18n="lane_me">You</span><div class="track"><i id="laneMe"></i></div></div>
+          <div class="lane pace"><span id="paceName"></span><div class="track"><i id="lanePace"></i></div></div>
         </div>
-        <div class="stat">
-          <div class="stat-label" data-i18n="stat_clicks">Clicks</div>
-          <div class="stat-val" id="clickCount">0</div>
+        <div class="pad" id="pad">
+          <div class="key" id="key"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-mouse-pointer-click"/></svg><div class="pad-big" id="padBig" data-i18n="pad_start">Click here to start</div></div>
+          <div class="pad-sub" id="padSub" data-i18n="pad_hint">The timer starts on your first click.</div>
         </div>
+        <p class="best-line" id="bestLine"></p>
       </div>
 
-      <div class="pad" id="pad">
-        <div class="pad-big" id="padBig" data-i18n="pad_start">Click here to start</div>
-        <div class="pad-sub" id="padSub" data-i18n="pad_hint">The timer starts on your first click.</div>
-      </div>
-
-      <button class="btn-retry" id="retryBtn" hidden data-i18n="retry">Try again</button>
-      <button class="btn-retry" id="shareBtn" type="button" hidden data-share data-i18n="share_btn">Share result</button>
-      <p class="share-note" id="shareNote" aria-live="polite"></p>
-
-      <p class="best-line" id="bestLine"></p>
+      <section class="result" id="result" hidden></section>
       <p class="context-line" data-i18n="context">Grades on this page: under 4 Slow, 4–6 Average, 6–8 Good, 8–10 Fast, 10 or more Insane.</p>
     </div>
   <div class="rank-box" id="rankBox"></div>
@@ -172,13 +202,13 @@
   
     <div class="lang-en">
       <h2 class="guide-title">About this click speed test</h2>
-      <p>This click speed test — also called a CPS test — measures how many times you can click a mouse button or tap a screen per second. Pick a duration from 1 to 100 seconds, start clicking the pad, and when the timer ends the tool divides your total clicks by the elapsed seconds to give a clicks-per-second score with two decimals, a total click count, and a rank from Slow to Insane.</p>
-      <p>It is handy for gamers benchmarking their clicking for Minecraft PvP, combos in fighting games, or idle and clicker games, and for anyone who wants to beat their own best. Your best CPS for each duration is stored in your browser, so you can come back and try to beat it. There is no signup. The page counts plays (start, finish, share) without any personal information, and if you post a 5-second score to the ranking, your nickname, a random device ID and the score go to our ranking server.</p>
+      <p>This click speed test — also called a CPS test — measures how many times you can click a mouse button or tap a screen per second. Pick a duration from 1 to 100 seconds, start clicking the pad, and when the timer ends the tool divides your total clicks by the elapsed seconds to give a clicks-per-second score with two decimals, a total click count, and a grade from Slow to Insane. While you click, a marker runs beside you at the speed of your best run, and the result draws the rhythm of your clicks with your fastest second and your longest pause.</p>
+      <p>It is handy for gamers benchmarking their clicking for Minecraft PvP, combos in fighting games, or idle and clicker games, and for anyone who wants to beat their own best. Your best CPS for each duration, and the click times of that run, are stored in your browser, so you can come back and try to beat it. There is no signup. The page counts plays (start, finish, share) without any personal information, and if you post a 5-second score to the ranking, your nickname, a random device ID and the score go to our ranking server.</p>
     </div>
     <div class="lang-ko">
       <h2 class="guide-title">클릭 속도 테스트 소개</h2>
-      <p>이 클릭 속도 테스트(CPS 테스트)는 마우스 버튼이나 화면을 초당 몇 번 클릭할 수 있는지 측정해요. 1초부터 100초까지 시간을 선택하고 패드를 클릭하기 시작하면, 타이머가 끝났을 때 총 클릭 수를 경과 시간으로 나눈 초당 클릭 수(소수점 둘째 자리), 총 클릭 수, 그리고 느림부터 대단함까지의 등급이 표시돼요.</p>
-      <p>마인크래프트 PvP, 격투 게임 콤보, 방치형·클리커 게임을 위한 클릭 속도를 측정하려는 게이머나, 자기 최고 기록을 넘고 싶은 사람에게 유용해요. 시간별 최고 CPS 기록은 이 브라우저에 저장돼서 다시 도전할 수 있어요. 가입은 필요 없어요. 페이지는 개인 정보 없이 판 수(시작·끝·공유)만 세고, 5초 기록을 닉네임으로 랭킹에 올리면 닉네임·무작위 기기 번호·점수가 랭킹 서버로 가요.</p>
+      <p>이 클릭 속도 테스트(CPS 테스트)는 마우스 버튼이나 화면을 초당 몇 번 클릭할 수 있는지 측정해요. 1초부터 100초까지 시간을 선택하고 패드를 클릭하기 시작하면, 타이머가 끝났을 때 총 클릭 수를 경과 시간으로 나눈 초당 클릭 수(소수점 둘째 자리), 총 클릭 수, 그리고 느림부터 대단함까지의 등급이 표시돼요. 누르는 동안에는 내 최고 판의 속도로 달리는 표시가 옆에서 함께 가고, 결과에는 클릭의 박자와 가장 빠른 1초, 가장 길게 쉰 곳을 그려 줘요.</p>
+      <p>마인크래프트 PvP, 격투 게임 콤보, 방치형·클리커 게임을 위한 클릭 속도를 측정하려는 게이머나, 자기 최고 기록을 넘고 싶은 사람에게 유용해요. 시간별 최고 CPS 기록과 그 판에서 누른 때는 이 브라우저에 저장돼서 다시 도전할 수 있어요. 가입은 필요 없어요. 페이지는 개인 정보 없이 판 수(시작·끝·공유)만 세고, 5초 기록을 닉네임으로 랭킹에 올리면 닉네임·무작위 기기 번호·점수가 랭킹 서버로 가요.</p>
     </div>
   </section>
 
@@ -222,7 +252,7 @@
         </div>
         <div class="guide-card">
           <h3>4. 최고 기록 갱신</h3>
-          <p>시간별 최고 CPS가 브라우저에 저장돼요. 다시 시도를 눌러 기록을 올려보세요.</p>
+          <p>시간별 최고 CPS가 브라우저에 저장돼요. 다시 하기를 눌러 기록을 올려보세요.</p>
         </div>
       </div>
     </div>
@@ -321,8 +351,42 @@ StackFreeks — developer &amp; server guides
   <script>
 window.SF_PAGE_I18N = {
   en: {
-    share_btn: "Share result",
-    share_line: "{n} CPS in {d}s",
+    src: "The grade lines are ours, not an average. For scale: in <a href=\"https://doi.org/10.3389/fnhum.2024.1427336\" target=\"_blank\" rel=\"noopener\">a 2024 study</a>, people aged 50–70 tapped a screen about 5.2 times a second in 30-second runs, with one finger while the others rested on the screen. Clicking freely is easier, so expect a higher number here.",
+    more_n: "{n} more clicks",
+    more_1: "1 more click",
+    goal_tpl: "{c} to reach “{g}”",
+    best_old: "{c} to beat your best of {p} CPS",
+    best_new: "New best! It was {p} CPS",
+    best_first: "First record saved",
+    wave_alt: "Rhythm of this run: one bar per click, longer when the click came faster, with the fastest second and the longest pause marked",
+    cap_gap: "Longest pause {s} s",
+    cap_fast: "Fastest second: {n}",
+    line_up: "The second half had {d} more ({a} → {b}).",
+    line_slow: "The second half had {d} fewer ({a} → {b}).",
+    line_even: "Both halves had {a} clicks.",
+    line_fast: "Your fastest second had {n} clicks, starting at {s} s.",
+    line_1s: "Your longest pause was {ms} ms.",
+    line_few: "Too few clicks to see a rhythm. Keep clicking until the bar runs out.",
+    dur_tpl: "{d}s",
+    click_n: "{n} clicks",
+    click_1: "1 click",
+    g_insane: "Insane",
+    g_fast: "Fast",
+    g_good: "Good",
+    g_avg: "Average",
+    g_slow: "Slow",
+    keep: "Keep clicking!",
+    now_tpl: "Now {n} CPS · {g}",
+    best_tpl: "Your best ({d}s): {n} CPS. The square replays that run beside you.",
+    lane_pace: "{n} CPS pace",
+    lane_best: "Best {n}",
+    lane_me: "You",
+    sec: "s",
+    rank_btn: "Ranking",
+    save_done: "Saved the picture as a PNG file.",
+    save_btn: "Save image",
+    share_btn: "Share",
+    share_line: "{n} CPS in {d} seconds, “{g}”. Can you click faster?",
     share_name: "Click Speed Test",
     cat_fun: "Fun & Tests",
     more_tools: "More fun & tests",
@@ -333,7 +397,6 @@ window.SF_PAGE_I18N = {
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
     dur_label: "Test duration",
-    stat_time: "Time left",
     stat_clicks: "Clicks",
     pad_start: "Click here to start",
     pad_hint: "The timer starts on your first click.",
@@ -341,8 +404,42 @@ window.SF_PAGE_I18N = {
     context: "Grades on this page: under 4 Slow, 4–6 Average, 6–8 Good, 8–10 Fast, 10 or more Insane."
   },
   ko: {
-    share_btn: "결과 공유",
-    share_line: "{d}초 동안 {n} CPS",
+    src: "등급 기준은 우리가 정했고 평균이 아니에요. 참고로 <a href=\"https://doi.org/10.3389/fnhum.2024.1427336\" target=\"_blank\" rel=\"noopener\">2024년 연구</a>에서 50~70세가 30초 동안 화면을 두드린 속도는 1초에 약 5.2번이었어요. 다른 손가락을 화면에 댄 채 한 손가락만 써서, 자유롭게 누르는 여기서는 더 높게 나와요.",
+    more_n: "{n}번",
+    more_1: "1번",
+    goal_tpl: "‘{g}’까지 {c} 더",
+    best_old: "{c} 더 누르면 내 최고 {p} CPS를 넘어요",
+    best_new: "최고 기록! 지난 최고는 {p} CPS",
+    best_first: "첫 기록을 남겼어요",
+    wave_alt: "이번 판의 박자: 막대 하나가 클릭 하나이고 빨리 누를수록 길어요. 가장 빠른 1초와 가장 길게 쉰 곳을 표시했어요",
+    cap_gap: "가장 길게 쉼 {s}초",
+    cap_fast: "가장 빠른 1초 {n}번",
+    line_up: "뒤 절반은 {d}번 많았어요({a} → {b}).",
+    line_slow: "뒤 절반은 {d}번 적었어요({a} → {b}).",
+    line_even: "앞 절반과 뒤 절반이 {a}번으로 같아요.",
+    line_fast: "가장 빠른 1초는 {s}초부터, {n}번 눌렀어요.",
+    line_1s: "가장 길게 쉰 틈은 {ms}ms예요.",
+    line_few: "박자를 보기엔 클릭이 적어요. 시간이 다 될 때까지 계속 눌러 보세요.",
+    dur_tpl: "{d}초",
+    click_n: "{n}번",
+    click_1: "1번",
+    g_insane: "대단함",
+    g_fast: "빠름",
+    g_good: "좋음",
+    g_avg: "평균",
+    g_slow: "느림",
+    keep: "계속 클릭!",
+    now_tpl: "지금 {n} CPS · {g}",
+    best_tpl: "내 최고 기록 ({d}초): {n} CPS. 네모가 그 판을 옆에서 그대로 달려요.",
+    lane_pace: "{n} CPS 속도",
+    lane_best: "내 최고 {n}",
+    lane_me: "나",
+    sec: "초",
+    rank_btn: "랭킹",
+    save_done: "그림을 PNG 파일로 저장했어요.",
+    save_btn: "그림 저장",
+    share_btn: "공유",
+    share_line: "{d}초 동안 {n} CPS, ‘{g}’. 이보다 빨리 누를 수 있어요?",
     share_name: "클릭 속도 테스트",
     cat_fun: "재미 & 테스트",
     more_tools: "재미 & 테스트 더 보기",
@@ -353,11 +450,10 @@ window.SF_PAGE_I18N = {
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
     dur_label: "테스트 시간",
-    stat_time: "남은 시간",
     stat_clicks: "클릭 수",
     pad_start: "여기를 클릭해서 시작",
     pad_hint: "첫 클릭 시 타이머가 시작돼요.",
-    retry: "다시 시도",
+    retry: "다시 하기",
     context: "이 페이지의 등급: 4 미만 느림, 4~6 평균, 6~8 좋음, 8~10 빠름, 10 이상 대단함."
   }
 };
@@ -367,6 +463,7 @@ window.SF_PAGE_I18N = {
 <script src="/shared/card.js?v=20261209d" fetchpriority="low"></script>
   <script>
 var rank = SFRank.attach(document.getElementById('rankBox'), 'click', 'clicks', ['5초 모드 기록만 올라가요.', 'Only 5-second runs are ranked.']);
+(function () {
 // ── Click Speed Test ───────────────────────────────────────────────
 // ponytail: naive click counting — every pointerdown on the pad during
 // an active run is +1. There is NO anti-autoclicker / bot detection
@@ -374,41 +471,32 @@ var rank = SFRank.attach(document.getElementById('rankBox'), 'click', 'clicks', 
 // isTrusted). That's fine for a casual CPS test; competitive leaderboards
 // would need real cheat detection.
 
-var RANKS_EN = [
-  { min: 10, label: "Insane" },
-  { min: 8,  label: "Fast" },
-  { min: 6,  label: "Good" },
-  { min: 4,  label: "Average" },
-  { min: 0,  label: "Slow" }
-];
-var RANKS_KO = {
-  "Insane": "대단함", "Fast": "빠름", "Good": "좋음", "Average": "평균", "Slow": "느림"
-};
+var MINS = [0, 4, 6, 8, 10], GRADES = ['g_slow', 'g_avg', 'g_good', 'g_fast', 'g_insane'];
+var FIRST_PACE = 6;       // 지난 기록이 없을 때 옆 줄이 달리는 속도(좋음 등급의 시작)
 
 var duration = 5;         // seconds
 var running = false;
 var finished = false;
 var clicks = 0;
-var startTime = 0;
+var startTime = 0, t0 = 0;
+var times = [];           // 이번 판의 누른 때(ms, 첫 클릭이 0)
+var pace = null;          // 옆 줄: { cps, times 지난 최고 판의 누른 때(없으면 고른 속도), best }
+var last = null;          // 끝난 판
 var tickId = null;
 var endId = null;
 
-var pad       = document.getElementById('pad');
-var padBig    = document.getElementById('padBig');
-var padSub    = document.getElementById('padSub');
-var timeLeftEl= document.getElementById('timeLeft');
-var clickCountEl = document.getElementById('clickCount');
-var retryBtn  = document.getElementById('retryBtn');
-var shareBtn  = document.getElementById('shareBtn');
-var shareCps  = '0';
-var bestLine  = document.getElementById('bestLine');
-var durationRow = document.getElementById('durationRow');
+var $ = function (id) { return document.getElementById(id); };
+var pad = $('pad'), key = $('key'), padBig = $('padBig'), padSub = $('padSub'), result = $('result');
+var timeLeftEl = $('timeLeft'), clickCountEl = $('clickCount'), bestLine = $('bestLine'), durationRow = $('durationRow');
+var still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-function t(key) {
+function t(k, o) {
   var lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && sfLang.current) || 'en';
   var p = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang]) || {};
-  return p[key] != null ? p[key] : (window.SF_PAGE_I18N.en[key] || key);
+  var s = p[k] != null ? p[k] : (window.SF_PAGE_I18N.en[k] || k);
+  return o ? s.replace(/\{(\w+)\}/g, function (m, n) { return o[n] != null ? o[n] : m; }) : s;
 }
+function nClicks(n) { return t(n === 1 ? 'click_1' : 'click_n', { n: n }); }
 
 function bestKey() { return 'cps-best-' + duration; }
 
@@ -420,27 +508,35 @@ function readBest() {
 }
 
 function writeBest(cps) {
-  try { localStorage.setItem(bestKey(), String(cps)); } catch (e) {}
+  try {
+    localStorage.setItem(bestKey(), String(cps));
+    localStorage.setItem('cps-run-' + duration, JSON.stringify(times));  // 최고 판의 박자: 다음 판에서 옆 줄이 그대로 달린다
+  } catch (e) {}
+}
+function readRun(cps) {  // 최고 기록과 개수가 맞는 판만 쓴다
+  try {
+    var a = JSON.parse(localStorage.getItem('cps-run-' + duration));
+    return Array.isArray(a) && a.length === Math.round(cps * duration) && a.every(function (n) { return typeof n === 'number'; }) ? a : null;
+  } catch (e) { return null; }
 }
 
-function showBestLine() {
+function gradeOf(cps) { for (var i = 4; i > 0; i--) if (cps >= MINS[i]) return i; return 0; }
+
+function setPace() {
   var b = readBest();
-  var lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && sfLang.current) || 'en';
-  if (b == null) { bestLine.textContent = ''; return; }
-  bestLine.textContent = lang === 'ko'
-    ? '내 최고 기록 (' + duration + '초): ' + b.toFixed(2) + ' CPS'
-    : 'Your best (' + duration + 's): ' + b.toFixed(2) + ' CPS';
+  pace = b ? { cps: b, times: readRun(b), best: true } : { cps: FIRST_PACE, times: null };
 }
-
-function rankFor(cps) {
-  var lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && sfLang.current) || 'en';
-  for (var i = 0; i < RANKS_EN.length; i++) {
-    if (cps >= RANKS_EN[i].min) {
-      var en = RANKS_EN[i].label;
-      return lang === 'ko' ? RANKS_KO[en] : en;
-    }
-  }
-  return RANKS_EN[RANKS_EN.length - 1].label;
+function labels() {
+  durationRow.querySelectorAll('.dur-btn').forEach(function (b) { b.textContent = t('dur_tpl', { d: b.dataset.dur }); });
+  $('paceName').textContent = t(pace.best ? 'lane_best' : 'lane_pace', { n: pace.best ? pace.cps.toFixed(2) : pace.cps });
+  bestLine.textContent = pace.best ? t('best_tpl', { d: duration, n: pace.cps.toFixed(2) }) : '';
+}
+function lanes(ms) {
+  var full = pace.cps * duration * 1.25;  // 옆 줄이 끝나는 자리는 줄의 80%, 그 뒤는 넘어선 만큼
+  var g = pace.times ? pace.times.filter(function (x) { return x <= ms; }).length : pace.cps * ms / 1000;
+  if (!running) g = 0;
+  $('laneMe').style.left = Math.min(100, clicks / full * 100) + '%';
+  $('lanePace').style.left = Math.min(80, g / full * 100) + '%';
 }
 
 function resetGame() {
@@ -451,23 +547,36 @@ function resetGame() {
   finished = false;
   clicks = 0;
   startTime = 0;
-  pad.classList.remove('running', 'done');
+  times = [];
+  pad.classList.remove('running');
+  key.classList.remove('alt');
+  pad.querySelectorAll('.fx, .ten').forEach(function (f) { f.remove(); });
   clickCountEl.textContent = '0';
   timeLeftEl.textContent = duration.toFixed(1);
-  retryBtn.hidden = true;
-  shareBtn.hidden = true;
-  document.getElementById('shareNote').textContent = '';
+  $('timeBar').style.transform = '';
+  result.hidden = true; $('play').hidden = false;
   padBig.setAttribute('data-i18n', 'pad_start');
   padSub.setAttribute('data-i18n', 'pad_hint');
   padBig.textContent = t('pad_start');
   padSub.textContent = t('pad_hint');
-  showBestLine();
+  $('race').classList.add('idle');
+  setPace(); labels(); lanes(0);
 }
+function retry() { resetGame(); window.scrollTo(0, 0); }
 
 function tick() {
   var elapsed = (Date.now() - startTime) / 1000;
   var remain = Math.max(0, duration - elapsed);
   timeLeftEl.textContent = remain.toFixed(1);
+  $('timeBar').style.transform = 'scaleX(' + remain / duration + ')';
+  lanes(elapsed * 1000);
+  speed();
+}
+function speed() {  // 지난 1초 동안 누른 수
+  var ms = performance.now() - t0;
+  if (ms < 1000) return;
+  var n = times.filter(function (x) { return x > ms - 1000; }).length;
+  padSub.textContent = t('now_tpl', { n: n, g: t(GRADES[gradeOf(n)]) });
 }
 
 function endGame() {
@@ -476,92 +585,213 @@ function endGame() {
   clearTimeout(endId); endId = null;
   running = false;
   finished = true;
-  pad.classList.remove('running');
-  pad.classList.add('done');
   timeLeftEl.textContent = '0.0';
 
   var cps = clicks / duration;
-  var lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && sfLang.current) || 'en';
-
-  // Result view: CPS is load-bearing, so write it directly (drop data-i18n)
-  padBig.removeAttribute('data-i18n');
-  padSub.removeAttribute('data-i18n');
-  padBig.innerHTML = '<span class="pad-cps">' + cps.toFixed(2) + '</span> CPS';
-  padSub.innerHTML = lang === 'ko'
-    ? '<span class="pad-rank">' + rankFor(cps) + '</span> · ' + clicks + '회 클릭'
-    : '<span class="pad-rank">' + rankFor(cps) + '</span> · ' + clicks + ' clicks';
-
   var prev = readBest();
   if (prev == null || cps > prev) writeBest(cps);
-  if (duration === 5) rank.show(clicks);
-  showBestLine();
-
-  retryBtn.hidden = false;
-  shareBtn.hidden = false;
-  shareCps = cps.toFixed(2);
+  if (duration === 5) {
+    // rank.show는 0.7초 뒤 랭킹 창을 스스로 띄워 결과를 덮는다. 부르는 동안만 창 여는 손잡이를 감추고, 창은 결과의 버튼으로 연다
+    var sh = window.SFSheet; window.SFSheet = null; rank.show(clicks); window.SFSheet = sh;
+  }
+  last = { cps: cps, clicks: clicks, d: duration, prev: prev, times: times };
+  renderResult();
+  window.scrollTo(0, 0);
+  // 끝난 줄 모르고 이어 누른 클릭이 버튼을 누르지 않게 잠깐 잠근다
+  var btns = result.querySelector('.res-btns');
+  btns.inert = true;
+  setTimeout(function () { btns.inert = false; }, 900);
 }
 
-function startGame() {
+function press(e) {  // 누른 순간의 답: 글쇠가 눌리고, 누른 자리에 고리, 톡 소리. 열 번마다 숫자가 튀고 낮은 소리
+  clickCountEl.textContent = String(clicks);
+  padBig.textContent = String(clicks);
+  key.classList.toggle('alt', clicks % 2 === 0);
+  if (!still.matches && key.animate) key.animate([
+    { transform: 'translateY(13px)', boxShadow: '0 3px 0 var(--line)' }, { transform: 'none', boxShadow: '0 16px 0 var(--line)' }], { duration: 110, easing: 'ease-out' });
+  var box = pad.getBoundingClientRect();
+  mark('fx', '', e.clientX - box.left - pad.clientLeft, e.clientY - box.top - pad.clientTop, 320);
+  if (clicks % 10 === 0) mark('ten', String(clicks), null, null, 700);
+  if (window.SFX) SFX.play(clicks % 10 === 0 ? 'next' : 'pick');
+  lanes(performance.now() - t0);
+}
+function mark(cls, text, x, y, ms) {
+  var f = document.createElement('div');
+  f.className = cls; f.textContent = text;
+  if (x != null) { f.style.left = x + 'px'; f.style.top = y + 'px'; }
+  pad.appendChild(f);
+  setTimeout(function () { f.remove(); }, ms);
+}
+
+function startGame(e) {
   if (duration === 5) rank.start();  // 일회용 표: 서버가 한 판 최소 시간을 잰다
   running = true;
-  if (window.SFX) SFX.play('pick');
   finished = false;
   clicks = 1;                       // the click that started it counts
-  clickCountEl.textContent = '1';
-  startTime = Date.now();
-  pad.classList.add('running');
-  pad.classList.remove('done');
+  startTime = Date.now(); t0 = performance.now(); times = [0];
+  pad.classList.add('running'); $('race').classList.remove('idle');
   padBig.removeAttribute('data-i18n');
   padSub.removeAttribute('data-i18n');
-  var lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && sfLang.current) || 'en';
-  padBig.textContent = lang === 'ko' ? '계속 클릭!' : 'Keep clicking!';
-  padSub.textContent = '';
+  padSub.textContent = t('keep');
   tickId = setInterval(tick, 100);
   endId = setTimeout(endGame, duration * 1000);
+  press(e);
 }
 
 // Only pointerdown ON the pad counts. Clicks elsewhere never reach here.
 pad.addEventListener('pointerdown', function (e) {
   if (e.isTrusted === false) return;   // ignore synthetic events
   if (finished) return;
-  if (!running) { startGame(); return; }
+  if (!running) { startGame(e); return; }
   clicks++;
-  clickCountEl.textContent = String(clicks);
+  times.push(Math.round(performance.now() - t0));
+  press(e);
 });
 
 // Block the context menu on the pad so right-click spam doesn't open menus
 pad.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-retryBtn.addEventListener('click', resetGame);
-shareBtn.addEventListener('click', function () { SFShare(t('share_line').replace('{n}', shareCps).replace('{d}', duration), t('share_name'), document.getElementById('shareNote')); });
+// ── 결과 ──
+// 가장 많이 누른 1초: 어느 클릭부터 세야 1초 안에 가장 많이 들어가나
+function fastest(a) {
+  var b = { n: 0, at: 0 };
+  for (var i = 0, j = 0; i < a.length; i++) { while (j < a.length && a[j] < a[i] + 1000) j++; if (j - i > b.n) b = { n: j - i, at: a[i] }; }
+  return b;
+}
+function longest(a) { var b = null; for (var i = 1; i < a.length; i++) if (!b || a[i] - a[i - 1] > b.ms) b = { ms: a[i] - a[i - 1], at: a[i - 1] }; return b; }
+function halves(L) { var n = L.times.filter(function (x) { return x < L.d * 500; }).length; return [n, L.clicks - n]; }
+function lineText(L) {  // 문장 한두 개(그림에는 한 줄씩)
+  if (L.clicks < 3) return [t('line_few')];
+  if (L.d === 1) return [t('line_1s', { ms: longest(L.times).ms })];
+  var f = fastest(L.times), h = halves(L), k = h[0] === h[1] ? 'line_even' : h[0] > h[1] ? 'line_slow' : 'line_up';
+  return [t('line_fast', { n: f.n, s: (f.at / 1000).toFixed(1) }), t(k, { a: h[0], b: h[1], d: Math.abs(h[0] - h[1]) })];
+}
+
+// 결과 그림: 이번 판의 박자. 막대 하나가 클릭 하나이고, 앞 클릭과 가까울수록(빠를수록) 길다. 클릭이 너무 많으면 칸으로 묶어 많이 누른 칸이 길다
+function drawWave(c, w, h, L) {
+  var css = getComputedStyle(document.documentElement), col = function (n) { return css.getPropertyValue(n).trim(); };
+  var ink = col('--camp-ink'), brick = col('--camp-brick'), must = col('--camp-mustard'), kraft = col('--camp-kraft'), D = L.d * 1000;
+  var x0 = 16, x1 = w - 16, mid = 26 + (h - 56) / 2, H = (h - 56) / 2 - 2, X = function (ms) { return x0 + (x1 - x0) * Math.min(1, ms / D); };
+  var a = L.times, f = fastest(a), g = longest(a), bars = [], few = a.length <= 70;
+  c.textAlign = 'center'; c.lineCap = 'round'; c.font = '13px ' + col('--font');
+  function say(s, x, y) { var m = c.measureText(s).width / 2 + 4; c.fillText(s, Math.max(m, Math.min(w - m, x)), y); }
+  if (L.d > 1 && a.length > 2) {  // 가장 빠른 1초
+    var end = Math.min(D, f.at + 1000); c.fillStyle = must; c.fillRect(X(f.at) - 3, 24, Math.max(6, X(end) - X(f.at)) + 3, h - 52);
+    c.fillStyle = ink; say(t('cap_fast', { n: f.n }), (X(f.at) + X(end)) / 2, 17);
+  }
+  c.strokeStyle = kraft; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x0, mid); c.lineTo(x1, mid); c.stroke();
+  if (few) a.forEach(function (x, i) { var gap = i ? x - a[i - 1] : a.length > 1 ? a[1] : D; bars.push({ x: X(x), v: 1 / Math.max(gap, 30) }); });
+  else { for (var i = 0; i < 60; i++) bars.push({ x: X(D * (i + .5) / 60), v: 0 }); a.forEach(function (x) { bars[Math.min(59, Math.floor(x / D * 60))].v++; }); }
+  var top = Math.max.apply(null, bars.map(function (b) { return b.v; }));
+  c.strokeStyle = ink; c.lineWidth = few ? Math.max(2, Math.min(5, (x1 - x0) / a.length * .5)) : 3;
+  bars.forEach(function (b) { var y = Math.max(2, H * b.v / top); if (b.v) { c.beginPath(); c.moveTo(b.x, mid - y); c.lineTo(b.x, mid + y); c.stroke(); } });
+  c.fillStyle = ink; c.textAlign = 'left'; c.fillText('0' + t('sec'), 8, h - 9); c.textAlign = 'right'; c.fillText(L.d + t('sec'), w - 8, h - 9); c.textAlign = 'center';
+  if (g && g.ms >= 60) {  // 가장 길게 쉰 곳
+    var gx = (X(g.at) + X(g.at + g.ms)) / 2; c.fillStyle = brick;
+    c.beginPath(); c.moveTo(gx, h - 34); c.lineTo(gx - 6, h - 25); c.lineTo(gx + 6, h - 25); c.fill();
+    var s = t('cap_gap', { s: (g.ms / 1000).toFixed(2) }), m = c.measureText(s).width / 2 + 40;
+    c.fillText(s, Math.max(m, Math.min(w - m, gx)), h - 9);
+  }
+}
+function paint() {
+  var cv = $('wave'); if (!cv || result.hidden) return;
+  var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = w * d; cv.height = h * d;
+  var c = cv.getContext('2d'); c.scale(d, d); drawWave(c, w, h, last);
+}
+
+function more(n) { return t(n === 1 ? 'more_1' : 'more_n', { n: n }); }
+function goalText(L) {
+  var g = gradeOf(L.cps), a = [];
+  if (L.prev == null) a.push(t('best_first'));
+  else if (L.cps > L.prev) a.push(t('best_new', { p: L.prev.toFixed(2) }));
+  else a.push(t('best_old', { p: L.prev.toFixed(2), c: more(Math.round(L.prev * L.d) + 1 - L.clicks) }));
+  if (g < 4) a.push(t('goal_tpl', { g: t(GRADES[g + 1]), c: more(Math.ceil(MINS[g + 1] * L.d) - L.clicks) }));
+  return a.join(' · ');
+}
+
+function renderResult() {
+  var L = last, g = gradeOf(L.cps);
+  $('play').hidden = true; result.hidden = false;
+  result.innerHTML =
+    '<div class="res-top">' + t('share_name') + ' · ' + t('dur_tpl', { d: L.d }) + ' · ' + nClicks(L.clicks) + '</div>' +
+    '<div class="res-name">' + t(GRADES[g]) + '</div>' +
+    '<div class="res-score">' + L.cps.toFixed(2) + ' <small>CPS</small></div>' +
+    '<canvas class="res-wave" id="wave" role="img" aria-label="' + t('wave_alt') + '"></canvas>' +
+    '<p class="res-line">' + lineText(L).join(' ') + '</p>' +
+    '<div class="scale">' + ['&lt;4', '4', '6', '8', '10+'].map(function (s, i) { return '<span' + (i === g ? ' class="on"' : '') + '>' + t(GRADES[i]) + '<br>' + s + '</span>'; }).join('') + '</div>' +
+    '<p class="res-goal">' + goalText(L) + '</p>' +
+    '<div class="res-btns' + (L.d === 5 ? '' : ' two') + '"><button class="btn btn-primary" id="retryBtn" type="button">' + t('retry') + '</button>' +
+      '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
+      '<button class="btn" id="saveBtn" type="button">' + t('save_btn') + '</button>' +
+      (L.d === 5 ? '<button class="btn" id="rankBtn" type="button">' + t('rank_btn') + '</button>' : '') + '</div>' +
+    '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
+    '<p class="res-src">' + t('src') + '</p>';
+  paint();
+  $('retryBtn').addEventListener('click', retry);
+  $('shareBtn').addEventListener('click', function () { SFShare(t('share_line', { n: L.cps.toFixed(2), d: L.d, g: t(GRADES[g]) }), t('share_name'), $('shareNote')); });
+  $('saveBtn').addEventListener('click', saveImage);
+  if ($('rankBtn')) $('rankBtn').addEventListener('click', function () { if (window.SFSheet) SFSheet.open('rankSheet'); });
+}
+
+// 결과 그림 저장: 화면과 같은 그림에 이름·점수·한 줄을 얹은 1080x1080 PNG
+function saveImage() {
+  var L = last, cv = document.createElement('canvas'), c = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+  var col = function (k) { return css.getPropertyValue(k).trim(); }, W = 360;
+  cv.width = cv.height = 1080; c.scale(3, 3);
+  c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, W);
+  c.strokeStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(8, 8, W - 16, W - 16);
+  function line(s, size, y, f) {
+    c.textAlign = 'center'; c.fillStyle = col('--camp-ink');
+    do { c.font = size + 'px ' + col(f || '--font-d'); size--; } while (c.measureText(s).width > W - 40 && size > 9);
+    c.fillText(s, W / 2, y);
+  }
+  line(t('share_name') + ' · ' + t('dur_tpl', { d: L.d }), 15, 36); line(t(GRADES[gradeOf(L.cps)]), 28, 68); line(L.cps.toFixed(2) + ' CPS', 38, 108);
+  c.save(); c.translate(14, 116); drawWave(c, W - 28, 172, L); c.restore();
+  lineText(L).forEach(function (s, i) { line(s, 14, 304 + i * 17, '--font'); });
+  line('tools.stackfreeks.com/test/click-speed', 12, 336, '--font');
+  cv.toBlob(function (bl) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'click-speed-' + L.cps.toFixed(2) + 'cps.png'; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    $('shareNote').textContent = t('save_done');
+  });
+}
 
 durationRow.addEventListener('click', function (e) {
   var btn = e.target.closest('.dur-btn');
   if (!btn) return;
   var d = parseInt(btn.getAttribute('data-dur'), 10);
-  if (!d || d === duration) return;
+  if (!d || (d === duration && !finished)) return;
   // Switching duration mid-test is a full reset (guards timers).
   duration = d;
-  durationRow.querySelectorAll('.dur-btn').forEach(function (b) {
-    b.classList.toggle('active', b === btn);
-  });
+  markDur();
   resetGame();
 });
+function markDur() {
+  durationRow.querySelectorAll('.dur-btn').forEach(function (b) {
+    var on = +b.getAttribute('data-dur') === duration;
+    b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
+  });
+}
 
-// Keep best-score line + rank language in sync on toggle
+window.addEventListener('resize', paint);
+if (document.fonts) document.fonts.ready.then(paint);
 document.addEventListener('sfLangChanged', function () {
   if (!running && !finished) {
     padBig.textContent = t('pad_start');
     padSub.textContent = t('pad_hint');
   }
-  showBestLine();
+  if (finished) renderResult();
+  labels();
 });
+
+markDur();
+resetGame();
+})();
 
 function toggleFaq(btn) {
   btn.closest('.faq-item').classList.toggle('open');
 }
-
-resetGame();
 </script>
 
   <script src="/shared/sfx.js?v=20261221a" fetchpriority="low"></script>
