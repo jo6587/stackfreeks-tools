@@ -31,155 +31,76 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* URL Encoder / Decoder — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-
-    .panels {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 16px;
-      margin-bottom: 12px;
+    [hidden] { display: none !important; }
+    .panel { margin-bottom: 16px; padding: 14px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .panel h2 { margin-bottom: 4px; font-size: var(--fs-l); }
+    .panel p { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .panel label.l { display: block; margin-bottom: 4px; font-size: var(--fs-s); font-weight: 600; }
+    .panel :is(textarea, input:not([type="checkbox"], [type="color"]), select) { width: 100%; }
+    .panel .err { margin-top: 4px; color: var(--danger); }
+    .panel .err:empty { display: none; }
+    .panel [aria-invalid="true"] { border-color: var(--danger) !important; }
+    .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 2px solid var(--line); border-radius: var(--radius-s); overflow: hidden; }
+    .seg button { padding: 4px 6px; border: 0; border-left: 1px solid var(--line); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); line-height: 1.2; cursor: pointer; }
+    .seg button:first-child { border-left: 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); font-weight: 600; }
+    .seg button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+    .plain { flex: none; padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; padding: 6px 12px; border-radius: var(--radius-s); background: var(--warning-bg); }
+    .note span { flex: 1 1 180px; color: var(--text-1); font-size: var(--fs-s); line-height: 1.45; }
+    pre.code { margin: 8px 0; padding: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
+    @media (max-width: 600px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 14px; padding-bottom: 14px; }
+      .panel { padding: 12px 14px 14px; }
+      .panel .eg-row { gap: 5px; margin-bottom: 12px; }
+      .panel .eg-row button { padding-inline: 10px; }
     }
-    .panel { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    .panel-label { font-size: 13px; font-weight: 600; color: var(--text-1); }
-    .panel-textarea {
-      width: 100%;
-      min-height: 180px;
-      border-radius: var(--radius);
-      font-family: var(--font-mono);
-      font-size: 14px;
-      line-height: 1.6;
-      padding: 12px 14px;
-      resize: vertical;
-    }
-    .panel-textarea[readonly] { background: var(--surface-2); cursor: default; }
-    .panel-textarea[readonly]:focus { border-color: var(--border-2); box-shadow: none; }
-    .panel-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      min-height: 32px;
-    }
-
-    .info-badge {
-      font-size: 12px;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 999px;
-      opacity: 0;
-      transition: opacity var(--t);
-    }
-    .info-badge.visible { opacity: 1; }
-    .info-badge.success { background: var(--success); color: var(--success-fg); }
-    .info-badge.error { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
-
-    .btn-copy {
-      font-size: 13px;
-      font-weight: 600;
-      height: 32px;
-      padding: 0 12px;
-      border-radius: var(--radius-s);
-      border: 1px solid var(--border-2);
-      background: var(--surface);
-      color: var(--text-1);
-      font-family: var(--font);
-      cursor: pointer;
-      transition: background-color var(--t), border-color var(--t), color var(--t);
-    }
-    .btn-copy:hover { background: var(--surface-2); border-color: var(--text-3); }
-    .btn-copy.copied { background: var(--success); border-color: var(--success); color: var(--success-fg); }
-
-    .btn-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .btn-action {
-      font-family: var(--font);
-      font-size: 14px;
-      font-weight: 600;
-      height: 38px;
-      padding: 0 16px;
-      border-radius: var(--radius-s);
-      border: 1px solid var(--border-2);
-      background: var(--surface);
-      color: var(--text-1);
-      cursor: pointer;
-      transition: background-color var(--t), border-color var(--t), color var(--t);
-    }
-    .btn-action:hover { background: var(--surface-2); border-color: var(--text-3); }
-    .btn-action.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--accent-fg); }
-    .btn-action.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-    .btn-action.danger:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-bg); }
-    .btn-bar-sep { width: 1px; height: 28px; background: var(--border); align-self: center; }
-
-    .error-msg {
-      display: none;
-      background: var(--danger-bg);
-      border: 1px solid var(--danger);
-      border-radius: var(--radius-s);
-      color: var(--danger);
-      font-size: 14px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
-    }
-    .error-msg.visible { display: block; }
-
-    .cheatsheet {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-    .cheatsheet-toggle {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 14px 16px;
-      background: none;
-      border: none;
-      font-family: var(--font);
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--text-1);
-      cursor: pointer;
-      text-align: left;
-      transition: color var(--t);
-    }
-    .cheatsheet-toggle:hover { color: var(--accent-text); }
-    .cheatsheet-arrow { width: 16px; height: 16px; color: var(--text-3); transition: transform var(--t); }
-    .cheatsheet-arrow.open { transform: rotate(180deg); }
-    .cheatsheet-body { display: none; padding: 0 16px 16px; overflow-x: auto; }
-    .cheatsheet-body.open { display: block; }
-    .cheatsheet-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    .cheatsheet-table th {
-      text-align: left;
-      padding: 6px 12px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-3);
-      border-bottom: 1px solid var(--border);
-    }
-    .cheatsheet-table td { padding: 7px 12px; color: var(--text-2); border-bottom: 1px solid var(--border); }
-    .cheatsheet-table tr:last-child td { border-bottom: none; }
-    .cheatsheet-table code { color: var(--accent-text); font-size: 13px; }
-    .cheatsheet-table .char-col { font-family: var(--font-mono); color: var(--text-1); font-weight: 600; }
-
-    .faq-a code { font-size: 13px; }
-
-    @media (max-width: 768px) {
-      .panels { grid-template-columns: minmax(0, 1fr); }
-      .panel-textarea { min-height: 130px; }
-      .btn-action { flex: 1 1 calc(50% - 4px); }
-      .btn-bar-sep { display: none; }
-    }
+    #in { min-height: 52px; max-height: 130px; field-sizing: content; padding: 10px 12px; font-family: var(--font-mono); line-height: 1.5; resize: vertical; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+    .top label.l { margin: 0; }
+    #dir { flex: none; width: 178px; }
+    #how { margin-top: 8px; }
+    .ans { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+    #out { flex: 1; min-width: 0; max-height: 132px; overflow: auto; font-family: var(--font-d); font-size: 34px; line-height: 1.15; overflow-wrap: anywhere; white-space: pre-wrap; }
+    @media (max-width: 600px) { .ans { gap: 8px; } .ans .btn { padding-inline: 13px; } #out { font-size: 33px; } }
+    #out.m { font-size: 24px; } #out.s { font-family: var(--font-mono); font-size: 16px; line-height: 1.4; }
+    /* picture: the address cut into its parts; every changed sign is a tile with its code under it */
+    #map { display: flex; flex-wrap: wrap; gap: 4px; max-height: 420px; margin-top: 10px; overflow: auto; }
+    .part { max-width: 100%; padding: 2px 6px 5px; border: 2px solid var(--camp-ink); border-radius: var(--radius-s); background: var(--c); color: var(--camp-ink); }
+    .part small { display: block; font-size: 12px; line-height: 1.4; }
+    .part div { display: flex; flex-wrap: wrap; align-items: flex-start; font-family: var(--font-mono); font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+    .part b { margin: 0 1px 2px; padding: 0 3px 1px; border: 1px solid var(--camp-ink); border-radius: 4px; background: var(--camp-ticket); font-weight: 600; text-align: center; line-height: 1.3; }
+    .part b i { display: block; color: var(--camp-brick); font-size: 12px; font-style: normal; }
+    .part b.bad { background: var(--camp-brick); color: var(--camp-ticket); } .part b.bad i { color: var(--camp-ticket); }
+    .part.ghost { border-style: dashed; border-color: var(--border-2); background: transparent; color: var(--text-2); }
+    #reads { margin-top: 8px; color: var(--text-1); overflow-wrap: anywhere; }
+    .ok, .no { font-weight: 600; } .ok { color: var(--success-fg); } .no { color: var(--danger); }
+    .row { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .row:last-of-type { border-bottom: 0; }
+    .row header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .row h3 { font-size: var(--fs-m); } .row h3 code { font-size: 13px; font-weight: 400; }
+    .row .v { max-height: 120px; margin: 4px 0; overflow: auto; font-family: var(--font-mono); font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+    .row mark { border-radius: 3px; background: var(--butter); color: var(--camp-ink); }
+    .pcs { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 2px 10px; margin-top: 4px; font-size: var(--fs-s); }
+    .pcs dt { color: var(--text-2); } .pcs dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
+    .chg { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: var(--fs-s); }
+    .chg :is(th, td) { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .chg td:nth-child(-n+2) { font-family: var(--font-mono); white-space: nowrap; }
+    .chk { display: flex; align-items: center; gap: 10px; font-size: var(--fs-s); cursor: pointer; }
+    .chk input { width: 20px; height: 20px; accent-color: var(--accent-strong); }
+    #lang { max-width: 320px; }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"URL Encoder / Decoder","description":"URL encoder and decoder for URLs and query strings. Percent-encode a component or a full URL instantly. Free, no account.","url":"https://tools.stackfreeks.com/tools/url-encoder/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is URL encoding?","acceptedAnswer":{"@type":"Answer","text":"URL encoding (also called percent-encoding) converts special characters into a format that can be safely transmitted in a URL. Each character is replaced with a \"%\" followed by its two-digit hexadecimal representation — for example, a space becomes %20 and \"&\" becomes %26 . This is necessary because URLs can only contain a limited set of ASCII characters."}},{"@type":"Question","name":"What's the difference between encodeURI and encodeURIComponent?","acceptedAnswer":{"@type":"Answer","text":"encodeURI is designed for full URLs — it encodes most special characters but leaves the ones that have structural meaning in a URL intact (like :// ? & = # / ). encodeURIComponent is meant for individual query parameter values — it encodes everything except letters, digits, and - _ . ! ~ * ' ( ) . Use encodeURIComponent when encoding a value that will appear inside a query string."}},{"@type":"Question","name":"Why does a space become %20?","acceptedAnswer":{"@type":"Answer","text":"The ASCII code for a space character is 32, which is 0x20 in hexadecimal. Percent-encoding simply takes the hexadecimal byte value of a character and prefixes it with \"%\". Some older systems encode spaces as \"+\" (used in HTML form submissions), but the modern standard is %20 ."}},{"@type":"Question","name":"When do I need to encode a URL?","acceptedAnswer":{"@type":"Answer","text":"You need to encode a URL whenever it contains characters that are not allowed in a URL or that have a special meaning you want to suppress. Common situations include: passing a URL as a query parameter, building dynamic links in JavaScript, writing API requests programmatically, or embedding special characters like spaces, ampersands, or hash signs in query string values."}},{"@type":"Question","name":"Can I encode special characters in query parameters?","acceptedAnswer":{"@type":"Answer","text":"Yes — that is exactly what Encode Component is for. For example, if you want to pass an email address as a query value, use encodeURIComponent(\"user@example.com\") to get user%40example.com . Always encode individual values with encodeURIComponent , not the entire URL."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is URL encoding?","acceptedAnswer":{"@type":"Answer","text":"URL encoding (also called percent-encoding) writes a character as \"%\" and two hex digits for each byte. A space becomes %20 and \"&\" becomes %26. A URL may hold only a small set of ASCII characters, so everything else has to be written this way."}},{"@type":"Question","name":"What's the difference between encodeURI and encodeURIComponent?","acceptedAnswer":{"@type":"Answer","text":"encodeURI (Whole link) keeps the signs that hold a link together, like : / ? & = #. encodeURIComponent (One value) encodes those too and keeps only letters, digits and - _ . ! ~ * ' ( ). Use One value for text that goes after an = sign."}},{"@type":"Question","name":"Why does a space become %20, and sometimes +?","acceptedAnswer":{"@type":"Answer","text":"A space is byte 32, which is 20 in hex, so it becomes %20. HTML forms use an older rule that writes a space as +. Servers read + as a space only in form data and in the part after the ?. In a path, + is a real plus sign, so %20 is safe everywhere."}},{"@type":"Question","name":"What happens if I encode twice?","acceptedAnswer":{"@type":"Answer","text":"The % sign itself is encoded, so %20 becomes %2520 and the server reads the letters “%20”, not a space. This page warns you when the text already has codes in it."}},{"@type":"Question","name":"Why can't my text be decoded?","acceptedAnswer":{"@type":"Answer","text":"Either a % is not followed by two hex digits, or the bytes are not UTF-8. The tool shows which character is broken. A plain percent sign has to be written as %25."}},{"@type":"Question","name":"Can I encode special characters in query parameters?","acceptedAnswer":{"@type":"Answer","text":"Yes, that is what One value is for. For example encodeURIComponent(\"user@example.com\") gives user%40example.com. Encode each value on its own, not the finished link."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -209,11 +130,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>URL Encoder / Decoder</h1>
-        <p>Percent-encode URLs and query parameters, or decode encoded strings — instantly, in your browser.</p>
+        <p>Encode or decode a link or a single value. The answer changes as you type.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">URL 인코더 / 디코더</div>
-        <p>URL과 쿼리 파라미터를 퍼센트 인코딩하거나 디코딩 — 즉시, 브라우저에서 바로.</p>
+        <p>링크나 값 하나를 인코딩하고 디코딩해요. 치는 대로 답이 바뀌어요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -224,93 +145,65 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-
-    <!-- Error message -->
-    <div class="error-msg" id="error-msg"></div>
-
-    <!-- Panels -->
-    <div class="panels">
-      <!-- Input panel -->
-      <div class="panel">
-        <div class="panel-label lang-en">Input</div>
-        <div class="panel-label lang-ko">입력</div>
-        <textarea
-          class="panel-textarea"
-          id="input-text"
-          placeholder="Paste your URL or text here…"
-          spellcheck="false"
-         data-i18n-placeholder="x_paste_your_url_or_text_here"></textarea>
-        <div class="panel-footer"></div>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <section class="panel" id="top">
+      <div class="eg-row" id="eg">
+        <button type="button" data-eg="0" data-i18n="e0">Title</button>
+        <button type="button" data-eg="1" data-i18n="e1">Link</button>
+        <button type="button" data-eg="2" data-i18n="e2">Korean</button>
+        <button type="button" data-eg="3" data-i18n="e3">Coded</button>
+        <button type="button" data-eg="4" data-i18n="e4">Bad %</button>
       </div>
-
-      <!-- Output panel -->
-      <div class="panel">
-        <div class="panel-label lang-en">Output</div>
-        <div class="panel-label lang-ko">출력</div>
-        <textarea
-          class="panel-textarea"
-          id="output-text"
-          readonly
-          placeholder="Result will appear here…"
-          spellcheck="false"
-         data-i18n-placeholder="x_result_will_appear_here"></textarea>
-        <div class="panel-footer">
-          <span class="info-badge" id="info-badge"></span>
-          <button class="btn-copy" id="btn-copy" onclick="copyOutput()" data-i18n="x_copy">Copy</button>
+      <div class="top">
+        <label class="l" for="in" data-i18n="l_in">Your text or link</label>
+        <div class="seg" id="dir" role="group" data-i18n-aria="l_dir" aria-label="Direction">
+          <button type="button" data-v="enc" data-i18n="d_enc">Encode</button>
+          <button type="button" data-v="dec" data-i18n="d_dec">Decode</button>
         </div>
       </div>
-    </div>
-
-    <!-- Action buttons -->
-    <div class="btn-bar">
-      <button class="btn-action primary" onclick="runEncode('encodeURI')" data-i18n="x_encode_url">Encode URL</button>
-      <button class="btn-action primary" onclick="runEncode('decodeURI')" data-i18n="x_decode_url">Decode URL</button>
-      <button class="btn-action" onclick="runEncode('encodeURIComponent')" data-i18n="x_encode_component">Encode Component</button>
-      <button class="btn-action" onclick="runEncode('decodeURIComponent')" data-i18n="x_decode_component">Decode Component</button>
-      <div class="btn-bar-sep"></div>
-      <button class="btn-action" onclick="swapValues()" data-i18n="x_swap">⇄ Swap</button>
-      <button class="btn-action danger" onclick="clearAll()" data-i18n="x_clear">Clear</button>
-    </div>
-
-    <!-- Cheat sheet (collapsed) -->
-    <div class="cheatsheet">
-      <button class="cheatsheet-toggle" onclick="toggleCheatsheet()" aria-expanded="false" id="cheatsheet-toggle-btn">
-        <span class="lang-en">% Encoding cheat sheet</span>
-        <span class="lang-ko">% 인코딩 치트 시트</span>
-        <svg class="ico cheatsheet-arrow" id="cheatsheet-arrow" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-down"/></svg>
-      </button>
-      <div class="cheatsheet-body" id="cheatsheet-body">
-        <table class="cheatsheet-table">
-          <thead>
-            <tr>
-              <th data-i18n="x_character">Character</th>
-              <th data-i18n="x_encoded">Encoded</th>
-              <th data-i18n="x_description">Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td class="char-col" data-i18n="x_space">Space</td><td><code>%20</code></td><td data-i18n="x_whitespace_in_urls">Whitespace in URLs</td></tr>
-            <tr><td class="char-col">&amp;</td><td><code>%26</code></td><td data-i18n="x_query_param_separator">Query param separator</td></tr>
-            <tr><td class="char-col">=</td><td><code>%3D</code></td><td data-i18n="x_key_value_separator">Key=value separator</td></tr>
-            <tr><td class="char-col">+</td><td><code>%2B</code></td><td data-i18n="x_plus_sign_also_used_for_space_in_form_data">Plus sign (also used for space in form data)</td></tr>
-            <tr><td class="char-col">#</td><td><code>%23</code></td><td data-i18n="x_fragment_identifier">Fragment identifier</td></tr>
-            <tr><td class="char-col">@</td><td><code>%40</code></td><td data-i18n="x_used_in_email_auth">Used in email/auth</td></tr>
-            <tr><td class="char-col">/</td><td><code>%2F</code></td><td data-i18n="x_path_separator">Path separator</td></tr>
-            <tr><td class="char-col">?</td><td><code>%3F</code></td><td data-i18n="x_query_string_start">Query string start</td></tr>
-            <tr><td class="char-col">:</td><td><code>%3A</code></td><td data-i18n="x_scheme_separator">Scheme separator</td></tr>
-            <tr><td class="char-col">%</td><td><code>%25</code></td><td data-i18n="x_percent_sign_itself">Percent sign itself</td></tr>
-            <tr><td class="char-col">[</td><td><code>%5B</code></td><td data-i18n="x_left_bracket_ipv6">Left bracket (IPv6)</td></tr>
-            <tr><td class="char-col">]</td><td><code>%5D</code></td><td data-i18n="x_right_bracket_ipv6">Right bracket (IPv6)</td></tr>
-            <tr><td class="char-col">,</td><td><code>%2C</code></td><td data-i18n="x_comma">Comma</td></tr>
-            <tr><td class="char-col">"</td><td><code>%22</code></td><td data-i18n="x_double_quote">Double quote</td></tr>
-            <tr><td class="char-col">&lt;</td><td><code>%3C</code></td><td data-i18n="x_less_than_sign">Less-than sign</td></tr>
-            <tr><td class="char-col">&gt;</td><td><code>%3E</code></td><td data-i18n="x_greater_than_sign">Greater-than sign</td></tr>
-          </tbody>
-        </table>
+      <textarea id="in" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="inErr"></textarea>
+      <p class="err" id="inErr" role="alert"></p>
+      <button type="button" class="plain" id="fix" hidden></button>
+      <div class="seg" id="how" role="group" data-i18n-aria="l_how" aria-label="What is it?">
+        <button type="button" data-v="val" data-i18n="m_val">One value</button>
+        <button type="button" data-v="url" data-i18n="m_url">Whole link</button>
+        <button type="button" data-v="form" data-i18n="m_form">Form (+)</button>
       </div>
-    </div>
+      <div class="ans">
+        <output id="out" for="in"></output>
+        <button type="button" class="btn btn-primary" id="copy" data-i18n="copy">Copy</button>
+      </div>
+      <div id="map"></div>
+      <p id="reads"></p>
+      <div id="notes"></div>
+    </section>
 
+    <section class="panel">
+      <h2 data-i18n="h_cmp">The three ways, side by side</h2>
+      <p id="cmpP"></p>
+      <div id="cmp"></div>
+      <label class="chk" id="strictL"><input type="checkbox" id="strict"><span data-i18n="strict">One value: also encode ! ' ( ) * (the strict RFC 3986 way)</span></label>
+    </section>
+
+    <section class="panel" id="partsBox">
+      <h2 data-i18n="h_parts">Piece by piece: encodeURI and the browser</h2>
+      <p data-i18n="p_parts">The browser line is what your browser really sends when you open this link.</p>
+      <div id="parts"></div>
+    </section>
+
+    <section class="panel">
+      <h2 data-i18n="h_why">What changed, and why</h2>
+      <div id="why"></div>
+    </section>
+
+    <section class="panel">
+      <h2 data-i18n="h_code">The same thing in your code</h2>
+      <label class="l" for="lang" data-i18n="l_lang">Language</label>
+      <select id="lang"><option value="js">JavaScript</option><option value="py">Python 3</option><option value="sh">curl (Linux, macOS)</option></select>
+      <pre class="code" id="code" tabindex="0"></pre>
+      <button type="button" class="btn btn-secondary" id="copyCode" data-i18n="copy_code">Copy code</button>
+      <p id="where" style="margin-top:12px"></p>
+    </section>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -333,104 +226,112 @@
     <div class="lang-en">
       <h2 class="guide-title">How to use this tool</h2>
       <div class="guide-grid">
-        <div class="guide-card">
-          <h3>1. Paste your input</h3>
-          <p>Type or paste the URL or text string you want to encode or decode into the Input panel on the left.</p>
-        </div>
-        <div class="guide-card">
-          <h3>2. Choose an action</h3>
-          <p>Click <strong>Encode URL</strong> for a full URL, or <strong>Encode Component</strong> to encode a query parameter value. Use Decode to reverse.</p>
-        </div>
-        <div class="guide-card">
-          <h3>3. Copy the result</h3>
-          <p>The encoded or decoded result appears in the Output panel. Click <strong>Copy</strong> to put it on your clipboard.</p>
-        </div>
-        <div class="guide-card">
-          <h3>Use Swap to iterate</h3>
-          <p>Click <strong>Swap</strong> to move the output back to input. Useful when you want to encode an already-encoded string a second time.</p>
-        </div>
+        <div class="guide-card"><h3>1. Type or paste</h3><p>The answer changes as you type. There is no button to press.</p></div>
+        <div class="guide-card"><h3>2. Say what it is</h3><p><strong>One value</strong> goes after an = sign. <strong>Whole link</strong> keeps the signs that hold a link together. <strong>Form (+)</strong> writes a space as +.</p></div>
+        <div class="guide-card"><h3>3. Check what the server reads</h3><p>The line under the picture shows the text that comes out on the other side. If it is cut, pick another way.</p></div>
+        <div class="guide-card"><h3>4. Copy</h3><p>Copy the result, or the line of code that makes the same result.</p></div>
       </div>
     </div>
     <div class="lang-ko">
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
-        <div class="guide-card">
-          <h3>1. 입력 붙여넣기</h3>
-          <p>인코딩하거나 디코딩할 URL 또는 텍스트를 왼쪽 입력 패널에 붙여넣으세요.</p>
-        </div>
-        <div class="guide-card">
-          <h3>2. 동작 선택</h3>
-          <p>전체 URL에는 <strong>Encode URL</strong>을, 쿼리 파라미터 값에는 <strong>Encode Component</strong>를 클릭하세요. Decode로 반대 작업을 할 수 있습니다.</p>
-        </div>
-        <div class="guide-card">
-          <h3>3. 결과 복사</h3>
-          <p>출력 패널에 결과가 표시됩니다. <strong>Copy</strong>를 클릭하면 클립보드에 복사됩니다.</p>
-        </div>
-        <div class="guide-card">
-          <h3>Swap으로 반복 작업</h3>
-          <p><strong>Swap</strong>을 클릭하면 출력 값이 입력으로 이동합니다. 이미 인코딩된 문자열을 다시 인코딩할 때 유용합니다.</p>
-        </div>
+        <div class="guide-card"><h3>1. 글을 넣어요</h3><p>치는 대로 답이 바뀌어요. 누를 버튼이 없어요.</p></div>
+        <div class="guide-card"><h3>2. 무엇인지 골라요</h3><p><strong>값 하나</strong>는 = 뒤에 들어가는 글이에요. <strong>링크 전체</strong>는 링크 모양을 잡는 글자를 남겨요. <strong>폼 (+)</strong>은 공백을 +로 써요.</p></div>
+        <div class="guide-card"><h3>3. 서버가 읽는 글을 봐요</h3><p>그림 아래 줄에 받는 쪽에서 나오는 글이 보여요. 잘렸으면 다른 방법을 고르세요.</p></div>
+        <div class="guide-card"><h3>4. 복사해요</h3><p>결과나, 같은 결과를 내는 코드 한 줄을 복사하세요.</p></div>
       </div>
     </div>
   </section>
 
   <!-- FAQ -->
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">The rules behind it</h2>
+      <p>Each character is turned into UTF-8 bytes, and each byte is written as <code>%</code> plus two hex digits (<a href="https://www.rfc-editor.org/rfc/rfc3986#section-2.1" target="_blank" rel="noopener">RFC 3986, section 2.1</a>). The three ways differ only in which signs they leave alone.</p>
+      <div class="tbl"><table><tr><th>Sign</th><th>One value</th><th>Whole link</th><th>Form (+)</th></tr><tr><td>space</td><td><code>%20</code></td><td><code>%20</code></td><td><code>+</code></td></tr><tr><td><code>&amp; = ? / # : @ $ , ;</code></td><td><code>%26 %3D …</code></td><td>kept</td><td><code>%26 %3D …</code></td></tr><tr><td><code>+</code></td><td><code>%2B</code></td><td>kept</td><td><code>%2B</code></td></tr><tr><td><code>! ' ( )</code></td><td>kept</td><td>kept</td><td><code>%21 %27 …</code></td></tr><tr><td><code>*</code></td><td>kept</td><td>kept</td><td>kept</td></tr><tr><td><code>~</code></td><td>kept</td><td>kept</td><td><code>%7E</code></td></tr><tr><td><code>- _ .</code></td><td>kept</td><td>kept</td><td>kept</td></tr><tr><td><code>[ ]</code></td><td><code>%5B %5D</code></td><td><code>%5B %5D</code></td><td><code>%5B %5D</code></td></tr><tr><td><code>%</code></td><td><code>%25</code></td><td><code>%25</code></td><td><code>%25</code></td></tr><tr><td><code>가</code></td><td><code>%EA%B0%80</code></td><td><code>%EA%B0%80</code></td><td><code>%EA%B0%80</code></td></tr></table></div>
+      <ul>
+        <li>One value is <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent" target="_blank" rel="noopener">encodeURIComponent</a>, Whole link is <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURI" target="_blank" rel="noopener">encodeURI</a>, and Form (+) is the <a href="https://url.spec.whatwg.org/#application/x-www-form-urlencoded" target="_blank" rel="noopener">form rule of the URL Standard</a>, the one HTML forms use.</li>
+        <li>RFC 3986 counts <code>! ' ( ) *</code> as reserved signs, but encodeURIComponent keeps them. Tick the strict box if the other side is picky. It gives the same result as Python <code>quote(text, safe="")</code>.</li>
+        <li>The browser line uses the <a href="https://url.spec.whatwg.org/#concept-basic-url-parser" target="_blank" rel="noopener">WHATWG URL parser</a> that is built into your browser.</li>
+      </ul>
+      <h3>When it does not fit</h3>
+      <ul>
+        <li>No tool can tell if an <code>&amp;</code> inside a finished link is part of a value or starts a new field. Encode each value first, then join the link.</li>
+        <li>This page reads and writes UTF-8 only. Old pages may use EUC-KR or Shift_JIS codes, and those show up here as broken.</li>
+        <li>A real HTML form sends a line break as <code>%0D%0A</code>. The text box here holds it as one sign, so you get <code>%0A</code>.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>이렇게 바꿔요</h2>
+      <p>글자를 UTF-8 바이트로 바꾸고, 바이트마다 <code>%</code>와 16진수 두 자리로 적어요(<a href="https://www.rfc-editor.org/rfc/rfc3986#section-2.1" target="_blank" rel="noopener">RFC 3986 2.1절</a>). 세 방법은 어떤 글자를 그대로 두는지만 달라요.</p>
+      <div class="tbl"><table><tr><th>글자</th><th>값 하나</th><th>링크 전체</th><th>폼 (+)</th></tr><tr><td>공백</td><td><code>%20</code></td><td><code>%20</code></td><td><code>+</code></td></tr><tr><td><code>&amp; = ? / # : @ $ , ;</code></td><td><code>%26 %3D …</code></td><td>그대로</td><td><code>%26 %3D …</code></td></tr><tr><td><code>+</code></td><td><code>%2B</code></td><td>그대로</td><td><code>%2B</code></td></tr><tr><td><code>! ' ( )</code></td><td>그대로</td><td>그대로</td><td><code>%21 %27 …</code></td></tr><tr><td><code>*</code></td><td>그대로</td><td>그대로</td><td>그대로</td></tr><tr><td><code>~</code></td><td>그대로</td><td>그대로</td><td><code>%7E</code></td></tr><tr><td><code>- _ .</code></td><td>그대로</td><td>그대로</td><td>그대로</td></tr><tr><td><code>[ ]</code></td><td><code>%5B %5D</code></td><td><code>%5B %5D</code></td><td><code>%5B %5D</code></td></tr><tr><td><code>%</code></td><td><code>%25</code></td><td><code>%25</code></td><td><code>%25</code></td></tr><tr><td><code>가</code></td><td><code>%EA%B0%80</code></td><td><code>%EA%B0%80</code></td><td><code>%EA%B0%80</code></td></tr></table></div>
+      <ul>
+        <li>값 하나는 <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent" target="_blank" rel="noopener">encodeURIComponent</a>, 링크 전체는 <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURI" target="_blank" rel="noopener">encodeURI</a>, 폼 (+)은 HTML 폼이 쓰는 <a href="https://url.spec.whatwg.org/#application/x-www-form-urlencoded" target="_blank" rel="noopener">URL 표준의 폼 규칙</a>이에요.</li>
+        <li>RFC 3986은 <code>! ' ( ) *</code>도 예약된 글자로 보지만 encodeURIComponent는 그대로 둬요. 받는 쪽이 까다로우면 엄격하게 칸을 켜세요. 파이썬 <code>quote(text, safe="")</code>와 결과가 같아요.</li>
+        <li>브라우저 줄은 지금 쓰는 브라우저에 들어 있는 <a href="https://url.spec.whatwg.org/#concept-basic-url-parser" target="_blank" rel="noopener">WHATWG URL 해석기</a>로 구해요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>다 만든 링크 안의 <code>&amp;</code>가 값의 일부인지 새 칸의 시작인지는 어떤 도구도 알 수 없어요. 값을 하나씩 먼저 인코딩한 뒤 링크로 이으세요.</li>
+        <li>이 페이지는 UTF-8만 다뤄요. 옛 페이지의 EUC-KR이나 Shift_JIS 코드는 깨진 것으로 나와요.</li>
+        <li>진짜 HTML 폼은 줄바꿈을 <code>%0D%0A</code>로 보내요. 여기 입력칸은 줄바꿈을 한 글자로 담아서 <code>%0A</code>가 나와요.</li>
+      </ul>
+    </div>
+  </section>
+
   <section class="faq">
     <div class="lang-en">
       <h2 class="faq-title">Frequently Asked Questions</h2>
-
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is URL encoding?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">URL encoding (also called percent-encoding) converts special characters into a format that can be safely transmitted in a URL. Each character is replaced with a "%" followed by its two-digit hexadecimal representation — for example, a space becomes <code>%20</code> and "&" becomes <code>%26</code>. This is necessary because URLs can only contain a limited set of ASCII characters.</div>
+        <div class="faq-a">URL encoding (also called percent-encoding) writes a character as "%" and two hex digits for each byte. A space becomes <code>%20</code> and "&amp;" becomes <code>%26</code>. A URL may hold only a small set of ASCII characters, so everything else has to be written this way.</div>
       </div>
-
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What's the difference between encodeURI and encodeURIComponent?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a"><code>encodeURI</code> is designed for full URLs — it encodes most special characters but leaves the ones that have structural meaning in a URL intact (like <code>:// ? & = # /</code>). <code>encodeURIComponent</code> is meant for individual query parameter values — it encodes everything except letters, digits, and <code>- _ . ! ~ * ' ( )</code>. Use <code>encodeURIComponent</code> when encoding a value that will appear inside a query string.</div>
+        <div class="faq-a"><code>encodeURI</code> (Whole link) keeps the signs that hold a link together, like <code>: / ? &amp; = #</code>. <code>encodeURIComponent</code> (One value) encodes those too and keeps only letters, digits and <code>- _ . ! ~ * ' ( )</code>. Use One value for text that goes after an = sign.</div>
       </div>
-
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>Why does a space become %20?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">The ASCII code for a space character is 32, which is 0x20 in hexadecimal. Percent-encoding simply takes the hexadecimal byte value of a character and prefixes it with "%". Some older systems encode spaces as "+" (used in HTML form submissions), but the modern standard is <code>%20</code>.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Why does a space become %20, and sometimes +?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">A space is byte 32, which is 20 in hex, so it becomes <code>%20</code>. HTML forms use an older rule that writes a space as <code>+</code>. Servers read <code>+</code> as a space only in form data and in the part after the <code>?</code>. In a path, <code>+</code> is a real plus sign, so <code>%20</code> is safe everywhere.</div>
       </div>
-
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>When do I need to encode a URL?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">You need to encode a URL whenever it contains characters that are not allowed in a URL or that have a special meaning you want to suppress. Common situations include: passing a URL as a query parameter, building dynamic links in JavaScript, writing API requests programmatically, or embedding special characters like spaces, ampersands, or hash signs in query string values.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What happens if I encode twice?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">The % sign itself is encoded, so <code>%20</code> becomes <code>%2520</code> and the server reads the letters “%20”, not a space. This page warns you when the text already has codes in it.</div>
       </div>
-
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Why can't my text be decoded?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Either a % is not followed by two hex digits, or the bytes are not UTF-8. The tool shows which character is broken. A plain percent sign has to be written as <code>%25</code>.</div>
+      </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can I encode special characters in query parameters?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes — that is exactly what <strong>Encode Component</strong> is for. For example, if you want to pass an email address as a query value, use <!--email_off--><code>encodeURIComponent("user@example.com")</code><!--/email_off--> to get <code>user%40example.com</code>. Always encode individual values with <code>encodeURIComponent</code>, not the entire URL.</div>
+        <div class="faq-a">Yes, that is what One value is for. For example <!--email_off--><code>encodeURIComponent("user@example.com")</code><!--/email_off--> gives <code>user%40example.com</code>. Encode each value on its own, not the finished link.</div>
       </div>
     </div>
-
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
-
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>URL 인코딩이란 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">URL 인코딩(퍼센트 인코딩이라고도 함)은 특수 문자를 URL에서 안전하게 전송할 수 있는 형식으로 변환합니다. 각 문자는 "%" 뒤에 두 자리 16진수로 표현됩니다. 예를 들어, 공백은 <code>%20</code>이 되고 "&"는 <code>%26</code>이 됩니다. URL은 제한된 ASCII 문자만 포함할 수 있기 때문에 이 과정이 필요합니다.</div>
+        <div class="faq-a">URL 인코딩(퍼센트 인코딩)은 글자를 바이트마다 "%"와 16진수 두 자리로 적는 방법이에요. 공백은 <code>%20</code>, "&amp;"는 <code>%26</code>이 돼요. URL에는 정해진 ASCII 글자만 쓸 수 있어서 나머지는 이렇게 적어야 해요.</div>
       </div>
-
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>encodeURI와 encodeURIComponent의 차이는 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a"><code>encodeURI</code>는 전체 URL을 위해 설계되었습니다. URL 구조에 의미 있는 문자(예: <code>:// ? & = # /</code>)는 그대로 두고 나머지만 인코딩합니다. <code>encodeURIComponent</code>는 개별 쿼리 파라미터 값을 위한 것으로, 영문자, 숫자, <code>- _ . ! ~ * ' ( )</code>를 제외한 모든 것을 인코딩합니다.</div>
+        <div class="faq-a"><code>encodeURI</code>(링크 전체)는 <code>: / ? &amp; = #</code>처럼 링크 모양을 잡는 글자를 남겨요. <code>encodeURIComponent</code>(값 하나)는 그 글자도 바꾸고 영문자, 숫자, <code>- _ . ! ~ * ' ( )</code>만 남겨요. = 뒤에 들어갈 글에는 값 하나를 쓰세요.</div>
       </div>
-
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>왜 공백이 %20이 되나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">공백 문자의 ASCII 코드는 32이고, 16진수로 0x20입니다. 퍼센트 인코딩은 문자의 16진수 바이트 값 앞에 "%"를 붙이는 방식입니다. HTML 폼 전송에서는 공백을 "+"로 표현하기도 하지만, 현대 표준은 <code>%20</code>을 사용합니다.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>공백은 왜 %20이 되고, 가끔 +가 되나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">공백은 32번 바이트이고 16진수로 20이라서 <code>%20</code>이 돼요. HTML 폼은 공백을 <code>+</code>로 쓰는 옛 규칙을 따라요. 서버는 폼 데이터와 <code>?</code> 뒤에서만 <code>+</code>를 공백으로 읽어요. 경로에서는 진짜 더하기 기호라서, 어디서나 안전한 것은 <code>%20</code>이에요.</div>
       </div>
-
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>URL 인코딩이 필요한 경우는 언제인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">URL에 허용되지 않거나 특별한 의미를 가진 문자가 포함될 때마다 인코딩이 필요합니다. 예를 들면: URL을 쿼리 파라미터로 전달할 때, JavaScript에서 동적 링크를 만들 때, API 요청을 프로그래밍 방식으로 작성할 때, 쿼리 문자열 값에 공백, 앰퍼샌드, 해시 기호 등을 포함할 때입니다.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>두 번 인코딩하면 어떻게 되나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">% 기호까지 바뀌어서 <code>%20</code>이 <code>%2520</code>이 되고, 서버는 공백이 아니라 “%20”이라는 글자로 읽어요. 이미 코드가 든 글을 넣으면 이 페이지가 알려 줘요.</div>
       </div>
-
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>왜 디코딩이 안 되나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">% 뒤에 16진수 두 자리가 없거나, 바이트가 UTF-8이 아니어서예요. 몇 번째 글자가 깨졌는지 보여 줘요. 그냥 퍼센트 기호는 <code>%25</code>로 써야 해요.</div>
+      </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>쿼리 파라미터에 특수 문자를 인코딩할 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네, 바로 <strong>Encode Component</strong>가 그 용도입니다. 예를 들어 이메일 주소를 쿼리 값으로 전달하려면 <!--email_off--><code>encodeURIComponent("user@example.com")</code><!--/email_off-->을 사용하면 <code>user%40example.com</code>이 됩니다. 개별 값에는 항상 <code>encodeURIComponent</code>를 사용하세요.</div>
+        <div class="faq-a">네, 값 하나가 그 용도예요. 예를 들어 <!--email_off--><code>encodeURIComponent("user@example.com")</code><!--/email_off-->은 <code>user%40example.com</code>이 돼요. 다 만든 링크가 아니라 값을 하나씩 인코딩하세요.</div>
       </div>
     </div>
   </section>
@@ -485,127 +386,6 @@
   </footer>
 
   <script>
-    // --- Core encode/decode functions ---
-    const FN_LABELS = {
-      encodeURI:            { en: 'encodeURI applied',            ko: 'encodeURI 적용됨' },
-      decodeURI:            { en: 'decodeURI applied',            ko: 'decodeURI 적용됨' },
-      encodeURIComponent:   { en: 'encodeURIComponent applied',   ko: 'encodeURIComponent 적용됨' },
-      decodeURIComponent:   { en: 'decodeURIComponent applied',   ko: 'decodeURIComponent 적용됨' },
-    };
-
-    function getCurrentLang() {
-      return document.documentElement.lang === 'ko' ? 'ko' : 'en';
-    }
-
-    function showBadge(fnName, isError) {
-      const badge = document.getElementById('info-badge');
-      badge.classList.remove('visible', 'success', 'error');
-      if (isError) {
-        badge.textContent = getCurrentLang() === 'ko' ? '오류 발생' : 'Error';
-        badge.classList.add('error', 'visible');
-      } else {
-        const labels = FN_LABELS[fnName];
-        badge.textContent = labels ? labels[getCurrentLang()] : fnName;
-        badge.classList.add('success', 'visible');
-      }
-    }
-
-    function showError(msg) {
-      const el = document.getElementById('error-msg');
-      el.textContent = msg;
-      el.classList.add('visible');
-    }
-
-    function hideError() {
-      const el = document.getElementById('error-msg');
-      el.classList.remove('visible');
-    }
-
-    function runEncode(fnName) {
-      hideError();
-      const input = document.getElementById('input-text').value;
-      if (!input) {
-        showError(getCurrentLang() === 'ko'
-          ? '입력 텍스트를 먼저 입력해 주세요.'
-          : 'Please enter some text in the Input field first.');
-        return;
-      }
-      try {
-        let result;
-        if      (fnName === 'encodeURI')            result = encodeURI(input);
-        else if (fnName === 'decodeURI')            result = decodeURI(input);
-        else if (fnName === 'encodeURIComponent')   result = encodeURIComponent(input);
-        else if (fnName === 'decodeURIComponent')   result = decodeURIComponent(input);
-        else throw new Error('Unknown function');
-
-        document.getElementById('output-text').value = result;
-        showBadge(fnName, false);
-      } catch (err) {
-        const lang = getCurrentLang();
-        const msg = lang === 'ko'
-          ? `디코딩 오류: 잘못된 URI 형식입니다. (${err.message})`
-          : `Decode error: malformed URI — ${err.message}`;
-        document.getElementById('output-text').value = '';
-        showError(msg);
-        showBadge(fnName, true);
-      }
-    }
-
-    function swapValues() {
-      const inputEl  = document.getElementById('input-text');
-      const outputEl = document.getElementById('output-text');
-      const tmp = inputEl.value;
-      inputEl.value  = outputEl.value;
-      outputEl.value = tmp;
-      hideError();
-      // Clear badge
-      const badge = document.getElementById('info-badge');
-      badge.classList.remove('visible', 'success', 'error');
-    }
-
-    function clearAll() {
-      document.getElementById('input-text').value  = '';
-      document.getElementById('output-text').value = '';
-      hideError();
-      const badge = document.getElementById('info-badge');
-      badge.classList.remove('visible', 'success', 'error');
-    }
-
-    function copyOutput() {
-      const outputEl = document.getElementById('output-text');
-      const text = outputEl.value;
-      if (!text) return;
-
-      navigator.clipboard.writeText(text).then(function () {
-        const btn = document.getElementById('btn-copy');
-        const prevText = btn.textContent;
-        btn.textContent = getCurrentLang() === 'ko' ? '복사됨!' : 'Copied!';
-        btn.classList.add('copied');
-        setTimeout(function () {
-          btn.textContent = prevText;
-          btn.classList.remove('copied');
-        }, 1500);
-      }).catch(function () {
-        // Fallback for older browsers
-        outputEl.select();
-        document.execCommand('copy');
-      });
-    }
-
-    // --- Cheat sheet toggle ---
-    function toggleCheatsheet() {
-      const body   = document.getElementById('cheatsheet-body');
-      const arrow  = document.getElementById('cheatsheet-arrow');
-      const btn    = document.getElementById('cheatsheet-toggle-btn');
-      const isOpen = body.classList.contains('open');
-
-      body.classList.toggle('open', !isOpen);
-      arrow.classList.toggle('open', !isOpen);
-      btn.setAttribute('aria-expanded', String(!isOpen));
-    }
-  </script>
-
-  <script>
     window.SF_PAGE_I18N = {
       en: {
         cat_converters: "Converters & Encoders",
@@ -616,38 +396,110 @@
         badge_free: "Free",
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
-        nav_back:    '← All Tools',
+        nav_back: '← All Tools',
         vultr_label: 'Sponsor',
         vultr_title: 'Get started on Vultr',
-        vultr_sub:   'Get $300 free credit — valid for 30 days',
-        vultr_cta:   'Claim your credit →',
+        vultr_sub: 'Get $300 free credit — valid for 30 days',
+        vultr_cta: 'Claim your credit →',
         footer_copy: '© 2026 StackFreeks',
-        x_character: "Character",
-        x_comma: "Comma",
-        x_decode_component: "Decode Component",
-        x_decode_url: "Decode URL",
-        x_double_quote: "Double quote",
-        x_encode_component: "Encode Component",
-        x_encode_url: "Encode URL",
-        x_encoded: "Encoded",
-        x_fragment_identifier: "Fragment identifier",
-        x_greater_than_sign: "Greater-than sign",
-        x_key_value_separator: "Key=value separator",
-        x_left_bracket_ipv6: "Left bracket (IPv6)",
-        x_less_than_sign: "Less-than sign",
-        x_paste_your_url_or_text_here: "Paste your URL or text here…",
-        x_path_separator: "Path separator",
-        x_percent_sign_itself: "Percent sign itself",
-        x_plus_sign_also_used_for_space_in_form_data: "Plus sign (also used for space in form data)",
-        x_query_param_separator: "Query param separator",
-        x_query_string_start: "Query string start",
-        x_result_will_appear_here: "Result will appear here…",
-        x_right_bracket_ipv6: "Right bracket (IPv6)",
-        x_scheme_separator: "Scheme separator",
-        x_space: "Space",
-        x_swap: "⇄ Swap",
-        x_used_in_email_auth: "Used in email/auth",
-        x_whitespace_in_urls: "Whitespace in URLs"
+        e0: "Title",
+        e1: "Link",
+        e2: "Korean",
+        e3: "Coded",
+        e4: "Bad %",
+        l_in: "Your text or link",
+        l_dir: "Direction",
+        l_how: "What is it?",
+        d_enc: "Encode",
+        d_dec: "Decode",
+        m_val: "One value",
+        m_url: "Whole link",
+        m_form: "Form (+)",
+        copy: "Copy",
+        copy_code: "Copy code",
+        h_cmp: "The three ways, side by side",
+        c_enc: "Yellow marks what each way changed. The last line shows what the server reads back.",
+        c_dec: "Yellow marks what each way turned back.",
+        strict: "One value: also encode ! ' ( ) * (the strict RFC 3986 way)",
+        h_parts: "Piece by piece: encodeURI and the browser",
+        p_parts: "The browser line is what your browser really sends when you open this link.",
+        h_why: "What changed, and why",
+        h_code: "The same thing in your code",
+        l_lang: "Language",
+        pt_scheme: "Protocol",
+        pt_host: "Host",
+        pt_path: "Path",
+        pt_query: "Query",
+        pt_hash: "Hash",
+        pt_in: "In a link",
+        pt_val: "Your text",
+        r_typed: "you typed",
+        r_uri: "encodeURI",
+        r_web: "browser",
+        r_both: "both give",
+        w_host: "Browsers write a non-English host in Punycode (xn--…). encodeURI does not know about hosts.",
+        w_twice: "The browser keeps codes that are already there. encodeURI encodes the % again.",
+        w_hostn: "The browser writes the host in small letters and drops the usual port (:80 or :443).",
+        w_dots: "The browser works out . and .. in the path before it sends the link.",
+        w_other: "The two rules treat a few signs differently.",
+        w_nohost: "The browser cannot open this link, so there is no browser line. Check the host.",
+        reads: "Server reads:",
+        rd_ok: "same as yours",
+        rd_no: "not what you typed",
+        rd_f: "Server reads {n} field(s):",
+        rd_none: "Server reads no fields: this link has no query.",
+        rd_bad: "The browser cannot open the encoded link. Check the host part.",
+        rd_noeq: "“{k}” has no = sign. If it belongs to the value before it, encode that value alone with One value first.",
+        rd_dec: "Codes turned back: {a}. Characters they made: {b}.",
+        rd_dec0: "There is nothing to decode here.",
+        rd_kept: "Whole link keeps {k} as codes, because plain signs would change the link.",
+        n_enc: "This already has {n} code(s) such as {x}. Encoding again makes {y}.",
+        b_dec: "Decode it instead",
+        n_twice: "The result still has codes such as {x}. The text was probably encoded twice.",
+        b_again: "Decode once more",
+        n_edge: "There is a space or line break at the start or end. It is encoded too.",
+        b_trim: "Remove it",
+        n_url: "This is a whole link. One value is right only when you put it inside another link.",
+        b_url: "Use Whole link",
+        n_plus: "+ stays + here. If the text came from a form, + means a space.",
+        b_form: "Use Form (+)",
+        er_empty: "Type or paste something first. A single space counts too.",
+        er_sur: "Character {p} is half of an emoji (U+{h}), so it cannot be written as UTF-8. Delete it and type the emoji again.",
+        er_pct: "Character {p}: “{x}” is not a full code. After % there must be two digits from 0-9 or A-F. A plain percent sign is written %25.",
+        er_cut: "Character {p}: {x} starts a character of {n} bytes, but the rest is missing. The text was probably cut.",
+        er_utf: "Character {p}: {x} is not UTF-8. The text may use an old code such as EUC-KR or Latin-1.",
+        er_more: " {n} more after this.",
+        b_fix: "Change every stray % to %25",
+        more: "… and {n} more characters",
+        th_ch: "Sign",
+        th_to: "Becomes",
+        th_why: "Why",
+        nochg: "Nothing had to change.",
+        y_sp: "A URL cannot hold a space.",
+        y_plus: "A form writes a space as +.",
+        y_amp: "& starts a new field in a query.",
+        y_eq: "= splits a name from its value.",
+        y_hash: "# starts the hash, which is never sent to the server.",
+        y_q: "? starts the query.",
+        y_sl: "/ splits the path.",
+        y_pl: "+ would be read as a space.",
+        y_pc: "% starts a code, so a plain % needs its own code.",
+        y_nl: "A URL cannot hold line breaks or other hidden signs.",
+        y_u: "Not ASCII: {n} bytes in UTF-8, one code for each byte.",
+        y_br: "[ ] are allowed only around an IPv6 host.",
+        y_res: "A reserved sign: it can have a job in a URL.",
+        y_no: "Not on the list of characters a URL may hold.",
+        y_form: "The form rule encodes this sign too.",
+        y_back: "Turned back from {n} byte(s).",
+        wh_val: "Where it goes: after the = sign, like https://example.com/search?q=RESULT",
+        wh_url: "Where it goes: an href, a redirect, or the address in a request.",
+        wh_form: "Where it goes: the body of a form POST (application/x-www-form-urlencoded), or after the ? in a link. Not in a path.",
+        wh_dec: "Split a link into its values first, then decode each value. Decoding a whole link can turn %26 into a new &.",
+        bar: "Result",
+        bar_no: "Fix the text first",
+        sp: "space",
+        nl: "newline",
+        tab: "tab",
       },
       ko: {
         cat_converters: "변환 & 인코딩",
@@ -658,47 +510,329 @@
         badge_free: "무료",
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
-        nav_back:    '← 전체 툴',
+        nav_back: '← 전체 툴',
         vultr_label: '스폰서',
         vultr_title: 'Vultr로 시작하세요',
-        vultr_sub:   '$300 무료 크레딧 — 30일 유효 (기간 한정)',
-        vultr_cta:   '크레딧 받기 →',
+        vultr_sub: '$300 무료 크레딧 — 30일 유효 (기간 한정)',
+        vultr_cta: '크레딧 받기 →',
         footer_copy: '© 2026 StackFreeks',
-        x_character: "문자",
-        x_comma: "쉼표",
-        x_decode_component: "컴포넌트 디코딩",
-        x_decode_url: "URL 디코딩",
-        x_double_quote: "큰따옴표",
-        x_encode_component: "컴포넌트 인코딩",
-        x_encode_url: "URL 인코딩",
-        x_encoded: "인코딩 결과",
-        x_fragment_identifier: "프래그먼트 식별자",
-        x_greater_than_sign: "보다 큼 기호",
-        x_key_value_separator: "키=값 구분자",
-        x_left_bracket_ipv6: "여는 대괄호 (IPv6)",
-        x_less_than_sign: "보다 작음 기호",
-        x_paste_your_url_or_text_here: "URL이나 텍스트를 붙여넣으세요…",
-        x_path_separator: "경로 구분자",
-        x_percent_sign_itself: "퍼센트 기호 자체",
-        x_plus_sign_also_used_for_space_in_form_data: "더하기 기호 (폼 데이터에서는 공백을 뜻함)",
-        x_query_param_separator: "쿼리 파라미터 구분자",
-        x_query_string_start: "쿼리 문자열 시작",
-        x_result_will_appear_here: "결과가 여기에 표시됩니다…",
-        x_right_bracket_ipv6: "닫는 대괄호 (IPv6)",
-        x_scheme_separator: "스킴 구분자",
-        x_space: "공백",
-        x_swap: "⇄ 서로 바꾸기",
-        x_used_in_email_auth: "이메일/인증에 사용",
-        x_whitespace_in_urls: "URL 안의 공백"
+        e0: "제목",
+        e1: "링크",
+        e2: "한글",
+        e3: "코드",
+        e4: "깨진 %",
+        l_in: "글이나 링크",
+        l_dir: "방향",
+        l_how: "무엇인가요?",
+        d_enc: "인코딩",
+        d_dec: "디코딩",
+        m_val: "값 하나",
+        m_url: "링크 전체",
+        m_form: "폼 (+)",
+        copy: "복사",
+        copy_code: "코드 복사",
+        h_cmp: "세 방법 나란히 보기",
+        c_enc: "노란 부분이 바뀐 곳이에요. 마지막 줄은 서버가 다시 읽는 글이에요.",
+        c_dec: "노란 부분이 되돌린 곳이에요.",
+        strict: "값 하나에서 ! ' ( ) *도 바꾸기 (RFC 3986대로 엄격하게)",
+        h_parts: "조각별로 보기: encodeURI와 브라우저",
+        p_parts: "브라우저 줄은 이 링크를 열 때 브라우저가 실제로 쓰는 주소예요.",
+        h_why: "무엇이 왜 바뀌었나요",
+        h_code: "코드로 똑같이 하기",
+        l_lang: "언어",
+        pt_scheme: "프로토콜",
+        pt_host: "호스트",
+        pt_path: "경로",
+        pt_query: "쿼리",
+        pt_hash: "해시",
+        pt_in: "링크 안에서",
+        pt_val: "넣은 글",
+        r_typed: "넣은 글",
+        r_uri: "encodeURI",
+        r_web: "브라우저",
+        r_both: "둘 다",
+        w_host: "브라우저는 영어가 아닌 호스트를 퓨니코드(xn--…)로 써요. encodeURI는 호스트를 따로 보지 않아요.",
+        w_twice: "브라우저는 이미 있는 코드를 그대로 둬요. encodeURI는 %를 또 바꿔요.",
+        w_hostn: "브라우저는 호스트를 소문자로 쓰고 기본 포트(:80, :443)를 빼요.",
+        w_dots: "브라우저는 경로의 .과 ..을 미리 풀어서 보내요.",
+        w_other: "두 규칙이 몇몇 글자를 다르게 다뤄요.",
+        w_nohost: "브라우저가 열 수 없는 링크라서 브라우저 줄이 없어요. 호스트를 확인하세요.",
+        reads: "서버가 읽는 글:",
+        rd_ok: "넣은 글과 같아요",
+        rd_no: "넣은 글과 달라요",
+        rd_f: "서버가 읽는 칸 {n}개:",
+        rd_none: "쿼리가 없는 링크라서 서버가 읽는 칸이 없어요.",
+        rd_bad: "인코딩한 링크를 브라우저가 열 수 없어요. 호스트 부분을 확인하세요.",
+        rd_noeq: "“{k}”에는 = 기호가 없어요. 앞 값에 이어지는 글이라면 그 값만 값 하나로 먼저 인코딩하세요.",
+        rd_dec: "코드 {a}개를 글자 {b}개로 되돌렸어요.",
+        rd_dec0: "디코딩할 코드가 없어요.",
+        rd_kept: "링크 전체에서는 {k} 코드를 남겨요. 풀면 링크 모양이 바뀌기 때문이에요.",
+        n_enc: "이미 {x} 같은 코드가 {n}개 있어요. 또 인코딩하면 {y} 꼴이 돼요.",
+        b_dec: "디코딩하기",
+        n_twice: "결과에 아직 {x} 같은 코드가 있어요. 두 번 인코딩한 글 같아요.",
+        b_again: "한 번 더 디코딩",
+        n_edge: "앞이나 끝에 공백이나 줄바꿈이 있어요. 그것도 함께 인코딩돼요.",
+        b_trim: "지우기",
+        n_url: "링크 전체를 넣었어요. 값 하나는 다른 링크 안에 넣을 때만 맞아요.",
+        b_url: "링크 전체로",
+        n_plus: "여기서는 +가 그대로 남아요. 폼에서 온 글이면 +는 공백이에요.",
+        b_form: "폼 (+)으로",
+        er_empty: "글을 넣어 주세요. 공백 한 칸도 돼요.",
+        er_sur: "{p}번째 글자는 반쪽짜리 이모지(U+{h})라서 UTF-8로 쓸 수 없어요. 지우고 이모지를 다시 넣으세요.",
+        er_pct: "{p}번째 글자: “{x}” 부분이 온전한 코드가 아니에요. % 뒤에는 0-9나 A-F 두 자리가 와야 해요. 그냥 퍼센트 기호는 %25로 써요.",
+        er_cut: "{p}번째 글자: {x} 뒤에 {n}바이트 글자의 나머지가 없어요. 글이 잘린 것 같아요.",
+        er_utf: "{p}번째 글자: {x} 코드는 UTF-8이 아니에요. EUC-KR이나 Latin-1 같은 옛 코드일 수 있어요.",
+        er_more: " 뒤에 {n}개 더 있어요.",
+        b_fix: "짝 없는 %를 모두 %25로 바꾸기",
+        more: "… 그리고 {n}글자 더",
+        th_ch: "글자",
+        th_to: "바뀐 값",
+        th_why: "이유",
+        nochg: "바뀐 글자가 없어요.",
+        y_sp: "URL에는 공백을 쓸 수 없어요.",
+        y_plus: "폼은 공백을 +로 써요.",
+        y_amp: "&는 쿼리에서 새 칸을 시작해요.",
+        y_eq: "=는 이름과 값을 나눠요.",
+        y_hash: "#부터는 해시라서 서버로 가지 않아요.",
+        y_q: "?는 쿼리를 시작해요.",
+        y_sl: "/는 경로를 나눠요.",
+        y_pl: "+는 공백으로 읽힐 수 있어요.",
+        y_pc: "%는 코드의 시작이라서 그냥 %도 코드로 써야 해요.",
+        y_nl: "URL에는 줄바꿈 같은 안 보이는 글자를 쓸 수 없어요.",
+        y_u: "ASCII가 아니에요. UTF-8로 {n}바이트라서 바이트마다 코드가 하나예요.",
+        y_br: "[ ]는 IPv6 호스트에만 쓸 수 있어요.",
+        y_res: "예약된 글자예요. URL에서 따로 맡은 일이 있을 수 있어요.",
+        y_no: "URL에 쓸 수 있는 글자 목록에 없어요.",
+        y_form: "폼 규칙은 이 글자도 바꿔요.",
+        y_back: "{n}바이트를 되돌렸어요.",
+        wh_val: "넣는 곳: = 기호 뒤. 예: https://example.com/search?q=결과",
+        wh_url: "넣는 곳: href, 리다이렉트, 요청 주소.",
+        wh_form: "넣는 곳: 폼 POST 본문(application/x-www-form-urlencoded)이나 링크의 ? 뒤. 경로에는 쓰지 마세요.",
+        wh_dec: "링크를 먼저 값으로 나눈 뒤 하나씩 디코딩하세요. 통째로 풀면 %26이 새 &가 될 수 있어요.",
+        bar: "결과",
+        bar_no: "글을 먼저 고쳐 주세요",
+        sp: "공백",
+        nl: "줄바꿈",
+        tab: "탭",
       }
     };
   </script>
   <script src="/shared/i18n.js?v=20261223b"></script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
+  (function () {
+    var $ = function (id) { return document.getElementById(id); }, T = function (k, o) { return sfT(k).replace(/\{(\w+)\}/g, function (m, n) { return o && n in o ? o[n] : m; }); };
+    var EG = [
+      ['enc', 'val', 'R&B hits'],
+      ['enc', 'url', 'https://example.com/my files/a.pdf?q=salt pepper#page 2'],
+      ['enc', 'url', 'https://\ud55c\uad6d.example/\uac80\uc0c9?q=\ub5a1\ubcf6\uc774 \ud83c\udf36'],
+      ['dec', 'val', 'caf%C3%A9%20%26%20bar%20%F0%9F%8D%B0'],
+      ['dec', 'val', '100% off %ED%95%9C%EA']
+    ];
+    var st = { dir: 'enc', how: 'val' }, eg = 0, result = null;
+    var MODES = ['val', 'url', 'form'], FN = { enc: { val: 'encodeURIComponent', url: 'encodeURI', form: 'URLSearchParams' }, dec: { val: 'decodeURIComponent', url: 'decodeURI', form: 'URLSearchParams' } };
+    var ISURL = /^[a-z][a-z0-9+.-]*:\/\//i, RES = ';/?:@&=+$,#';
+    function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function strictFix(s) { return s.replace(/[!'()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); }); }
+
+    /* one function for each way; the picture below is built from the same calls, one character at a time */
+    function encode(s, how) {
+      if (how === 'url') return encodeURI(s);
+      if (how === 'form') return new URLSearchParams([['', s]]).toString().slice(1);
+      return $('strict').checked ? strictFix(encodeURIComponent(s)) : encodeURIComponent(s);
     }
+    /* cut the text into { i: typed, o: result, ch: changed, bad: reason } */
+    function encTokens(s, how) {
+      var memo = {};
+      return Array.from(s).map(function (c) {
+        if (/^[\ud800-\udfff]$/.test(c)) return { i: c, o: '\ufffd', bad: 'sur' };
+        var o = memo[c] || (memo[c] = encode(c, how));
+        return { i: c, o: o, ch: o !== c };
+      });
+    }
+    function decTokens(s, how) {
+      var t = [], k = 0, m, n, x;
+      while (k < s.length) {
+        if (s[k] === '%') {
+          if (!/^%[0-9a-f]{2}/i.test(s.substr(k, 3))) { x = Array.from(s.slice(k, k + 4)).slice(0, 3).join(''); t.push({ i: '%', o: '?', bad: 'pct', x: x }); k++; continue; }
+          var b = parseInt(s.substr(k + 1, 2), 16);
+          n = b < 0x80 ? 1 : b >= 0xc2 && b < 0xe0 ? 2 : b >= 0xe0 && b < 0xf0 ? 3 : b >= 0xf0 && b < 0xf5 ? 4 : 0;
+          m = n ? (s.slice(k).match(new RegExp('^(?:%[0-9a-f]{2})(?:%[89ab][0-9a-f]){0,' + (n - 1) + '}', 'i')) || [''])[0] : s.substr(k, 3);
+          try {
+            if (!n) throw 0;
+            x = decodeURIComponent(m);
+            if (how === 'url' && RES.indexOf(x) >= 0) t.push({ i: m, o: m, kept: x }); else t.push({ i: m, o: x, ch: true, n: n });
+          } catch (e) { t.push({ i: m, o: '?', bad: n && m.length < n * 3 ? 'cut' : 'utf', x: m, n: n }); }
+          k += m.length; continue;
+        }
+        x = Array.from(s.substr(k, 2))[0];
+        if (how === 'form' && x === '+') t.push({ i: '+', o: ' ', ch: true, n: 1 }); else t.push({ i: x, o: x });
+        k += x.length;
+      }
+      return t;
+    }
+    function tokens(s, dir, how) { return dir === 'enc' ? encTokens(s, how) : decTokens(s, how); }
+    function join(t) { return t.map(function (x) { return x.o; }).join(''); }
+
+    /* RFC 3986 appendix B, kept as typed */
+    function split(s) {
+      if (!ISURL.test(s)) return [['val', s]];
+      var m = s.match(/^([^:/?#]+:\/\/)([^/?#]*)([^?#]*)(\?[^#]*)?(#[\s\S]*)?$/);
+      return [['scheme', m[1]], ['host', m[2]], ['path', m[3]], ['query', m[4] || ''], ['hash', m[5] || '']].filter(function (p) { return p[1]; });
+    }
+    var COL = { scheme: 'steel', host: 'water', path: 'camp-sand', query: 'butter', hash: 'camp-kraft', val: 'butter' };
+    function show(c) { return c === ' ' ? T('sp') : c === '\n' ? T('nl') : c === '\t' ? T('tab') : c; }
+    function box(kind, inner, ghost) { return '<div class="part' + (ghost ? ' ghost' : '') + '" style="--c:var(--' + COL[kind] + ')"><small>' + esc(T('pt_' + kind)) + '</small><div>' + inner + '</div></div>'; }
+
+    function drawMap(s, tk) {
+      var left = 220, out = '', k = 0, isUrl = ISURL.test(s);
+      if (!isUrl && st.dir === 'enc') out += '<div class="part ghost"><small>' + esc(T('pt_in')) + '</small><div>example.com?q=</div></div>';
+      split(s).forEach(function (p) {
+        var used = 0, h = '', run = '';
+        while (k < tk.length && used < p[1].length) {
+          var x = tk[k++]; used += x.i.length;
+          if (left-- <= 0) continue;
+          if (!x.ch && !x.bad && !x.kept) { run += x.o; continue; }
+          h += esc(run); run = '';
+          var a = st.dir === 'enc' ? show(x.bad ? 'U+' + x.i.charCodeAt(0).toString(16).toUpperCase() : x.i) : x.bad ? '?' : show(x.kept || x.o);
+          h += '<b' + (x.bad ? ' class="bad"' : '') + '>' + esc(a) + '<i>' + esc(st.dir === 'enc' ? (x.bad ? '?' : x.o) : x.i) + '</i></b>';
+        }
+        if (h || run) out += box(p[0], h + esc(run));
+      });
+      if (left < 0) out += '<p>' + esc(T('more', { n: -left })) + '</p>';
+      $('map').innerHTML = out;
+    }
+
+    function fields(link) { return Array.from(new URL(link).searchParams.entries()); }
+    /* what comes out on the other side */
+    function readBack(s, how) {
+      var o = encode(s, how), f, h, q = function (x) { return '“' + esc(x.length > 80 ? x.slice(0, 80) + '…' : x) + '”'; };
+      if (how === 'url' && ISURL.test(s)) {
+        try { f = fields(o); } catch (e) { return '<span class="no">' + esc(T('rd_bad')) + '</span>'; }
+        if (!f.length) return esc(T('rd_none'));
+        h = esc(T('rd_f', { n: f.length })) + ' ' + f.slice(0, 6).map(function (x) { return '<b>' + esc(x[0].slice(0, 80)) + '</b> = ' + q(x[1]); }).join(', ') + (f.length > 6 ? ' …' : '');
+        var lone = (s.split('#')[0].split('?').slice(1).join('?').split('&').slice(1).filter(function (x) { return x && x.indexOf('=') < 0; }))[0];
+        return h + (lone ? '<br><span class="no">' + esc(T('rd_noeq', { k: lone })) + '</span>' : '');
+      }
+      var got = new URL('https://example.com/search?q=' + o).searchParams.get('q');
+      return esc(T('reads')) + ' ' + q(got) + ' <span class="' + (got === s ? 'ok">' + esc(T('rd_ok')) : 'no">' + esc(T('rd_no'))) + '</span>';
+    }
+
+    function noteRow(msg, btn, act) {
+      var d = document.createElement('div'), s = document.createElement('span'), b = document.createElement('button');
+      d.className = 'note'; s.textContent = msg; b.type = 'button'; b.className = 'plain'; b.textContent = btn; b.onclick = act; d.append(s, b); $('notes').append(d);
+    }
+    function set(dir, how, text) { if (dir) st.dir = dir; if (how) st.how = how; if (text != null) $('in').value = text; eg = -1; draw(); }
+
+    function errorOf(tk) {
+      var pos = 1, first = null, n = 0;
+      tk.forEach(function (x) { if (x.bad) { n++; if (!first) first = [x, pos]; } pos += Array.from(x.i).length; });
+      if (!first) return '';
+      var x = first[0], o = { p: first[1], x: x.x, n: x.n, h: x.i.charCodeAt(0).toString(16).toUpperCase() };
+      return T('er_' + x.bad, o) + (n > 1 ? T('er_more', { n: n - 1 }) : '');
+    }
+
+    var WHY = { ' ': 'sp', '&': 'amp', '=': 'eq', '#': 'hash', '?': 'q', '/': 'sl', '+': 'pl', '%': 'pc', '[': 'br', ']': 'br' };
+    function why(x) {
+      if (st.dir === 'dec') return x.kept ? T('y_res') : x.i === '+' ? T('y_plus') : T('y_back', { n: x.n });
+      var c = x.i, code = c.codePointAt(0);
+      if (x.o === '+') return T('y_plus');
+      if (WHY[c]) return T('y_' + WHY[c]);
+      if (code < 32 || code === 127) return T('y_nl');
+      if (code > 127) return T('y_u', { n: x.o.length / 3 });
+      if (c === '~') return T('y_form');
+      return T(/[:@!$'()*,;]/.test(c) ? 'y_res' : 'y_no');
+    }
+    function drawWhy(tk) {
+      var seen = {}, rows = [];
+      tk.forEach(function (x) { if (!x.ch && !x.kept) return; var k = x.i; if (seen[k]) seen[k].c++; else { seen[k] = { x: x, c: 1 }; rows.push(seen[k]); } });
+      $('why').innerHTML = !rows.length ? '<p>' + esc(T('nochg')) + '</p>' :
+        '<table class="chg"><tr><th>' + [T('th_ch'), T('th_to'), T('th_why')].map(esc).join('</th><th>') + '</th></tr>' + rows.slice(0, 30).map(function (r) {
+          var o = r.x.o.replace(/(%..%..)(?=%)/g, '$1<wbr>');
+          return '<tr><td>' + esc(show(r.x.i)).replace(/(%..%..)(?=%)/g, '$1<br>') + (r.c > 1 ? ' ×' + r.c : '') + '</td><td>' + (st.dir === 'enc' ? o.replace(/<wbr>/g, '<br>') : esc(show(r.x.o))) + '</td><td>' + esc(why(r.x)) + '</td></tr>';
+        }).join('') + '</table>' + (rows.length > 30 ? '<p>' + esc(T('more', { n: rows.length - 30 })) + '</p>' : '');
+    }
+
+    function drawParts(s) {
+      var on = st.dir === 'enc' && ISURL.test(s); $('partsBox').hidden = !on; if (!on) return;
+      var u = null; try { u = new URL(s); } catch (e) { /* shown below */ }
+      var web = u && { scheme: u.protocol + '//', host: (u.username ? u.username + (u.password ? ':' + u.password : '') + '@' : '') + u.host, path: u.pathname, query: u.search, hash: u.hash };
+      $('parts').innerHTML = (u ? '' : '<p class="err">' + esc(T('w_nohost')) + '</p>') + split(s).map(function (p) {
+        var e = encodeURI(p[1]), w = web && web[p[0]], same = !web || e === w, line = function (k, v) { return '<dt>' + esc(T(k)) + '</dt><dd>' + esc(v) + '</dd>'; };
+        return '<div class="row"><h3>' + esc(T('pt_' + p[0])) + '</h3><dl class="pcs">' + line('r_typed', p[1]) + (web && same ? line('r_both', e) : line('r_uri', e) + (web ? line('r_web', w) : '')) + '</dl>' +
+          (web && !same ? '<p>' + esc(T(p[0] === 'host' ? (/[^\x00-\x7f]/.test(p[1]) ? 'w_host' : /[\[\] %]/.test(p[1]) ? 'w_other' : 'w_hostn') : p[0] === 'path' && /\/\.\.?(\/|$)/.test(p[1]) ? 'w_dots' : /%[0-9a-f]{2}/i.test(p[1]) ? 'w_twice' : 'w_other')) + '</p>' : '') + '</div>';
+      }).join('');
+    }
+
+    function drawCompare(s) {
+      $('cmpP').textContent = T(st.dir === 'enc' ? 'c_enc' : 'c_dec'); $('strictL').hidden = st.dir !== 'enc';
+      $('cmp').innerHTML = MODES.map(function (m) {
+        var t = tokens(s, st.dir, m), h = '', left = 2000;
+        for (var k = 0; k < t.length && left > 0; k++) { var x = t[k]; left -= x.o.length; h += x.ch ? '<mark>' + esc(x.o === ' ' ? '\u00a0' : x.o) + '</mark>' : esc(x.o); }
+        return '<div class="row"><header><h3>' + esc(T('m_' + m)) + ' <code>' + FN[st.dir][m] + '</code></h3><button type="button" class="plain" data-m="' + m + '">' + esc(T('copy')) + '</button></header><div class="v">' + h.replace(/<\/mark><mark>/g, '') + (k < t.length ? '…' : '') + '</div>' + (st.dir === 'enc' ? '<p>' + readBack(s, m) + '</p>' : '') + '</div>';
+      }).join('');
+    }
+
+    /* the same call as a line of code */
+    function code(s) {
+      var l = $('lang').value, q = JSON.stringify(s), e = st.dir === 'enc', strict = $('strict').checked;
+      if (l === 'js') {
+        if (st.how === 'form') return e ? 'new URLSearchParams([["q", ' + q + ']]).toString()' : 'new URLSearchParams("q=" + ' + q.replace(/&/g, '%26').replace(/#/g, '%23') + ').get("q")';
+        return FN[st.dir][st.how] + '(' + q + ')' + (e && strict && st.how === 'val' ? '\n  .replace(/[!\'()*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase())' : '');
+      }
+      if (l === 'py') {
+        if (!e && st.how === 'url') return 'from urllib.parse import urlsplit, parse_qsl\n\nlink = ' + q + '\nprint(parse_qsl(urlsplit(link).query, keep_blank_values=True))';
+        var f = e ? (st.how === 'form' ? 'quote_plus' : 'quote') : st.how === 'form' ? 'unquote_plus' : 'unquote';
+        var arg = !e ? ', errors="strict"' : st.how === 'form' ? ', safe="*"' : st.how === 'url' ? ', safe=";,/?:@&=+$!*\'()#"' : strict ? ', safe=""' : ', safe="!*\'()"';
+        return 'from urllib.parse import ' + f + '\n\nprint(' + f + '(' + q + arg + ')' + (e && st.how === 'form' && s.indexOf('~') >= 0 ? '.replace("~", "%7E")' : '') + ')';
+      }
+      var sq = function (x) { return "'" + x.replace(/'/g, "'\\''") + "'"; };
+      return st.how === 'url' ? 'curl ' + sq(encodeURI(s)) : 'curl -G https://example.com/search --data-urlencode ' + sq('q=' + s);
+    }
+
+    function draw() {
+      var s = $('in').value, tk = tokens(s, st.dir, st.how), err = s ? errorOf(tk) : T('er_empty'), ok = !err;
+      ['dir', 'how'].forEach(function (g) { $(g).querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === st[g]); }); });
+      $('eg').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.eg === eg); });
+      $('inErr').textContent = err; $('in').setAttribute('aria-invalid', !ok);
+      $('fix').hidden = !tk.some(function (x) { return x.bad === 'pct'; }); $('fix').textContent = T('b_fix');
+      result = ok ? (st.dir === 'enc' ? encode(s, st.how) : join(tk)) : null;
+      $('out').textContent = ok ? result : ''; $('out').className = ok && result.length > 60 ? 's' : ok && result.length > 14 ? 'm' : '';
+      $('copy').disabled = $('copyCode').disabled = !ok;
+      SFTool.set(T('bar') + ' · ' + T('m_' + st.how), ok ? result.slice(0, 200) : T('bar_no'), ok);
+      $('notes').textContent = ''; drawMap(s, tk);
+      ['cmp', 'why', 'code', 'where', 'reads', 'parts'].forEach(function (id) { $(id).textContent = ''; });
+      if (!ok) { $('partsBox').hidden = true; return; }
+      if (st.dir === 'enc') $('reads').innerHTML = readBack(s, st.how);
+      else {
+        var c = tk.filter(function (x) { return x.ch; }), kept = tk.filter(function (x) { return x.kept; });
+        $('reads').textContent = (c.length ? T('rd_dec', { a: c.reduce(function (n, x) { return n + (x.i === '+' ? 1 : x.i.length / 3); }, 0), b: c.length }) : T('rd_dec0')) + (kept.length ? ' ' + T('rd_kept', { k: kept.map(function (x) { return x.i; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(' ') }) : '');
+      }
+      var codes = s.match(/%[0-9a-f]{2}/gi) || [], again = st.dir === 'dec' && st.how !== 'url' && result.match(/%[0-9a-f]{2}/gi);
+      if (st.dir === 'enc' && codes.length) noteRow(T('n_enc', { n: codes.length, x: codes[0], y: '%25' + codes[0].slice(1) }), T('b_dec'), function () { set('dec'); });
+      if (again) noteRow(T('n_twice', { x: again[0] }), T('b_again'), function () { set('dec', null, result); });
+      if (st.dir === 'enc' && /\S/.test(s) && s !== s.trim()) noteRow(T('n_edge'), T('b_trim'), function () { set(null, null, $('in').value.trim()); });
+      if (st.dir === 'enc' && st.how !== 'url' && ISURL.test(s)) noteRow(T('n_url'), T('b_url'), function () { set(null, 'url'); });
+      if (st.dir === 'dec' && st.how === 'val' && s.indexOf('+') >= 0) noteRow(T('n_plus'), T('b_form'), function () { set(null, 'form'); });
+      drawCompare(s); drawParts(s); drawWhy(tk);
+      $('lang').querySelector('[value="sh"]').disabled = st.dir === 'dec'; if (st.dir === 'dec' && $('lang').value === 'sh') $('lang').value = 'js';
+      $('code').textContent = code(s); $('where').textContent = T('wh_' + (st.dir === 'enc' ? st.how : 'dec'));
+    }
+
+    $('in').addEventListener('input', function () { eg = -1; draw(); });
+    ['dir', 'how'].forEach(function (g) { $(g).addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; st[g] = b.dataset.v; draw(); }); });
+    $('eg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; pick(+b.dataset.eg); });
+    function pick(n) { eg = n; st.dir = EG[n][0]; st.how = EG[n][1]; $('in').value = EG[n][2]; draw(); }
+    $('fix').addEventListener('click', function () { set(null, null, $('in').value.replace(/%(?![0-9a-f]{2})/gi, '%25')); });
+    $('strict').addEventListener('change', draw); $('lang').addEventListener('change', draw);
+    $('copy').addEventListener('click', function () { SFTool.copy(this, result); });
+    $('copyCode').addEventListener('click', function () { SFTool.copy(this, $('code').textContent); });
+    $('cmp').addEventListener('click', function (e) { var b = e.target.closest('[data-m]'); if (b) SFTool.copy(b, st.dir === 'enc' ? encode($('in').value, b.dataset.m) : join(decTokens($('in').value, b.dataset.m))); });
+    SFTool.bar({ watch: '#out', text: T('copy'), copy: function () { return result; } });
+    document.addEventListener('sfLangChanged', draw);
+    if (!$('in').value) pick(0); else draw();
+  })();
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
