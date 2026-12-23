@@ -6,12 +6,11 @@ A free, browser-based tool to convert JSON arrays to CSV and CSV back to JSON �
 
 ## Features
 
-- **JSON → CSV**: Paste a JSON array of objects and get a properly formatted CSV with auto-detected headers.
-- **CSV → JSON**: Paste CSV (with a header row) and get a formatted JSON array.
-- Handles edge cases: nested objects (serialized as JSON string), null/undefined values (empty cell), arrays in values (semicolon-joined), quoted CSV fields containing commas.
-- Row/column count info displayed after conversion.
-- Copy to clipboard or download as `.csv` / `.json` file.
-- Sample data buttons for quick testing.
+- **JSON → CSV** and **CSV → JSON**, converted as you type, with the result shown as a table.
+- Reads lists of objects, lists of lists, JSON Lines and rows inside an object. Nested keys become `user.name`; lists are joined, split into columns or split into rows.
+- Marks cells Excel would change (leading zeros, 16+ digits, dates, formulas, missing BOM) and can fix them.
+- Comma, semicolon, tab or bar. Copy, or download `.csv`, `.tsv`, `.json`.
+- Runs in a Web Worker, so large files do not freeze the page.
 - Bilingual UI: English + Korean (EN/KO toggle).
 
 ## Tech

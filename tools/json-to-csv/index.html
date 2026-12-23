@@ -31,130 +31,73 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223e">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* JSON to CSV Converter — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    /* Tabs */
-    .tabs { display: flex; gap: 4px; margin-bottom: 16px; }
-    .tab-btn {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text-2);
-      font-family: var(--font);
-      font-size: 13px;
-      padding: 8px 16px;
-      border-radius: var(--radius);
-      cursor: pointer;
-      transition: background-color var(--t), border-color var(--t), color var(--t);
-    }
-    .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
-    .tab-btn:not(.active):hover { border-color: var(--border-2); color: var(--text-1); }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    [hidden] { display: none !important; }
+    .panel { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 14px 16px 16px; margin-bottom: 16px; }
+    .panel h2 { font-size: var(--fs-l); margin-bottom: 4px; }
+    .panel p { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .dir { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .dir button, .plain { padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .dir button[aria-selected="true"] { border-color: var(--line); background: var(--accent-soft); font-weight: 600; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .top label { font-weight: 600; font-size: var(--fs-s); }
+    .top div { display: flex; flex: none; gap: 6px; }
+    #inp { display: block; width: 100%; height: 104px; min-height: 84px; padding: 8px 10px; resize: vertical; white-space: pre; overflow: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; }
+    .drag #inp, .drag #big { border-color: var(--accent); background: var(--accent-soft); }
+    #big { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 84px; padding: 10px 12px; border: 2px dashed var(--border-2); border-radius: var(--radius-s); overflow-wrap: anywhere; }
+    .err { margin-top: 6px; color: var(--danger) !important; font-size: var(--fs-s); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .err code { display: block; margin-top: 4px; font-family: var(--font-mono); font-size: 13px; }
+    .ans { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-top: 10px; }
+    #size { font-family: var(--font-d); font-size: 26px; line-height: 1.2; }
+    .ans .act { display: flex; gap: 8px; }
+    #note { margin: 6px 0 0; color: var(--text-2); }
 
-    /* Panel card */
-    .panel-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-    }
+    /* picture: the rows and columns the JSON turns into */
+    .grid-pic { max-height: 300px; margin-top: 10px; overflow: auto; border: 2px solid var(--line); border-radius: var(--radius-s); }
+    .grid-pic table { width: 100%; border-collapse: collapse; font-size: var(--fs-s); }
+    .grid-pic th { position: sticky; top: 0; padding: 6px 10px; border-bottom: 2px solid var(--line); background: var(--surface-2); text-align: left; white-space: nowrap; }
+    .grid-pic th.obj { background: var(--water); color: var(--camp-ink); }
+    .grid-pic th.list { background: var(--butter); color: var(--camp-ink); }
+    .grid-pic td { max-width: 240px; padding: 6px 10px; border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 13px; line-height: 1.4; vertical-align: top; white-space: pre-wrap; overflow-wrap: break-word; }
+    .grid-pic :is(th, td) + :is(th, td) { border-left: 1px solid var(--border); }
+    .grid-pic td.x { background: var(--danger-bg); }
+    .grid-pic td.x small { display: block; white-space: nowrap; color: var(--danger); font-family: var(--font); font-size: 12px; }
+    .grid-pic td.ok { background: var(--success); color: var(--success-fg); }
+    .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; border: 1px solid var(--line); border-radius: 3px; vertical-align: -1px; }
+    .plain { white-space: nowrap; }
+    #conv .eg-row { margin: 12px 0 0; }
 
-    .input-label {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      margin-bottom: 8px;
-      display: block;
-    }
-
-    textarea[readonly] { cursor: default; }
-
-    /* Buttons row */
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
-      align-items: center;
-    }
-
-    /* Divider */
-    .divider {
-      border: none;
-      border-top: 1px solid var(--border);
-      margin: 16px 0;
-    }
-
-    /* Output area */
-    .output-label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-
-    .output-meta {
-      font-size: 12px;
-      color: var(--success-fg);
-      font-weight: 500;
-    }
-
-    .output-code {
-      width: 100%;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text-1);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      line-height: 1.7;
-      padding: 12px;
-      resize: vertical;
-      min-height: 140px;
-      outline: none;
-      overflow: auto;
-    }
-    .output-code:focus { border-color: var(--border-2); }
-
-    .copy-feedback {
-      font-size: 12px;
-      color: var(--success-fg);
-      opacity: 0;
-      transition: opacity 0.3s;
-      margin-left: auto;
-    }
-    .copy-feedback.show { opacity: 1; }
-
-    /* Error state */
-    .error-msg {
-      font-size: 13px;
-      color: var(--danger);
-      background: var(--danger-bg);
-      border: 1px solid var(--danger);
-      border-radius: var(--radius);
-      padding: 10px 14px;
-      margin-top: 10px;
-      display: none;
-    }
-    .error-msg.show { display: block; }
-
+    .fix { display: grid; gap: 8px; margin-top: 10px; }
+    .fix label { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); cursor: pointer; font-size: var(--fs-s); line-height: 1.4; }
+    .fix label:has(:checked) { border-color: var(--line); background: var(--accent-soft); }
+    .fix input { width: 18px; height: 18px; accent-color: var(--accent-strong); }
+    .fix small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
+    .fix code, #out { font-family: var(--font-mono); font-size: 13px; }
+    #fixAll { margin-top: 10px; }
+    .opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 10px; }
+    .opts label > span { display: block; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-s); }
+    .opts select { width: 100%; }
+    #out { max-height: 260px; margin-top: 10px; padding: 12px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); line-height: 1.6; white-space: pre; }
+    .use { margin-top: 8px; }
+    .use > div { display: flex; align-items: center; gap: 10px; }
+    .use pre { flex: 1; min-width: 0; padding: 10px 12px; overflow-x: auto; border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; }
     @media (max-width: 600px) {
-
-      .tabs { flex-wrap: wrap; }
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 14px; padding-bottom: 14px; }
+      .ans .act { width: 100%; }
+      .ans .act .btn { flex: 1; padding: 6px 8px; }
     }
-  
-    
-    #json-input { display: block; width: 100%; min-height: 160px; resize: vertical; background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; padding: 12px; }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"JSON to CSV Converter","description":"Convert JSON arrays to CSV online for free. Also convert CSV back to JSON. No account required, works entirely in your browser.","url":"https://tools.stackfreeks.com/tools/json-to-csv/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What JSON format does this converter support?","acceptedAnswer":{"@type":"Answer","text":"This tool supports a JSON array of objects — the most common format for data export and APIs. Each object in the array becomes one row in the CSV. The keys of the first object are used as the header row. Flat objects work best; nested objects are serialized as a JSON string in the CSV cell."}},{"@type":"Question","name":"How do I convert a JSON file to CSV for Excel?","acceptedAnswer":{"@type":"Answer","text":"Paste your JSON into the \"JSON → CSV\" tab and click Convert. Then click \"Download .csv\". Open Excel, go to File → Open, select the downloaded file, and Excel will import it automatically. Make sure your JSON is an array of flat objects for the best compatibility with Excel columns."}},{"@type":"Question","name":"What happens to nested JSON objects when converting to CSV?","acceptedAnswer":{"@type":"Answer","text":"CSV is a flat format, so nested objects and sub-arrays cannot be represented as separate columns. This converter handles them gracefully: nested objects are serialized with JSON.stringify(), and array values are joined with a semicolon. You can always split these cells further in Excel or a script after importing."}},{"@type":"Question","name":"Can this tool handle large JSON files?","acceptedAnswer":{"@type":"Answer","text":"Yes — because everything runs client-side in your browser, your data never leaves your machine. Performance depends on your device, but most modern browsers handle tens of thousands of rows without issues. For very large files (100k+ rows), consider splitting them first or using a command-line tool like jq."}},{"@type":"Question","name":"Is there a free way to convert CSV back to JSON online?","acceptedAnswer":{"@type":"Answer","text":"Yes — just switch to the \"CSV → JSON\" tab on this page. Paste your CSV (with a header row), click Convert, and the tool outputs a formatted JSON array. Quoted fields containing commas are handled correctly. Download the result as a .json file or copy it directly to your clipboard."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What JSON format does this converter support?","acceptedAnswer":{"@type":"Answer","text":"A list of objects, a list of lists, a single object, JSON Lines (one object on each line), and API answers that keep the rows inside a key such as \"data\". Every key found in any row becomes a column. If the rows sit inside an object, the tool tells you which list it used and lets you pick another."}},{"@type":"Question","name":"How do I convert a JSON file to CSV for Excel?","acceptedAnswer":{"@type":"Answer","text":"Press \"Open a file\" and choose your JSON. Red cells are values Excel would change, such as 00712 or a 16-digit card number. Press \"Fix all for Excel\", then \"Download .csv\", and open the file. If everything lands in one column, set \"Between the values\" to Semicolon."}},{"@type":"Question","name":"What happens to nested JSON objects when converting to CSV?","acceptedAnswer":{"@type":"Answer","text":"By default each inner key gets its own column: {\"user\":{\"name\":\"Kim\"}} becomes user.name. Lists are joined in one cell with a semicolon. You can also give each list item its own column or its own row, or keep the inner part as JSON text."}},{"@type":"Question","name":"Can this tool handle large JSON files?","acceptedAnswer":{"@type":"Answer","text":"Yes, up to what your browser's memory allows. The work runs in a background thread, so the page keeps moving, and the table shows only the first 50 rows. The download has all of them. Copy is off when the result is over 5 MB. For files of several hundred MB, a command-line tool such as jq is a better fit."}},{"@type":"Question","name":"Is there a free way to convert CSV back to JSON online?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose \"CSV → JSON\" above and paste a CSV with a header row. Commas, quotes and line breaks inside quoted values are kept. Values stay text, so 00712 keeps its zeros, unless you choose real JSON values. Nothing you paste is sent to a server or saved."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -184,11 +127,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>JSON to CSV Converter</h1>
-        <p>Convert JSON arrays to CSV and back — free, instant, works in your browser.</p>
+        <p>See the table before you save it, and what Excel would break.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">JSON ↔ CSV 변환기</div>
-        <p>JSON 배열을 CSV로, CSV를 JSON으로 즉시 변환. 무료, 브라우저에서 작동.</p>
+        <p>저장하기 전에 표와 엑셀에서 깨질 값을 미리 봐요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -199,65 +142,97 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap">
-  <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('json2csv')" id="tab-json2csv" data-i18n="tab_json_to_csv">JSON → CSV</button>
-        <button class="tab-btn" onclick="switchTab('csv2json')" id="tab-csv2json" data-i18n="tab_csv_to_json">CSV → JSON</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+
+    <div class="panel" id="conv">
+      <div class="dir" role="tablist" aria-label="Direction" data-i18n-aria="c_dir">
+        <button type="button" role="tab" id="t-j" aria-selected="true" aria-controls="conv">JSON → CSV</button>
+        <button type="button" role="tab" id="t-c" aria-selected="false" aria-controls="conv">CSV → JSON</button>
       </div>
-
-      <!-- Tab A: JSON → CSV -->
-      <div class="tab-panel active" id="panel-json2csv">
-        <div class="panel-card">
-          <label class="input-label" for="json-input" data-i18n="x_json_input">JSON Input</label>
-          <textarea id="json-input" placeholder='Paste a JSON array of objects here, e.g. [{"name":"web-1","cpu":2,"ram_gb":4}]' data-i18n-placeholder="x_json_input_ph" rows="8"></textarea>
-          <div id="json2csv-error" class="error-msg"></div>
-          <div class="btn-row">
-            <button class="btn btn-primary" onclick="convertJsonToCsv()" data-i18n="convert_btn">Convert to CSV</button>
-            <button class="btn btn-ghost" onclick="loadJsonSample()" data-i18n="load_sample_btn">Load sample</button>
-            <button class="btn btn-ghost" onclick="clearPanel('json2csv')" data-i18n="clear_btn">Clear</button>
-          </div>
-
-          <hr class="divider" />
-
-          <div class="output-label">
-            <span class="input-label" style="margin-bottom:0" data-i18n="x_csv_output">CSV Output</span>
-            <span class="output-meta" id="json2csv-meta"></span>
-          </div>
-          <textarea class="output-code" id="csv-output" readonly placeholder="CSV output will appear here..." data-i18n-placeholder="x_csv_output_will_appear_here"></textarea>
-          <div class="btn-row">
-            <button class="btn btn-secondary" onclick="copyCsv()" data-i18n="copy_btn">Copy CSV</button>
-            <button class="btn btn-secondary" onclick="downloadCsv()" data-i18n="download_btn">Download .csv</button>
-            <span class="copy-feedback" id="csv-copy-ok" data-i18n="x_copied">Copied!</span>
-          </div>
+      <div class="top">
+        <label for="inp" id="inLabel" data-i18n="c_json">Your JSON</label>
+        <div>
+          <button type="button" class="plain" id="pick" data-i18n="c_file">Open a file</button>
+          <button type="button" class="plain" id="clear" data-i18n="c_clear">Clear</button>
+          <input type="file" id="file" accept=".json,.jsonl,.ndjson,.geojson,.csv,.tsv,.txt" aria-label="Open a file" data-i18n-aria="c_file" hidden>
         </div>
       </div>
-
-      <!-- Tab B: CSV → JSON -->
-      <div class="tab-panel" id="panel-csv2json">
-        <div class="panel-card">
-          <label class="input-label" for="csv-input" data-i18n="x_csv_input">CSV Input</label>
-          <textarea id="csv-input" placeholder="Paste CSV with a header row here, e.g.:&#10;name,cpu,ram_gb,price_month&#10;web-1,2,4,12" data-i18n-placeholder="x_csv_input_ph" rows="8"></textarea>
-          <div id="csv2json-error" class="error-msg"></div>
-          <div class="btn-row">
-            <button class="btn btn-primary" onclick="convertCsvToJson()" data-i18n="convert_btn">Convert to JSON</button>
-            <button class="btn btn-ghost" onclick="loadCsvSample()" data-i18n="load_sample_btn">Load sample</button>
-            <button class="btn btn-ghost" onclick="clearPanel('csv2json')" data-i18n="clear_btn">Clear</button>
-          </div>
-
-          <hr class="divider" />
-
-          <div class="output-label">
-            <span class="input-label" style="margin-bottom:0" data-i18n="x_json_output">JSON Output</span>
-            <span class="output-meta" id="csv2json-meta"></span>
-          </div>
-          <textarea class="output-code" id="json-output" readonly placeholder="JSON output will appear here..." data-i18n-placeholder="x_json_output_will_appear_here"></textarea>
-          <div class="btn-row">
-            <button class="btn btn-secondary" onclick="copyJson()" data-i18n="copy_btn">Copy JSON</button>
-            <button class="btn btn-secondary" onclick="downloadJson()" data-i18n="download_btn">Download .json</button>
-            <span class="copy-feedback" id="json-copy-ok" data-i18n="x_copied">Copied!</span>
-          </div>
+      <textarea id="inp" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="err note"></textarea>
+      <div id="big" hidden><span id="bigName"></span><button type="button" class="plain" id="bigX" data-i18n="c_remove">Remove</button></div>
+      <p class="err" id="err" role="alert" hidden></p>
+      <div class="ans" id="ans">
+        <strong id="size" aria-live="polite">…</strong>
+        <div class="act">
+          <button type="button" class="btn btn-primary" id="dl" disabled>Download .csv</button>
+          <button type="button" class="btn btn-secondary" id="cp" disabled>Copy CSV</button>
         </div>
       </div>
+      <div class="grid-pic" id="pic" tabindex="0" role="region" aria-label="Result table" data-i18n-aria="c_table"></div>
+      <div class="key" id="key">
+        <span><i style="background:var(--water)"></i><span data-i18n="c_k_obj">from inside an object</span></span>
+        <span><i style="background:var(--butter)"></i><span data-i18n="c_k_list">from a list</span></span>
+        <span><i style="background:var(--danger-bg)"></i><span data-i18n="c_k_x">Excel would change it</span></span>
+      </div>
+      <p id="note"></p>
+      <div class="eg-row" id="eg-j">
+        <span data-i18n="c_eg">Try:</span>
+        <button type="button" data-eg="shop" data-i18n="c_eg_shop">Orders</button>
+        <button type="button" data-eg="excel" data-i18n="c_eg_excel">Excel traps</button>
+        <button type="button" data-eg="api" data-i18n="c_eg_api">API answer</button>
+        <button type="button" data-eg="lines" data-i18n="c_eg_lines">JSON Lines</button>
+      </div>
+      <div class="eg-row" id="eg-c" hidden>
+        <span data-i18n="c_eg">Try:</span>
+        <button type="button" data-eg="servers" data-i18n="c_eg_servers">Server list</button>
+        <button type="button" data-eg="quotes" data-i18n="c_eg_quotes">Quotes and line breaks</button>
+        <button type="button" data-eg="semi" data-i18n="c_eg_semi">Semicolons</button>
+      </div>
+    </div>
+
+    <div class="panel" id="xl">
+      <h2 data-i18n="c_xl">When you open it in Excel</h2>
+      <p id="xlSay"></p>
+      <div class="fix">
+        <label id="f-num"><input type="checkbox" id="fixNum"><span><span id="n-num"></span><small data-i18n="c_fix_num">Fix: write ="00712". Excel shows 00712 as text. Other programs see the = sign.</small></span></label>
+        <label id="f-for"><input type="checkbox" id="fixFor"><span><span id="n-for"></span><small data-i18n="c_fix_for">Fix: put ' in front, so nothing runs. The ' stays visible in the cell.</small></span></label>
+        <label id="f-bom"><input type="checkbox" id="fixBom"><span><span id="n-bom"></span><small data-i18n="c_fix_bom">Fix: start the file with a UTF-8 mark (BOM). It goes in the download, not in the copy.</small></span></label>
+      </div>
+      <button type="button" class="btn btn-secondary" id="fixAll" data-i18n="c_fix_all">Fix all for Excel</button>
+    </div>
+
+    <div class="panel">
+      <h2 data-i18n="c_opts">Shape of the table</h2>
+      <div class="opts" id="o-j">
+        <label id="l-root" hidden><span data-i18n="c_root">Rows come from</span><select id="root"></select></label>
+        <label><span data-i18n="c_obj">Objects inside a row</span><select id="obj">
+          <option value="open" data-i18n="c_obj_open">One column per key (user.name)</option>
+          <option value="json" data-i18n="c_as_json">Keep as JSON text in one cell</option></select></label>
+        <label><span data-i18n="c_list">Lists inside a row</span><select id="list">
+          <option value="join" data-i18n="c_list_join">One cell, joined with ;</option>
+          <option value="cols" data-i18n="c_list_cols">One column per item (tags.0)</option>
+          <option value="rows" data-i18n="c_list_rows">One row per item</option>
+          <option value="json" data-i18n="c_as_json">Keep as JSON text in one cell</option></select></label>
+        <label><span data-i18n="c_sep">Between the values</span><select id="sep">
+          <option value="," data-i18n="c_comma">Comma ,</option>
+          <option value=";" data-i18n="c_semi">Semicolon ;</option>
+          <option value="tab" data-i18n="c_tab">Tab (.tsv)</option>
+          <option value="|" data-i18n="c_pipe">Bar |</option></select></label>
+      </div>
+      <div class="opts" id="o-c" hidden>
+        <label><span data-i18n="c_sep">Between the values</span><select id="sepIn">
+          <option value="auto" data-i18n="c_auto">Find it for me</option>
+          <option value="," data-i18n="c_comma">Comma ,</option>
+          <option value=";" data-i18n="c_semi">Semicolon ;</option>
+          <option value="tab" data-i18n="c_tab2">Tab</option>
+          <option value="|" data-i18n="c_pipe">Bar |</option></select></label>
+        <label><span data-i18n="c_types">Numbers, true and false</span><select id="types">
+          <option value="text" data-i18n="c_types_text">Keep everything as text ("4")</option>
+          <option value="real" data-i18n="c_types_real">Use real JSON values (4, true)</option></select></label>
+      </div>
+      <pre id="out" tabindex="0"></pre>
+      <p id="outNote"></p>
+      <div class="use" id="use"><p id="useSay"></p><div><pre id="cmd"></pre><button type="button" class="plain" id="cmdCp" data-i18n="copy_btn">Copy</button></div></div>
+    </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -281,20 +256,20 @@
       <h2 class="guide-title">How to use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Paste your JSON array</h3>
-          <p>Paste a JSON array of objects into the input area, or click "Load sample" to try it with example data.</p>
+          <h3>1. Paste or open</h3>
+          <p>Paste JSON, or drop a .json, .jsonl or .csv file on the box. The table changes as you type.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Click Convert</h3>
-          <p>Hit "Convert to CSV" — column headers are auto-detected from the keys of the first object in your array.</p>
+          <h3>2. Check the table</h3>
+          <p>Blue columns come from inside an object, yellow ones from a list. Change that under "Shape of the table".</p>
         </div>
         <div class="guide-card">
-          <h3>3. Preview the CSV output</h3>
-          <p>The CSV preview appears instantly. Row and column counts are shown so you can verify accuracy.</p>
+          <h3>3. Look for red cells</h3>
+          <p>Excel would change those values. Tick a fix, or press "Fix all for Excel".</p>
         </div>
         <div class="guide-card">
-          <h3>4. Copy or download</h3>
-          <p>Click "Copy CSV" to copy to clipboard, or "Download .csv" to save the file directly to your computer.</p>
+          <h3>4. Download</h3>
+          <p>"Download .csv" saves the whole file, also when the table shows only the first rows.</p>
         </div>
       </div>
     </div>
@@ -302,71 +277,130 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. JSON 배열 붙여넣기</h3>
-          <p>JSON 객체 배열을 입력창에 붙여넣거나, "샘플 불러오기"를 클릭해 예시 데이터로 체험하세요.</p>
+          <h3>1. 붙여 넣거나 파일 열기</h3>
+          <p>JSON을 붙여 넣거나 .json, .jsonl, .csv 파일을 칸에 끌어 놓으세요. 적는 대로 표가 바뀌어요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 변환 버튼 클릭</h3>
-          <p>"CSV로 변환"을 클릭하면 첫 번째 객체의 키에서 헤더가 자동으로 감지됩니다.</p>
+          <h3>2. 표 확인하기</h3>
+          <p>파란 열은 객체 안에서, 노란 열은 목록에서 나왔어요. "표 모양"에서 바꿀 수 있어요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. CSV 미리보기 확인</h3>
-          <p>CSV가 즉시 미리보기로 표시됩니다. 행과 열 개수를 확인해 정확성을 검증하세요.</p>
+          <h3>3. 빨간 칸 보기</h3>
+          <p>엑셀이 바꿔 버릴 값이에요. 고칠 것을 켜거나 "엑셀용으로 모두 고치기"를 누르세요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 복사 또는 다운로드</h3>
-          <p>"CSV 복사"로 클립보드에 복사하거나, "다운로드 .csv"로 파일을 저장하세요.</p>
+          <h3>4. 내려받기</h3>
+          <p>".csv 내려받기"는 표에 앞부분만 보여도 전체를 저장해요.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Which JSON becomes which column</h2>
+      <div class="tbl"><table>
+        <tr><th>JSON</th><th>Columns</th></tr>
+        <tr><td><code>{"a":1}</code>, <code>{"a":2,"b":3}</code></td><td>a, b. A key missing from a row leaves an empty cell.</td></tr>
+        <tr><td><code>{"user":{"name":"Kim"}}</code></td><td>user.name</td></tr>
+        <tr><td><code>{"tags":["a","b"]}</code></td><td>tags = a;b, or tags.0 and tags.1, or two rows</td></tr>
+        <tr><td><code>[[1,2],[3,4]]</code></td><td>Two lines as they are. The first one is the header.</td></tr>
+        <tr><td><code>{"data":[…]}</code></td><td>Rows come from the longest list of objects. You can pick another.</td></tr>
+      </table></div>
+      <h3>The rules</h3>
+      <ul>
+        <li><b>CSV:</b> <a href="https://www.rfc-editor.org/info/rfc4180/" target="_blank" rel="noopener">RFC 4180</a>. A value that holds the separator, a quote or a line break goes in quotes, a quote is doubled, and lines end with CRLF.</li>
+        <li><b>Numbers</b> are written as they stand in your JSON, so a 20-digit id keeps all its digits.</li>
+        <li><b>Excel and numbers:</b> it <a href="https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers" target="_blank" rel="noopener">drops leading zeros and turns digits after the 15th into 0</a>, and <a href="https://support.microsoft.com/en-us/office/available-number-formats-in-excel-0afe8f52-97db-41f1-b972-4b46e9f1e8d2" target="_blank" rel="noopener">shows 12 or more digits as 1.23E+11</a>. It <a href="https://support.microsoft.com/en-us/office/stop-automatically-changing-numbers-to-dates-452bd2db-cc96-47d1-81e4-72cec11c4ed8" target="_blank" rel="noopener">turns 12/2 into a date</a>.</li>
+        <li><b>Formulas:</b> <a href="https://community.owasp.org/attacks/CSV_Injection" target="_blank" rel="noopener">OWASP</a> warns about cells that start with = + - @, a tab or a line break. Text from strangers can run as a formula.</li>
+        <li><b>Letters like é or 한:</b> Excel opens a UTF-8 CSV normally <a href="https://support.microsoft.com/en-us/excel/opening-csv-utf-8-files-correctly-in-excel" target="_blank" rel="noopener">when it was saved with a BOM</a>.</li>
+        <li><b>Size:</b> a sheet holds <a href="https://support.microsoft.com/en-us/excel/excel-specifications-and-limits" target="_blank" rel="noopener">1,048,576 rows, 16,384 columns and 32,767 characters in a cell</a>. The tool warns you above that.</li>
+      </ul>
+      <h3>When it does not fit</h3>
+      <ul>
+        <li>CSV has no types. null, a missing key and "" all become an empty cell, so CSV → JSON cannot bring back the exact JSON.</li>
+        <li>Keys that are whole numbers, such as "2024", come before the other columns. Browsers read JSON that way.</li>
+        <li>In many countries Excel expects a semicolon. If everything lands in one column, pick Semicolon.</li>
+        <li>Full dates such as 2026-12-23 become real dates in Excel. They are not marked red.</li>
+        <li>A saved CSV can lose the ' or ="…" protection when Excel saves it again. The safest way for ids is Data &gt; From Text/CSV, with the column set to Text.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>어떤 JSON이 어떤 열이 되나요</h2>
+      <div class="tbl"><table>
+        <tr><th>JSON</th><th>열</th></tr>
+        <tr><td><code>{"a":1}</code>, <code>{"a":2,"b":3}</code></td><td>a, b. 행에 없는 키는 빈칸이 돼요.</td></tr>
+        <tr><td><code>{"user":{"name":"Kim"}}</code></td><td>user.name</td></tr>
+        <tr><td><code>{"tags":["a","b"]}</code></td><td>tags = a;b, 또는 tags.0과 tags.1, 또는 두 행</td></tr>
+        <tr><td><code>[[1,2],[3,4]]</code></td><td>두 줄 그대로. 첫 줄이 머리글이에요.</td></tr>
+        <tr><td><code>{"data":[…]}</code></td><td>객체가 가장 많이 든 목록을 행으로 써요. 다른 목록도 고를 수 있어요.</td></tr>
+      </table></div>
+      <h3>따르는 규칙</h3>
+      <ul>
+        <li><b>CSV:</b> <a href="https://www.rfc-editor.org/info/rfc4180/" target="_blank" rel="noopener">RFC 4180</a>. 구분자, 따옴표, 줄바꿈이 든 값은 따옴표로 감싸고, 따옴표는 두 번 쓰고, 줄 끝은 CRLF예요.</li>
+        <li><b>숫자</b>는 JSON에 적힌 그대로 써요. 20자리 번호도 모든 자리가 남아요.</li>
+        <li><b>엑셀과 숫자:</b> <a href="https://support.microsoft.com/en-us/excel/keeping-leading-zeros-and-large-numbers" target="_blank" rel="noopener">앞자리 0을 지우고 15자리 뒤를 0으로 바꿔요</a>. <a href="https://support.microsoft.com/en-us/office/available-number-formats-in-excel-0afe8f52-97db-41f1-b972-4b46e9f1e8d2" target="_blank" rel="noopener">12자리부터는 1.23E+11처럼 보여 줘요</a>. <a href="https://support.microsoft.com/en-us/office/stop-automatically-changing-numbers-to-dates-452bd2db-cc96-47d1-81e4-72cec11c4ed8" target="_blank" rel="noopener">12/2는 날짜로 바꿔요</a>.</li>
+        <li><b>수식:</b> <a href="https://community.owasp.org/attacks/CSV_Injection" target="_blank" rel="noopener">OWASP</a>는 = + - @, 탭, 줄바꿈으로 시작하는 칸을 조심하라고 해요. 남이 적은 글이 수식으로 돌 수 있어요.</li>
+        <li><b>é나 한글:</b> UTF-8 CSV는 <a href="https://support.microsoft.com/en-us/excel/opening-csv-utf-8-files-correctly-in-excel" target="_blank" rel="noopener">BOM을 붙여 저장했을 때</a> 엑셀에서 그대로 열려요.</li>
+        <li><b>크기:</b> 시트 하나는 <a href="https://support.microsoft.com/en-us/excel/excel-specifications-and-limits" target="_blank" rel="noopener">1,048,576행, 16,384열, 한 칸 32,767자</a>까지예요. 넘으면 알려 줘요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>CSV에는 자료형이 없어요. null, 없는 키, ""가 모두 빈칸이 돼서 CSV → JSON으로 원래 JSON을 똑같이 되돌릴 수는 없어요.</li>
+        <li>"2024"처럼 숫자로만 된 키는 다른 열보다 앞에 와요. 브라우저가 JSON을 그렇게 읽어요.</li>
+        <li>세미콜론을 기대하는 나라의 엑셀도 많아요. 전부 한 열에 들어가면 세미콜론을 고르세요.</li>
+        <li>2026-12-23 같은 온전한 날짜는 엑셀에서 진짜 날짜가 돼요. 빨갛게 표시하지 않아요.</li>
+        <li>엑셀에서 다시 저장하면 '나 ="…" 보호가 풀릴 수 있어요. 번호는 데이터 &gt; 텍스트/CSV에서 가져오기로 열을 텍스트로 정하는 게 가장 안전해요.</li>
+      </ul>
     </div>
   </section>
 
   <!-- FAQ -->
   <section class="faq">
     <div class="lang-en">
-      <h2 class="faq-title">FAQ</h2>
+      <h2 class="faq-title">Frequently Asked Questions</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What JSON format does this converter support?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">This tool supports a JSON array of objects — the most common format for data export and APIs. Each object in the array becomes one row in the CSV. The keys of the first object are used as the header row. Flat objects work best; nested objects are serialized as a JSON string in the CSV cell.</div>
+        <div class="faq-a">A list of objects, a list of lists, a single object, JSON Lines (one object on each line), and API answers that keep the rows inside a key such as "data". Every key found in any row becomes a column. If the rows sit inside an object, the tool tells you which list it used and lets you pick another.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I convert a JSON file to CSV for Excel?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Paste your JSON into the "JSON → CSV" tab and click Convert. Then click "Download .csv". Open Excel, go to File → Open, select the downloaded file, and Excel will import it automatically. Make sure your JSON is an array of flat objects for the best compatibility with Excel columns.</div>
+        <div class="faq-a">Press "Open a file" and choose your JSON. Red cells are values Excel would change, such as 00712 or a 16-digit card number. Press "Fix all for Excel", then "Download .csv", and open the file. If everything lands in one column, set "Between the values" to Semicolon.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What happens to nested JSON objects when converting to CSV?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">CSV is a flat format, so nested objects and sub-arrays cannot be represented as separate columns. This converter handles them gracefully: nested objects are serialized with JSON.stringify(), and array values are joined with a semicolon. You can always split these cells further in Excel or a script after importing.</div>
+        <div class="faq-a">By default each inner key gets its own column: {"user":{"name":"Kim"}} becomes user.name. Lists are joined in one cell with a semicolon. You can also give each list item its own column or its own row, or keep the inner part as JSON text.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can this tool handle large JSON files?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes — because everything runs client-side in your browser, your data never leaves your machine. Performance depends on your device, but most modern browsers handle tens of thousands of rows without issues. For very large files (100k+ rows), consider splitting them first or using a command-line tool like jq.</div>
+        <div class="faq-a">Yes, up to what your browser's memory allows. The work runs in a background thread, so the page keeps moving, and the table shows only the first 50 rows. The download has all of them. Copy is off when the result is over 5 MB. For files of several hundred MB, a command-line tool such as jq is a better fit.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Is there a free way to convert CSV back to JSON online?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes — just switch to the "CSV → JSON" tab on this page. Paste your CSV (with a header row), click Convert, and the tool outputs a formatted JSON array. Quoted fields containing commas are handled correctly. Download the result as a .json file or copy it directly to your clipboard.</div>
+        <div class="faq-a">Yes. Choose "CSV → JSON" above and paste a CSV with a header row. Commas, quotes and line breaks inside quoted values are kept. Values stay text, so 00712 keeps its zeros, unless you choose real JSON values. Nothing you paste is sent to a server or saved.</div>
       </div>
     </div>
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>어떤 JSON 형식을 지원하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">이 툴은 객체 배열 형태의 JSON을 지원합니다. 배열 안의 각 객체가 CSV의 한 행이 됩니다. 첫 번째 객체의 키가 헤더 행으로 사용됩니다. 평면(flat) 객체가 가장 잘 작동하며, 중첩 객체는 CSV 셀 안에 JSON 문자열로 직렬화됩니다.</div>
+        <div class="faq-a">객체 목록, 목록의 목록, 객체 하나, JSON Lines(한 줄에 객체 하나), "data" 같은 키 안에 행이 든 API 응답을 받아요. 어느 행에든 있는 키는 모두 열이 돼요. 행이 객체 안에 있으면 어느 목록을 썼는지 알려 주고, 다른 목록을 고를 수 있어요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>JSON 파일을 Excel용 CSV로 변환하는 방법은?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">JSON을 "JSON → CSV" 탭에 붙여넣고 변환 버튼을 클릭하세요. 그 다음 "다운로드 .csv"를 클릭합니다. Excel에서 파일 → 열기로 다운로드한 파일을 선택하면 자동으로 가져옵니다. Excel 열 호환성을 위해 JSON이 평면 객체 배열인지 확인하세요.</div>
+        <div class="faq-a">"파일 열기"로 JSON을 고르세요. 빨간 칸은 00712나 16자리 카드 번호처럼 엑셀이 바꿔 버릴 값이에요. "엑셀용으로 모두 고치기"를 누르고 ".csv 내려받기"로 받아 여세요. 전부 한 열에 들어가면 "값 사이 구분"을 세미콜론으로 바꾸세요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>중첩된 JSON 객체는 CSV로 어떻게 변환되나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">CSV는 평면 형식이므로 중첩 객체와 하위 배열을 별도 열로 표현할 수 없습니다. 이 변환기는 중첩 객체를 JSON.stringify()로 직렬화하고, 배열 값은 세미콜론으로 연결합니다. 가져온 후 Excel이나 스크립트에서 해당 셀을 추가로 분리할 수 있습니다.</div>
+        <div class="faq-a">기본은 안쪽 키마다 열을 하나씩 만들어요. {"user":{"name":"Kim"}}은 user.name이 돼요. 목록은 한 칸에 세미콜론으로 이어 적어요. 목록 항목마다 열이나 행을 하나씩 만들 수도 있고, 안쪽을 JSON 글로 둘 수도 있어요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>큰 JSON 파일도 처리할 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네 — 모든 처리가 브라우저에서 클라이언트 측으로 실행되므로 데이터가 서버로 전송되지 않습니다. 성능은 기기에 따라 다르지만 대부분의 최신 브라우저는 수만 행도 문제없이 처리합니다. 100만 행 이상의 매우 큰 파일은 먼저 분할하거나 jq 같은 커맨드라인 도구를 사용하는 것을 권장합니다.</div>
+        <div class="faq-a">네, 브라우저 메모리가 되는 만큼요. 변환은 뒤쪽 작업으로 돌아서 화면이 멈추지 않고, 표에는 앞 50행만 보여요. 내려받는 파일에는 전부 들어 있어요. 결과가 5 MB를 넘으면 복사는 꺼져요. 수백 MB 파일은 jq 같은 명령줄 도구가 더 맞아요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>CSV를 JSON으로 무료로 다시 변환할 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네 — 이 페이지에서 "CSV → JSON" 탭으로 전환하세요. 헤더 행이 있는 CSV를 붙여넣고 변환 버튼을 클릭하면 형식화된 JSON 배열이 출력됩니다. 쉼표를 포함한 인용 필드도 올바르게 처리됩니다. 결과를 .json 파일로 다운로드하거나 클립보드로 복사할 수 있습니다.</div>
+        <div class="faq-a">네. 위에서 "CSV → JSON"을 고르고 머리글이 있는 CSV를 붙여 넣으세요. 따옴표 안의 쉼표, 따옴표, 줄바꿈도 그대로 남아요. 값은 글자로 두어 00712의 0이 남고, 원하면 진짜 JSON 값으로 바꿀 수 있어요. 붙여 넣은 내용은 서버로 보내지도, 저장하지도 않아요.</div>
       </div>
     </div>
   </section>
@@ -417,336 +451,516 @@
     </div>
   </footer>
 
-  <!-- Page-specific i18n -->
   <script>
     window.SF_PAGE_I18N = {
       en: {
-        cat_converters: "Converters & Encoders",
-        more_tools: "More converters",
-        all_in_cat: "All Converters & Encoders tools",
-        prev_tool: "Previous tool",
-        next_tool: "Next tool",
-        badge_free: "Free",
-        badge_signup: "No sign-up",
-        badge_browser: "Runs in your browser",
-        tab_json_to_csv: 'JSON → CSV',
-        tab_csv_to_json: 'CSV → JSON',
-        convert_btn: 'Convert',
-        copy_btn: 'Copy',
-        download_btn: 'Download',
-        load_sample_btn: 'Load sample',
-        clear_btn: 'Clear',
-        result_label: 'Output',
-        nav_back: '← All Tools',
-        x_json_input: "JSON Input",
-        x_csv_output: "CSV Output",
-        x_json_output: "JSON Output",
-        x_csv_input: "CSV Input",
-        x_csv_output_will_appear_here: "CSV output will appear here...",
-        x_json_output_will_appear_here: "JSON output will appear here...",
-        x_cols_suffix: " columns",
-        x_converted: "Converted: ",
-        x_parsed: "Parsed: ",
-        x_rows_cols_mid: " rows, ",
-        x_rows_suffix: " rows",
-        x_json_input_ph: 'Paste a JSON array of objects here, e.g. [{"name":"web-1","cpu":2,"ram_gb":4}]',
-        x_csv_input_ph: "Paste CSV with a header row here, e.g.:\nname,cpu,ram_gb,price_month\nweb-1,2,4,12"
+        cat_converters: "Converters & Encoders", more_tools: "More converters", all_in_cat: "All Converters & Encoders tools", prev_tool: "Previous tool", next_tool: "Next tool",
+        badge_free: "Free", badge_signup: "No sign-up", badge_browser: "Runs in your browser", nav_back: "← All Tools", copy_btn: "Copy",
+        c_dir: "Direction", c_json: "Your JSON", c_csv: "Your CSV (with header)", c_file: "Open a file", c_clear: "Clear", c_remove: "Remove", c_table: "Result table",
+        c_k_obj: "from inside an object", c_k_list: "from a list", c_k_x: "Excel would change it", c_eg: "Try:",
+        c_eg_shop: "Orders", c_eg_excel: "Excel traps", c_eg_api: "API answer", c_eg_lines: "JSON Lines", c_eg_servers: "Server list", c_eg_quotes: "Quotes and line breaks", c_eg_semi: "Semicolons",
+        c_xl: "When you open it in Excel", c_fix_all: "Fix all for Excel", c_unfix: "Undo the fixes",
+        c_fix_num: "Fix: write =\"00712\". Excel shows 00712 as text. Other programs see the = sign.",
+        c_fix_for: "Fix: put ' in front, so nothing runs. The ' stays visible in the cell.",
+        c_fix_bom: "Fix: start the file with a UTF-8 mark (BOM). It goes in the download, not in the copy.",
+        n_num: "Lose zeros or digits, or turn into a date: {n}", n_for: "Start like a formula: {n}", n_bom: "Have letters like é or 한 that can break: {n}",
+        x_none: "Nothing in this table gets changed by Excel.", x_some: "Cells at risk: {n}. Fix them only if the file is for Excel.", x_done: "Fixed for Excel. Use the plain file for other programs.",
+        x_rows: "Excel opens only 1,048,576 rows. This file has more.", x_cols: "Excel opens only 16,384 columns. This file has more.", x_long: "Cells longer than the 32,767 characters Excel can hold: {n}.",
+        s_date: "a date", s_form: "Excel: read as a formula", s_pre: "Excel: ",
+        c_opts: "Shape of the table", c_root: "Rows come from", c_whole: "The whole object, as one row", c_obj: "Objects inside a row", c_obj_open: "One column per key (user.name)", c_as_json: "Keep as JSON text in one cell",
+        c_list: "Lists inside a row", c_list_join: "One cell, joined with ;", c_list_cols: "One column per item (tags.0)", c_list_rows: "One row per item",
+        c_sep: "Between the values", c_comma: "Comma ,", c_semi: "Semicolon ;", c_tab: "Tab (.tsv)", c_tab2: "Tab", c_pipe: "Bar |", c_auto: "Find it for me",
+        c_types: "Numbers, true and false", c_types_text: "Keep everything as text (\"4\")", c_types_real: "Use real JSON values (4, true)",
+        r_size: "{r} × {c}", r_row1: "1 row", r_rows: "{n} rows", r_col1: "1 column", r_cols: "{n} columns", r_busy: "Working…", r_none: "No table yet",
+        b_dl: "Download {x}", b_cp_c: "Copy CSV", b_cp_j: "Copy JSON", b_big: "Too big to copy",
+        m_root: "Rows come from \"{p}\". Not in the table: {o}.", m_root2: "Rows come from \"{p}\".", m_whole: "One object makes one row.", m_lines: "Read as JSON Lines: one row from each line.", m_aoa: "Lists of values: the first list is the header.",
+        m_split: "One row for each item of \"{p}\". Other lists stay joined.", m_nosplit: "There is no list to split into rows.", m_twin: "Two columns are both named \"{p}\".", m_first: "The table shows the first {n} rows.",
+        m_few: "Rows with fewer cells than the header: {n}. The missing cells are \"\". First one: line {l}.", m_sep: "Separator found: {s}", m_longnum: "Numbers over 15 digits stay text, so no digit is lost.",
+        p_out: "The first part of the file. The download has all of it.",
+        p_psql: "Save it as {f}. To load it into PostgreSQL, make a table with these columns first, then run:", p_jq: "Save it as {f}. To count the rows on a server (it should print {n}):",
+        e_empty_j: "Nothing here yet. Paste JSON, open a file, or press an example.", e_empty_c: "Nothing here yet. Paste CSV, open a file, or press an example.",
+        e_at: "Line {l}, character {c}: ", e_single: "JSON needs double quotes. Change ' to \".", e_smart: "This is a curly quote. Type a straight \" instead.", e_trailing: "There is a comma with nothing after it. Delete the comma.",
+        e_word: "\"{w}\" is not a JSON value. Use true, false, null, a number or text in double quotes.", e_key: "Key names need double quotes, like \"name\".", e_comment: "JSON has no comments. Delete this one.",
+        e_end: "The JSON stops too early. A closing ] or } or \" is missing.", e_string: "This text has no closing \", or holds a line break. Close it, or write the break as \\n.", e_zero: "A number cannot start with 0. Put it in quotes, like \"00712\".",
+        e_comma: "A comma is missing before this.", e_novalue: "A value is missing here. Write null if there is none.", e_colon: "A colon : is missing after the key.", e_extra: "There is something after the end of the JSON. Delete it.", e_other: "This character does not belong here.",
+        e_prim: "This is a single value, so there are no rows. Start with a list, like [{\"name\":\"web-1\"}].", e_none: "The list is empty, so there are no rows.", e_nokeys: "The objects have no keys, so there are no columns.",
+        e_open: "Line {l}: a quote opens here and never closes. Add the missing \".", e_after: "Line {l}: there is text after a closing quote. Write a quote inside a value as \"\".",
+        e_header: "Only one line found. Put a header row first, then at least one row of data.", e_dup: "Two header cells are named \"{p}\". Give each column its own name.", e_many: "Line {l} has {n} cells but the header has {h}. Put quotes around a value that holds the separator.",
+        e_utf: "{f} is not a UTF-8 file, so letters would break. In Excel, save it as \"CSV UTF-8\" and open it again.", e_mem: "Your browser ran out of memory. Split the file, or use a command-line tool."
       },
       ko: {
-        cat_converters: "변환 & 인코딩",
-        more_tools: "변환 툴 더 보기",
-        all_in_cat: "변환 & 인코딩 전체",
-        prev_tool: "이전 툴",
-        next_tool: "다음 툴",
-        badge_free: "무료",
-        badge_signup: "가입 없음",
-        badge_browser: "브라우저에서 실행",
-        tab_json_to_csv: 'JSON → CSV',
-        tab_csv_to_json: 'CSV → JSON',
-        convert_btn: '변환하기',
-        copy_btn: '복사',
-        download_btn: '다운로드',
-        load_sample_btn: '샘플 불러오기',
-        clear_btn: '초기화',
-        result_label: '출력',
-        nav_back: '← 전체 툴',
-        x_json_input: "JSON 입력",
-        x_csv_output: "CSV 결과",
-        x_json_output: "JSON 결과",
-        x_csv_input: "CSV 입력",
-        x_csv_output_will_appear_here: "CSV 결과가 여기에 표시됩니다...",
-        x_json_output_will_appear_here: "JSON 결과가 여기에 표시됩니다...",
-        x_cols_suffix: "열",
-        x_converted: "변환 완료: ",
-        x_parsed: "파싱 완료: ",
-        x_rows_cols_mid: "행, ",
-        x_rows_suffix: "행",
-        x_json_input_ph: '객체 배열 형태의 JSON을 붙여넣으세요. 예: [{"name":"web-1","cpu":2,"ram_gb":4}]',
-        x_csv_input_ph: "헤더 행이 있는 CSV를 붙여넣으세요. 예:\nname,cpu,ram_gb,price_month\nweb-1,2,4,12"
+        cat_converters: "변환 & 인코딩", more_tools: "변환 툴 더 보기", all_in_cat: "변환 & 인코딩 전체", prev_tool: "이전 툴", next_tool: "다음 툴",
+        badge_free: "무료", badge_signup: "가입 없음", badge_browser: "브라우저에서 실행", nav_back: "← 전체 툴", copy_btn: "복사",
+        c_dir: "방향", c_json: "내 JSON", c_csv: "내 CSV(머리글 포함)", c_file: "파일 열기", c_clear: "지우기", c_remove: "빼기", c_table: "결과 표",
+        c_k_obj: "객체 안에서 나온 열", c_k_list: "목록에서 나온 열", c_k_x: "엑셀이 바꿀 값", c_eg: "예시:",
+        c_eg_shop: "주문", c_eg_excel: "엑셀 함정", c_eg_api: "API 응답", c_eg_lines: "JSON Lines", c_eg_servers: "서버 목록", c_eg_quotes: "따옴표와 줄바꿈", c_eg_semi: "세미콜론",
+        c_xl: "엑셀에서 열면", c_fix_all: "엑셀용으로 모두 고치기", c_unfix: "고친 것 되돌리기",
+        c_fix_num: "고치기: =\"00712\"로 적어요. 엑셀은 00712를 글자로 보여 줘요. 다른 프로그램에는 = 기호가 보여요.",
+        c_fix_for: "고치기: 앞에 '를 붙여 수식이 돌지 않게 해요. '는 칸에 그대로 보여요.",
+        c_fix_bom: "고치기: 파일 맨 앞에 UTF-8 표시(BOM)를 넣어요. 내려받는 파일에만 들어가요.",
+        n_num: "0이나 숫자를 잃거나 날짜로 바뀌는 칸 {n}개", n_for: "수식처럼 시작하는 칸 {n}개", n_bom: "é나 한글처럼 깨질 수 있는 글자가 든 칸 {n}개",
+        x_none: "이 표에는 엑셀이 바꿀 값이 없어요.", x_some: "위험한 칸이 {n}개예요. 엑셀에서 열 파일일 때만 고치세요.", x_done: "엑셀용으로 고쳤어요. 다른 프로그램에는 고치지 않은 파일을 쓰세요.",
+        x_rows: "엑셀은 1,048,576행까지만 열어요. 이 파일은 더 많아요.", x_cols: "엑셀은 16,384열까지만 열어요. 이 파일은 더 많아요.", x_long: "엑셀 한 칸에 들어가는 32,767자를 넘는 칸 {n}개",
+        s_date: "날짜로 바뀜", s_form: "엑셀: 수식으로 읽음", s_pre: "엑셀: ",
+        c_opts: "표 모양", c_root: "행으로 쓸 목록", c_whole: "객체 전체를 한 행으로", c_obj: "행 안의 객체", c_obj_open: "키마다 열 하나(user.name)", c_as_json: "한 칸에 JSON 글로 두기",
+        c_list: "행 안의 목록", c_list_join: "한 칸에 ;로 이어 적기", c_list_cols: "항목마다 열 하나(tags.0)", c_list_rows: "항목마다 행 하나",
+        c_sep: "값 사이 구분", c_comma: "쉼표 ,", c_semi: "세미콜론 ;", c_tab: "탭(.tsv)", c_tab2: "탭", c_pipe: "막대 |", c_auto: "알아서 찾기",
+        c_types: "숫자, true, false", c_types_text: "모두 글자로 두기(\"4\")", c_types_real: "진짜 JSON 값으로(4, true)",
+        r_size: "{r} × {c}", r_row1: "1행", r_rows: "{n}행", r_col1: "1열", r_cols: "{n}열", r_busy: "바꾸는 중…", r_none: "아직 표가 없어요",
+        b_dl: "{x} 내려받기", b_cp_c: "CSV 복사", b_cp_j: "JSON 복사", b_big: "복사하기엔 커요",
+        m_root: "\"{p}\" 목록을 행으로 썼어요. 표에 없는 것: {o}.", m_root2: "\"{p}\" 목록을 행으로 썼어요.", m_whole: "객체 하나가 한 행이 됐어요.", m_lines: "JSON Lines로 읽었어요. 한 줄이 한 행이에요.", m_aoa: "값 목록이라 첫 목록을 머리글로 썼어요.",
+        m_split: "\"{p}\" 항목마다 행을 하나씩 만들었어요. 다른 목록은 이어 적었어요.", m_nosplit: "행으로 나눌 목록이 없어요.", m_twin: "이름이 \"{p}\"인 열이 두 개예요.", m_first: "표에는 앞 {n}행만 보여요.",
+        m_few: "머리글보다 칸이 적은 행이 {n}개예요. 없는 칸은 \"\"로 뒀어요. 처음 나온 곳: {l}번째 줄.", m_sep: "찾은 구분 기호: {s}", m_longnum: "15자리가 넘는 숫자는 자리를 잃지 않게 글자로 뒀어요.",
+        p_out: "파일의 앞부분이에요. 내려받으면 전부 들어 있어요.",
+        p_psql: "{f} 파일로 저장하세요. PostgreSQL에 넣으려면 같은 열을 가진 테이블을 만든 뒤 실행하세요:", p_jq: "{f} 파일로 저장하세요. 서버에서 행 수를 세는 명령이에요(맞는 답: {n}):",
+        e_empty_j: "아직 비어 있어요. JSON을 붙여 넣거나, 파일을 열거나, 예시를 누르세요.", e_empty_c: "아직 비어 있어요. CSV를 붙여 넣거나, 파일을 열거나, 예시를 누르세요.",
+        e_at: "{l}번째 줄, {c}번째 글자: ", e_single: "JSON은 큰따옴표만 써요. '를 \"로 바꾸세요.", e_smart: "둥근 따옴표예요. 곧은 \"로 바꾸세요.", e_trailing: "쉼표 뒤에 아무것도 없어요. 쉼표를 지우세요.",
+        e_word: "\"{w}\" 값은 JSON에 없어요. true, false, null, 숫자, 큰따옴표 글자만 쓸 수 있어요.", e_key: "키 이름은 \"name\"처럼 큰따옴표로 감싸세요.", e_comment: "JSON에는 주석이 없어요. 지우세요.",
+        e_end: "JSON이 중간에 끝났어요. 닫는 ] 또는 } 또는 \"가 빠졌어요.", e_string: "글자를 닫는 \"가 없거나 줄바꿈이 들어 있어요. 닫거나 줄바꿈을 \\n으로 적으세요.", e_zero: "숫자는 0으로 시작할 수 없어요. \"00712\"처럼 따옴표로 감싸세요.",
+        e_comma: "이 앞에 쉼표가 빠졌어요.", e_novalue: "여기에 값이 빠졌어요. 값이 없으면 null을 적으세요.", e_colon: "키 뒤에 콜론(:)이 빠졌어요.", e_extra: "JSON이 끝난 뒤에 다른 글이 있어요. 지우세요.", e_other: "여기에 올 수 없는 글자예요.",
+        e_prim: "값 하나뿐이라 행이 없어요. [{\"name\":\"web-1\"}]처럼 목록으로 시작하세요.", e_none: "목록이 비어 있어서 행이 없어요.", e_nokeys: "객체에 키가 없어서 열이 없어요.",
+        e_open: "{l}번째 줄: 여기서 연 따옴표가 닫히지 않았어요. 빠진 \"를 넣으세요.", e_after: "{l}번째 줄: 닫는 따옴표 뒤에 글자가 있어요. 값 안의 따옴표는 \"\"로 적으세요.",
+        e_header: "한 줄뿐이에요. 머리글 한 줄과 값을 한 줄 이상 넣으세요.", e_dup: "머리글에 \"{p}\" 이름이 두 번 나와요. 열마다 다른 이름을 쓰세요.", e_many: "{l}번째 줄은 {n}칸인데 머리글은 {h}칸이에요. 구분 기호가 든 값은 따옴표로 감싸세요.",
+        e_utf: "{f} 파일은 UTF-8이 아니라서 글자가 깨져요. 엑셀에서 \"CSV UTF-8\"로 저장한 뒤 다시 여세요.", e_mem: "브라우저 메모리가 모자라요. 파일을 나누거나 명령줄 도구를 쓰세요."
       }
     };
 
-    /* ── Tab switcher ─────────────────────────────────── */
-    function switchTab(id) {
-      document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
-      document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
-      document.getElementById('tab-' + id).classList.add('active');
-      document.getElementById('panel-' + id).classList.add('active');
-    }
+    /* Everything that touches the data. Runs in a worker, so a big file never freezes the page. */
+    function engine() {
+      var MARK = '\uE000#', SHOW = 50, COPY_MAX = 5e6;
+      function fail(code, args) { var e = new Error(code); e.code = code; e.args = args || {}; throw e; }
+      function lineAt(t, pos) { var n = 1, i = -1; while ((i = t.indexOf('\n', i + 1)) !== -1 && i < pos) n++; return n; }
 
-    /* ── Sample data ──────────────────────────────────── */
-    var JSON_SAMPLE = [
-      { "name": "web-1",  "cpu": 1, "ram_gb": 1,  "disk_gb": 25,  "price_month": 6  },
-      { "name": "web-2",  "cpu": 1, "ram_gb": 2,  "disk_gb": 55,  "price_month": 12 },
-      { "name": "app-1",  "cpu": 2, "ram_gb": 4,  "disk_gb": 80,  "price_month": 24 },
-      { "name": "db-1",   "cpu": 4, "ram_gb": 8,  "disk_gb": 160, "price_month": 48 },
-      { "name": "cache-1","cpu": 6, "ram_gb": 16, "disk_gb": 320, "price_month": 96 }
-    ];
-
-    var CSV_SAMPLE = [
-      'name,cpu,ram_gb,disk_gb,price_month',
-      'web-1,1,1,25,6',
-      'web-2,1,2,55,12',
-      'app-1,2,4,80,24',
-      'db-1,4,8,160,48',
-      'cache-1,6,16,320,96'
-    ].join('\n');
-
-    function loadJsonSample() {
-      document.getElementById('json-input').value = JSON.stringify(JSON_SAMPLE, null, 2);
-      hideError('json2csv');
-      document.getElementById('csv-output').value = '';
-      document.getElementById('json2csv-meta').textContent = '';
-    }
-
-    function loadCsvSample() {
-      document.getElementById('csv-input').value = CSV_SAMPLE;
-      hideError('csv2json');
-      document.getElementById('json-output').value = '';
-      document.getElementById('csv2json-meta').textContent = '';
-    }
-
-    /* ── Clear ────────────────────────────────────────── */
-    function clearPanel(id) {
-      if (id === 'json2csv') {
-        document.getElementById('json-input').value = '';
-        document.getElementById('csv-output').value = '';
-        document.getElementById('json2csv-meta').textContent = '';
-        hideError('json2csv');
-      } else {
-        document.getElementById('csv-input').value = '';
-        document.getElementById('json-output').value = '';
-        document.getElementById('csv2json-meta').textContent = '';
-        hideError('csv2json');
+      /* ── reading JSON ── */
+      // Numbers JavaScript would change (long ids, 1.0, 1e400) are carried as marked text and written back as they were.
+      function parseKeep(raw) {
+        var plain = JSON.parse(raw);
+        if (!/\d[\d.]{15}|\.\d*0(?!\d)|\d[eE][+-]?\d|-0|0\.00000/.test(raw)) return plain;
+        return JSON.parse(raw.replace(/"[^"\\]*(?:\\.[^"\\]*)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, function (m) {
+          return m[0] === '"' || String(Number(m)) === m ? m : '"' + MARK + m + '"';
+        }));
       }
-    }
-
-    /* ── Error helpers ───────────────────────────────── */
-    function showError(id, msg) {
-      var el = document.getElementById(id + '-error');
-      el.textContent = msg;
-      el.classList.add('show');
-      // never leave an old result under a new error
-      document.getElementById(id === 'json2csv' ? 'csv-output' : 'json-output').value = '';
-      document.getElementById(id + '-meta').textContent = '';
-    }
-
-    function hideError(id) {
-      var el = document.getElementById(id + '-error');
-      el.textContent = '';
-      el.classList.remove('show');
-    }
-
-    /* ── JSON → CSV ──────────────────────────────────── */
-    // Numbers JavaScript would change (long ids, 1.0, 1e400) are carried as marked text and written back as they were.
-    var MARK = '\uE000';
-    function parseKeepingNumbers(raw) {
-      JSON.parse(raw); // report syntax errors against the original text
-      return JSON.parse(raw.replace(/"[^"\\]*(?:\\.[^"\\]*)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, function(m) {
-        return m[0] === '"' || String(Number(m)) === m ? m : '"' + MARK + m + '"';
-      }));
-    }
-
-    function flattenValue(v) {
-      if (v === null || v === undefined) return '';
-      if (Array.isArray(v)) return v.map(function(i) { return flattenValue(i); }).join(';');
-      if (typeof v === 'object') return JSON.stringify(v).replace(/"\uE000([^"]*)"/g, '$1');
-      return String(v).replace(MARK, '');
-    }
-
-    function csvEscape(val) {
-      var s = flattenValue(val);
-      // Wrap in quotes if contains comma, newline, or double-quote
-      if (s.indexOf(',') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1) {
-        return '"' + s.replace(/"/g, '""') + '"';
+      // Only used after JSON.parse failed: finds the first wrong place and names the mistake.
+      function mistake(t) {
+        var re = /\s*(?:([{}\[\],:])|("(?:[^"\\\u0000-\u001f]+|\\(?:["\\\/bfnrt]|u[0-9a-fA-F]{4}))*")|(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)(?![\w.]))/y;
+        var stack = [], want = 'value', prev = '', pos = 0, m, c;
+        for (;;) {
+          re.lastIndex = pos; m = re.exec(t);
+          var tok = m ? (m[1] || (m[2] ? '"' : 'v')) : '', at = pos + /^\s*/.exec(t.slice(pos, pos + 1e5))[0].length, ok = false;
+          if (tok === '{' || tok === '[') { if (want === 'value' || want === 'valueOrEnd') { ok = true; stack.push(tok); want = tok === '{' ? 'keyOrEnd' : 'valueOrEnd'; } }
+          else if (tok === '}' || tok === ']') {
+            if (stack[stack.length - 1] === (tok === '}' ? '{' : '[') && (want === 'sep' || want === (tok === '}' ? 'keyOrEnd' : 'valueOrEnd'))) { ok = true; stack.pop(); want = stack.length ? 'sep' : 'end'; }
+          }
+          else if (tok === ',') { if (want === 'sep') { ok = true; want = stack[stack.length - 1] === '{' ? 'key' : 'value'; } }
+          else if (tok === ':') { if (want === 'colon') { ok = true; want = 'value'; } }
+          else if (tok === '"' && (want === 'key' || want === 'keyOrEnd')) { ok = true; want = 'colon'; }
+          else if (tok && (want === 'value' || want === 'valueOrEnd')) { ok = true; want = stack.length ? 'sep' : 'end'; }
+          if (ok) { prev = tok; pos = re.lastIndex; continue; }
+          c = t[at];
+          var word = (/^[^\s,:{}\[\]"]{1,30}/.exec(t.slice(at, at + 40)) || [''])[0], key = want === 'key' || want === 'keyOrEnd';
+          var code = c === undefined ? 'end' : c === "'" ? 'single' : /[“”‘’]/.test(c) ? 'smart' : (c === '/' && /[\/*]/.test(t[at + 1])) || c === '#' ? 'comment'
+            : prev === ',' && (c === '}' || c === ']') ? 'trailing' : want === 'end' ? 'extra' : want === 'value' && /[}\],]/.test(c) ? 'novalue' : c === '"' && !tok ? 'string' : want === 'colon' ? 'colon' : want === 'sep' && c !== ':' && c !== '}' && c !== ']' ? 'comma'
+            : key && /[\w$-]/.test(c) ? 'key' : /^-?0\d/.test(word) ? 'zero' : /^[A-Za-z]/.test(word) ? 'word' : 'other';
+          if (code === 'trailing') at = t.lastIndexOf(',', at);
+          return { code: code, at: at, word: word };
+        }
       }
-      return s;
-    }
-
-    function convertJsonToCsv() {
-      var raw = document.getElementById('json-input').value.trim();
-      if (!raw) { showError('json2csv', 'Please paste a JSON array first.'); return; }
-
-      var data;
-      try {
-        data = parseKeepingNumbers(raw);
-      } catch (e) {
-        showError('json2csv', 'Invalid JSON: ' + e.message);
-        return;
+      function readJson(raw) {
+        var t = raw.replace(/^\uFEFF/, '');
+        if (!t.trim()) fail('empty_j');
+        try { return { data: parseKeep(t), lines: false }; } catch (e) { if (!(e instanceof SyntaxError)) throw e; }
+        var off = 0, bad = mistake(t);
+        // JSON Lines: the first line is complete by itself and more follows
+        if (bad.code === 'extra' && /^[\[{]/.test(t.trim()) && t.slice(0, bad.at).trim().indexOf('\n') === -1 && /\n\s*$/.test(t.slice(0, bad.at))) {
+          var out = [], rows = t.split('\n');
+          for (var i = 0; i < rows.length; i++) {
+            if (rows[i].trim()) { try { out.push(parseKeep(rows[i])); } catch (e) { bad = mistake(rows[i]); bad.at += off; out = null; break; } }
+            off += rows[i].length + 1;
+          }
+          if (out) return { data: out, lines: true };
+        }
+        var ln = lineAt(t, bad.at), start = t.lastIndexOf('\n', bad.at - 1) + 1, from = Math.max(start, bad.at - 24);
+        fail(bad.code, { l: ln, c: bad.at - start + 1, w: bad.word, at: true, snip: t.slice(from, bad.at + 24).split('\n')[0], caret: bad.at - from });
       }
 
-      if (!Array.isArray(data)) {
-        showError('json2csv', 'Expected a JSON array (e.g. [{...}, {...}]). Got ' + typeof data + '.');
-        return;
-      }
-      if (data.length === 0) {
-        showError('json2csv', 'The JSON array is empty.');
-        return;
-      }
-
-      hideError('json2csv');
-
-      // Collect all unique headers from all objects (use first object's order as base)
-      var headers = [];
-      var headerSet = new Set();
-      data.forEach(function(row) {
-        if (row && typeof row === 'object' && !Array.isArray(row)) {
-          Object.keys(row).forEach(function(k) {
-            if (!headerSet.has(k)) { headerSet.add(k); headers.push(k); }
+      /* ── JSON to rows ── */
+      function isObj(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+      function jsonText(v) { return JSON.stringify(v).replace(/"\uE000#([^"]*)"/g, '$1'); }
+      function isNum(v) { return typeof v === 'number' || (typeof v === 'string' && v.startsWith(MARK)); }
+      function text(v) { return v === null || v === undefined ? '' : typeof v === 'string' ? (v.startsWith(MARK) ? v.slice(2) : v) : typeof v === 'object' ? jsonText(v) : String(v); }
+      function join(a) { return a.map(function (i) { return Array.isArray(i) ? join(i) : text(i); }).join(';'); }
+      function listsIn(data) {
+        var out = [];
+        (function walk(o, path) {
+          Object.keys(o).forEach(function (k) {
+            var p = path.concat(k);
+            if (Array.isArray(o[k]) && o[k].length) out.push({ path: p, n: o[k].length, objs: o[k].some(isObj), list: o[k] });
+            else if (isObj(o[k]) && p.length < 4) walk(o[k], p);
           });
+        })(data, []);
+        return out;
+      }
+      function toTable(data, o) {
+        var info = { roots: [], root: '', notes: [] }, recs = data;
+        if (data === null || typeof data !== 'object' || isNum(data)) fail('prim');
+        if (isObj(data)) {
+          var found = listsIn(data), pick = null;
+          info.roots = found.map(function (f) { return { id: JSON.stringify(f.path), name: f.path.join('.'), n: f.n }; });
+          if (o.root !== '*') pick = found.find(function (f) { return JSON.stringify(f.path) === o.root; }) ||
+            found.filter(function (f) { return f.objs; }).sort(function (a, b) { return b.n - a.n; })[0] || null;
+          info.root = pick ? JSON.stringify(pick.path) : '*';
+          recs = pick ? pick.list : [data];
+          if (pick) {
+            var left = Object.keys(data).filter(function (k) { return k !== pick.path[0]; });
+            info.notes.push([left.length ? 'm_root' : 'm_root2', { p: pick.path.join('.'), o: left.slice(0, 5).join(', ') + (left.length > 5 ? '…' : '') }]);
+          } else info.notes.push(['m_whole', {}]);
         }
-      });
+        if (!recs.length) fail('none');
 
-      if (headers.length === 0) {
-        showError('json2csv', 'No object keys found to use as CSV headers.');
-        return;
-      }
-
-      var lines = [];
-      lines.push(headers.map(csvEscape).join(','));
-      data.forEach(function(row) {
-        if (row && typeof row === 'object' && !Array.isArray(row)) {
-          lines.push(headers.map(function(h) { return csvEscape(Object.hasOwn(row, h) ? row[h] : ''); }).join(','));
-        } else {
-          // Primitive or array item — put stringified in first column, rest empty
-          var cells = headers.map(function(_, i) { return i === 0 ? csvEscape(row) : ''; });
-          lines.push(cells.join(','));
+        if (recs.every(Array.isArray)) { // a list of lists is already a table
+          var w = recs.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+          if (!w) fail('nokeys');
+          info.notes.push(['m_aoa', {}]);
+          var plain = recs.map(function (r) { return r.map(function (v) { return Array.isArray(v) && o.list !== 'json' ? join(v) : v !== null && typeof v === 'object' ? jsonText(v) : v; }); });
+          return { info: info, rows: plain.slice(1), cols: Array.from({ length: w }, function (_, i) { return { name: text(plain[0][i]), kind: '', at: i }; }) };
         }
-      });
 
-      var csv = lines.join('\n');
-      document.getElementById('csv-output').value = csv;
-      document.getElementById('json2csv-meta').textContent =
-        sfT('x_converted') + data.length + sfT('x_rows_cols_mid') + headers.length + sfT('x_cols_suffix');
-    }
+        var split = null;
+        if (o.list === 'rows') {
+          var cand = new Map();
+          recs.forEach(function (r) {
+            (function walk(v, id) {
+              if (Array.isArray(v)) { if (v.length) cand.set(id, cand.get(id) || v.some(isObj)); }
+              else if (isObj(v) && (id === '' || o.obj === 'open')) Object.keys(v).forEach(function (k) { walk(v[k], id + '\0' + k); });
+            })(r, '');
+          });
+          cand.forEach(function (objs, id) { if (split === null || (objs && !cand.get(split))) split = id; });
+          info.notes.push(split === null ? ['m_nosplit', {}] : ['m_split', { p: split.slice(1).split('\0').join('.') }]);
+        }
 
-    /* ── Copy CSV ────────────────────────────────────── */
-    function copyCsv() {
-      var val = document.getElementById('csv-output').value;
-      if (!val) return;
-      navigator.clipboard.writeText(val).then(function() {
-        var fb = document.getElementById('csv-copy-ok');
-        fb.classList.add('show');
-        setTimeout(function() { fb.classList.remove('show'); }, 1800);
-      });
-    }
-
-    /* ── Download CSV ────────────────────────────────── */
-    function downloadCsv() {
-      var val = document.getElementById('csv-output').value;
-      if (!val) return;
-      var blob = new Blob([val], { type: 'text/csv;charset=utf-8;' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'converted.csv';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    /* ── CSV → JSON ──────────────────────────────────── */
-    // RFC 4180: quoted fields may hold commas, quotes and line breaks; spaces are part of the field.
-    function parseCsv(text) {
-      var rows = [], row = [], cur = '', quoted = false, any = false;
-      function endRow() {
-        row.push(cur);
-        if (any || row.length > 1) rows.push(row); // skip blank lines
-        row = []; cur = ''; any = false;
-      }
-      for (var i = 0; i < text.length; i++) {
-        var ch = text[i];
-        if (quoted) {
-          if (ch !== '"') cur += ch;
-          else if (text[i + 1] === '"') { cur += '"'; i++; }
-          else quoted = false;
-        } else if (ch === '"' && cur === '') { quoted = true; any = true; }
-        else if (ch === ',') { row.push(cur); cur = ''; }
-        else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; endRow(); }
-        else { cur += ch; any = true; }
-      }
-      if (any || row.length) endRow();
-      return { rows: rows, open: quoted };
-    }
-
-    function convertCsvToJson() {
-      var raw = document.getElementById('csv-input').value.replace(/^\uFEFF/, '');
-      if (!raw.trim()) { showError('csv2json', 'Please paste CSV data first.'); return; }
-
-      var parsed = parseCsv(raw);
-      if (parsed.open) { showError('csv2json', 'A quoted field is never closed. Add the missing " and try again.'); return; }
-      if (parsed.rows.length < 2) {
-        showError('csv2json', 'CSV must have at least a header row and one data row.');
-        return;
+        var cols = new Map(), rows = [], row, nth;
+        function put(id, name, kind, v) {
+          var c = cols.get(id);
+          if (!c) cols.set(id, c = { name: name, kind: kind, at: cols.size, full: false });
+          if (kind === 'list') c.kind = kind;
+          if (v !== null && v !== undefined && v !== '') c.full = true;
+          row[c.at] = v;
+        }
+        function flat(v, id, name, kind) {
+          if (id === split && Array.isArray(v)) { v = v[nth]; kind = 'list'; if (v === undefined) return put(id, name, kind, null); }
+          if (Array.isArray(v)) {
+            if (o.list === 'json') return put(id, name, 'list', jsonText(v));
+            if (o.list === 'cols' && v.length) return v.forEach(function (x, i) { flat(x, id + '\0' + i, name + '.' + i, 'list'); });
+            return put(id, name, 'list', join(v));
+          }
+          if (isObj(v)) {
+            var ks = Object.keys(v);
+            if (o.obj === 'json') return put(id, name, kind || 'obj', jsonText(v));
+            if (!ks.length) return put(id, name, kind || 'obj', null);
+            return ks.forEach(function (k) { flat(v[k], id + '\0' + k, name + '.' + k, kind || 'obj'); });
+          }
+          put(id, name, kind, v);
+        }
+        recs.forEach(function (r) {
+          var times = 1;
+          if (split !== null && isObj(r)) {
+            var at = split.slice(1).split('\0').reduce(function (v, k) { return isObj(v) && Object.hasOwn(v, k) ? v[k] : undefined; }, r);
+            if (Array.isArray(at)) times = Math.max(1, at.length);
+          }
+          for (nth = 0; nth < times; nth++) {
+            row = [];
+            if (isObj(r)) Object.keys(r).forEach(function (k) { flat(r[k], '\0' + k, k, ''); });
+            else flat(r, '\0value', 'value', '');
+            rows.push(row);
+          }
+        });
+        // "user" is null in one row and an object in another: the empty "user" column adds nothing
+        var parents = new Set();
+        cols.forEach(function (c, id) { for (var i = id.lastIndexOf('\0'); i > 0; i = id.lastIndexOf('\0', i - 1)) parents.add(id.slice(0, i)); });
+        var list = [];
+        cols.forEach(function (c, id) { if (c.full || !parents.has(id)) list.push(c); });
+        if (!list.length) fail('nokeys');
+        var seen = new Set();
+        list.forEach(function (c) { if (seen.has(c.name)) info.notes.push(['m_twin', { p: c.name }]); seen.add(c.name); });
+        return { info: info, rows: rows, cols: list };
       }
 
-      hideError('csv2json');
+      /* ── what Excel does to a cell ── */
+      function excel(s, num) {
+        if (!s) return null;
+        if (/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(s)) {
+          var man = s.replace(/[eE].*|[+-]/g, ''), whole = man.split('.')[0].replace(/^0+/, ''), digits = man.replace('.', '').replace(/^0+|0+$/g, '');
+          var e = /[eE]/.test(s), wide = whole.length > 11, lost = digits.length > 15;
+          if (!wide && !lost && (num || !(e || /^[+-]?0\d|^\+|\.\d*0$|\.$|^[+-]?\./.test(s)))) return null;
+          var n = Number(s), show = wide || e ? n.toExponential(2).toUpperCase().replace(/E([+-])(\d)$/, 'E$10$2') : String(Number(n.toPrecision(15)));
+          return { k: 'num', show: show };
+        }
+        if (num) return null;
+        var d = /^(\d{1,4})[-\/](\d{1,2})$/.exec(s), a = d && +d[1], b = d && +d[2];
+        if ((d && a && b && ((a < 13 && b < 32) || (b < 13 && a < 32))) || /^\d{1,2}[-\/]\d{1,2}[-\/]\d{2}(\d\d)?$/.test(s) ||
+          /^(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|january|february|march|april|june|july|august|sept|september|october|november|december)[- ]?\d{1,4}$/i.test(s)) return { k: 'num', show: 'date' };
+        if (/^[=+\-@\t\r\n＝＋－＠]/.test(s) && s.length > 1) return { k: 'form', show: 'form' };
+        return null;
+      }
 
-      var headers = parsed.rows[0];
-      var rows = parsed.rows.slice(1).map(function(cells) {
-        return Object.fromEntries(headers.map(function(h, idx) { return [h, cells[idx] !== undefined ? cells[idx] : '']; }));
-      });
+      function toCsv(msg) {
+        var o = msg.opt, got = msg.parsed, t = toTable(got.data, o), sep = o.sep === 'tab' ? '\t' : o.sep;
+        if (got.lines) t.info.notes.unshift(['m_lines', {}]);
+        var special = new RegExp('["\\r\\n' + (sep === '|' ? '\\|' : sep) + ']'), n = { num: 0, form: 0, bom: 0, long: 0, risk: 0 }, parts = [], buf = [], view = [];
+        function cell(v, look) {
+          var s = text(v), x = excel(s, isNum(v)), fixed = false, uni = /[^\x00-\x7F]/.test(s);
+          if (x) n[x.k]++;
+          if (uni) n.bom++;
+          if (x || uni) n.risk++;
+          if (s.length > 32767) n.long++;
+          if (x && x.k === 'num' && o.num) { s = '="' + s + '"'; fixed = true; }
+          if (x && x.k === 'form' && o.form) { s = "'" + s; fixed = true; }
+          if (look) look.push({ t: s.length > 300 ? s.slice(0, 300) + '…' : s, x: x && !fixed ? x.show : '', ok: fixed });
+          return special.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        }
+        function line(cells) { return (cells.length === 1 && cells[0] === '' ? '""' : cells.join(sep)) + '\r\n'; }
+        buf.push(line(t.cols.map(function (c) { return cell(c.name); })));
+        t.rows.forEach(function (r, i) {
+          var look = i < SHOW ? [] : null;
+          buf.push(line(t.cols.map(function (c) { return cell(r[c.at], look); })));
+          if (look) view.push(look);
+          if (buf.length > 5000) { parts.push(buf.join('')); buf = []; }
+        });
+        parts.push(buf.join(''));
+        return done(parts, 'text/csv;charset=utf-8', o.bom, { head: t.cols, view: view, rows: t.rows.length, cols: t.cols.length, n: n, info: t.info });
+      }
+      function done(parts, type, bom, r) {
+        r.blob = new Blob(bom ? ['\uFEFF'].concat(parts) : parts, { type: type });
+        r.full = r.blob.size < COPY_MAX ? parts.join('') : null;
+        r.start = parts[0].slice(0, 4000);
+        r.cut = parts.length > 1 || parts[0].length > 4000;
+        return r;
+      }
 
-      document.getElementById('json-output').value = JSON.stringify(rows, null, 2);
-      document.getElementById('csv2json-meta').textContent = sfT('x_parsed') + rows.length + sfT('x_rows_suffix');
+      /* ── CSV to JSON ── RFC 4180: quoted fields may hold separators, quotes and line breaks; spaces are part of the field. */
+      function toJson(msg) {
+        var raw = msg.text.replace(/^\uFEFF/, ''), o = msg.opt, notes = [], sep = o.sepIn === 'tab' ? '\t' : o.sepIn;
+        if (!raw.trim()) fail('empty_c');
+        var base = 0, hint = /^sep=(.)\r?\n/i.exec(raw);
+        if (hint) { raw = raw.slice(hint[0].length); base = 1; if (sep === 'auto') sep = hint[1]; }
+        if (sep === 'auto') {
+          var first = raw.replace(/"[^"]*"/g, '').trimStart().split(/\r?\n|\r/)[0], best = 0;
+          sep = ',';
+          [',', ';', '\t', '|'].forEach(function (s) { var k = first.split(s).length - 1; if (k > best) { best = k; sep = s; } });
+          if (sep !== ',') notes.push(['m_sep', { s: sep === '\t' ? 'Tab' : sep }]);
+        }
+        var rows = [], starts = [], row = [], i = 0, len = raw.length, begin = 0, S = sep.charCodeAt(0);
+        while (i <= len) {
+          var val, quoted = false, j = i;
+          if (raw[i] === '"') {
+            var open = i, piece = ''; quoted = true; i++;
+            for (;;) {
+              j = raw.indexOf('"', i);
+              if (j === -1) fail('open', { l: lineAt(raw, open) + base });
+              piece += raw.slice(i, j); i = j + 1;
+              if (raw[i] === '"') { piece += '"'; i++; } else break;
+            }
+            val = piece; j = i;
+            if (i < len && raw.charCodeAt(i) !== S && raw[i] !== '\n' && raw[i] !== '\r') fail('after', { l: lineAt(raw, i) + base });
+          } else {
+            for (; j < len; j++) { var c = raw.charCodeAt(j); if (c === S || c === 10 || c === 13) break; }
+            val = raw.slice(i, j);
+          }
+          row.push(val);
+          if (j < len && raw.charCodeAt(j) === S) { i = j + 1; continue; }
+          if (row.length > 1 || quoted || val !== '') { rows.push(row); starts.push(begin); } // skip blank lines
+          row = []; i = j + (raw[j] === '\r' && raw[j + 1] === '\n' ? 2 : 1); begin = i;
+          if (i >= len) break;
+        }
+        if (rows.length < 2) fail('header');
+        var head = rows[0], seen = new Set(), few = 0, fewAt = 0, longNum = false;
+        head.forEach(function (h) { if (seen.has(h)) fail('dup', { p: h }); seen.add(h); });
+        var keys = head.map(function (h) { return '    ' + JSON.stringify(h) + ': '; }), parts = [], buf = [], view = [];
+        function value(s) {
+          if (o.types === 'real') {
+            if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(s)) { if (s.replace(/[eE].*|\D/g, '').length < 16) return s; longNum = true; }
+            if (/^(?:true|false|TRUE|FALSE)$/.test(s)) return s.toLowerCase();
+          }
+          return JSON.stringify(s);
+        }
+        for (var r = 1; r < rows.length; r++) {
+          var cells = rows[r];
+          if (cells.length > head.length) fail('many', { l: lineAt(raw, starts[r]) + base, n: cells.length, h: head.length });
+          if (cells.length < head.length) { if (!few++) fewAt = starts[r]; }
+          buf.push((r === 1 ? '[\n' : ',\n') + '  {\n' + keys.map(function (k, x) { return k + value(cells[x] === undefined ? '' : cells[x]); }).join(',\n') + '\n  }');
+          if (r <= SHOW) view.push(head.map(function (_, x) { return { t: cells[x] === undefined ? '' : cells[x].slice(0, 300), x: '', ok: false }; }));
+          if (buf.length > 5000) { parts.push(buf.join('')); buf = []; }
+        }
+        parts.push(buf.join('') + '\n]');
+        if (few) notes.push(['m_few', { n: few, l: lineAt(raw, fewAt) + base }]);
+        if (longNum) notes.push(['m_longnum', {}]);
+        return done(parts, 'application/json', false, { head: head.map(function (h) { return { name: h, kind: '' }; }), view: view, rows: rows.length - 1, cols: head.length, n: null, info: { notes: notes, roots: [] } });
+      }
+
+      var last = null, cache = null;
+      return function (m) {
+        try {
+          if (m.text !== undefined) { last = m.text; cache = null; }
+          var r = m.dir === 'c' ? toJson({ text: last, opt: m.opt }) : toCsv({ parsed: cache || (cache = readJson(last)), opt: m.opt });
+          r.id = m.id; return r;
+        } catch (e) { return { id: m.id, err: e.code || 'mem', args: e.args || {} }; }
+      };
     }
 
-    /* ── Copy JSON ───────────────────────────────────── */
-    function copyJson() {
-      var val = document.getElementById('json-output').value;
-      if (!val) return;
-      navigator.clipboard.writeText(val).then(function() {
-        var fb = document.getElementById('json-copy-ok');
-        fb.classList.add('show');
-        setTimeout(function() { fb.classList.remove('show'); }, 1800);
-      });
-    }
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var EG = {
+        shop: '[\n  {"id": "00712", "user": {"name": "Zoë", "city": "Lyon"}, "tags": ["new", "vip"], "total": 19.5},\n  {"id": "00713", "user": {"name": "Ken", "city": "Osaka"}, "tags": ["gift"], "total": 8},\n  {"id": "00714", "user": {"name": "Ada", "city": "London"}, "tags": [], "total": 120}\n]',
+        excel: '[\n  {"zip": "02134", "tracking": 12345678901234567890, "size": "1-2", "version": "1.10", "comment": "=1+1", "city": "서울"},\n  {"zip": "10115", "tracking": 987654321012, "size": "M", "version": "2.4", "comment": "ok", "city": "Köln"}\n]',
+        api: '{\n  "page": 1,\n  "total": 2,\n  "data": {\n    "servers": [\n      {"name": "web-1", "disks": [{"dev": "vda", "gb": 25}, {"dev": "vdb", "gb": 100}]},\n      {"name": "db-1", "disks": [{"dev": "vda", "gb": 160}]}\n    ]\n  }\n}',
+        lines: '{"time": "10:02:11", "status": 200, "path": "/"}\n{"time": "10:02:12", "status": 404, "path": "/old,page"}\n{"time": "10:02:15", "status": 500, "path": "/api", "error": "timeout"}',
+        servers: 'name,cpu,ram_gb,active\nweb-1,2,4,true\napp-1,4,8,true\ndb-1,8,32,false',
+        quotes: 'name,note\nKim,"first line\nsecond line"\nLee,"says ""hi"", then leaves"',
+        semi: 'city;price;code\nParis;12,50;00712\nLyon;8,00;00713'
+      };
+      var dir = 'j', text = { j: EG.shop, c: EG.servers }, file = { j: null, c: null }, base = { j: 'data', c: 'data' }, eg = { j: 'shop', c: 'servers' }, root = '';
+      var w = null, has = null, busy = false, id = 0, res = null, timer, slow;
 
-    /* ── Download JSON ───────────────────────────────── */
-    function downloadJson() {
-      var val = document.getElementById('json-output').value;
-      if (!val) return;
-      var blob = new Blob([val], { type: 'application/json;charset=utf-8;' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'converted.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
+      function fmt(key, a) { return sfT(key).replace(/\{(\w+)\}/g, function (_, k) { return a && a[k] !== undefined ? a[k] : ''; }); }
+      function num(n) { return n.toLocaleString('en-US'); }
+      function make() {
+        if (w) w.terminate();
+        has = null;
+        try {
+          w = new Worker(URL.createObjectURL(new Blob(['var run=(' + engine + ')();onmessage=function(e){postMessage(run(e.data));};'], { type: 'text/javascript' })));
+          w.onmessage = function (e) { got(e.data); };
+          w.onerror = function () { got({ id: id, err: 'mem', args: {} }); w = null; };
+        } catch (e) { var run = engine(); w = { postMessage: function (m) { got(run(m)); }, terminate: function () {} }; }
+      }
+      function convert() {
+        clearTimeout(timer);
+        var src = file[dir] ? file[dir].text : text[dir];
+        if (!w || busy) make();   // a newer request replaces the one that is still running
+        var m = { id: ++id, dir: dir, opt: { root: root, obj: $('obj').value, list: $('list').value, sep: $('sep').value, num: $('fixNum').checked, form: $('fixFor').checked, bom: $('fixBom').checked, sepIn: $('sepIn').value, types: $('types').value } };
+        if (has === null || has !== src) m.text = has = src;
+        busy = true;
+        clearTimeout(slow); slow = setTimeout(function () { if (busy) { $('size').textContent = sfT('r_busy'); buttons(false); } }, 250);
+        w.postMessage(m);
+      }
+      function got(r) { if (r.id !== id) return; busy = false; clearTimeout(slow); res = r; draw(); }
+      function buttons(on) { $('dl').disabled = !on; $('cp').disabled = !on || !(res && res.full); }
+      function ext() { return dir === 'c' ? '.json' : $('sep').value === 'tab' ? '.tsv' : '.csv'; }
+      function name() { return base[dir] + ext(); }
+
+      function draw() {
+        if (!res || !window.sfT) return;
+        var r = res, bad = !!r.err, j = dir === 'j';
+        $('inLabel').textContent = sfT(j ? 'c_json' : 'c_csv');
+        $('dl').textContent = fmt('b_dl', { x: ext() });
+        delete $('cp').dataset.t;
+        $('cp').textContent = !bad && !r.full ? sfT('b_big') : sfT(j ? 'b_cp_c' : 'b_cp_j');
+        $('err').hidden = !bad; $('err').textContent = '';
+        ['pic', 'out', 'use'].forEach(function (k) { $(k).hidden = bad; });
+        $('key').hidden = bad || !j; $('xl').hidden = bad || !j; $('o-j').hidden = !j; $('o-c').hidden = j;
+        $('eg-j').hidden = !j; $('eg-c').hidden = j;
+        buttons(!bad);
+        if (bad) {
+          var a = r.args;
+          $('err').textContent = (a.at ? fmt('e_at', { l: a.l, c: a.c }) : '') + fmt('e_' + r.err, a);
+          if (a.snip) { var code = document.createElement('code'); code.textContent = a.snip + '\n' + ' '.repeat(a.caret) + '^'; $('err').append(code); }
+          $('size').textContent = sfT('r_none'); $('note').textContent = ''; $('outNote').textContent = '';
+          if (window.SFTool) SFTool.set(sfT(j ? 'c_json' : 'c_csv'), sfT('r_none'), false);
+          return;
+        }
+        var size = fmt('r_size', { r: r.rows === 1 ? sfT('r_row1') : fmt('r_rows', { n: num(r.rows) }), c: r.cols === 1 ? sfT('r_col1') : fmt('r_cols', { n: num(r.cols) }) });
+        $('size').textContent = size;
+        var t = document.createElement('table'), tr = t.createTHead().insertRow(), body = t.createTBody(), max = 60;
+        r.head.slice(0, max).forEach(function (h) { var th = document.createElement('th'); th.scope = 'col'; th.className = h.kind; th.textContent = h.name || '(…)'; tr.append(th); });
+        r.view.forEach(function (row) {
+          var x = body.insertRow();
+          row.slice(0, max).forEach(function (c) {
+            var td = x.insertCell(); td.textContent = c.t;
+            if (c.x) { td.className = 'x'; var s = document.createElement('small'); s.textContent = c.x === 'form' ? sfT('s_form') : sfT('s_pre') + (c.x === 'date' ? sfT('s_date') : c.x); td.append(s); }
+            else if (c.ok) td.className = 'ok';
+          });
+        });
+        $('pic').replaceChildren(t);
+        var notes = r.info.notes.map(function (n) { return fmt(n[0], n[1]); });
+        if (r.rows > r.view.length) notes.push(fmt('m_first', { n: r.view.length }));
+        $('note').textContent = notes.join(' ');
+        $('out').textContent = r.start.replace(/\r\n/g, '\n') + (r.cut ? '\n…' : ''); $('outNote').textContent = r.cut ? sfT('p_out') : '';
+        if (j) excelPanel(r); roots(r);
+        var f = name(), sep = $('sep').value, sq = "'" + f.replace(/'/g, "'\\''") + "'";
+        $('useSay').textContent = fmt(j ? 'p_psql' : 'p_jq', { f: f, n: r.rows });
+        $('cmd').textContent = j ? 'psql -d mydb -c "\\copy mytable FROM \'' + f.replace(/['"$`\\]/g, '_') + '\' WITH (FORMAT csv, HEADER true' + (sep === ',' ? '' : ', DELIMITER ' + (sep === 'tab' ? "E'\\t'" : "'" + sep + "'")) + ')"' : "jq 'length' " + (/^[\w.-]+$/.test(f) ? f : sq);
+        if (window.SFTool) SFTool.set(f, size, true);
+      }
+      function excelPanel(r) {
+        var n = r.n, on = [['num', 'fixNum'], ['form', 'fixFor'], ['bom', 'fixBom']].filter(function (p) { return n[p[0]]; }), all = on.length && on.every(function (p) { return $(p[1]).checked; });
+        $('f-num').hidden = !n.num; $('f-for').hidden = !n.form; $('f-bom').hidden = !n.bom;
+        $('n-num').textContent = fmt('n_num', { n: num(n.num) }); $('n-for').textContent = fmt('n_for', { n: num(n.form) }); $('n-bom').textContent = fmt('n_bom', { n: num(n.bom) });
+        $('fixAll').hidden = !on.length; $('fixAll').textContent = sfT(all ? 'c_unfix' : 'c_fix_all');
+        var say = [!on.length ? sfT('x_none') : all ? sfT('x_done') : fmt('x_some', { n: num(n.risk) })];
+        if (r.rows > 1048575) say.push(sfT('x_rows'));
+        if (r.cols > 16384) say.push(sfT('x_cols'));
+        if (n.long) say.push(fmt('x_long', { n: num(n.long) }));
+        $('xlSay').textContent = say.join(' ');
+      }
+      function roots(r) {
+        $('l-root').hidden = !r.info.roots.length;
+        $('root').replaceChildren.apply($('root'), r.info.roots.map(function (x) { return new Option(x.name + ' (' + num(x.n) + ')', x.id); }).concat(new Option(sfT('c_whole'), '*')));
+        $('root').value = r.info.root;
+      }
+
+      function show() { // put the current side's text or file on the page
+        $('t-j').setAttribute('aria-selected', dir === 'j'); $('t-c').setAttribute('aria-selected', dir === 'c');
+        var f = file[dir];
+        $('big').hidden = !f; $('inp').hidden = !!f;
+        if (f) $('bigName').textContent = f.name + ' (' + (f.size / 1048576).toFixed(1) + ' MB)'; else $('inp').value = text[dir];
+        document.querySelectorAll('[data-eg]').forEach(function (b) { b.setAttribute('aria-pressed', !f && b.dataset.eg === eg[dir]); });
+      }
+      function setText(t, name) { text[dir] = t; file[dir] = null; base[dir] = 'data'; eg[dir] = name || ''; root = ''; show(); convert(); }
+      function turn(d) { dir = d; show(); convert(); }
+      function open(f) {
+        if (!f) return;
+        if (/\.(csv|tsv|tab)$/i.test(f.name)) dir = 'c'; else if (/\.(json|jsonl|ndjson|geojson)$/i.test(f.name)) dir = 'j';
+        f.arrayBuffer().then(function (buf) {
+          var b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength)), enc = b[0] === 255 && b[1] === 254 ? 'utf-16le' : 'utf-8', t;
+          try { t = new TextDecoder(enc, { fatal: true }).decode(buf); }
+          catch (e) { id++; res = { err: 'utf', args: { f: f.name } }; text[dir] = ''; file[dir] = null; eg[dir] = ''; show(); draw(); return; }
+          root = ''; eg[dir] = '';
+          base[dir] = f.name.replace(/\.[^.]*$/, '') || 'data';
+          file[dir] = f.size < 3e5 ? null : { name: f.name, size: f.size, text: t }; // a big text would make the box slow
+          if (!file[dir]) text[dir] = t;
+          show(); convert();
+        }, function () { id++; res = { err: 'mem', args: {} }; draw(); });
+      }
+
+      $('t-j').onclick = function () { turn('j'); }; $('t-c').onclick = function () { turn('c'); };
+      $('inp').addEventListener('input', function () { text[dir] = this.value; eg[dir] = ''; root = ''; document.querySelectorAll('[data-eg]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); clearTimeout(timer); timer = setTimeout(convert, text[dir].length > 2e5 ? 400 : 80); });
+      document.querySelectorAll('[data-eg]').forEach(function (b) { b.onclick = function () { setText(EG[b.dataset.eg], b.dataset.eg); }; });
+      $('clear').onclick = $('bigX').onclick = function () { setText(''); $('inp').focus(); };
+      $('pick').onclick = function () { $('file').click(); };
+      $('file').onchange = function () { open(this.files[0]); this.value = ''; };
+      ['dragover', 'dragleave', 'drop'].forEach(function (t) { $('conv').addEventListener(t, function (e) { e.preventDefault(); $('conv').classList.toggle('drag', t === 'dragover'); if (t === 'drop') { if (e.dataTransfer.files[0]) open(e.dataTransfer.files[0]); else if (!file[dir]) setText(e.dataTransfer.getData('text')); } }); });
+      ['obj', 'list', 'sep', 'sepIn', 'types', 'fixNum', 'fixFor', 'fixBom'].forEach(function (k) { $(k).addEventListener('change', convert); });
+      $('root').addEventListener('change', function () { root = this.value; convert(); });
+      $('fixAll').onclick = function () {
+        var on = [['num', 'fixNum'], ['form', 'fixFor'], ['bom', 'fixBom']].filter(function (p) { return res.n[p[0]]; }), all = on.every(function (p) { return $(p[1]).checked; });
+        on.forEach(function (p) { $(p[1]).checked = !all; }); convert();
+      };
+      function save() {
+        if (!res || res.err || busy) return;
+        var a = document.createElement('a'); a.href = URL.createObjectURL(res.blob); a.download = name(); document.body.append(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+      }
+      $('dl').onclick = save;
+      $('cp').onclick = function () { if (res && res.full && !busy) SFTool.copy(this, res.full); };
+      $('cmdCp').onclick = function () { SFTool.copy(this, $('cmd').textContent); };
+      document.addEventListener('DOMContentLoaded', function () { SFTool.bar({ watch: '#ans', text: SF_KO() ? '내려받기' : 'Download', click: save }); show(); convert(); });
+      document.addEventListener('sfLangChanged', draw);
+      function SF_KO() { return document.documentElement.lang === 'ko'; }
+    })();
+
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
-
-  <!-- 10. i18n -->
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script src="/shared/i18n.js?v=20261223b"></script>
-  <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
-    }
-  </script>
   <script src="/shared/card.js?v=20261209d" defer></script>
 </body>
 </html>
