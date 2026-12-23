@@ -74,8 +74,9 @@
       .move-pic { margin-top: 16px; }
       .icons { gap: 2px; margin-top: 4px; }
       .icons span { width: 22px; height: 22px; }
-      .icons.many span { width: 18px; height: 18px; border-width: 1px; }
-      .icons.many .ico { width: 12px; height: 12px; }
+      .icons.many { gap: 1px; }
+      .icons.many span { width: 17px; height: 17px; border-width: 1px; }
+      .icons.many .ico { width: 11px; height: 11px; }
       .tool-bar { padding-top: 2px; }
       .tool-head { padding-top: 8px; padding-bottom: 10px; }
     }
@@ -362,6 +363,7 @@
       <h3>How a block knows its server</h3>
       <ul>
         <li>Stage 1 writes a small file, <code>/root/.server-move</code>, on both servers. Every later block reads it and stops on a server without the right mark. The last steps delete it.</li>
+        <li>When the new server opens in stage 4, it writes that down in <code>/root/.server-move.state</code>. Every block that copies to it asks first, and stops if it is open or does not answer. To copy again, run the way back first.</li>
         <li>Servers behind NAT (AWS, Google Cloud) do not see their public IP. There, stage 1 shows the server's name and addresses and asks you once. After that the mark works the same way.</li>
         <li>The mark is only as right as that first step. Log in to the exact IP before you run it.</li>
       </ul>
@@ -373,6 +375,7 @@
         <li>These stopped the script, as they should: every block on a third server, a block for the other server, one service that was off, a PostgreSQL user error, a Docker volume or web server folder that was not in the plan, a missing Nginx module, a broken Nginx setting, and a container that still ran.</li>
         <li>Password files, included files, conf-enabled, ports.conf and the list of modules were the same on both servers after the move.</li>
         <li>We ran the way back in all three setups. What the plan runs stopped on the new server before the old one started. In the Node.js and Docker setups we also rebooted the new server, and it stayed off. The oldest copies in /root/before-move brought back the data the new server had at first. Then we moved again, and both servers matched.</li>
+        <li>In all three setups we ran the blocks again and out of order, before and after the new server opened. New files, rows and cron jobs on the open server stayed. The last clean-up stopped and named the copies that were made after it opened.</li>
         <li>In the Node.js setup neither server could see its own address from the form, as behind NAT.</li>
         <li>A dump that was cut off, or a full disk on the old server, also stopped it before the database was loaded.</li>
         <li>Not tested: two real rented servers, Debian, Certbot, real DNS, provider snapshots, internet speed, large data, a real cloud NAT, network storage for Docker, and different PHP or database versions on the two servers. Read each block before you run it.</li>
@@ -397,6 +400,7 @@
       <h3>블록이 서버를 알아보는 방법</h3>
       <ul>
         <li>1단계에서 두 서버에 작은 파일 <code>/root/.server-move</code>를 남겨요. 다음 블록은 모두 이 파일을 읽고, 맞는 표시가 없으면 멈춰요. 마지막 단계에서 지워요.</li>
+        <li>4단계에서 새 서버를 열면 새 서버의 <code>/root/.server-move.state</code>에 적어 둬요. 새 서버로 복사하는 블록은 먼저 물어보고, 이미 열렸거나 답이 없으면 멈춰요. 다시 복사하려면 되돌리기부터 하세요.</li>
         <li>NAT 뒤의 서버(AWS, Google Cloud)는 자기 공인 IP를 몰라요. 그때는 1단계가 서버 이름과 주소를 보여 주고 한 번 물어봐요. 그 뒤로는 똑같이 막아 줘요.</li>
         <li>처음 표시를 엉뚱한 서버에 남기면 막을 수 없어요. 적은 IP로 접속했는지 보고 실행하세요.</li>
       </ul>
@@ -408,6 +412,7 @@
         <li>이럴 때는 멈춰야 하고, 멈췄어요. 세 번째 서버에서 블록을 돌릴 때(모든 블록), 다른 서버용 블록을 돌릴 때, 서비스가 하나만 꺼져 있을 때, PostgreSQL 사용자 오류가 났을 때, 계획에 없는 Docker 볼륨이나 웹 서버 폴더가 있을 때, Nginx 모듈이 없을 때, Nginx 설정이 틀렸을 때, 아직 도는 컨테이너가 있을 때.</li>
         <li>옮긴 뒤 암호 파일, 불러오는 설정 파일, conf-enabled, ports.conf, 켜진 모듈 목록이 두 서버에서 같았어요.</li>
         <li>세 구성 모두 되돌리기를 돌렸어요. 새 서버에서 계획에 든 것이 모두 멈춘 뒤 옛 서버가 켜졌어요. Node.js와 Docker 구성에서는 새 서버를 재부팅해도 꺼진 채였어요. /root/before-move의 가장 오래된 사본으로 새 서버에 처음 있던 자료를 되살렸어요. 그다음 다시 옮겼고 두 서버가 같았어요.</li>
+        <li>세 구성 모두 새 서버를 열기 전과 연 뒤에 블록을 다시 돌리고 순서도 바꿔 봤어요. 연 새 서버에 새로 생긴 파일, 자료, cron 작업은 그대로였어요. 마지막 정리는 연 뒤에 생긴 사본의 이름을 보여 주고 멈췄어요.</li>
         <li>Node.js 구성에서는 NAT 뒤처럼, 두 서버 모두 적은 주소를 자기 주소로 모르게 해 뒀어요.</li>
         <li>덤프가 중간에 끊기거나 옛 서버의 디스크가 가득 찼을 때도 데이터베이스를 넣기 전에 멈췄어요.</li>
         <li>시험하지 않은 것: 실제로 빌린 서버 두 대, Debian, Certbot, 실제 DNS, 호스팅 회사 스냅샷, 인터넷 속도, 큰 데이터, 실제 클라우드의 NAT, Docker의 네트워크 저장소, 두 서버의 PHP나 DB 버전이 다른 경우. 실행하기 전에 블록마다 읽어 보세요.</li>
@@ -590,6 +595,9 @@
 
     const MARK = '/root/.server-move', markOf = (o, at) => `${at} ${o.domain.toLowerCase()} ${o.oldip} to ${o.newip}`;
 
+    // on the new server: opened/live = it serves visitors, last = the last copy arrived, cron = its cron list is in place
+    const ST = '/root/.server-move.state', DONE = '/root/.server-move.done';
+
     function build(o) {
       const S = [], site = o.site.replace(/\/$/, ''), app = o.app.replace(/\/$/, ''), dbs = o.db.split(/ +/), pgs = o.pgdb.split(/ +/);
       const pmStop = 'pm2 stop all || [ "$(pm2 jlist | tail -n 1)" = "[]" ]';
@@ -602,12 +610,15 @@
       const stage = (id, t, note) => { st = { id, t, note, steps: [] }; S.push(st); };
       const add = (id, at, t, cmd, note, svc, back, warn) => st.steps.push({ id, at, t, cmd: [].concat(cmd || []).join('\n'), note, svc, back, warn: warn && warn.join(' ').trim(), short: warn && warn[0], more: warn && warn[1] });
       // stage 1 leaves this mark on both servers; every later block looks for it, so a third server is refused too
-      const markStep = (at, ip) => ['if [ "$(cat ' + MARK + ' 2>/dev/null)" != "' + markOf(o, at) + '" ]; then', `  if [ -f ${MARK} ]; then echo "STOP: this server is marked for another move: $(cat ${MARK})"; echo "If that move is over, run: rm ${MARK}"; exit 1; fi`,
+      const openNow = [`install -d -m 700 ${ST}`, `[ -e ${ST}/opened ] || touch ${ST}/opened`, `touch ${ST}/live; rm -f ${ST}/last`];
+      const markStep = (at, ip) => ['if [ "$(cat ' + MARK + ' 2>/dev/null)" != "' + markOf(o, at) + '" ]; then',
+        ...(at === 'new' ? [`  if grep -qsxF "${markOf(o, at)}" ${DONE}; then echo "STOP: this move is over and this server is in use. Marking it again would let stages 3 and 4 replace its new files and data. Nothing was changed."; echo "If you really want to move everything again, run: rm ${DONE}"; exit 1; fi`] : []),
+        `  if [ -f ${MARK} ]; then echo "STOP: this server is marked for another move: $(cat ${MARK})"; echo "If that move is over, run: rm ${MARK}"; exit 1; fi`,
         `  case " $(hostname -I) " in *" ${ip} "*) ;; *)`, `    echo "This server is $(hostname), with these addresses: $(hostname -I)"; echo "It does not see ${ip} itself. That is normal behind NAT, as on AWS and Google Cloud."`,
         `    read -rp "Did you log in to ${ip}, the ${at.toUpperCase()} server? Type ${at}: " A; if [ "$A" != ${at} ]; then echo "STOP: not marked, nothing changed"; exit 1; fi;;`, '  esac', `  echo "${markOf(o, at)}" > ${MARK}; chmod 600 ${MARK}`, 'fi', `echo "Marked: $(cat ${MARK})"`];
       const far = `[ "$(${sshi} -n ${to} "${sudo}cat ${MARK}" || true)" = "${markOf(o, 'new')}" ] || { echo "STOP: the server at ${o.newip} does not have the mark of the new server. Run step 1.7 there. If you marked another server by mistake, run on that one: rm ${MARK}"; exit 1; }`;
       // anything a command replaces on the new server is copied here first; no room for the copy means stop
-      const keepAt = 'B=/root/before-move/$(date +%F-%H%M%S)', keep = [keepAt, 'install -d -m 700 "$B"'], kept = ['if rmdir "$B" 2>/dev/null; then echo "Nothing was there to keep"; else echo "Kept what was there: $B"; fi'];
+      const keepAt = 'B=/root/before-move/$(date -u +%F-%H%M%S)', keep = [keepAt, 'install -d -m 700 "$B"'], kept = ['if rmdir "$B" 2>/dev/null; then echo "Nothing was there to keep"; else echo "Kept what was there: $B"; fi'];
       const orStop = (f, what) => ` || { rm -f "${f}"; echo "STOP: could not keep a copy of ${what}. Nothing was replaced."; exit 1; }`;
       const mine = [`if [ -e ${M} ] && [ ! -f ${M}/.move ]; then echo "STOP: ${M} is already here and is not from this plan. Rename it first."; exit 1; fi`, `install -d -m 700 ${M}`, `touch ${M}/.move`];
       const keptIn = L('A copy of what was there goes to /root/before-move first. If there is no room for it, the command stops.', '있던 것은 먼저 /root/before-move에 사본을 남겨요. 자리가 없으면 거기서 멈춰요.');
@@ -711,7 +722,8 @@
           ...(o.docker ? ['while read -r p; do', `  ${rs} --numeric-ids -R --no-implied-dirs${n === 2 ? ' --delete' : ''}${saveTo('')} --exclude=.ssh "$p" ${to}:/`, `done < ${M}/copying.txt`] : []),
           ...(o.web ? ['while read -r p; do', `  ${rs} -R --no-implied-dirs${n === 2 ? ' --delete' : ''}${saveTo('')} --exclude=.ssh "$p" ${to}:/`, `done < ${M}/web-copy.txt`] : []),
           ...(o.hasSite || o.hasApp ? [`${sshi} -n ${to} "${sudo}sh -c 'if [ -d $B ]; then echo Kept replaced files on the new server: $B; fi'"`] : []),
-          ...(o.home ? [`${rs} /home/ ${to}:/root/old-home/`] : [])
+          ...(o.home ? [`${rs} /home/ ${to}:/root/old-home/`] : []),
+          ...(n === 2 ? [`${sshi} -n ${to} "${sudo}sh -c 'install -d -m 700 ${ST} && touch ${ST}/last'"`] : [])
         ], n === 1 ? L('The site stays online. Settings go to /root/move, not over the new /etc.', '사이트는 계속 켜져 있어요. 설정은 새 서버의 /etc가 아니라 /root/move에 들어가요.') : L('--delete also removes files that you deleted on the old server since the first copy.', '--delete는 첫 복사 뒤 옛 서버에서 지운 파일을 새 서버에서도 지워요.'), '', false,
           !(o.hasSite || o.hasApp) ? '' : n === 1 ? [L('Replaces files of the same name.', '같은 이름의 파일을 바꿔요.'), L('In your site and app folders on the new server.', '새 서버의 사이트·앱 폴더에서요.') + ' ' + keptIn] : [L('Removes files only the new server has.', '새 서버에만 있는 파일을 지워요.'), L('In your site and app folders. Changed files are replaced.', '사이트·앱 폴더에서요. 달라진 파일은 바꿔요.') + ' ' + keptIn]);
       };
@@ -783,8 +795,9 @@
 
       const restart = [...(o.cron ? ['systemctl start cron'] : []), ...(o.docker ? [`cd ${app}`, 'docker compose start'] : []), ...(o.node ? ['pm2 restart all'] : []), ...(o.web && o.live ? [`systemctl start ${webd}`] : [])];
       stage('switch', L('Switch', '바꾸기'), o.live ? L('Site offline until DNS changes', 'DNS를 바꿀 때까지 사이트 꺼짐') : L('Site online', '사이트 켜짐'));
-      const again = L('If the old server restarts later, run this step again, or its jobs and apps come back.', '옛 서버가 나중에 재부팅되면 이 단계를 다시 하세요. 작업과 앱이 다시 켜져요.');
-      if (o.live || o.cron) add('stop', 'old', o.live ? L('Stop everything that writes data', '데이터를 쓰는 것을 모두 멈추기') : L('Stop the cron jobs', 'cron 작업 멈추기'), [...(o.cron ? ['systemctl stop cron'] : []), ...(o.web && o.live ? [`systemctl stop ${webd}`] : []), ...(o.node ? [pmStop] : []), ...(o.docker ? [`cd ${app}`, 'docker compose stop'] : [])].concat(o.live && !o.web && !o.node && !o.docker ? ['# ' + L('Stop your own app here', '여기서 직접 만든 앱을 멈추세요')] : []), o.live ? L('The site is offline from here. Pick a quiet hour. Without this, new orders and posts stay behind on the old server.', '여기부터 사이트가 꺼져요. 한가한 시간에 하세요. 안 멈추면 새 주문이나 글이 옛 서버에만 남아요.') + ' ' + again : again);
+      const again = L('If the old server restarts later, its jobs and apps come back. Then run only the block "stopold" below, not a copy.', '옛 서버가 나중에 재부팅되면 작업과 앱이 다시 켜져요. 그때는 복사하지 말고 아래 "stopold" 블록만 돌리세요.');
+      const stopOld = [...(o.cron ? ['systemctl stop cron'] : []), ...(o.web && o.live ? [`systemctl stop ${webd}`] : []), ...(o.node ? [pmStop] : []), ...(o.docker ? [`cd ${app}`, 'docker compose stop'] : [])].concat(o.live && !o.web && !o.node && !o.docker ? ['# ' + L('Stop your own app here', '여기서 직접 만든 앱을 멈추세요')] : []);
+      if (o.live || o.cron) add('stop', 'old', o.live ? L('Stop everything that writes data', '데이터를 쓰는 것을 모두 멈추기') : L('Stop the cron jobs', 'cron 작업 멈추기'), stopOld, o.live ? L('The site is offline from here. Pick a quiet hour. Without this, new orders and posts stay behind on the old server.', '여기부터 사이트가 꺼져요. 한가한 시간에 하세요. 안 멈추면 새 주문이나 글이 옛 서버에만 남아요.') + ' ' + again : again);
       dumps(2);
       if (o.docker) add('vol', 'old', L('Pack the Docker volumes', 'Docker 볼륨 묶기'), ['R=$(docker ps --format "{{.Names}}" | xargs)', 'if [ -n "$R" ]; then echo "STOP: still running: $R. Stop them first: docker stop $R"; exit 1; fi', ...scan, `rm -rf ${M}/volumes; install -d ${M}/volumes`,
         'while read -r v; do', `  if [[ $v =~ ^[0-9a-f]{64}$ ]] || grep -qxF -- "$v" ${M}/skip.txt; then continue; fi`, `  docker run --rm -v "$v:/v:ro" -v ${M}/volumes:/out alpine tar czf "/out/$v.tgz" -C /v .`, `done < ${M}/volumes.txt`, `ls -lh ${M}/volumes`], L('It looks for the data again, and stops while any container still runs, so no file changes during the copy.', '자료를 한 번 더 찾아봐요. 묶는 동안 파일이 바뀌지 않게, 도는 컨테이너가 하나라도 있으면 멈춰요.'));
@@ -792,21 +805,23 @@
       if (o.web && (o.sql || o.pg || o.redis) || o.node) add('stopnew', 'new', L('Pause the test copy', '시험으로 켜 둔 것 멈추기'), [...(o.web ? [`systemctl stop ${webd}`] : []), ...(o.node ? [pmStop] : [])], L('Open connections would block the database load.', '연결이 남아 있으면 데이터베이스를 넣다가 막혀요.'));
       restore(2);
       if (o.docker) add('unvol', 'new', L('Unpack the volumes and start the containers', '볼륨을 풀고 컨테이너 켜기'), [`cd ${app}`, 'docker compose stop', ...keep, `for f in ${M}/volumes/*.tgz; do`, '  [ -e "$f" ] || continue', '  v=$(basename "$f" .tgz)', '  U=$(docker ps -f "volume=$v" --format "{{.Names}}" | xargs)', '  if [ -n "$U" ]; then echo "STOP: $U still uses volume $v. Stop it first."; exit 1; fi', ...keepVol, 'done', ...kept,
-        `for f in ${M}/volumes/*.tgz; do`, '  [ -e "$f" ] || continue', '  F=$(basename "$f"); v=$(basename "$f" .tgz)', '  ' + fillVol(M + '/volumes'), 'done', `cd ${app}`, 'docker compose up -d --force-recreate', 'docker compose ps'], '', '', false, [L('Empties volumes of the same name.', '같은 이름의 볼륨을 비워요.'), L('Then it fills them with the data of the old server.', '그다음 옛 서버 자료로 채워요.') + ' ' + keptIn]);
-      if (o.web && (o.sql || o.pg || o.redis) || o.node) add('startnew', 'new', L('Start the site on the new server', '새 서버에서 사이트 켜기'), [...(o.node ? ['systemctl enable pm2-root', 'pm2 resurrect', 'pm2 restart all'] : []), ...(o.web ? [`systemctl enable --now ${webd}`] : [])], '');
+        `for f in ${M}/volumes/*.tgz; do`, '  [ -e "$f" ] || continue', '  F=$(basename "$f"); v=$(basename "$f" .tgz)', '  ' + fillVol(M + '/volumes'), 'done', ...openNow, `cd ${app}`, 'docker compose up -d --force-recreate', 'docker compose ps'], L('From here the blocks that copy to this server stop. To copy again, run the way back first.', '이제부터 이 서버로 복사하는 블록은 멈춰요. 다시 복사하려면 되돌리기부터 하세요.'), '', false, [L('Empties volumes of the same name.', '같은 이름의 볼륨을 비워요.'), L('Then it fills them with the data of the old server.', '그다음 옛 서버 자료로 채워요.') + ' ' + keptIn]);
+      if (o.web && (o.sql || o.pg || o.redis) || o.node) add('startnew', 'new', L('Start the site on the new server', '새 서버에서 사이트 켜기'), [...openNow, ...(o.node ? ['systemctl enable pm2-root', 'pm2 resurrect', 'pm2 restart all'] : []), ...(o.web ? [`systemctl enable --now ${webd}`] : [])], L('From here the blocks that copy to this server stop. To copy again, run the way back first.', '이제부터 이 서버로 복사하는 블록은 멈춰요. 다시 복사하려면 되돌리기부터 하세요.'));
+      else if (!o.docker) add('open', 'new', L('Open the new server: no more copies to it', '새 서버 열기: 이제 여기로 복사하지 않기'), openNow, L('From here the blocks that copy to this server stop. To copy again, run the way back first.', '이제부터 이 서버로 복사하는 블록은 멈춰요. 다시 복사하려면 되돌리기부터 하세요.'));
       if (o.web || o.node || o.docker) test(2);
       add('dns', 'dns', L(`Change the A record to ${o.newip}`, `A 레코드 값 바꾸기: ${o.newip}`), '', L(`Change ${o.domain} from ${o.oldip} to ${o.newip}, and www if you have it. Change or delete an old AAAA record too.`, `${o.domain}: ${o.oldip} → ${o.newip}. www가 있으면 같이 바꾸고, 옛 AAAA 기록은 바꾸거나 지워요.`));
       add('dig1', 'pc', L('See that DNS gives the new address', 'DNS가 새 주소를 주는지 보기'), [`dig +short ${o.domain} A @1.1.1.1`, `dig +short ${o.domain} A @8.8.8.8`], L(`Both must say ${o.newip}. With a TTL of 300 it takes about 5 minutes.`, `둘 다 새 주소(${o.newip})여야 해요. TTL이 300이면 5분쯤 걸려요.`));
-      if (o.cron) add('cron', 'new', L('Turn on the cron jobs here', '새 서버에서 cron 작업 켜기'), [`ls ${M}/crontabs/ ${M}/etc/cron.d/ || true`, ...keep, ...keepCron, ...kept, `if [ -f ${M}/crontabs/root ]; then crontab ${M}/crontabs/root; fi`, 'crontab -l || true', 'systemctl enable --now cron'], L('Only now, so no job runs twice. For another user: crontab -u NAME FILE. Copy your own files from cron.d by hand.', '이제 켜야 두 번 돌지 않아요. 다른 사용자는 crontab -u 이름 파일로 넣고, cron.d에 직접 만든 파일은 손으로 옮기세요.'), 'cron', false, [L('Replaces the cron list of root.', 'root의 cron 목록을 바꿔요.'), L('On the new server.', '새 서버에서요.') + ' ' + keptIn]);
+      if (o.cron) add('cron', 'new', L('Turn on the cron jobs here', '새 서버에서 cron 작업 켜기'), [`ls ${M}/crontabs/ ${M}/etc/cron.d/ || true`, `if [ -e ${ST}/cron ]; then echo "The cron list is in place already. Left as it is."; else`, ...keep, ...keepCron, ...kept, `[ -e ${ST}/undone ] || echo "$B" >> ${ST}/ok`, `if [ -f ${M}/crontabs/root ]; then crontab ${M}/crontabs/root; fi`, `touch ${ST}/cron`, 'fi', 'crontab -l || true', 'systemctl enable --now cron'], L('Only now, so no job runs twice. For another user: crontab -u NAME FILE. Copy your own files from cron.d by hand.', '이제 켜야 두 번 돌지 않아요. 다른 사용자는 crontab -u 이름 파일로 넣고, cron.d에 직접 만든 파일은 손으로 옮기세요.'), 'cron', false, [L('Replaces the cron list of root.', 'root의 cron 목록을 바꿔요.'), L('On the new server.', '새 서버에서요.') + ' ' + keptIn]);
       // the way back: first stop the new server, then start the old one, so no job runs on both
       const only = L('Only if it goes wrong: ', '잘못됐을 때만: '), lost = L('What was saved on the new server after the switch is not on the old one.', '바꾼 뒤 새 서버에 쌓인 자료는 옛 서버에 없어요.');
+      if (stopOld.length) add('stopold', 'old', L('Only if the old server restarts later: stop its services again', '옛 서버가 나중에 다시 켜졌을 때만: 서비스 다시 멈추기'), stopOld, L('It only stops them. Nothing is copied. In the script this part is called stopold.', '멈추기만 하고 아무것도 복사하지 않아요. 스크립트에서는 stopold라고 불러요.'), '', true);
       const quiet = [...(o.cron ? ['systemctl disable --now cron'] : []), ...(o.node ? [pmStop, 'systemctl disable pm2-root'] : []), ...(o.docker ? [`cd ${app}`, 'docker compose stop', 'docker compose ps -aq | xargs -r docker update --restart=no'] : []), ...(o.web && o.live ? [`systemctl disable --now ${webd}`] : [])];
-      if (quiet.length) add('backnew', 'new', only + L('stop the new server first', '새 서버부터 멈추기'), quiet, L('Then no cron job or app runs on both servers. New orders and posts since the switch stay here. Copy them to the old server by hand, and do not delete this server before that. To try the move again, start from stage 4.', '그래야 cron 작업과 앱이 두 서버에서 함께 돌지 않아요. 바꾼 뒤 들어온 주문과 글은 여기에 남아요. 옛 서버에 손으로 옮기기 전에는 이 서버를 지우지 마세요. 다시 옮길 때는 4단계부터 하세요.'), '', true, [lost, L('Go back early or not at all.', '되돌릴 거면 빨리 되돌리세요.')]);
+      add('backnew', 'new', only + (quiet.length ? L('stop the new server first', '새 서버부터 멈추기') : L('allow copies to the new server again', '새 서버로 다시 복사할 수 있게 하기')), [...quiet, `if [ -e ${ST}/opened ]; then touch ${ST}/undone; fi`, `rm -f ${ST}/live ${ST}/last ${ST}/cron`], L('Then no cron job or app runs on both servers. New orders and posts since the switch stay here. Copy them to the old server by hand, and do not delete this server before that. To try the move again, start from stage 4. That replaces what is here with the data of the old server.', '그래야 cron 작업과 앱이 두 서버에서 함께 돌지 않아요. 바꾼 뒤 들어온 주문과 글은 여기에 남아요. 옛 서버에 손으로 옮기기 전에는 이 서버를 지우지 마세요. 다시 옮길 때는 4단계부터 하세요. 그러면 여기 있는 자료가 옛 서버 것으로 바뀌어요.'), '', true, [lost, L('Go back early or not at all.', '되돌릴 거면 빨리 되돌리세요.')]);
       if (restart.length) add('back', 'old', only + L('start the old server', '옛 서버 다시 켜기'), restart, L('Run this only after the new server has stopped.', '새 서버를 멈춘 뒤에만 하세요.'), '', true, [lost, '']);
       add('backdns', 'dns', only + L(`set the A record back to ${o.oldip}`, `A 레코드를 옛 주소(${o.oldip})로 되돌리기`), '', L('Visitors return within the TTL.', 'TTL 안에 방문자가 돌아와요.'), '', true);
       const F1 = 'first() { ls -d /root/before-move/*/$1 2>/dev/null | head -n 1 || true; }', none = (what) => `echo "${what} was not here before the move. Left as it is."`;
       const vols = o.docker ? ['VOLS=$(ls /root/before-move/*/volume-*.tgz 2>/dev/null | sed "s#.*/volume-##; s#[.]tgz##" | sort -u || true)'] : [];
-      const undo = ['if ! ls -d /root/before-move/*/ >/dev/null 2>&1; then echo "STOP: there are no copies in /root/before-move"; exit 1; fi', ...(o.redis ? [noAof] : []), F1, 'OLDER=$(ls -dr /root/before-move/*/files 2>/dev/null || true)', ...vols, ...quiet, ...(o.web && !o.live ? [`systemctl stop ${webd}`] : []),
+      const undo = ['if ! ls -d /root/before-move/*/ >/dev/null 2>&1; then echo "STOP: there are no copies in /root/before-move"; exit 1; fi', `if [ -e ${ST}/putback ]; then echo "STOP: this was done already. Doing it again would replace what is new since then. If you moved again after that and still want it, run: rm ${ST}/putback"; exit 1; fi`, ...(o.redis ? [noAof] : []), F1, 'OLDER=$(ls -dr /root/before-move/*/files 2>/dev/null || true)', ...vols, ...quiet, ...(o.web && !o.live ? [`systemctl stop ${webd}`] : []),
         '# ' + L('Copy what is here now', '지금 있는 것의 사본'), ...keep, ...keepSql, ...keepPg, ...(o.redis ? [keepRedis] : []), ...(o.web ? [`cp -a ${etc} "$B/"`] : []), ...(o.cron ? keepCron : []), ...(o.docker ? ['for v in $VOLS; do', '  U=$(docker ps -f "volume=$v" --format "{{.Names}}" | xargs)', '  if [ -n "$U" ]; then echo "STOP: $U still uses volume $v. Stop it first."; exit 1; fi', ...keepVol, 'done'] : []),
         '# ' + L('Put back the oldest copy of each thing', '가장 먼저 남긴 사본을 되살리기'),
         ...(o.sql ? [`for d in ${dbs.join(' ')}; do`, '  f=$(first "mysql-$d.*")', `  case "$f" in *.sql) mysql < "$f"; echo "Put back: $f";; *) ${none('Database $d')};; esac`, 'done'] : []),
@@ -816,7 +831,7 @@
         'for b in $OLDER; do', '  cd "$b"', '  find . -mindepth 1 -type d -print0 | sort -z | while IFS= read -r -d "" d; do if [ ! -e "/$d" ]; then mkdir "/$d"; chown --reference="$d" "/$d"; chmod --reference="$d" "/$d"; fi; done', '  find . ! -type d -print0 | rsync -a --no-implied-dirs --backup --backup-dir="$B/files" --from0 --files-from=- ./ /', '  echo "Put back: $b"', 'done', 'cd /',
         ...(o.web ? [`f=$(first ${webd})`, `rsync -a --delete "$f/" ${etc}/`, tst, `systemctl enable --now ${webd}`, `systemctl reload ${webd}`, 'echo "Put back: $f"'] : []),
         ...(o.node ? ['pm2 delete all || true', 'f=$(first "pm2-list*")', 'case "$f" in *pm2-list) cp "$f" /root/.pm2/dump.pm2; pm2 resurrect; systemctl enable pm2-root; echo "Put back: $f";; *) pm2 save --force;; esac'] : []),
-        ...(o.cron ? ['f=$(first "crontab-root*")', 'case "$f" in *.none) crontab -r || true;; *crontab-root) crontab "$f"; echo "Put back: $f";; esac', 'systemctl enable --now cron'] : [])];
+        ...(o.cron ? ['f=$(first "crontab-root*")', 'case "$f" in *.none) crontab -r || true;; *crontab-root) crontab "$f"; echo "Put back: $f";; esac', 'systemctl enable --now cron'] : []), `install -d -m 700 ${ST}; touch ${ST}/putback ${ST}/restored`];
       add('restore', 'new', only + L('put back what the new server had before the move', '새 서버에 전부터 있던 것 되살리기'), undo, L('You need this only if the new server was in use before. Files that the move added stay. A database that was not there before stays too. To try the move again after this, start from stage 3.', '새 서버를 전부터 쓰고 있었을 때만 필요해요. 이사로 새로 들어온 파일은 남아요. 전에 없던 데이터베이스도 그대로 둬요. 이걸 한 뒤 다시 옮길 때는 3단계부터 하세요.'), '', true, [L('Replaces the moved data on the new server.', '새 서버로 옮긴 자료를 바꿔요.'), L('It uses the oldest copy in /root/before-move. What is there now is copied to the same place first.', '/root/before-move의 가장 오래된 사본을 써요. 지금 있는 것도 먼저 같은 곳에 사본을 남겨요.')]);
 
       stage('after', L('After', '마무리'), L('Site online', '사이트 켜짐'));
@@ -829,7 +844,9 @@
       add('chksite', 'pc', L('Check the new site by hand', '새 사이트를 직접 확인하기'), '', L('Log in, open old pages and pictures, upload a file, send a form. Do it after DNS has pointed to the new server for 48 hours or more.', '로그인하고, 옛 글과 사진을 열고, 파일을 올리고, 양식을 보내 보세요. DNS가 새 서버를 가리킨 지 48시간이 넘은 뒤에 하세요.'));
       add('chkdata', 'pc', L('Check that nothing is missing', '빠진 자료가 없는지 확인하기'), '', L('Table counts are the same on both servers. The newest orders, posts and uploads from before the switch are on the new one.', '두 서버의 표 개수가 같아야 해요. 바꾸기 직전의 주문, 글, 올린 파일이 새 서버에 있는지도 보세요.'));
       add('chkuse', 'pc', L('Check that nobody uses the old IP', '옛 IP를 쓰는 곳이 없는지 확인하기'), '', L('Look at other domains, mail, apps, webhooks and firewall lists at other companies.', '다른 도메인, 메일, 앱, 웹훅, 다른 회사 방화벽 목록을 보세요.'));
-      add('unkeep', 'new', L('Delete the copies of what was replaced', '바뀌기 전 사본 지우기'), ['du -sh /root/before-move || true', 'rm -rf /root/before-move', `rm -f ${MARK}`], L('They take up disk space and can hold passwords. The mark from stage 1 goes too.', '디스크를 차지하고, 비밀번호가 들어 있을 수 있어요. 1단계의 표시도 지워요.'), '', false, [L('This cannot be undone.', '되돌릴 수 없어요.'), L('Do it only when the steps above show that nothing is missing.', '위 단계에서 빠진 자료가 없는 것을 본 뒤에만 하세요.')]);
+      add('unkeep', 'new', L('Delete the copies of what was replaced', '바뀌기 전 사본 지우기'), [`if [ -d /root/before-move ]; then`, `  touch ${ST}/ok; if [ -e ${ST}/restored ]; then N=; else N="-cnewer ${ST}/opened"; fi`, `  L=$(find /root/before-move -mindepth 1 -maxdepth 1 $N | sort | grep -vxFf ${ST}/ok || true)`,
+        `  if [ -n "$L" ]; then echo "STOP: these copies were made after the new server opened, or were put back once. They can hold orders, posts or files that are nowhere else:"; echo "$L"; echo "Look inside each one. When you need nothing from it, delete it yourself: rm -rf NAME. Then run this again. Nothing was deleted."; exit 1; fi`, 'fi',
+        'du -sh /root/before-move || true', `echo "${markOf(o, 'new')}" >> ${DONE}`, `rm -rf /root/before-move ${ST}`, `rm -f ${MARK}`], L('They take up disk space and can hold passwords. If a copy was made after the new server opened, it stops and names it. The mark from stage 1 goes too. A one-line note stays, so this move cannot start again by mistake.', '디스크를 차지하고, 비밀번호가 들어 있을 수 있어요. 새 서버를 연 뒤에 생긴 사본이 있으면 이름을 보여 주고 멈춰요. 1단계의 표시도 지워요. 같은 이사를 실수로 다시 시작하지 않게 한 줄짜리 기록만 남겨요.'), '', false, [L('This cannot be undone.', '되돌릴 수 없어요.'), L('Do it only when the steps above show that nothing is missing.', '위 단계에서 빠진 자료가 없는 것을 본 뒤에만 하세요.')]);
       add('unmark', 'old', L('Remove the mark from the old server', '옛 서버의 표시 지우기'), `rm -f ${MARK}`, L('After this, the blocks of this plan no longer run here, the way back included.', '지운 뒤에는 되돌리기까지 이 계획의 블록이 여기서 돌지 않아요.'));
       add('lastbak', 'dns', L('Make a last backup of the old server', '옛 서버의 마지막 백업 만들기'), '', L('Keep it in a place that stays when the server is deleted. Some companies delete snapshots with the server or the account.', '서버를 지워도 남는 곳에 두세요. 서버나 계정과 함께 스냅샷을 지우는 회사도 있어요.'));
       add('delete', 'dns', L('Only when every box above is ticked: delete the old server', '위 칸을 모두 체크했을 때만: 옛 서버 지우기'), '', L('This cannot be undone.', '되돌릴 수 없어요.'));
@@ -839,13 +856,20 @@
 
     // ─── Text the reader takes away ───
     const PL = at => ({ old: L('Old server', '옛 서버'), new: L('New server', '새 서버'), pc: L('Your computer', '내 컴퓨터'), dns: L('Control panel', '관리 화면') })[at];
-    const blocks = s => s.steps.reduce((a, x) => { const l = a[a.length - 1]; if (l && l.at === x.at && !!l.back === !!x.back) l.steps.push(x); else a.push({ at: x.at, back: x.back, steps: [x] }); return a; }, []);
+    const blocks = s => s.steps.reduce((a, x) => { const l = a[a.length - 1]; if (l && l.at === x.at && !!l.back === !!x.back && x.id !== 'stopold') l.steps.push(x); else a.push({ at: x.at, back: x.back, steps: [x] }); return a; }, []);
     function guarded(b, o, name) {
       const body = b.steps.filter(x => x.cmd).map(x => `# ${x.no ? x.no + ' ' : ''}${x.t}\n${x.warn ? `# ${sfT('m_warn')} ${x.warn}\n` : ''}${x.cmd}`).join('\n\n');
       if (!body || b.at === 'pc') return body;
       const other = b.at === 'old' ? o.newip : o.oldip;
       const here = b.steps.some(x => /^mark/.test(x.id)) ? '' : `[ "$(cat ${MARK} 2>/dev/null)" = "${markOf(o, b.at)}" ] || { echo "STOP: this is not marked as the ${b.at.toUpperCase()} server of this move. The mark comes from stage 1. Nothing was changed."; exit 1; }\n`;
-      return `(\nset -eo pipefail; cd /\n[ "$(id -u)" = 0 ] || { echo "Run sudo -i first"; exit 1; }\ncase " $(hostname -I) " in *" ${other} "*) echo "STOP: this is the ${b.at === 'old' ? 'NEW' : 'OLD'} server"; exit 1;; esac\n${here}\n${body}\n\necho "OK: ${name}"\n)`;
+      const any = re => b.steps.some(x => !x.back && re.test(x.id)), is = id => b.steps.some(x => x.id === id), say = m => `{ echo "STOP: ${m} Nothing was changed."; exit 1; }`;
+      const su = o.user === 'root' ? '' : 'sudo ', turn = 'To copy again, run undo1 on the new server first.';
+      const state = b.at === 'old'
+        ? any(/^(collect|scan|webfiles|owners|dump|vol|send)/) ? `case "$(ssh -p ${o.port} -i /root/.ssh/id_move -o BatchMode=yes -o ConnectTimeout=15 -n ${o.user}@${o.newip} "${su}sh -c 'if [ -e ${ST}/live ]; then echo open; else rm -f ${ST}/last; echo closed; fi'" || true)" in\n  closed) ;;\n  open) echo "STOP: the new server is already open. Copying now would replace its new files and data. Nothing was changed."; echo "${o.live || o.cron ? 'If the old server restarted, run only stopold. ' : ''}${turn}"; exit 1;;\n  *) ${say('could not ask the new server whether it is already open.')};;\nesac\n` : ''
+        : (any(/^(dbuser|cert|web|node|compose|open|stopnew|unvol)$|^(sums|insql|inpg|inredis)\d$/) || is('restore') ? `[ ! -e ${ST}/live ] || ${say('this server is already open. This block would replace its new files and data. ' + (is('restore') ? 'Run undo1 first.' : turn))}\n` : '')
+          + (any(/^(open|stopnew|unvol)$|^(sums|insql|inpg|inredis)2$/) ? `[ -e ${ST}/last ] || ${say('the last copy from the old server is not here, or was used already. Run block 4a on the old server first.')}\n` : is('startnew') ? `[ -e ${ST}/last ] || [ -e ${ST}/live ] || ${say('the last copy from the old server is not here. Run block 4a on the old server first.')}\n` : '')
+          + (is('cron') || is('unkeep') ? `[ -e ${ST}/live ] || ${say('the new server is not open yet' + (is('cron') ? ', so its cron jobs would run twice.' : '. The copies may still be needed.') + ' Run block 4b first.')}\n` : '');
+      return `(\nset -eo pipefail; cd /\n[ "$(id -u)" = 0 ] || { echo "Run sudo -i first"; exit 1; }\ncase " $(hostname -I) " in *" ${other} "*) echo "STOP: this is the ${b.at === 'old' ? 'NEW' : 'OLD'} server"; exit 1;; esac\n${here}${state}\n${body}\n\necho "OK: ${name}"\n)`;
     }
     const SAFE = () => ['m_safe_backup', 'm_safe_tested', 'm_safe_not', 'm_safe_keep'].map(k => sfT(k));
     const isEx = o => o.newip === BASE.newip || o.oldip === BASE.oldip || o.domain === BASE.domain;
@@ -863,13 +887,13 @@
       });
       return out.join('\n') + '\n';
     }
-    const blockName = (i, j) => { const bs = blocks(plan[i]); return bs[j].back ? 'undo' + bs.slice(0, j + 1).filter(b => b.back && b.at !== 'dns').length : (i + 1) + 'abcdefghijklmnop'[j]; };
+    const blockName = (i, j) => { const bs = blocks(plan[i]), old = b => b.steps[0].id === 'stopold'; return old(bs[j]) ? 'stopold' : bs[j].back ? 'undo' + bs.slice(0, j + 1).filter(b => b.back && b.at !== 'dns' && !old(b)).length : (i + 1) + 'abcdefghijklmnop'[j]; };
     function script(o) {
       const c = [], ls = [];
       plan.forEach((s, i) => blocks(s).forEach((b, j) => {
         if (b.at !== 'old' && b.at !== 'new') return;
         const n = blockName(i, j), g = guarded(b, o, n); if (!g) return;
-        ls.push(`  echo "  ${n.padEnd(9)}${b.at.toUpperCase()} server  ${b.steps.map(x => x.no || L('way back', '되돌리기')).join(' ')}"`);
+        ls.push(`  echo "  ${n.padEnd(9)}${b.at.toUpperCase()} server  ${b.steps.map(x => x.no || (x.id === 'stopold' ? L('only if the old server restarted', '옛 서버가 다시 켜졌을 때만') : L('way back', '되돌리기'))).join(' ')}"`);
         c.push(`${n})\n${g}\n;;`);
       }));
       return `#!/bin/bash\n# ${o.domain}: ${o.oldip} -> ${o.newip}\n#\n# ${sfT('m_safety')}\n${SAFE().map(x => '# - ' + x).join('\n')}\n#\n${isEx(o) ? '# ' + L('Example addresses inside. Change them on the page first.', '예시 주소가 들어 있어요. 페이지에서 먼저 바꾸세요.') + '\n' : ''}# ${L('Put this file on both servers. Run one part at a time, in order, and read what it says:', '두 서버에 모두 두고, 순서대로 한 번에 한 부분씩 실행하세요:')}\n#   bash ${fname(o)}.sh 2b\n# ${L('Steps for your computer and the control panel are in the plan, not here.', '내 컴퓨터와 관리 화면에서 할 일은 여기 없고 계획에 있어요.')}\ncase "$1" in\n${c.join('\n')}\n*)\n  echo "Parts, in order:"\n${ls.join('\n')}\n;;\nesac\n`;
@@ -1021,7 +1045,7 @@
         m_fix: "Fix the red box to see the plan",
         m_fix_short: "Fix the red box",
         m_finished: "The move is finished",
-        m_example: "Example data. Type your own above.",
+        m_example: "Example data. Edit it above.",
         vultr_label: 'Sponsor',
         vultr_title: 'Get started on Vultr',
         vultr_sub: 'Get $300 free credit — valid for 30 days (limited-time offer)',
