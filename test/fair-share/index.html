@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script defer src="/shared/analytics.js?v=20261223a"></script>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="/stackfreeks_icon.png">
+  <link rel="apple-touch-icon" href="/stackfreeks_icon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fair Share Test — Can You Cut It Evenly? | StackFreeks</title>
+  <meta name="description" content="Cut five foods into equal shares, pick your piece before the numbers show, and see how sharp your eye is and who gets the bigger slice." />
+  <link rel="canonical" href="https://tools.stackfreeks.com/test/fair-share/" />
+  <link rel="alternate" hreflang="en" href="https://tools.stackfreeks.com/test/fair-share/" />
+  <link rel="alternate" hreflang="ko" href="https://tools.stackfreeks.com/test/fair-share/ko/" />
+  <link rel="alternate" hreflang="x-default" href="https://tools.stackfreeks.com/test/fair-share/" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Fair Share Test — Can You Cut It Evenly? | StackFreeks" />
+  <meta property="og:description" content="Slice a pancake, a pizza and a log cake into equal shares, pick your piece, then see the percentages. Get one of 6 sharing types." />
+  <meta property="og:url" content="https://tools.stackfreeks.com/test/fair-share/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="StackFreeks Tools" />
+  <meta property="og:image" content="https://tools.stackfreeks.com/test/fair-share/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:image" content="https://tools.stackfreeks.com/test/fair-share/og.png" />
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Fair Share Test | StackFreeks Tools" />
+  <meta name="twitter:description" content="Slice a pancake, a pizza and a log cake into equal shares, pick your piece, then see the percentages. Get one of 6 sharing types." />
+
+
+  <link rel="preload" as="style" href="/shared/tokens.css?v=b59bc5e2">
+  <link rel="preload" as="font" type="font/woff2" href="/shared/fonts/gowun-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/shared/fonts/jua-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="/shared/fonts.css?v=797a014e" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
+  <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
+  <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+
+  <style>
+    /* Fair Share Test — test-specific only; the shell lives in /shared/sf.css. Colors are tokens only.
+       음식 그림은 아래 스크립트가 캔버스에 그린다. 색은 모두 토큰을 섞어 만든다 */
+    .tool { padding-bottom: 8px; --g-gap: 12px; }
+    #result { scroll-margin-top: 84px; outline: none; }
+    .fs-play { max-width: 640px; margin: 0 auto; text-align: center; }
+    .fs-head { min-height: 82px; display: grid; align-content: center; gap: 4px; }
+    .fs-ask { font-family: var(--font-d); font-size: 25px; font-weight: 400; line-height: 1.2; color: var(--text-1); word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .fs-sub { font-size: 15px; line-height: 1.45; color: var(--text-2); word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .fs-sub.oops { color: var(--danger); }
+    .fs-board { display: block; width: 100%; height: 400px; margin-top: 8px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--camp-kraft); box-shadow: var(--shade);
+      cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    .fs-board.pick { cursor: pointer; }
+    .fs-board.show { cursor: default; }
+    .fs-board:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; }
+    .fs-board.nope { animation: fs-nope .28s ease-out; }
+    @keyframes fs-nope { 25% { transform: translateX(-6px); } 60% { transform: translateX(5px); } }
+    .fs-slot { min-height: 56px; margin-top: 16px; display: grid; place-items: center; }
+    .fs-slot .btn { width: min(100%, 360px); min-height: 52px; justify-content: center; font-size: 20px; }
+    .fs-hint { font-size: var(--fs-s); line-height: 1.5; color: var(--text-2); word-break: keep-all; }
+    .fs-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .fs-five li { padding: 4px 2px; border: 2px dashed var(--border-2); border-radius: var(--radius-s); text-align: center; font-size: 13px; line-height: 1.35; color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .fs-five canvas { display: block; width: 100%; height: 54px; }
+    .fs-five .now { border-color: var(--accent); border-style: solid; color: var(--text-1); }
+    .fs-five .done { border-style: solid; background: var(--surface); color: var(--text-1); }
+    .fs-best { margin-top: 10px; font-size: var(--fs-xs); color: var(--text-2); text-align: center; }
+
+    /* 결과: 캠핑 포스터 한 장(test/year-end와 같은 틀). 종이색은 낮밤 고정 */
+    .fs-res { max-width: 560px; margin: 0 auto; text-align: center; }
+    .fs-poster { position: relative; isolation: isolate; padding: 10px 10px 12px; color: var(--camp-ink-2); }
+    .fs-poster::before, .fs-poster::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--line); border-radius: 8px; }
+    .fs-poster::before { z-index: -2; background: var(--camp-kraft); transform: rotate(-1.2deg) translate(-2px, 6px); }
+    .fs-poster::after { z-index: -1; background: var(--camp-sand); box-shadow: var(--shade); }
+    .fs-art { position: relative; height: 252px; border: 2px solid var(--camp-ink); border-radius: 4px; overflow: hidden; background: var(--camp-ticket); }
+    .fs-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .fs-stamp { position: absolute; top: 8px; right: 8px; padding: 2px 7px; font-family: var(--font-d); font-size: 13px; color: var(--camp-ink); background: var(--camp-mustard); border: 2px solid var(--camp-ink); border-radius: 4px; transform: rotate(3deg); }
+    .fs-art.left .fs-stamp { right: auto; left: 8px; transform: rotate(-3deg); }
+    .fs-tag { position: relative; margin: -20px 8px 0; padding: 9px 12px 10px; background: var(--camp-ticket); border: 2px solid var(--camp-ink); border-radius: 4px; }
+    .fs-name { font-family: var(--font-d); font-size: 32px; font-weight: 400; line-height: 1.15; color: var(--camp-brick); word-break: keep-all; }
+    .fs-line { margin-top: 4px; font-size: 16px; line-height: 1.45; color: var(--camp-ink); word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .fs-poster .fs-five { margin-top: 10px; gap: 4px; }
+    .fs-poster .fs-five li { padding: 3px 0 4px; border: 0; border-radius: 4px; background: var(--camp-ticket); color: var(--camp-ink); font-size: 12px; }
+    .fs-poster .fs-five b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 16px; line-height: 1.15; }
+    .fs-poster .fs-five canvas { height: 60px; }
+    .fs-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 8px 0 0; }
+    .fs-stats div { padding: 4px 2px; border: 2px dashed var(--camp-kraft); border-radius: 4px; }
+    .fs-stats dt { font-size: 12px; color: var(--camp-ink-2); }
+    .fs-stats dd { margin: 0; font-family: var(--font-d); font-size: 18px; line-height: 1.2; color: var(--camp-ink); font-variant-numeric: tabular-nums; }
+    .fs-goal { margin-top: 8px; font-size: 14px; line-height: 1.4; color: var(--camp-ink); word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .fs-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 32px; }  /* 기울인 뒤 종이가 12px까지 내려온다 */
+    .fs-actions .btn { justify-content: center; min-height: 50px; }
+    .fs-actions.hold { pointer-events: none; }  /* 마지막 누름이 이어져 단추까지 누르지 않게 잠깐 막는다 */
+    .fs-note { margin-top: 24px; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .fs-note:empty { display: none; }
+    .fs-more { margin-top: 20px; padding: 16px; text-align: left; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .fs-more h3 { font-family: var(--font-d); font-weight: 400; font-size: 18px; color: var(--accent-text); }
+    .fs-more h3:not(:first-child) { margin-top: 16px; }
+    .fs-more p { margin-top: 4px; font-size: 15px; line-height: 1.6; color: var(--text-1); word-break: keep-all; }
+    .fs-match { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+    .fs-match img { flex: none; width: 56px; height: 56px; border: 2px solid var(--line); border-radius: 50%; object-fit: cover; }
+    .fs-match p { margin: 0; }
+    .fs-ruler { position: relative; display: grid; grid-template-columns: 2fr 3fr 2fr 3fr 2fr; gap: 2px; margin-top: 34px; font-size: 12px; line-height: 1.3; text-align: center; color: var(--text-2); }
+    .fs-ruler span { padding-top: 4px; border-top: 10px solid var(--border); word-break: keep-all; }
+    .fs-ruler .on { border-color: var(--accent); color: var(--text-1); font-weight: 700; }
+    .fs-ruler i { position: absolute; top: -26px; transform: translateX(-50%); padding: 0 6px; font-style: normal; font-size: 13px; line-height: 20px; white-space: nowrap; color: var(--camp-ink); background: var(--camp-mustard); border: 1px solid var(--camp-ink); border-radius: 4px; }
+    .fs-more .fs-src { margin-top: 14px; font-size: var(--fs-xs); color: var(--text-2); }
+    .fs-fun { margin-top: 14px; font-size: var(--fs-xs); color: var(--text-2); }
+    .about p { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 72ch; }
+    .about p + p { margin-top: 12px; }
+    @media (max-width: 480px) {
+      .fs-board { height: 378px; }
+      .fs-art { height: 178px; }
+      .fs-name { font-size: 29px; }
+      .fs-line { font-size: 15px; }
+    }
+    @media (max-width: 340px) {  /* 위 줄: 돌아가기는 화살표만 남겨 제목 자리를 낸다 */
+      .g-bar .g-back { width: 40px; padding: 0; justify-content: center; font-size: 0; }
+      .g-bar .g-back::after { content: "←"; font-size: 18px; }
+      .g-bar .g-title { font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .fs-board.nope { animation: none; } }
+  </style>
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Fair Share Test","description":"A free one to two minute test. Slice five foods into equal shares by dragging, pick your own piece before the percentages appear, and get one of 6 sharing types.","url":"https://tools.stackfreeks.com/test/fair-share/","applicationCategory":"GameApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How is my type decided?","acceptedAnswer":{"@type":"Answer","text":"Two averages over five foods decide it. Cutting error is the biggest piece minus an equal share. My share is the piece you picked minus an equal share. An error of 1.5 percentage points or less is Human Scale. Otherwise your share decides: 4 or more over is The Lion's Share, 1 or more over is Slightly Bigger Slice, 1 or more under is Quiet Giver, 4 or more under is Here, Have It All, and anything closer to even is Cuts by Feel. We set these lines ourselves."}},{"@type":"Question","name":"How is the area of each piece measured?","acceptedAnswer":{"@type":"Answer","text":"Each food is drawn from a polygon, and the page calculates the exact area of that same polygon on each side of your line. Crusts, bites and branches count, toppings do not weigh extra. Percentages are rounded to one decimal place so that they always add up to 100."}},{"@type":"Question","name":"Are the foods the same every time?","acceptedAnswer":{"@type":"Answer","text":"The five foods come in the same order, but their angle, direction and shape change every round, so you cannot memorize where to cut."}},{"@type":"Question","name":"Do you save my cuts?","acceptedAnswer":{"@type":"Answer","text":"Your cuts and your result stay in your browser unless you share them. Your smallest average cutting error is saved in this browser only, along with your sound and theme choices. To count visits and rounds, our server gets the address of this page and a note when a round is started or finished or the share button is pressed. Google Analytics, which uses cookies, and Cloudflare Web Analytics, which does not, also measure visits. The privacy page has the details."}}]}
+  </script>
+
+  <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+  <nav class="p-nav g-bar" aria-label="Game">
+    <div class="p-nav-in">
+      <a class="g-back" href="/test/" data-i18n="nav_back_test">← Tests</a>
+      <p class="g-title"><span class="lang-en">Fair Share Test</span><span class="lang-ko">똑같이 나누기</span></p>
+      <a class="g-icon" href="/ranking/"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg><span class="sr-only" data-i18n="menu_ranking">Ranking</span></a>
+      <a class="p-lang" href="/test/fair-share/ko/" hreflang="ko" lang="ko" aria-label="언어: 한국어"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg><span>한국어</span></a>
+      <button class="g-icon sfx-toggle" type="button" data-sfx-toggle aria-pressed="true"><svg class="ico i-vol-on" aria-hidden="true"><use href="/shared/icons.svg?v=20261214a#i-volume-2"/></svg><svg class="ico i-vol-off" aria-hidden="true" style="display:none"><use href="/shared/icons.svg?v=20261214a#i-volume-x"/></svg><span class="sr-only"><span class="lang-en">Sound</span><span class="lang-ko">소리</span></span></button>
+      <button class="theme-toggle" type="button" onclick="sfTheme.toggle()" aria-pressed="false"><svg class="ico i-moon" aria-hidden="true"><use href="/shared/icons.svg#i-moon"/></svg><svg class="ico i-sun" aria-hidden="true"><use href="/shared/icons.svg#i-sun"/></svg><span class="sr-only" data-i18n="theme_dark">Dark mode</span></button>
+    </div>
+  </nav>
+
+  <header class="hero tool-head wrap-tool">
+    <span class="tile tile-lg"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-chart-pie"/></svg></span>
+    <div class="tool-head-text">
+      <div class="lang-en">
+        <h1>Fair Share Test</h1>
+        <p>Cut five foods into equal shares, then pick your piece before you see the numbers. Find out how sharp your eye is and whether you quietly take the bigger slice.</p>
+      </div>
+      <div class="lang-ko">
+        <div class="h1" role="heading" aria-level="1">똑같이 나누기 테스트</div>
+        <p>호떡부터 통나무 케이크까지 똑같이 나누고, 숫자를 보기 전에 내 조각을 골라요. 눈썰미와 함께 내가 큰 쪽을 챙기는지 양보하는지 알려 줘요.</p>
+      </div>
+      <ul class="badges">
+        <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
+        <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_signup">No sign-up</span></li>
+        <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_browser">Runs in your browser</span></li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" class="tool wrap-tool">
+    <div class="fs-play" id="play">
+      <div class="fs-head" aria-live="polite">
+        <h2 class="fs-ask" id="ask"></h2>
+        <p class="fs-sub" id="sub"></p>
+      </div>
+      <canvas class="fs-board" id="board" tabindex="0" role="application" aria-describedby="keys"></canvas>
+      <div class="fs-slot" id="slot"></div>
+      <ol class="fs-five" id="five"></ol>
+      <p class="fs-best" id="best" hidden></p>
+      <p class="sr-only" id="keys" data-i18n="x_keys">Arrow left and right move the line, up and down turn it, Enter cuts. Then pick your piece with left and right and press Enter.</p>
+    </div>
+
+    <section class="fs-res" id="result" tabindex="-1" aria-labelledby="resName" hidden>
+      <div class="fs-poster">
+        <div class="fs-art"><img id="resArt" src="/test/fair-share/types/t1.webp" alt="" width="1024" height="512"><span class="fs-stamp" data-i18n="x_stamp">My five plates</span></div>
+        <div class="fs-tag">
+          <h2 class="fs-name" id="resName"></h2>
+          <p class="fs-line" id="resLine"></p>
+        </div>
+        <ol class="fs-five" id="resFoods"></ol>
+        <dl class="fs-stats" id="resStats"></dl>
+        <p class="fs-goal" id="resGoal"></p>
+      </div>
+      <div class="fs-actions" id="actions">
+        <button class="btn btn-primary" id="againBtn" type="button" data-i18n="x_again">Cut again</button>
+        <button class="btn btn-ghost" id="shareBtn" type="button" data-share data-i18n="x_share">Share</button>
+      </div>
+      <p class="fs-note" id="shareNote" aria-live="polite"></p>
+      <div class="fs-more">
+        <h3 data-i18n="x_h_where">Where my share landed</h3>
+        <div class="fs-ruler" id="ruler"></div>
+        <h3 data-i18n="x_h_tip">A note for the next cake</h3>
+        <p id="resTip"></p>
+        <h3 data-i18n="x_h_match">Best person to share with</h3>
+        <div class="fs-match"><img id="matchArt" src="/test/fair-share/types/t6.webp" alt="" width="56" height="56"><p id="resMatch"></p></div>
+        <p class="fs-src" id="resSrc"></p>
+      </div>
+      <p class="fs-fun" data-i18n="x_fun">This test is just for fun.</p>
+    </section>
+  </main>
+
+  <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
+  <div class="ad-slot"><!-- ADSENSE_SLOT_TOP --></div>
+
+  <!-- More in this category: previous / next tool -->
+  <section class="more-tools" aria-labelledby="h-more">
+    <div class="sec-head">
+      <h2 id="h-more" data-i18n="more_tools">More fun &amp; tests</h2>
+      <a class="sec-link" href="/test/"><span data-i18n="all_in_cat">All Fun &amp; Tests tools</span><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-arrow-right"/></svg></a>
+    </div>
+    <ul class="grid grid-2">
+      <li><a class="card prev" href="/test/illusion-check/" rel="prev"><span class="tile"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-ruler"/></svg></span><span class="card-text"><span class="card-name"><span class="lang-en">Illusion Check</span><span class="lang-ko">착시 맞히기</span></span><span class="card-desc" data-i18n="prev_tool">Previous test</span></span><svg class="ico card-go" aria-hidden="true"><use href="/shared/icons.svg#i-arrow-left"/></svg></a></li>
+      <li><a class="card next" href="/test/aim-trainer/" rel="next"><span class="tile"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-crosshair"/></svg></span><span class="card-text"><span class="card-name"><span class="lang-en">Aim Trainer</span><span class="lang-ko">에임 트레이너</span></span><span class="card-desc" data-i18n="next_tool">Next test</span></span><svg class="ico card-go" aria-hidden="true"><use href="/shared/icons.svg#i-arrow-right"/></svg></a></li>
+    </ul>
+  </section>
+
+  <section class="guide about">
+    <div class="lang-en">
+      <h2 class="guide-title">About this fair share test</h2>
+      <p>Cutting something exactly in half sounds easy until one end is thicker than the other. This test gives you five foods, each tricky in its own way: a round hotteok (a Korean syrup pancake), a roasted sweet potato with a thin end, a lopsided slice of pizza, a cookie with a bite missing, and a log cake that has to feed three.</p>
+      <p>Once each food is cut, you choose your own piece before the percentages appear. So the result shows two things at once: how good your eye is, and what you do when one piece looks a little bigger.</p>
+    </div>
+    <div class="lang-ko">
+      <h2 class="guide-title">똑같이 나누기 테스트 소개</h2>
+      <p>딱 절반으로 자르기는 쉬워 보이지만, 한쪽이 더 두툼하면 이야기가 달라져요. 동그란 호떡, 한쪽이 가는 군고구마, 옆구리가 불룩한 피자 한 조각, 누가 한 입 베어 먹은 쿠키, 셋이 나눠야 하는 통나무 케이크까지 다섯 가지 음식이 저마다 다르게 까다로워요.</p>
+      <p>자른 다음에는 비율이 나오기 전에 내 조각부터 골라요. 그래서 결과에는 두 가지가 함께 나와요. 눈썰미가 얼마나 좋은지, 그리고 한쪽이 조금 커 보일 때 내가 어떻게 하는지예요.</p>
+    </div>
+  </section>
+
+  <section class="guide">
+    <div class="lang-en">
+      <h2 class="guide-title">How to take this test</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. Drag across the food</h3>
+          <p>Start outside the food and drag to the other side. The knife follows your finger or mouse, and it cuts when you let go.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. Pick your piece</h3>
+          <p>Tap the piece you want before any number shows. Take the bigger one or leave it, nobody is watching.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. Check the even cut</h3>
+          <p>The percentages appear with a dashed line showing where the even cut was at the same angle.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. Share five plates</h3>
+          <p>After the fifth food you get a sharing type and a poster with the five foods exactly as you cut them.</p>
+        </div>
+      </div>
+    </div>
+    <div class="lang-ko">
+      <h2 class="guide-title">이 테스트 하는 방법</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. 음식 위로 쭉 긋기</h3>
+          <p>음식 밖에서 시작해 반대쪽 밖까지 그어요. 칼이 손가락이나 마우스를 따라오고, 손을 떼면 잘려요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. 내 조각 고르기</h3>
+          <p>숫자가 나오기 전에 갖고 싶은 조각을 눌러요. 큰 쪽을 집어도 되고 양보해도 돼요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. 딱 맞는 선 보기</h3>
+          <p>조각마다 비율이 나오고, 같은 각도로 똑같이 나누는 선이 점선으로 겹쳐 나와요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. 다섯 접시 공유하기</h3>
+          <p>다섯 번째 음식까지 나누면 유형과 함께 내가 자른 그대로의 음식 다섯 개가 포스터에 나와요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq">
+    <div class="lang-en">
+      <h2 class="faq-title">Frequently asked questions</h2>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>How is my type decided?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Two averages over five foods decide it. Cutting error is the biggest piece minus an equal share. My share is the piece you picked minus an equal share. An error of 1.5 percentage points or less is Human Scale. Otherwise your share decides: 4 or more over is The Lion's Share, 1 or more over is Slightly Bigger Slice, 1 or more under is Quiet Giver, 4 or more under is Here, Have It All, and anything closer to even is Cuts by Feel. We set these lines ourselves.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>How is the area of each piece measured?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Each food is drawn from a polygon, and the page calculates the exact area of that same polygon on each side of your line. Crusts, bites and branches count, toppings do not weigh extra. Percentages are rounded to one decimal place so that they always add up to 100.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Are the foods the same every time?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">The five foods come in the same order, but their angle, direction and shape change every round, so you cannot memorize where to cut.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Do you save my cuts?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Your cuts and your result stay in your browser unless you share them. Your smallest average cutting error is saved in this browser only, along with your sound and theme choices. To count visits and rounds, our server gets the address of this page and a note when a round is started or finished or the share button is pressed. Google Analytics, which uses cookies, and Cloudflare Web Analytics, which does not, also measure visits. The privacy page has the details.</div>
+      </div>
+    </div>
+    <div class="lang-ko">
+      <h2 class="faq-title">자주 묻는 질문</h2>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>유형은 어떻게 정해지나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">다섯 가지 음식의 평균 두 가지로 정해요. 눈금 오차는 가장 큰 조각에서 똑같은 몫을 뺀 값이고, 내 몫은 내가 고른 조각에서 똑같은 몫을 뺀 값이에요. 눈금 오차가 1.5%p 이하면 저울 눈이에요. 아니면 내 몫을 봐요. 4%p 이상 크면 통 큰 내 몫, 1%p 이상 크면 슬쩍 큰 조각, 1%p 이상 작으면 은근한 양보, 4%p 이상 작으면 다 퍼 주는 손, 그 사이면 감으로 써는 칼이에요. 이 선은 우리가 정했어요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>조각 넓이는 어떻게 재나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">음식은 다각형으로 그려요. 페이지는 화면에 보이는 그 다각형을 내가 그은 선으로 나눠 양쪽 넓이를 계산해요. 빵 테두리, 베어 먹은 자리, 곁가지도 모두 넓이에 들어가고, 토핑은 따로 무게를 치지 않아요. 비율은 소수 첫째 자리까지 보여 주고 합이 늘 100이 되게 맞춰요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>음식은 매번 같나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">다섯 가지 음식과 순서는 같아요. 대신 판마다 기울기, 방향, 모양이 달라져서 자를 자리를 외울 수는 없어요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>내가 자른 것을 저장하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">어디를 잘랐는지, 어떤 결과가 나왔는지는 직접 공유하지 않는 한 브라우저 밖으로 나가지 않아요. 가장 작은 평균 눈금 오차는 소리·화면 색 설정과 함께 이 브라우저에만 저장해요. 방문 수와 판 수를 세려고 이 페이지 주소와, 테스트를 시작했거나 끝냈거나 공유 버튼을 눌렀다는 사실은 우리 서버로 보내요. 쿠키를 쓰는 Google Analytics와 쿠키를 쓰지 않는 Cloudflare Web Analytics도 방문 통계를 모아요. 자세한 내용은 개인정보처리방침에 있어요.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sf-related">
+    <h2 class="sf-related-title" data-i18n="related_title">Related Tools</h2>
+    <ul class="grid">
+      <li><a href="/test/illusion-check/" class="card card-sm sf-related-card"><span class="tile"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-ruler"/></svg></span><span class="card-text"><span class="card-name"><span class="lang-en">Illusion Check</span><span class="lang-ko">착시 맞히기</span></span></span></a></li>
+      <li><a href="/test/reaction-time/" class="card card-sm sf-related-card"><span class="tile"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-zap"/></svg></span><span class="card-text"><span class="card-name"><span class="lang-en">Reaction Time Test</span><span class="lang-ko">반응 속도 테스트</span></span></span></a></li>
+      <li><a href="/test/aim-trainer/" class="card card-sm sf-related-card"><span class="tile"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-crosshair"/></svg></span><span class="card-text"><span class="card-name"><span class="lang-en">Aim Trainer</span><span class="lang-ko">에임 트레이너</span></span></span></a></li>
+    </ul>
+  </section>
+
+  <div class="vultr-banner">
+    <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
+    <a
+      class="vultr-inner"
+      href="https://www.vultr.com/?ref=9907834-9J"
+      rel="nofollow sponsored"
+      target="_blank"
+    >
+      <div>
+        <div class="vultr-label" data-i18n="vultr_label">Sponsor</div>
+        <div class="vultr-title" data-i18n="vultr_title">Get started on Vultr</div>
+        <div class="vultr-sub" data-i18n="vultr_sub">Get $300 free credit — valid for 30 days (limited-time offer)</div>
+      </div>
+      <div class="vultr-cta" data-i18n="vultr_cta">Claim your credit →</div>
+    </a>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap-tool">
+      <p class="foot-stack" lang="en"><a href="https://stackfreeks.com/"><img src="/shared/logo-stackfreeks.webp" width="44" height="44" alt="" loading="lazy">Ren's stack</a> <span>Keep stacking.</span></p>
+      <div class="footer-links">
+        <a href="/about/" data-i18n="foot_about">About</a>
+        <a href="/privacy/" data-i18n="foot_privacy">Privacy</a>
+        <a href="/terms/" data-i18n="foot_terms">Terms</a>
+        <a href="/contact/" data-i18n="foot_contact">Contact</a>
+      </div>
+      <div class="footer-copy" data-i18n="footer_copy">© 2026 StackFreeks</div>
+    </div>
+  </footer>
+
+  <script>
+window.SF_PAGE_I18N = {
+  en: {
+    more_tools: "More fun & tests",
+    all_in_cat: "All Fun & Tests tools",
+    prev_tool: "Previous test",
+    next_tool: "Next test",
+    badge_free: "Free",
+    badge_signup: "No sign-up",
+    badge_browser: "Runs in your browser",
+    test_name: "Fair Share Test",
+    x_f0: "Hotteok",
+    x_f1: "Potato",
+    x_f2: "Pizza",
+    x_f3: "Cookie",
+    x_f4: "Log cake",
+    x_fs: "Log cake",
+    x_pp: " pts",
+    x_me: "Me",
+    x_friend: "Friend",
+    x_ask_2: "{f}: cut it in half!",
+    x_ask_3a: "{f}: now for three people!",
+    x_ask_3b: "One more cut makes three",
+    x_ask_pick: "Which piece is yours?",
+    x_sub_first: "Drag right across the food, edge to edge.",
+    x_sub_cut1: "One end is thin, so the middle is not half.",
+    x_sub_cut2: "One side bulges, so aim off the middle.",
+    x_sub_cut3: "Somebody already took a bite.",
+    x_sub_cut4: "Two cuts, three equal shares.",
+    x_sub_second: "Do not cross your first cut.",
+    x_sub_pick: "Tap a piece. The numbers come after.",
+    x_no_short: "A little longer. Drag all the way across.",
+    x_no_miss: "That missed the food. Drag across it.",
+    x_no_cross: "The two cuts crossed. Keep them apart.",
+    x_no_thin: "That sliver is under 5%. Cut further in.",
+    x_hint_cut: "It cuts the moment you let go.",
+    x_hint_keys: "It cuts the moment you let go. Keys: arrows move and turn the line, Enter cuts.",
+    x_hint_pick: "Bigger one for you, or for your friend?",
+    x_nth: "Piece {i} of {n}. Press Enter to take it.",
+    x_keys: "Arrow left and right move the line, up and down turn it, Enter cuts. Then pick your piece with left and right and press Enter.",
+    x_tier0: "Almost exactly even!",
+    x_tier1: "A little off",
+    x_tier2: "That tipped over",
+    x_more: "You took {p}%, {d} points over an equal share.",
+    x_less: "You took {p}%, {d} points under an equal share.",
+    x_same: "You took {p}%, exactly an equal share.",
+    x_dash: "The dashed line is the even cut.",
+    x_dash2: "The dashed lines are the even cuts.",
+    x_next: "Next: {f}",
+    x_last: "See my result",
+    x_best: "My smallest average error: {b} points",
+    x_stamp: "My five plates",
+    x_again: "Cut again",
+    x_share: "Share",
+    x_s_err: "Cutting error",
+    x_s_take: "My share",
+    x_s_big: "Took the bigger",
+    x_times: "{k} of 5",
+    x_g_first: "First record saved.",
+    x_g_new: "New best, {d} points better than {p}!",
+    x_g_tie: "You matched your best of {p} points.",
+    x_g_old: "Your best is {p} points.",
+    x_g_next: "{d} points to “{n}”.",
+    x_g_top: "Next goal: beat your own record.",
+    x_h_where: "Where my share landed",
+    x_h_tip: "A note for the next cake",
+    x_h_match: "Best person to share with",
+    x_r0: "Gave a lot",
+    x_r1: "Gave some",
+    x_r2: "Even",
+    x_r3: "Took some",
+    x_r4: "Took a lot",
+    x_t1: "Human Scale",
+    x_t2: "Slightly Bigger Slice",
+    x_t3: "The Lion's Share",
+    x_t4: "Quiet Giver",
+    x_t5: "Here, Have It All",
+    x_t6: "Cuts by Feel",
+    x_l1: "Five foods, and you were off by only {e} points on average. You get to hold the cake knife from now on.",
+    x_l2: "You took the bigger piece from {k} of 5 foods. Your share came out {t} points over, on average.",
+    x_l3: "Your share was {t} points over an equal one, on average. The one holding the knife ate well.",
+    x_l4: "You took the smaller piece from {s} of 5 foods and gave up {t} points on average without a word.",
+    x_l5: "You gave away {t} points of your share on average. Your friends are full. Are you?",
+    x_l6: "The knife was off by {e} points, yet your share ended just {t} points from even. No plan, no hard feelings.",
+    x_tip1: "Let someone else cut once, and try not to say anything.",
+    x_tip2: "Next time, let your friend pick first. You will cut more carefully.",
+    x_tip3: "Offer the last bite. It covers a lot.",
+    x_tip4: "Take the bigger one once. Nobody will mind.",
+    x_tip5: "Eat first, then share. The cake will wait.",
+    x_tip6: "Before you cut, look at the thick end first. That alone helps.",
+    x_m1: "{name}. One of you cuts, the other does not care where. Peace at the table.",
+    x_m2: "{name}. You reach for the bigger piece just as they push it over.",
+    x_m3: "{name}. They want to give it away and you want to eat it.",
+    x_m4: "{name}. They take a little more, you give a little more, and it all adds up.",
+    x_m5: "{name}. Someone has to eat all that cake you hand out.",
+    x_m6: "{name}. Hand over the knife and just enjoy the cake.",
+    x_src: "How it is counted: cutting error is the biggest piece minus an equal share, and my share is my piece minus an equal share, both averaged over five foods. Points (pts) are percentage points. Human Scale means an error of {a} or less. Otherwise my share decides: {c} or more either way is a lot, {b} or more is some, and less than {b} is even. These lines are our own, not a measured average of other people. Your smallest error is saved on this device only.",
+    x_sh_eye: "I cut five foods and was off by {e} points on average. My type: “{name}”. Can you cut a cake more evenly?",
+    x_sh_more: "I took {t} points more than my fair share. My type: “{name}”. How would you cut the cake?",
+    x_sh_less: "I gave away {t} points of my fair share. My type: “{name}”. How would you cut the cake?",
+    x_fun: "This test is just for fun."
+  },
+  ko: {
+    more_tools: "재미 & 테스트 더 보기",
+    all_in_cat: "재미 & 테스트 전체",
+    prev_tool: "이전 테스트",
+    next_tool: "다음 테스트",
+    badge_free: "무료",
+    badge_signup: "가입 없음",
+    badge_browser: "브라우저에서 실행",
+    test_name: "똑같이 나누기 테스트",
+    x_f0: "호떡",
+    x_f1: "군고구마",
+    x_f2: "피자",
+    x_f3: "쿠키",
+    x_f4: "통나무 케이크",
+    x_fs: "케이크",
+    x_pp: "%p",
+    x_me: "나",
+    x_friend: "친구",
+    x_ask_2: "{f}, 똑같이 둘로 나눠요",
+    x_ask_3a: "{f}, 이번엔 셋이에요",
+    x_ask_3b: "한 번 더 그으면 세 조각이에요",
+    x_ask_pick: "내 몫은 어느 쪽이에요?",
+    x_sub_first: "음식 밖에서 밖으로 쭉 그어요.",
+    x_sub_cut1: "한쪽이 가늘어서 한가운데가 절반이 아니에요.",
+    x_sub_cut2: "한쪽 옆구리가 불룩해요. 가운데를 조금 비껴 보세요.",
+    x_sub_cut3: "누가 벌써 한 입 베어 먹었어요.",
+    x_sub_cut4: "두 번 그어서 똑같은 세 조각을 만들어요.",
+    x_sub_second: "처음 자른 선과 겹치지 않게 그어요.",
+    x_sub_pick: "조각을 눌러요. 숫자는 고른 뒤에 나와요.",
+    x_no_short: "조금 짧아요. 끝까지 쭉 그어요.",
+    x_no_miss: "음식을 비껴갔어요. 음식 위로 지나가게 그어요.",
+    x_no_cross: "두 선이 만났어요. 서로 겹치지 않게 그어요.",
+    x_no_thin: "5%도 안 되는 조각이에요. 조금 더 안쪽을 잘라요.",
+    x_hint_cut: "손을 떼면 바로 잘려요.",
+    x_hint_keys: "손을 떼면 바로 잘려요. 키보드는 화살표로 옮기고 돌린 뒤 Enter로 잘라요.",
+    x_hint_pick: "큰 쪽은 내가 먹을까요, 친구를 줄까요?",
+    x_nth: "{n}조각 중 {i}번째예요. Enter를 누르면 내 몫이 돼요.",
+    x_keys: "왼쪽·오른쪽 화살표로 선을 옮기고, 위·아래 화살표로 돌리고, Enter로 잘라요. 그다음 왼쪽·오른쪽으로 내 조각을 고르고 Enter를 눌러요.",
+    x_tier0: "거의 딱 맞았어요!",
+    x_tier1: "조금 어긋났어요",
+    x_tier2: "한쪽으로 기울었어요",
+    x_more: "내 몫 {p}%, 똑같은 몫보다 {d}%p 커요.",
+    x_less: "내 몫 {p}%, 똑같은 몫보다 {d}%p 작아요.",
+    x_same: "내 몫 {p}%, 똑같은 몫 그대로예요.",
+    x_dash: "점선이 딱 맞는 선이에요.",
+    x_dash2: "점선 두 개가 딱 맞는 선이에요.",
+    x_next: "다음은 {f}",
+    x_last: "결과 보기",
+    x_best: "내 가장 작은 눈금 오차: 평균 {b}%p",
+    x_stamp: "내 다섯 접시",
+    x_again: "다시 하기",
+    x_share: "공유",
+    x_s_err: "눈금 오차",
+    x_s_take: "내 몫",
+    x_s_big: "더 큰 몫 고름",
+    x_times: "5번 중 {k}번",
+    x_g_first: "첫 기록을 남겼어요.",
+    x_g_new: "최고 기록이에요! 지난 {p}%p보다 {d}%p 줄었어요.",
+    x_g_tie: "내 최고 기록 {p}%p와 같아요.",
+    x_g_old: "내 최고 기록은 {p}%p예요.",
+    x_g_next: "‘{n}’까지 {d}%p 남았어요.",
+    x_g_top: "다음 목표는 내 기록 깨기예요.",
+    x_h_where: "내 몫은 어디쯤일까요",
+    x_h_tip: "다음 케이크를 위한 처방",
+    x_h_match: "같이 나눠 먹기 좋은 사람",
+    x_r0: "많이 내줌",
+    x_r1: "조금 내줌",
+    x_r2: "거의 똑같음",
+    x_r3: "조금 챙김",
+    x_r4: "많이 챙김",
+    x_t1: "저울 눈",
+    x_t2: "슬쩍 큰 조각",
+    x_t3: "통 큰 내 몫",
+    x_t4: "은근한 양보",
+    x_t5: "다 퍼 주는 손",
+    x_t6: "감으로 써는 칼",
+    x_l1: "음식 다섯 가지를 나눠서 평균 {e}%p만 어긋났어요. 케이크는 앞으로 이 손에 맡기면 돼요.",
+    x_l2: "다섯 번 중 {k}번 더 큰 몫을 골랐어요. 내 몫이 평균 {t}%p 더 컸어요.",
+    x_l3: "내 몫이 평균 {t}%p나 더 컸어요. 칼을 쥔 사람이 제일 든든하게 먹었어요.",
+    x_l4: "다섯 번 중 {s}번 더 작은 몫을 골랐어요. 말없이 평균 {t}%p를 내줬어요.",
+    x_l5: "내 몫을 평균 {t}%p나 내줬어요. 친구들은 배부른데, 나는 괜찮아요?",
+    x_l6: "칼은 평균 {e}%p 비껴갔는데, 내 몫은 똑같은 몫에서 {t}%p 차이예요. 계산은 안 했어요.",
+    x_tip1: "한 번쯤 다른 사람에게 칼을 맡기고, 아무 말 않고 지켜봐요.",
+    x_tip2: "다음엔 친구가 먼저 고르게 해 봐요. 자르는 손이 훨씬 신중해져요.",
+    x_tip3: "마지막 한 입은 양보해 봐요. 웬만한 건 그걸로 풀려요.",
+    x_tip4: "한 번은 큰 쪽을 집어요. 아무도 뭐라고 안 해요.",
+    x_tip5: "먼저 한 입 먹고 나눠 줘요. 케이크는 기다려 줘요.",
+    x_tip6: "자르기 전에 두툼한 쪽부터 봐요. 그것만으로 꽤 달라져요.",
+    x_m1: "{name}. 한 명은 정확히 자르고 한 명은 어디든 좋다니, 식탁이 평화로워요.",
+    x_m2: "{name}. 내가 큰 쪽으로 손을 뻗을 때 먼저 접시를 밀어 줘요.",
+    x_m3: "{name}. 주고 싶은 사람과 먹고 싶은 사람이 만났어요.",
+    x_m4: "{name}. 한 명은 조금 더 먹고 한 명은 조금 덜 먹으니 딱 맞아요.",
+    x_m5: "{name}. 내가 퍼 준 케이크를 맛있게 다 먹어 줄 사람이에요.",
+    x_m6: "{name}. 칼은 넘겨주고 케이크만 즐기면 돼요.",
+    x_src: "이렇게 셌어요. 눈금 오차는 가장 큰 조각에서 똑같은 몫을 뺀 값, 내 몫은 내 조각에서 똑같은 몫을 뺀 값이고, 둘 다 다섯 가지 음식의 평균이에요(%p는 퍼센트포인트). 눈금 오차가 {a} 이하면 ‘저울 눈’이에요. 아니면 내 몫으로 나눠요. 어느 쪽이든 {c} 이상이면 많이, {b} 이상이면 조금, {b}보다 작으면 거의 똑같음이에요. 이 선은 우리가 정했고, 다른 사람들의 평균이 아니에요. 가장 작은 오차는 이 기기에만 저장해요.",
+    x_sh_eye: "음식 다섯 가지를 나눠서 평균 {e}%p 어긋났어요. 내 유형은 ‘{name}’. 케이크, 더 똑같이 자를 수 있어요?",
+    x_sh_more: "내 몫을 평균 {t}%p 더 챙겼어요. 내 유형은 ‘{name}’. 케이크 한번 잘라 볼래요?",
+    x_sh_less: "내 몫을 평균 {t}%p 내줬어요. 내 유형은 ‘{name}’. 케이크 한번 잘라 볼래요?",
+    x_fun: "재미로 보는 테스트예요."
+  }
+};
+</script>
+
+  <script>
+// ── Fair Share Test ──
+// 5문제. 긋기 → 내 조각 고르기 → 비율과 딱 맞는 선 공개. 넓이는 화면에 그린 다각형 그대로 계산한다.
+(function () {
+  /* geo:start — 화면 없이 도는 계산만. 검증 스크립트가 이 구간을 떼어 돌린다 */
+  var TAU = Math.PI * 2, VW = 360, VH = 372, FIT = 276;
+  var WAYS = [2, 2, 2, 2, 3];
+  // 유형 경계값(%p). 우리가 정한 것. 근거는 README.md
+  var SHARP = 1.5, SOME = 1.0, LOTS = 4.0;
+
+  function rng(a) { return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function area(p) { var s = 0; for (var i = 0, j = p.length - 1; i < p.length; j = i++) s += p[j][0] * p[i][1] - p[i][0] * p[j][1]; return Math.abs(s) / 2; }
+  function centroid(p) {
+    var s = 0, x = 0, y = 0;
+    for (var i = 0, j = p.length - 1; i < p.length; j = i++) { var k = p[j][0] * p[i][1] - p[i][0] * p[j][1]; s += k; x += (p[j][0] + p[i][0]) * k; y += (p[j][1] + p[i][1]) * k; }
+    return [x / (3 * s), y / (3 * s)];
+  }
+  // 선 {nx, ny, c}: nx·x + ny·y = c. 부호 s 쪽만 남긴다. 오목한 모양이 여러 토막 나도 넓이는 합쳐서 맞다(토막 사이 겹친 변은 넓이 0)
+  function clip(p, L, s) {
+    var out = [];
+    for (var i = 0; i < p.length; i++) {
+      var a = p[i], b = p[(i + 1) % p.length], da = s * (L.nx * a[0] + L.ny * a[1] - L.c), db = s * (L.nx * b[0] + L.ny * b[1] - L.c);
+      if (da >= 0) out.push(a);
+      if ((da >= 0) !== (db >= 0)) { var t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    }
+    return out;
+  }
+  function lineOf(a, b) { var dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; return { nx: nx, ny: ny, c: nx * a[0] + ny * a[1] }; }
+  function along(L, p) { return L.ny * p[0] - L.nx * p[1]; }
+  function at(L, t) { return [L.nx * L.c + L.ny * t, L.ny * L.c - L.nx * t]; }
+  // 선이 음식을 지나는 처음과 끝(선 방향 자리). 안 지나면 null
+  function chord(p, L) {
+    var lo = Infinity, hi = -Infinity;
+    for (var i = 0; i < p.length; i++) {
+      var a = p[i], b = p[(i + 1) % p.length], da = L.nx * a[0] + L.ny * a[1] - L.c, db = L.nx * b[0] + L.ny * b[1] - L.c;
+      if ((da >= 0) !== (db >= 0)) { var t = da / (da - db), v = along(L, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    }
+    return hi > lo ? [lo, hi] : null;
+  }
+  // 같은 각도로 s 쪽이 딱 f 만큼 되는 선(이분법)
+  function fair(p, L, s, f) {
+    var lo = Infinity, hi = -Infinity, all = area(p);
+    p.forEach(function (q) { var v = L.nx * q[0] + L.ny * q[1]; lo = Math.min(lo, v); hi = Math.max(hi, v); });
+    for (var i = 0; i < 40; i++) { var m = (lo + hi) / 2, more = area(clip(p, { nx: L.nx, ny: L.ny, c: m }, s)) / all > f; if (more === (s > 0)) lo = m; else hi = m; }
+    return { nx: L.nx, ny: L.ny, c: (lo + hi) / 2 };
+  }
+  // 조각들. 선 하나면 둘, 서로 안 만나는 선 둘이면 셋(가운데 하나 + 양 끝 둘)
+  function split(p, lines) {
+    var all = area(p), list = [];
+    (lines.length < 2 ? [[1], [-1]] : [[1, 1], [1, -1], [-1, 1], [-1, -1]]).forEach(function (s) {
+      var q = clip(p, lines[0], s[0]);
+      if (lines[1] && q.length) q = clip(q, lines[1], s[1]);
+      var f = q.length > 2 ? area(q) / all : 0;
+      if (f > 1e-9) list.push({ s: s, poly: q, f: f, at: centroid(q), out: [0, 0], end: -1 });
+    });
+    list.forEach(function (a) {  // 벌어지는 방향. 셋이면 가운데 조각은 가만히 있는다
+      if (!lines[1]) { a.out = [a.s[0] * lines[0].nx, a.s[0] * lines[0].ny]; a.end = 0; return; }
+      var near = list.map(function (b) { return b.s[0] === a.s[0] && b.s[1] !== a.s[1] ? 1 : b.s[0] !== a.s[0] && b.s[1] === a.s[1] ? 0 : -1; }).filter(function (k) { return k >= 0; });
+      if (near.length === 1) { var k = near[0], L = lines[k]; a.end = k; a.out = [a.s[k] * L.nx, a.s[k] * L.ny]; }
+    });
+    return list.sort(function (a, b) { return a.at[0] - b.at[0] || a.at[1] - b.at[1]; });
+  }
+  // 0.1% 단위로 반올림하되 합은 늘 1000(=100.0%). 나머지가 큰 조각부터 채운다
+  function tenths(fs) {
+    var sum = fs.reduce(function (a, b) { return a + b; }, 0), raw = fs.map(function (f) { return f / sum * 1000; }), out = raw.map(Math.floor), left = 1000 - out.reduce(function (a, b) { return a + b; }, 0);
+    raw.map(function (r, i) { return [r - out[i], i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, left).forEach(function (r) { out[r[1]]++; });
+    return out;
+  }
+  // 그은 선을 받을지. 받으면 { line, parts }, 아니면 { no: 이유 }
+  function judge(p, lines, a, b) {
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 24) return { no: 'short' };
+    var L = lineOf(a, b), ch = chord(p, L);
+    if (!ch) return { no: 'miss' };
+    var u = along(L, a), v = along(L, b), over = Math.min(Math.max(u, v), ch[1]) - Math.max(Math.min(u, v), ch[0]);
+    if (over <= 0) return { no: 'miss' };
+    if (over < (ch[1] - ch[0]) * 0.7) return { no: 'short' };
+    var parts = split(p, lines.concat([L]));
+    if (parts.length > lines.length + 2) return { no: 'cross' };
+    if (parts.some(function (q) { return q.f < 0.05; })) return { no: 'thin' };
+    return { line: L, parts: parts };
+  }
+  function ideals(p, lines, parts) {
+    if (lines.length < 2) return [fair(p, lines[0], 1, 0.5)];
+    return lines.map(function (L, k) { var e = parts.filter(function (q) { return q.end === k; })[0]; return fair(p, L, e.s[k], 1 / 3); });
+  }
+  // 한 문제 점수(%p): err = 가장 큰 조각 − 똑같은 몫, take = 내 조각 − 똑같은 몫
+  function grade(t, mine) { var eq = 100 / t.length; return { t: t, mine: mine, err: Math.max.apply(0, t) / 10 - eq, take: t[mine] / 10 - eq }; }
+  function r1(v) { return Math.round(v * 10) / 10 || 0; }
+  function total(rs) {
+    var n = rs.length, e = r1(rs.reduce(function (a, r) { return a + r.err; }, 0) / n), k = r1(rs.reduce(function (a, r) { return a + r.take; }, 0) / n);
+    return { err: e, take: k, big: rs.filter(function (r) { return r.take > 0.05; }).length, small: rs.filter(function (r) { return r.take < -0.05; }).length, type: typeOf(e, k) };
+  }
+  function typeOf(err, take) {
+    if (err <= SHARP) return 1;           // 저울 눈
+    if (take >= LOTS) return 3;           // 통 큰 내 몫
+    if (take >= SOME) return 2;           // 슬쩍 큰 조각
+    if (take <= -LOTS) return 5;          // 다 퍼 주는 손
+    if (take <= -SOME) return 4;          // 은근한 양보
+    return 6;                             // 감으로 써는 칼
+  }
+
+  // 음식 모양: 단위 좌표(대략 -1..1)의 다각형. 판마다 흔들림·방향·좌우가 달라진다
+  function ring(n, f) { var o = []; for (var i = 0; i < n; i++) o.push(f(i / n * TAU)); return o; }
+  function spline(c, m) {  // 닫힌 Catmull-Rom
+    var o = [], n = c.length;
+    for (var i = 0; i < n; i++) for (var k = 0; k < m; k++) {
+      var a = c[(i + n - 1) % n], b = c[i], d = c[(i + 1) % n], e = c[(i + 2) % n], t = k / m, q = t * t, w = q * t;
+      o.push([0, 1].map(function (j) { return (2 * b[j] + (d[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * d[j] - e[j]) * q + (3 * b[j] - a[j] - 3 * d[j] + e[j]) * w) / 2; }));
+    }
+    return o;
+  }
+  var SHAPES = [
+    function (R) {  // 호떡
+      var a = R() * TAU, b = R() * TAU, c = R() * TAU;
+      return { u: ring(180, function (t) { var r = 1 + .025 * Math.cos(2 * t + a) + .018 * Math.cos(3 * t + b) + .01 * Math.cos(5 * t + c); return [r * Math.cos(t), r * .95 * Math.sin(t)]; }), ang: R() * TAU };
+    },
+    function (R) {  // 군고구마: 한쪽이 가늘고 살짝 휜다
+      var thin = .4 + R() * .14, bend = .1 + R() * .1, a = R() * TAU;
+      return { u: ring(200, function (t) { var x = Math.cos(t); return [x * 1.05, Math.sin(t) * .46 * (1 - thin * x) * (1 + .03 * Math.cos(5 * t + a)) + bend * x * x]; }), ang: (R() < .5 ? -1 : 1) * (.25 + R() * .45) };
+    },
+    function (R) {  // 피자 한 조각: 꼭짓점이 쏠리고 한쪽 옆구리가 불룩하다
+      var x = .08 + R() * .16, h = .82 + R() * .12;
+      return { x: x, u: spline([[x, 1], [x + .1, .86], [.55 + x * .4, .12], [.79, -.5], [.9, -.68], [.8, -.9], [.38, -h - .13], [0, -h - .18], [-.38, -h - .12], [-.76, -.88], [-.85, -.68], [-.62, -.5], [-.24 + x * .5, .12], [x - .1, .87]], 14), ang: (R() < .5 ? -1 : 1) * (.4 + R() * .4) };
+    },
+    function (R) {  // 쿠키: 울퉁불퉁하고 한 입 베어 먹었다(오목)
+      var a = R() * TAU, b = R() * TAU, d = .98 + R() * .08, bite = .6 + R() * .08;
+      return { d: d, bite: bite, u: ring(300, function (t) {
+        var r = 1 + .05 * Math.cos(3 * t + a) + .035 * Math.cos(5 * t + b) + .018 * Math.cos(9 * t + a), q = bite + .03 * Math.abs(Math.sin(t * 9)), k = q * q - d * d * Math.sin(t) * Math.sin(t);
+        if (Math.cos(t) > 0 && k > 0) r = Math.min(r, d * Math.cos(t) - Math.sqrt(k));
+        return [r * Math.cos(t), r * Math.sin(t)];
+      }), ang: R() * TAU };
+    },
+    function (R) {  // 통나무 케이크: 한쪽이 굵고 위에 곁가지가 있다
+      var h0 = .45 + R() * .04, h1 = .2 + R() * .04, bx = .15 + R() * .4, o = [], i, t;
+      var h = function (x) { return h0 + (h1 - h0) * (x + .9) / 1.8; }, edge = function (x) { return h(x) + .012 * Math.sin(x * 11 + bx * 9); };
+      for (i = 0; i <= 90; i++) { var x = -.9 + 1.8 * i / 90, e = Math.max(0, 1 - Math.pow(Math.abs(x - bx) / .16, 4)); o.push([x, -edge(x) - .2 * Math.pow(e, .45)]); }
+      for (i = 1; i < 20; i++) { t = i / 20 * Math.PI; o.push([.9 + .1 * Math.sin(t), -Math.cos(t) * h(.9)]); }
+      for (i = 0; i <= 60; i++) o.push([.9 - 1.8 * i / 60, edge(.9 - 1.8 * i / 60)]);
+      for (i = 1; i < 24; i++) { t = i / 24 * Math.PI; o.push([-.9 - .14 * Math.sin(t), Math.cos(t) * h(-.9)]); }
+      return { h: h, bx: bx, u: o, ang: (R() < .5 ? -1 : 1) * (.08 + R() * .26) };
+    }
+  ];
+  function food(seed, i) {
+    var R = rng(seed * 101 + i * 7919 + 13), f = SHAPES[i](R), flip = R() < .5 ? -1 : 1, sx = flip * (.95 + R() * .1), c = Math.cos(f.ang), s = Math.sin(f.ang);
+    var q = f.u.map(function (p) { return [c * sx * p[0] - s * p[1], s * sx * p[0] + c * p[1]]; });
+    var xs = q.map(function (p) { return p[0]; }), ys = q.map(function (p) { return p[1]; }), x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys);
+    var k = FIT / Math.max(x1 - x0, y1 - y0), ex = VW / 2 - k * (x0 + x1) / 2, ey = VH / 2 - k * (y0 + y1) / 2;
+    f.i = i; f.k = k; f.seed = seed; f.m = [k * c * sx, k * s * sx, -k * s, k * c, ex, ey];
+    f.poly = q.map(function (p) { return [p[0] * k + ex, p[1] * k + ey]; });
+    return f;
+  }
+  /* geo:end */
+
+  var $ = function (id) { return document.getElementById(id); };
+  var board = $('board'), ctx = board.getContext('2d'), playEl = $('play'), resEl = $('result');
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var param = parseInt(new URLSearchParams(location.search).get('seed'), 10);
+  var seed = param >= 0 ? param : Math.floor(Math.random() * 1e6);
+
+  var foods = [], rounds = [], n = 0, phase = 'cut', lines = [], parts = null, ideal = null, hover = -1;
+  var drag = null, kb = null, demo = true, oops = '', since = 0, view = null, looping = 0, bits = [], end = null, timers = [];
+
+  function lang() { return document.documentElement.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current) || 'en'; }
+  function t(key, o) {
+    var d = window.SF_PAGE_I18N[lang()] || window.SF_PAGE_I18N.en, s = d[key] != null ? d[key] : window.SF_PAGE_I18N.en[key];
+    return o ? s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }) : s;
+  }
+  function f1(v) { return Math.abs(v).toFixed(1); }
+  function readBest() { try { var v = parseFloat(localStorage.getItem('fair-best')); return v >= 0 ? v : null; } catch (e) { return null; } }
+
+  // ── 색: 토큰을 섞어 만든다 ──
+  var C = {};
+  function hex(s) { return [1, 3, 5].map(function (i) { return parseInt(s.substr(i, 2), 16); }); }
+  function rgb(c, a) { return 'rgba(' + c.map(Math.round).join(',') + ',' + (a == null ? 1 : a) + ')'; }
+  function mix(a, b, k) { return a.map(function (v, i) { return v + (b[i] - v) * k; }); }
+  function mul(a, b) { return a.map(function (v, i) { return v * b[i] / 255; }); }
+  function inks() {
+    var css = getComputedStyle(document.documentElement), g = function (k) { return hex(css.getPropertyValue(k).trim()); };
+    C = { ink: g('--camp-ink'), cream: g('--camp-ticket'), sand: g('--camp-sand'), kraft: g('--camp-kraft'), must: g('--camp-mustard'), brick: g('--camp-brick'), orange: g('--orange'), butter: g('--butter'), steel: g('--steel') };
+    C.leaf = mul(mix(C.must, C.cream, .1), g('--water')); C.choco = mix(C.brick, C.ink, .62); C.font = css.getPropertyValue('--font-d').trim();
+    C.inner = [mix(C.brick, C.ink, .55), mix(C.butter, C.orange, .12), mix(C.butter, C.cream, .45), mix(C.kraft, C.cream, .5), mix(C.cream, C.must, .22)];
+  }
+
+  // ── 음식 그림(단위 좌표에서 그리고, 다각형 밖은 잘라 낸다) ──
+  function blob(g, x, y, r, R, j) { g.beginPath(); for (var i = 0; i <= 10; i++) { var a = i / 10 * TAU, q = i === 10 ? g._r0 : r * (1 - j / 2 + R() * j); if (!i) g._r0 = q; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); }
+  function oval(g, x, y, a, b, r) { g.beginPath(); g.ellipse(x, y, a, b, r || 0, 0, TAU); }
+  function leaf(g, x, y, l, r) {
+    g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * .75, l, 0); g.quadraticCurveTo(0, l * .75, -l, 0);
+    g.fillStyle = rgb(C.leaf); g.fill(); g.strokeStyle = rgb(mix(C.leaf, C.ink, .6)); g.lineWidth = .018; g.stroke(); g.beginPath(); g.moveTo(-l * .8, 0); g.lineTo(l * .7, 0); g.stroke(); g.restore();
+  }
+  function spiral(g, x, y, a, b, turns) { g.beginPath(); for (var i = 0; i <= 90; i++) { var q = i / 90, w = q * turns * TAU; g[i ? 'lineTo' : 'moveTo'](x + Math.cos(w) * a * q, y + Math.sin(w) * b * q); } g.stroke(); }
+  var PAINT = [
+    function (g, f, R, edge) {
+      var b = g.createRadialGradient(-.25, -.3, .1, 0, 0, 1.08), i, a, r;
+      b.addColorStop(0, rgb(mix(C.must, C.cream, .42))); b.addColorStop(.62, rgb(mix(C.must, C.orange, .1))); b.addColorStop(1, rgb(mix(C.kraft, C.brick, .3)));
+      g.fillStyle = b; g.fillRect(-1.3, -1.3, 2.6, 2.6);
+      for (i = 0; i < 46; i++) { a = R() * TAU; r = Math.sqrt(R()) * .92; blob(g, Math.cos(a) * r, Math.sin(a) * r, .05 + R() * .15, R, .7); g.fillStyle = rgb(mix(C.kraft, C.brick, .25 + R() * .5), .12 + R() * .24); g.fill(); }
+      oval(g, 0, 0, .7, .66); g.strokeStyle = rgb(mix(C.brick, C.ink, .2), .28); g.lineWidth = .035; g.stroke();
+      edge(.26, rgb(mix(C.brick, C.kraft, .3), .3)); edge(.1, rgb(mix(C.brick, C.ink, .25), .35));
+      blob(g, .3, .32, .15, R, .5); g.fillStyle = rgb(C.inner[0]); g.fill(); blob(g, .43, .2, .06, R, .4); g.fill();
+      oval(g, .26, .27, .05, .02, -.5); g.fillStyle = rgb(C.cream, .75); g.fill();
+      for (i = 0; i < 17; i++) { a = R() * TAU; r = .15 + R() * .68; oval(g, Math.cos(a) * r, Math.sin(a) * r, .05, .026, R() * 3); g.fillStyle = rgb(i % 3 ? mix(C.cream, C.must, .25) : C.leaf); g.fill(); g.strokeStyle = rgb(C.ink, .65); g.lineWidth = .013; g.stroke(); }
+      g.beginPath(); g.arc(0, 0, .84, 3.5, 4.5); g.strokeStyle = rgb(C.cream, .6); g.lineWidth = .055; g.lineCap = 'round'; g.stroke();
+    },
+    function (g, f, R, edge) {
+      var b = g.createLinearGradient(0, -.6, 0, .7), i, x, y;
+      b.addColorStop(0, rgb(mix(C.brick, C.kraft, .28))); b.addColorStop(1, rgb(mix(C.brick, C.ink, .5)));
+      g.fillStyle = b; g.fillRect(-1.3, -1.2, 2.6, 2.4);
+      for (i = 0; i < 26; i++) { blob(g, -1 + R() * 2, -.6 + R() * 1.3, .04 + R() * .12, R, .8); g.fillStyle = rgb(C.ink, .1 + R() * .16); g.fill(); }
+      // 껍질이 벗겨진 자리: 노란 속살
+      var up = [], dn = [];
+      for (i = 0; i <= 16; i++) { x = -.72 + i / 16 * 1.25; y = (1 - .56 * x) * .46; var w = Math.sin(i / 16 * Math.PI), z = (i % 2 ? .03 : -.03) * (i && i < 16 ? 1 : 0); up.push([x, -.12 - y * .5 * w + .14 * x * x + z]); dn.push([x + .02, -.12 + y * .42 * w + .14 * x * x - z + R() * .03]); }
+      var hole = function (d) { g.beginPath(); up.concat(dn.reverse()).forEach(function (p, k) { g[k ? 'lineTo' : 'moveTo'](p[0], p[1] + d); }); dn.reverse(); g.closePath(); };
+      g.lineJoin = 'round'; hole(.03); g.strokeStyle = rgb(mix(C.kraft, C.cream, .35)); g.lineWidth = .1; g.stroke();
+      b = g.createLinearGradient(0, -.45, 0, .2); b.addColorStop(0, rgb(mix(C.butter, C.cream, .3))); b.addColorStop(1, rgb(mix(C.must, C.orange, .28)));
+      hole(0); g.fillStyle = b; g.fill(); g.strokeStyle = rgb(C.ink, .8); g.lineWidth = .02; g.stroke();
+      g.save(); hole(0); g.clip(); g.lineCap = 'round';
+      for (i = 0; i < 20; i++) { x = -.65 + R() * 1.1; y = -.36 + R() * .46; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + .08, y - .02, x + .1 + R() * .12, y + .01); g.strokeStyle = i % 2 ? rgb(C.orange, .35) : rgb(C.cream, .75); g.lineWidth = .02; g.stroke(); }
+      g.restore();
+      for (i = 0; i < 15; i++) { x = -.95 + R() * 1.85; y = (R() < .3 ? -.42 : .2 + R() * .2) * (1 - .55 * x) + .14 * x * x; g.beginPath(); g.moveTo(x, y); g.lineTo(x + .05 + R() * .05, y + .012); g.strokeStyle = rgb(C.ink, .5); g.lineWidth = .022; g.stroke(); }
+      edge(.09, rgb(C.ink, .22));
+    },
+    function (g, f, R, edge) {
+      var b = g.createLinearGradient(0, -.7, 0, 1), i;
+      b.addColorStop(0, rgb(mix(C.must, C.orange, .25))); b.addColorStop(.35, rgb(C.butter)); b.addColorStop(1, rgb(mix(C.butter, C.orange, .15)));
+      g.fillStyle = b; g.fillRect(-1.3, -1.3, 2.6, 2.6);
+      for (i = 0; i < 24; i++) { var y = -.55 + R() * 1.4, w = (1 - y) * .4; blob(g, f.x * (y + .5) * .7 + (R() * 2 - 1) * w, y, .05 + R() * .1, R, .6); g.fillStyle = i % 3 ? rgb(mix(C.butter, C.cream, .6), .6) : rgb(mix(C.orange, C.brick, .3), .28); g.fill(); }
+      var meat = function (x, y, r) {
+        oval(g, x, y + .02, r, r); g.fillStyle = rgb(mix(C.brick, C.ink, .35)); g.fill(); oval(g, x, y, r, r); g.fillStyle = rgb(mix(C.brick, C.orange, .3)); g.fill(); g.strokeStyle = rgb(C.ink, .8); g.lineWidth = .02; g.stroke();
+        for (var k = 0; k < 7; k++) { oval(g, x + (R() - .5) * r * 1.3, y + (R() - .5) * r * 1.3, .017, .013); g.fillStyle = rgb(C.cream, .55); g.fill(); }
+        g.beginPath(); g.arc(x, y, r * .74, 3.4, 4.6); g.strokeStyle = rgb(C.cream, .5); g.lineWidth = .025; g.stroke();
+      };
+      meat(-.36, -.38, .18); meat(.3, -.3, .19); meat(.06 + f.x * .4, .14, .17); meat(-.02, -.62, .13); meat(f.x * .85, .62, .1);
+      leaf(g, -.02, -.24, .13, .6); leaf(g, .13 + f.x, .4, .11, -.7); leaf(g, -.2 + f.x * .4, .06, .1, 2);
+      [[.5, -.52], [-.56, -.54], [.32 + f.x * .3, .02]].forEach(function (p) { oval(g, p[0], p[1], .06, .055); g.strokeStyle = rgb(mix(C.ink, C.leaf, .25)); g.lineWidth = .04; g.stroke(); });
+      // 테두리 빵
+      g.beginPath(); g.moveTo(-1.2, -.6); g.lineTo(-.76, -.6); g.bezierCurveTo(-.4, -.78, .4, -.8, .76, -.62); g.lineTo(1.2, -.62); g.lineTo(1.2, -1.4); g.lineTo(-1.2, -1.4); g.closePath();
+      b = g.createLinearGradient(0, -1.05, 0, -.62); b.addColorStop(0, rgb(mix(C.kraft, C.brick, .2))); b.addColorStop(.45, rgb(mix(C.must, C.cream, .25))); b.addColorStop(1, rgb(mix(C.kraft, C.must, .3)));
+      g.fillStyle = b; g.fill(); g.strokeStyle = rgb(C.brick, .75); g.lineWidth = .035; g.stroke();
+      for (i = 0; i < 9; i++) { blob(g, -.7 + R() * 1.4, -.96 + R() * .2, .03 + R() * .06, R, .6); g.fillStyle = rgb(mix(C.brick, C.ink, .3), .28); g.fill(); }
+      edge(.06, rgb(mix(C.kraft, C.brick, .4), .5));
+    },
+    function (g, f, R, edge) {
+      var b = g.createRadialGradient(-.3, -.3, .1, 0, 0, 1.1), i, a, r, used = [];
+      b.addColorStop(0, rgb(mix(C.kraft, C.butter, .55))); b.addColorStop(.7, rgb(mix(C.kraft, C.must, .3))); b.addColorStop(1, rgb(mix(C.kraft, C.brick, .3)));
+      g.fillStyle = b; g.fillRect(-1.3, -1.3, 2.6, 2.6);
+      for (i = 0; i < 90; i++) { a = R() * TAU; r = Math.sqrt(R()); oval(g, Math.cos(a) * r, Math.sin(a) * r, .012 + R() * .025, .01 + R() * .015, R() * 3); g.fillStyle = i % 2 ? rgb(C.cream, .35) : rgb(mix(C.brick, C.ink, .3), .22); g.fill(); }
+      g.lineCap = 'round';
+      for (i = 0; i < 8; i++) { a = R() * TAU; r = .3 + R() * .45; g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a + .14) * (r + .08), Math.sin(a + .14) * (r + .08)); g.lineTo(Math.cos(a + .2) * (r + .2), Math.sin(a + .2) * (r + .2)); g.strokeStyle = rgb(mix(C.brick, C.ink, .4), .35); g.lineWidth = .02; g.stroke(); }
+      edge(.16, rgb(mix(C.brick, C.kraft, .3), .3));
+      for (i = 0; i < 90 && used.length < 14; i++) {  // 초코칩: 서로 겹치지 않고 베어 먹은 자리를 피한다
+        a = R() * TAU; r = Math.sqrt(R()) * .82; var x = Math.cos(a) * r, y = Math.sin(a) * r, s = .075 + R() * .055;
+        if (Math.hypot(x - f.d, y) < f.bite + .13 || used.some(function (u) { return Math.hypot(u[0] - x, u[1] - y) < .29; })) continue;
+        used.push([x, y]); blob(g, x, y + .02, s * 1.12, R, .3); g.fillStyle = rgb(mix(C.brick, C.ink, .4), .5); g.fill(); blob(g, x, y, s, R, .35); g.fillStyle = rgb(C.choco); g.fill(); g.strokeStyle = rgb(C.ink); g.lineWidth = .018; g.stroke();
+        oval(g, x - s * .3, y - s * .35, s * .28, s * .15, -.6); g.fillStyle = rgb(C.cream, .55); g.fill();
+      }
+      oval(g, f.d, 0, f.bite + .09, f.bite + .09); g.strokeStyle = rgb(mix(C.kraft, C.cream, .55), .95); g.lineWidth = .14; g.stroke();  // 베어 문 단면
+      for (i = 0; i < 16; i++) { a = Math.PI - 1.1 + R() * 2.2; r = f.bite + .03 + R() * .1; oval(g, f.d + Math.cos(a) * r, Math.sin(a) * r, .018, .013); g.fillStyle = rgb(mix(C.kraft, C.brick, .4), .6); g.fill(); }
+    },
+    function (g, f, R, edge) {
+      var b = g.createLinearGradient(0, -.55, 0, .45), i, k, x, h = f.h;
+      b.addColorStop(0, rgb(mix(C.brick, C.kraft, .3))); b.addColorStop(.45, rgb(mix(C.brick, C.ink, .45))); b.addColorStop(1, rgb(mix(C.brick, C.ink, .78)));
+      g.fillStyle = b; g.fillRect(-1.3, -1, 2.6, 2); g.lineCap = 'round';
+      for (i = 0; i < 15; i++) {  // 나뭇결
+        var y = -.95 + i / 14 * 1.9, x0 = -.8 + R() * .25, x1 = .4 + R() * .55; g.beginPath();
+        for (k = 0; k <= 16; k++) { x = x0 + (x1 - x0) * k / 16; g[k ? 'lineTo' : 'moveTo'](x, y * h(x) + .012 * Math.sin(k * 1.3 + i)); }
+        g.strokeStyle = i % 2 ? rgb(mix(C.brick, C.kraft, .55), .6) : rgb(C.ink, .5); g.lineWidth = .02; g.stroke();
+      }
+      // 곁가지 단면
+      oval(g, f.bx, -h(f.bx) - .15, .145, .055); g.fillStyle = rgb(mix(C.cream, C.must, .3)); g.fill(); g.strokeStyle = rgb(C.ink); g.lineWidth = .022; g.stroke(); g.strokeStyle = rgb(C.brick, .8); spiral(g, f.bx, -h(f.bx) - .15, .11, .038, 2);
+      // 크림: 위쪽을 타고 흘러내린다
+      g.beginPath(); g.moveTo(-.66, -1); g.lineTo(-.66, -h(-.66) + .05);
+      for (x = -.66, i = 0; x < f.bx - .3; i++) { var w = .13 + R() * .05, dy = .09 + (i % 2 ? .12 : 0) + R() * .05; g.bezierCurveTo(x, -h(x) + dy + .06, x + w, -h(x) + dy + .06, x + w, -h(x + w) + .04); x += w; }
+      g.lineTo(x, -1); g.closePath(); g.fillStyle = rgb(mix(C.cream, C.sand, .15)); g.fill(); g.strokeStyle = rgb(C.ink, .85); g.lineWidth = .02; g.stroke();
+      // 왼쪽 끝 단면: 돌돌 만 롤
+      oval(g, -.9, 0, .135, h(-.9) - .012); g.fillStyle = rgb(mix(C.kraft, C.must, .4)); g.fill(); g.strokeStyle = rgb(C.ink); g.lineWidth = .024; g.stroke(); g.strokeStyle = rgb(C.cream); g.lineWidth = .035; spiral(g, -.9, 0, .115, h(-.9) - .06, 3);
+      // 호랑가시 잎과 열매
+      leaf(g, -.42, -.1, .13, -.5); leaf(g, -.2, -.08, .13, .45);
+      [[-.33, -.07], [-.28, .01], [-.24, -.09]].forEach(function (p) { oval(g, p[0], p[1], .047, .047); g.fillStyle = rgb(mix(C.brick, C.orange, .3)); g.fill(); g.strokeStyle = rgb(C.ink); g.lineWidth = .016; g.stroke(); oval(g, p[0] - .015, p[1] - .017, .014, .01); g.fillStyle = rgb(C.cream, .9); g.fill(); });
+      for (i = 0; i < 34; i++) { x = -.7 + R() * 1.6; oval(g, x, (R() * 1.6 - .8) * h(x), .01 + R() * .008, .01); g.fillStyle = rgb(C.cream, .75); g.fill(); }
+      edge(.07, rgb(C.ink, .3));
+    }
+  ];
+  function path(g, p) { g.beginPath(); p.forEach(function (q, i) { g[i ? 'lineTo' : 'moveTo'](q[0], q[1]); }); g.closePath(); }
+  function bake(f, k) {
+    if (f.tex && f.texK === k) return f.tex;
+    var cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = Math.ceil(VW * k); cv.height = Math.ceil(VH * k);
+    g.scale(k, k); path(g, f.poly); g.save(); g.clip(); g.save(); g.transform.apply(g, f.m);
+    PAINT[f.i](g, f, rng(f.seed * 31 + f.i + 5), function (w, col) { g.save(); path(g, f.u); g.strokeStyle = col; g.lineWidth = w; g.stroke(); g.restore(); });
+    g.restore(); path(g, f.poly); g.lineJoin = 'round'; g.strokeStyle = rgb(C.ink); g.lineWidth = 6; g.stroke(); g.restore();  // 굵은 선은 안쪽 절반만 남아 그림 끝 = 다각형
+    f.tex = cv; f.texK = k; return cv;
+  }
+
+  // ── 조각 그리기 ──
+  function half(g, L, s) { var a = at(L, -900), b = at(L, 900), d = s * 900; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0] + L.nx * d, b[1] + L.ny * d); g.lineTo(a[0] + L.nx * d, a[1] + L.ny * d); g.closePath(); }
+  function piece(g, f, k, ls, s, dx, dy, pale) {
+    var tex = bake(f, k);
+    g.save(); g.translate(dx, dy);
+    g.save(); g.translate(3, 7); if (s) s.forEach(function (v, i) { half(g, ls[i], v); g.clip(); }); path(g, f.poly); g.fillStyle = rgb(C.ink, pale ? .1 : .22); g.fill(); g.restore();
+    path(g, f.poly); g.clip(); if (s) s.forEach(function (v, i) { half(g, ls[i], v); g.clip(); });
+    g.imageSmoothingQuality = 'high'; g.drawImage(tex, 0, 0, tex.width / k, tex.height / k);
+    if (s) ls.forEach(function (L) {  // 자른 자리: 속이 보인다
+      var a = at(L, -900), b = at(L, 900);
+      [[16, rgb(C.inner[f.i])], [4.5, rgb(C.ink)]].forEach(function (w) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = w[1]; g.lineWidth = w[0]; g.stroke(); });
+    });
+    if (pale) { g.fillStyle = rgb(C.cream, pale); g.fillRect(-20, -20, VW + 40, VH + 40); }
+    g.restore();
+  }
+  function mini(cv, f, r, alpha) {
+    var w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+    var d = Math.min(3, window.devicePixelRatio || 1), k = Math.min(w / (VW - 50), h / (VH - 50)), g = cv.getContext('2d');
+    cv.width = w * d; cv.height = h * d; g.scale(d, d); g.translate(w / 2 - VW / 2 * k, h / 2 - VH / 2 * k); g.scale(k, k);
+    if (!r) { g.globalAlpha = alpha; piece(g, f, view.k, null, null, 0, 0); return; }
+    r.parts.forEach(function (p, i) { piece(g, f, view.k, r.lines, p.s, p.out[0] * 11, p.out[1] * 11, i === r.mine ? 0 : .66); });
+  }
+
+  // ── 판 ──
+  function fit() {
+    var w = board.clientWidth, h = board.clientHeight; if (!w) return;
+    var d = Math.min(3, window.devicePixelRatio || 1), s = Math.min(w / VW, h / VH);
+    board.width = Math.round(w * d); board.height = Math.round(h * d);
+    view = { w: w, h: h, d: d, s: s, k: Math.ceil(s * d * 4) / 4, ox: (w - VW * s) / 2, oy: (h - VH * s) / 2 };
+    draw(); five();
+  }
+  function desk(g) {
+    var x0 = -view.ox / view.s, y0 = -view.oy / view.s, W = view.w / view.s, H = view.h / view.s, i, R = rng(9);
+    g.fillStyle = rgb(mix(C.kraft, C.sand, .3)); g.fillRect(x0, y0, W, H); g.lineWidth = 1.6;
+    for (i = 0; i < 15; i++) { var y = y0 + H * (i + .5) / 15 + R() * 8, a = 3 + R() * 6; g.beginPath(); g.moveTo(x0, y); g.bezierCurveTo(x0 + W * .3, y - a, x0 + W * .6, y + a * 2, x0 + W, y - a); g.strokeStyle = rgb(C.ink, .08 + R() * .12); g.stroke(); }
+    g.save(); g.translate(VW / 2, VH / 2); g.rotate(-.02); g.beginPath();  // 종이 포일
+    for (i = 0; i <= 44; i++) { var z = i / 44 * 4, sd = Math.floor(z) % 4, q = (z % 1) * 2 - 1, r = 166 + (i % 2 ? 2.5 : 0), p = [[q * r, -r], [r, q * r], [-q * r, r], [-r, -q * r]][sd]; g[i ? 'lineTo' : 'moveTo'](p[0], p[1]); }
+    g.closePath(); g.fillStyle = rgb(C.ink, .16); g.translate(2, 5); g.fill(); g.translate(-2, -5); g.fillStyle = rgb(C.cream); g.fill(); g.strokeStyle = rgb(C.ink, .45); g.lineWidth = 1.5; g.stroke(); g.restore();
+  }
+  function knife(g, p, a) {
+    g.save(); g.globalAlpha = a == null ? 1 : a; g.translate(p[0], p[1]); g.rotate(.62); g.lineJoin = 'round'; g.strokeStyle = rgb(C.ink); g.lineWidth = 2.5;
+    g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-15, -28, -14, -92); g.lineTo(8, -92); g.lineTo(6, -20); g.closePath(); g.fillStyle = rgb(mix(C.steel, C.cream, .35)); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(-8, -34); g.lineTo(-8, -84); g.strokeStyle = rgb(C.cream, .9); g.stroke();
+    g.beginPath(); g.roundRect(-15, -146, 24, 54, 8); g.fillStyle = rgb(C.brick); g.fill(); g.strokeStyle = rgb(C.ink); g.stroke();
+    [-128, -108].forEach(function (y) { oval(g, -3, y, 2.4, 2.4); g.fillStyle = rgb(C.cream); g.fill(); }); g.restore();
+  }
+  function stroke(g, a, b, w, col, dash) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineCap = 'round'; g.lineWidth = w; g.strokeStyle = col; g.setLineDash(dash || []); g.stroke(); g.setLineDash([]); }
+  function guide(g, a, b) {  // 긋는 선 + 그대로 이어지는 옅은 점선
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 8) { var L = lineOf(a, b); stroke(g, at(L, -900), at(L, 900), 1.5, rgb(C.ink, .4), [3, 7]); }
+    stroke(g, a, b, 6.5, rgb(C.cream, .95)); stroke(g, a, b, 3, rgb(C.brick)); oval(g, a[0], a[1], 6, 6); g.fillStyle = rgb(C.brick); g.fill(); g.strokeStyle = rgb(C.cream); g.lineWidth = 2; g.stroke();
+  }
+  function ends() { var d = [Math.sin(kb.a), -Math.cos(kb.a)], x = VW / 2 + Math.cos(kb.a) * kb.o, y = VH / 2 + Math.sin(kb.a) * kb.o; return [[x - d[0] * 176, y - d[1] * 176], [x + d[0] * 176, y + d[1] * 176]]; }
+  function back(q) { q = Math.max(0, Math.min(1, q)) - 1; return 1 + 2.4 * q * q * q + 1.4 * q * q; }
+  function ease(q) { q = Math.max(0, Math.min(1, q)); return 1 - Math.pow(1 - q, 3); }
+  function tag(g, p, name, pct, on) {
+    g.font = '15px ' + C.font; var w = g.measureText(name).width; g.font = '18px ' + C.font; w = Math.max(w, pct ? g.measureText(pct).width : 0) + 16; var h = pct ? 42 : 30;
+    g.beginPath(); g.roundRect(p[0] - w / 2, p[1] - h / 2, w, h, 7); g.fillStyle = rgb(on ? C.must : C.cream); g.fill(); g.strokeStyle = rgb(C.ink); g.lineWidth = 2; g.stroke();
+    g.fillStyle = rgb(C.ink); g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (pct) { g.font = '13px ' + C.font; g.fillText(name, p[0], p[1] - 10); g.font = '18px ' + C.font; g.fillText(pct, p[0], p[1] + 9); } else { g.font = '19px ' + C.font; g.fillText(name, p[0], p[1] + 1); }
+  }
+  // 이름표 자리: 조각 한가운데에서 시작해 서로 겹치지 않을 때까지 민다
+  function spots(gap, w, h) {
+    var o = parts.map(function (p) { return [p.at[0] + p.out[0] * gap, p.at[1] + p.out[1] * gap]; });
+    for (var z = 0; z < 40; z++) for (var i = 0; i < o.length; i++) for (var j = 0; j < i; j++) {
+      var dx = o[i][0] - o[j][0], dy = o[i][1] - o[j][1], ox = w - Math.abs(dx), oy = h - Math.abs(dy);
+      if (ox > 0 && oy > 0) { var l = Math.hypot(dx, dy) || 1, m = 2.5; o[i][0] += dx / l * m; o[i][1] += dy / l * m; o[j][0] -= dx / l * m; o[j][1] -= dy / l * m; }
+    }
+    return o.map(function (p) { return [Math.max(36, Math.min(VW - 36, p[0])), Math.max(26, Math.min(VH - 26, p[1]))]; });
+  }
+  function tier(e) { return e <= 1 ? 0 : e <= 4 ? 1 : 2; }
+
+  function draw() {
+    if (!view || playEl.hidden) return;
+    var g = ctx, f = foods[n], now = performance.now(), T = still.matches ? 1e9 : now - since, i;
+    g.setTransform(view.d, 0, 0, view.d, 0, 0); g.translate(view.ox, view.oy); g.scale(view.s, view.s);
+    desk(g);
+    if (phase === 'cut') {
+      if (lines.length) split(f.poly, lines).forEach(function (p) { var q = back(T / 260) * 4; piece(g, f, view.k, lines, p.s, p.out[0] * q, p.out[1] * q); });
+      else piece(g, f, view.k, null, null, 0, 0);
+      if (drag) { guide(g, drag.a, drag.b); knife(g, drag.b); }
+      else if (kb) { var e = ends(); guide(g, e[0], e[1]); }
+      else if (demo && n === 0) {
+        var q = still.matches ? 0 : (now % 2600) / 2600, a = [58, 62], b = [240, 322], m = still.matches ? .5 : ease((q - .15) / .5), p = [a[0] + (b[0] - a[0]) * m, a[1] + (b[1] - a[1]) * m];
+        stroke(g, a, b, 5, rgb(C.cream, .8)); stroke(g, a, b, 2.5, rgb(C.brick), [2, 8]); oval(g, a[0], a[1], 9, 9); g.fillStyle = rgb(C.cream); g.fill(); g.strokeStyle = rgb(C.brick); g.lineWidth = 3; g.stroke();
+        g.beginPath(); g.moveTo(b[0] - 13, b[1] - 3); g.lineTo(b[0], b[1]); g.lineTo(b[0] + 1, b[1] - 14); g.stroke();
+        if (m > 0) stroke(g, a, p, 4, rgb(C.brick)); knife(g, p, q > .85 ? (1 - q) / .15 : Math.min(1, still.matches ? 1 : q / .08));
+      }
+    } else {
+      var show = phase === 'show', r = rounds[n], wide = parts.length > 2 ? 20 : 15, gap = show ? wide * (1 - ease(T / 320)) : wide * back(T / 300), tr = show ? tier(r.err) : 0;
+      g.save();
+      if (show && tr && !still.matches && T > 250) {  // 큰 조각 쪽으로 기울었다 돌아온다. 많이 어긋날수록 크게, 오래
+        var s = (T - 250) / 1000, big = parts[r.t.indexOf(Math.max.apply(0, r.t))].at, amp = Math.min(.3, .03 + r.err * .018) * (big[0] >= VW / 2 ? 1 : -1);
+        g.translate(VW / 2, VH / 2); g.rotate(amp * Math.exp(-s * (tr > 1 ? 2.6 : 4)) * Math.sin(Math.min(s, 1.6) * (tr > 1 ? 11 : 8))); g.translate(-VW / 2, -VH / 2);
+      } else if (show && !tr && T > 250 && T < 620) { var z = 1 + .05 * Math.sin((T - 250) / 370 * Math.PI); g.translate(VW / 2, VH / 2); g.scale(z, z); g.translate(-VW / 2, -VH / 2); }
+      parts.forEach(function (p, i) { var up = !show && i === hover ? 9 : 0; piece(g, f, view.k, lines, p.s, p.out[0] * (gap + up), p.out[1] * (gap + up), show && i !== r.mine ? .5 : 0); });
+      if (!show && f.i === 2) lines.forEach(function (L) {  // 피자는 치즈가 늘어난다
+        var ch = chord(f.poly, L); for (i = 1; i < 6; i++) { var v = at(L, ch[0] + (ch[1] - ch[0]) * (i / 6 + (i % 2 ? .03 : -.02))), w = gap + 3; g.beginPath(); g.moveTo(v[0] - L.nx * w, v[1] - L.ny * w); g.quadraticCurveTo(v[0] + 1, v[1] + 9, v[0] + L.nx * w, v[1] + L.ny * w); g.lineCap = 'round'; g.lineWidth = i % 2 ? 4.5 : 3; g.strokeStyle = rgb(C.ink, .55); g.stroke(); g.lineWidth -= 1.8; g.strokeStyle = rgb(C.inner[2]); g.stroke(); }
+      });
+      if (show) {
+        var go = ease((T - 280) / 560);
+        lines.forEach(function (L, k) {
+          var c = L.c + (ideal[k].c - L.c) * go, lo = { nx: L.nx, ny: L.ny, c: Math.min(L.c, c) }, hi = { nx: L.nx, ny: L.ny, c: Math.max(L.c, c) };
+          g.save(); path(g, f.poly); g.clip(); half(g, lo, 1); g.clip(); half(g, hi, -1); g.clip(); g.fillStyle = rgb(C.orange, .72); g.fillRect(-20, -20, VW + 40, VH + 40); g.restore();
+          var M = { nx: L.nx, ny: L.ny, c: c }, ch = chord(f.poly, M); if (!ch) return;
+          stroke(g, at(M, ch[0] - 20), at(M, ch[1] + 20), 7, rgb(C.cream, .95)); stroke(g, at(M, ch[0] - 20), at(M, ch[1] + 20), 3.5, rgb(C.brick), [9, 8]);
+        });
+      }
+      g.restore();
+      if (show && !tr && T > 260 && T < 1100) for (i = 0; i < 16; i++) {  // 거의 딱 맞음: 빛살
+        var an = i / 16 * TAU + .1, j = ease((T - 260) / 700), r0 = 90 + 66 * j; stroke(g, [VW / 2 + Math.cos(an) * r0, VH / 2 + Math.sin(an) * r0], [VW / 2 + Math.cos(an) * (r0 + 20 * (1 - j) + 2), VH / 2 + Math.sin(an) * (r0 + 20 * (1 - j) + 2)], 5, rgb(i % 2 ? C.must : C.orange, 1 - j * .6));
+      }
+      var sp = spots(gap, show ? 74 : 40, show ? 46 : 32);
+      parts.forEach(function (p, i) { tag(g, sp[i], show ? t(i === r.mine ? 'x_me' : 'x_friend') : '?', show ? (r.t[i] / 10).toFixed(1) + '%' : '', show ? i === r.mine : i === hover); });
+    }
+    if (T < 700) bits.forEach(function (b) { var q = T / 700; oval(g, b.x + b.vx * q, b.y + b.vy * q + 60 * q * q, b.r * (1 - q * .6), b.r * (1 - q * .6)); g.fillStyle = rgb(b.c, 1 - q); g.fill(); });
+  }
+  function loop() {
+    looping = 0; draw();
+    var T = performance.now() - since;
+    if (!playEl.hidden && !still.matches && ((demo && phase === 'cut' && n === 0 && !drag && !kb) || T < (phase === 'show' ? 2300 : 750))) wake();
+  }
+  function wake() { if (!looping) looping = requestAnimationFrame(loop); }
+
+  // ── 글·아래 칸 ──
+  function say() {
+    var ask, sub, slot = $('slot'), bad = false;
+    if (phase === 'cut') {
+      ask = lines.length ? t('x_ask_3b') : t(WAYS[n] === 3 ? 'x_ask_3a' : 'x_ask_2', { f: t('x_f' + n) });
+      sub = oops ? t('x_no_' + oops) : t(n === 0 ? 'x_sub_first' : lines.length ? 'x_sub_second' : 'x_sub_cut' + n); bad = !!oops;
+    } else if (phase === 'pick') { ask = t('x_ask_pick'); sub = t('x_sub_pick'); }
+    else { var r = rounds[n], v = r1(r.take); ask = t('x_tier' + tier(r.err)); sub = t(v > 0 ? 'x_more' : v < 0 ? 'x_less' : 'x_same', { p: (r.t[r.mine] / 10).toFixed(1), d: f1(v) }) + ' ' + t(lines.length > 1 ? 'x_dash2' : 'x_dash'); }
+    $('ask').textContent = ask; $('sub').textContent = sub; $('sub').classList.toggle('oops', bad);
+    board.className = 'fs-board ' + phase; board.setAttribute('aria-label', ask + ' ' + sub);
+    if (phase === 'show') { slot.innerHTML = '<button class="btn btn-primary" type="button"></button>'; slot.firstChild.textContent = t(n < 4 ? 'x_next' : 'x_last', n < 4 ? { f: t('x_f' + (n + 1)) } : null); slot.firstChild.addEventListener('click', next); }
+    else { slot.innerHTML = '<p class="fs-hint"></p>'; slot.firstChild.textContent = t(phase === 'pick' ? 'x_hint_pick' : window.matchMedia('(pointer: fine)').matches ? 'x_hint_keys' : 'x_hint_cut'); }
+    var b = readBest(); $('best').hidden = b == null; if (b != null) $('best').textContent = t('x_best', { b: b.toFixed(1) });
+  }
+  function five() {
+    if (!view || playEl.hidden) return;
+    var ol = $('five'); ol.innerHTML = '';
+    foods.forEach(function (f, i) { var li = document.createElement('li'), r = rounds[i]; li.innerHTML = '<canvas aria-hidden="true"></canvas><span></span>'; li.className = r ? 'done' : i === n ? 'now' : ''; li.lastChild.textContent = r ? (r.t[r.mine] / 10).toFixed(1) + '%' : t(i < 4 ? 'x_f' + i : 'x_fs'); ol.append(li); mini(li.firstChild, f, r, i === n ? 1 : .5); });
+  }
+  function stage(p) { phase = p; since = performance.now(); hover = -1; drag = kb = null; say(); wake(); }
+
+  // ── 진행 ──
+  function start() {
+    timers.forEach(clearTimeout); timers = [];
+    foods = WAYS.map(function (w, i) { return food(seed, i); }); rounds = []; n = 0; lines = []; parts = null; oops = ''; bits = []; end = null;
+    playEl.hidden = false; resEl.hidden = true;
+    stage('cut'); fit();
+  }
+  function release(a, b) {
+    var f = foods[n], j = judge(f.poly, lines, a, b);
+    drag = null;
+    if (j.no) { oops = j.no; say(); board.classList.remove('nope'); void board.offsetWidth; board.classList.add('nope'); if (window.SFX) SFX.play('next'); draw(); return; }
+    oops = ''; lines.push(j.line); parts = j.parts; if (window.SFX) SFX.play('pick');
+    var ch = chord(f.poly, j.line);
+    bits = Array.from({ length: 22 }, function (_, i) { var p = at(j.line, ch[0] + (ch[1] - ch[0]) * Math.random()), s = i % 2 ? 1 : -1, v = 20 + Math.random() * 46; return { x: p[0], y: p[1], vx: j.line.nx * s * v, vy: j.line.ny * s * v - 14, r: 1.5 + Math.random() * 3, c: i % 3 ? C.inner[f.i] : mix(C.kraft, C.brick, .3) }; });
+    stage(lines.length < WAYS[n] - 1 ? 'cut' : 'pick');
+  }
+  function choose(i) {
+    var f = foods[n], r = grade(tenths(parts.map(function (p) { return p.f; })), i);
+    r.parts = parts; r.lines = lines; ideal = ideals(f.poly, lines, parts); rounds[n] = r; bits = [];
+    if (window.SFX) {  // 고름 → 맞은 정도: 딱 맞음은 올라가는 두 음, 보통은 한 음, 많이 어긋남은 낮은 두 음
+      SFX.play('pick'); var k = tier(r.err);
+      timers.push(setTimeout(function () { SFX.play('next'); }, 300), setTimeout(function () { if (k !== 1) SFX.play(k ? 'next' : 'pick'); }, k ? 480 : 420));
+    }
+    stage('show'); five();
+  }
+  function next() {
+    if (phase !== 'show' || performance.now() - since < 350) return;
+    if (n >= 4) { finish(); return; }
+    n++; lines = []; parts = ideal = null; stage('cut'); five();
+  }
+  function finish() {
+    if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
+    end = total(rounds); end.prev = readBest();
+    try { if (end.prev == null || end.err < end.prev) localStorage.setItem('fair-best', String(end.err)); } catch (e) { /* 저장이 막혀도 결과는 보인다 */ }
+    phase = 'end'; playEl.hidden = true; resEl.hidden = false; result();
+    window.scrollTo(0, 0); resEl.focus({ preventScroll: true });
+    $('actions').classList.add('hold'); setTimeout(function () { $('actions').classList.remove('hold'); }, 400);
+  }
+  function result() {
+    var E = end, o = { e: f1(E.err), t: f1(E.take), k: E.big, s: E.small, name: t('x_t' + E.type) }, sign = E.take > 0 ? '+' : E.take < 0 ? '−' : '±';
+    $('resArt').src = '/test/fair-share/types/t' + E.type + '.webp'; $('resArt').parentNode.classList.toggle('left', E.type === 5);  // 바구니를 가리지 않게 딱지를 왼쪽으로
+    $('resName').textContent = o.name; $('resLine').textContent = t('x_l' + E.type, o); $('resTip').textContent = t('x_tip' + E.type);
+    var ol = $('resFoods'); ol.innerHTML = '';
+    foods.forEach(function (f, i) { var li = document.createElement('li'), r = rounds[i]; li.innerHTML = '<canvas aria-hidden="true"></canvas><b></b><span></span>'; li.children[1].textContent = (r.t[r.mine] / 10).toFixed(1) + '%'; li.lastChild.textContent = t(i < 4 ? 'x_f' + i : 'x_fs'); ol.append(li); mini(li.firstChild, f, r); });
+    $('resStats').innerHTML = [['x_s_err', o.e + t('x_pp')], ['x_s_take', sign + o.t + t('x_pp')], ['x_s_big', t('x_times', o)]].map(function (c) { return '<div><dt>' + t(c[0]) + '</dt><dd>' + c[1] + '</dd></div>'; }).join('');
+    var g = E.prev == null ? t('x_g_first') : E.err < E.prev ? t('x_g_new', { d: f1(E.prev - E.err), p: f1(E.prev) }) : E.err === E.prev ? t('x_g_tie', { p: f1(E.prev) }) : t('x_g_old', { p: f1(E.prev) });
+    $('resGoal').textContent = g + ' ' + (E.type === 1 ? t('x_g_top') : t('x_g_next', { d: f1(E.err - SHARP), n: t('x_t1') }));
+    // 내 몫 눈금: 칸 경계는 −4, −1, +1, +4
+    var X = [-7, -LOTS, -SOME, SOME, LOTS, 7], P = [0, 2 / 12, 5 / 12, 7 / 12, 10 / 12, 1], v = Math.max(-7, Math.min(7, E.take)), i = 0, z = E.take <= -LOTS ? 0 : E.take <= -SOME ? 1 : E.take < SOME ? 2 : E.take < LOTS ? 3 : 4;
+    while (i < 4 && v > X[i + 1]) i++;
+    var pos = (P[i] + (P[i + 1] - P[i]) * (v - X[i]) / (X[i + 1] - X[i])) * 100;
+    $('ruler').innerHTML = '<i style="left:' + Math.max(9, Math.min(91, pos)) + '%">' + sign + o.t + t('x_pp') + '</i>' + [0, 1, 2, 3, 4].map(function (k) { return '<span' + (k === z ? ' class="on"' : '') + '>' + t('x_r' + k) + '</span>'; }).join('');
+    var m = [0, 6, 4, 5, 2, 3, 1][E.type]; $('matchArt').src = '/test/fair-share/types/t' + m + '.webp'; $('resMatch').textContent = t('x_m' + E.type, { name: t('x_t' + m) });
+    $('resSrc').textContent = t('x_src', { a: SHARP.toFixed(1), b: SOME.toFixed(1), c: LOTS.toFixed(1) }); $('shareNote').textContent = '';
+  }
+
+  // ── 손·마우스 ──
+  function pos(e) { var b = board.getBoundingClientRect(); return [(e.clientX - b.left - board.clientLeft - view.ox) / view.s, (e.clientY - b.top - board.clientTop - view.oy) / view.s]; }
+  function hit(p) {  // 누른 자리의 조각. 살짝 벗어나도 가까운 조각을 고른다
+    var best = -1, d = 26, gap = parts.length > 2 ? 20 : 15;
+    parts.forEach(function (q, i) {
+      var x = p[0] - q.out[0] * gap, y = p[1] - q.out[1] * gap, inside = false, m = Infinity, v = q.poly;
+      for (var a = 0, b = v.length - 1; a < v.length; b = a++) { if ((v[a][1] > y) !== (v[b][1] > y) && x < (v[b][0] - v[a][0]) * (y - v[a][1]) / (v[b][1] - v[a][1]) + v[a][0]) inside = !inside; m = Math.min(m, Math.hypot(v[a][0] - x, v[a][1] - y)); }
+      if (inside) m = 0; if (m < d) { d = m; best = i; }
+    });
+    return best;
+  }
+  var press = null;
+  board.addEventListener('pointerdown', function (e) {
+    if (e.button || drag || press) return;
+    var p = pos(e); demo = false;
+    if (phase === 'cut') { drag = { id: e.pointerId, a: p, b: p }; kb = null; }
+    else if (phase === 'pick') press = { id: e.pointerId, i: hit(p), ok: performance.now() - since > 250 };
+    try { board.setPointerCapture(e.pointerId); } catch (x) { /* 없어도 된다 */ }
+    if (phase === 'pick') hover = press.i;
+    draw();
+  });
+  board.addEventListener('pointermove', function (e) {
+    if (drag && drag.id === e.pointerId) { drag.b = pos(e); draw(); }
+    else if (phase === 'pick' && !press && e.pointerType === 'mouse') { var i = hit(pos(e)); if (i !== hover) { hover = i; draw(); } }
+  });
+  board.addEventListener('pointerup', function (e) {
+    if (drag && drag.id === e.pointerId) release(drag.a, pos(e));
+    else if (press && press.id === e.pointerId) { var q = press; press = null; if (q.ok && phase === 'pick' && q.i >= 0 && hit(pos(e)) === q.i) choose(q.i); else { hover = -1; draw(); } }
+  });
+  board.addEventListener('pointercancel', function () { drag = press = null; hover = -1; draw(); });
+  board.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ── 키보드 ──
+  board.addEventListener('keydown', function (e) {
+    var k = e.key, go = k === 'Enter' || k === ' ', arrow = /^Arrow/.test(k);
+    if ((!go && !arrow) || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault(); if (go && e.repeat) return;
+    if (phase === 'cut') {
+      if (drag) return; demo = false; oops = '';
+      if (!kb) { kb = { a: (seed * 37 + n * 53) % 50 / 100 - .25, o: lines.length ? 70 : -70 }; say(); draw(); return; }  // 처음 누르면 선부터 보여 준다
+      if (go) { var q = ends(); release(q[0], q[1]); return; }
+      var s = e.shiftKey ? 1 : 4;
+      if (k === 'ArrowLeft') kb.o -= s; else if (k === 'ArrowRight') kb.o += s; else kb.a += (k === 'ArrowUp' ? -1 : 1) * s * Math.PI / 180;
+      kb.o = Math.max(-150, Math.min(150, kb.o)); draw();
+    } else if (phase === 'pick') {
+      if (go) { if (hover >= 0) choose(hover); else { hover = 0; draw(); } return; }
+      var d = k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 1; hover = hover < 0 ? 0 : (hover + d + parts.length) % parts.length;
+      $('sub').textContent = t('x_nth', { i: hover + 1, n: parts.length }); draw();
+    } else if (go) next();
+  });
+
+  $('againBtn').addEventListener('click', function () { seed++; start(); window.scrollTo(0, 0); board.focus({ preventScroll: true }); });
+  $('shareBtn').addEventListener('click', function () {
+    var v = end.type === 1 || end.type === 6 ? 'x_sh_eye' : end.take > 0 ? 'x_sh_more' : 'x_sh_less';
+    SFShare(t(v, { e: f1(end.err), t: f1(end.take), name: t('x_t' + end.type) }), t('test_name'), $('shareNote'));
+  });
+  var wait = 0;
+  window.addEventListener('resize', function () { clearTimeout(wait); wait = setTimeout(function () { if (phase === 'end') result(); else fit(); }, 80); });
+  document.addEventListener('sfLangChanged', function () { if (phase === 'end') result(); else { say(); draw(); five(); } });
+
+  inks(); start();
+  if (document.fonts && document.fonts.load) document.fonts.load('18px Jua', t('x_me') + t('x_friend') + '?0%').then(function () { draw(); }, function () {});
+})();
+
+// FAQ accordion
+function toggleFaq(btn) {
+  btn.closest('.faq-item').classList.toggle('open');
+}
+</script>
+
+  <script src="/shared/sfx.js?v=20261221a" fetchpriority="low"></script>
+
+  <script>SFX.init({ kind: 'test' });</script>
+
+  <script src="/shared/game-page.js?v=20261223a" fetchpriority="low"></script>
+  <script src="/shared/i18n.js?v=20261223b"></script>
+
+</body>
+</html>
