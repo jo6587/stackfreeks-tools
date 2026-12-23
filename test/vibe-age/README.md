@@ -9,10 +9,11 @@ one of 8 vibe types. It never asks your real age.
 
 ## Features
 
-- One question per screen with a progress bar and a one-step back button
+- The page opens on question 1: tap an answer to start. Each answer adds one candle to a birthday cake; every question has its own drawn scene, plus a one-step back button and number keys 1–4
 - Every choice carries a fixed age (kid 6–11, young 17–22, grown-up 33–40, elder 70–76); the vibe age takes the average `m = sum / 12` and stretches it away from 33 with `33 + span * tanh(2.4 * (m - 33) / span)` (span 28 below, 49 above; over all 4^12 answer sets the result runs 6–80), rounded, so the same answers always give the same number
 - The number picks one of 8 bands: ≤12, 13–19, 20–26, 27–34, 35–44, 45–54, 55–64, 65+
-- Result: the number, band name, one-liner, description, today's prescription, best-match band, one illustration per band
+- Result: a cake whose 12 candles carry the age of each answer (tap one to read it), the answers that pulled the age down and up most, the single answer change that would move the number most, all 12 answers, plus band name, one-liner, description, prescription, best match and the band illustration
+- Save the result as a 1080×1350 PNG, drawn in the browser
 - Share button (`navigator.share`, falls back to copying the text + link)
 - Full EN / KO bilingual UI; answers never leave the browser
 
