@@ -39,82 +39,78 @@
 <link href="/shared/sf.css?v=20261223f" rel="stylesheet">
 <style>
     /* Verbal Memory Test — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
-
-    /* Game */
-    .stage {
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      width: 100%;
-      min-height: 340px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text-1);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      gap: 8px;
-      padding: 32px 24px;
-    }
-    .stage-word {
-      font-size: 40px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15;
-      color: var(--text-1); word-break: break-word;
-    }
-    .lives { font-size: 18px; letter-spacing: 0.15em; color: var(--danger); min-height: 1.4em; }
-    .scoreline { font-size: var(--fs-xs); color: var(--text-3); font-variant-numeric: tabular-nums; }
-
-    .choices { display: flex; gap: 12px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
-    .choice-btn {
-      background: var(--surface); color: var(--text-1);
-      border: 1px solid var(--border-2);
-      border-radius: var(--radius-s); padding: 16px 34px;
-      font-size: 15px; font-weight: 600; cursor: pointer;
-      font-family: var(--font); min-width: 150px;
-      transition: border-color var(--t), background-color var(--t);
-    }
-    .choice-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
-    .choice-btn small { display: block; font-size: 12px; font-weight: 400; color: var(--text-2); margin-top: 4px; }
-
-    .stage-flash { font-size: 15px; font-weight: 600; min-height: 1.4em; }
+    .tool { padding-bottom: 8px; --g-gap: 28px; }
+    .stage { width: 100%; max-width: 640px; margin: 0 auto; padding: 16px 20px 20px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface);
+      color: var(--text-1); text-align: center; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    .vm-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; font-size: var(--fs-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .vm-top b { font-family: var(--font-d); font-weight: 400; font-size: 20px; color: var(--text-1); }
+    .lives { display: flex; gap: 4px; color: var(--danger); }
+    .lives svg { width: 24px; height: 24px; fill: currentColor; stroke: currentColor; stroke-width: 1.75; }
+    .lives .lost { fill: none; opacity: .5; }
+    .lives .now { animation: vm-lost .5s ease-out; }
+    /* 단어 카드: 맞으면 초록 실선과 체크, 틀리면 빨강 점선과 X로 색 말고 모양으로도 갈린다 */
+    .vm-card { position: relative; display: grid; place-items: center; min-height: 148px; margin-top: 10px; padding: 16px 12px 44px; border: 3px solid var(--border-2); border-radius: var(--radius); background: var(--surface-2); }
+    .vm-card.ok { border-color: var(--success-fg); }
+    .vm-card.bad { border-color: var(--danger); border-style: dashed; }
+    .vm-card.bad.go { animation: vm-shake .32s ease-out; }
+    .stage-word { font-family: var(--font-d); font-size: 44px; line-height: 1.15; overflow-wrap: anywhere; }
+    .vm-card.go .stage-word { animation: vm-in .2s ease-out; }
+    .stage-flash { position: absolute; inset: auto 8px 8px; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px; font-size: 15px; font-weight: 600; line-height: 1.25; }
+    .stage-flash .ico { width: 22px; height: 22px; flex: none; stroke-width: 2.6; }
     .stage-flash.ok { color: var(--success-fg); }
     .stage-flash.bad { color: var(--danger); }
+    .vm-card.go .stage-flash .ico { animation: vm-stamp .22s ease-out; }
+    .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .choice-btn { min-height: 76px; padding: 10px 8px; border: 2px solid var(--line); border-radius: 10px; background: var(--accent-soft); color: var(--text-1); box-shadow: 0 4px 0 var(--line);
+      font-family: var(--font-d); font-size: 22px; cursor: pointer; touch-action: manipulation; transition: transform 80ms ease-out, box-shadow 80ms ease-out; }
+    .choice-btn:active, .choice-btn.press { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); background: var(--camp-mustard); color: var(--camp-ink); }
+    .choice-btn small { display: block; margin-top: 2px; font-family: var(--font); font-size: 14px; color: inherit; }
+    span.choice-btn { cursor: default; }
+    .vm-thread { display: block; width: 100%; height: 104px; margin-top: 14px; border-radius: var(--radius-s); background: var(--camp-ticket); }
+    .vm-start { width: 100%; min-height: 56px; margin-top: 14px; font-size: 22px; }
+    .stage .btn-primary:hover { background: var(--accent-hover); }
+    .progress, .yourbest { margin-top: 10px; font-size: var(--fs-xs); color: var(--text-3); text-align: center; }
+    @media (hover: none) { .progress { display: none; } }  /* 단축키 안내는 자판이 있는 화면에만 */
 
-    .progress { margin-top: 14px; font-size: var(--fs-xs); color: var(--text-3); text-align: center; }
-    .yourbest { margin-top: 6px; font-size: var(--fs-xs); color: var(--text-3); text-align: center; }
+    /* 결과 */
+    .res-name { font-family: var(--font-d); font-size: 28px; line-height: 1.2; }
+    .res-score { display: flex; align-items: baseline; justify-content: center; gap: 8px; font-family: var(--font-d); font-size: 46px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .res-score small { font-size: 18px; color: var(--text-2); }
+    .res-line { max-width: 46ch; margin: 6px auto 0; font-size: 15px; line-height: 1.5; color: var(--text-2); }
+    .stage.over .vm-thread { height: 150px; margin-top: 10px; }
+    .miss-list { list-style: none; display: grid; gap: 6px; margin: 10px 0 0; padding: 0; text-align: left; }
+    .miss-list li { display: grid; grid-template-columns: 26px 1fr; gap: 0 8px; align-items: center; padding: 6px 10px; border: 2px dashed var(--border-2); border-radius: var(--radius-s); font-size: var(--fs-s); line-height: 1.4; color: var(--text-2); }
+    .miss-list i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--camp-brick); color: var(--accent-fg); font-family: var(--font-d); font-style: normal; font-size: 15px; }
+    .miss-list b { color: var(--text-1); font-size: 16px; margin-right: 4px; }
+    .miss-list em { font-style: normal; color: var(--danger); font-weight: 600; }
+    .res-goal { margin-top: 10px; font-size: var(--fs-s); line-height: 1.5; color: var(--text-1); }
+    .res-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 12px; }
+    .res-btns .btn { justify-content: center; padding: 6px 4px; font-size: 16px; background: var(--surface); color: var(--text-1); }
+    .res-btns .btn-primary { grid-column: 1 / -1; min-height: 52px; font-size: 20px; background: var(--accent-strong); color: var(--accent-fg); }
+    .res-btns.two { grid-template-columns: 1fr 1fr; }
+    .share-note { margin: 8px 0 0; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .share-note:empty { display: none; }
 
-    /* Result panel (rendered by JS inside .choices) */
-    .result-panel { text-align: center; }
-    .result-avg { font-size: 44px; font-weight: 650; color: var(--text-1); letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-    .result-avg span { font-size: var(--fs-m); color: var(--text-3); font-weight: 400; letter-spacing: 0; }
-    .result-band { display: inline-block; margin-top: 8px; padding: 2px 10px; border-radius: 999px; font-size: var(--fs-s); font-weight: 600; background: var(--success); color: var(--success-fg); }
-    .result-context { margin-top: 10px; font-size: var(--fs-s); color: var(--text-2); max-width: 440px; margin-left: auto; margin-right: auto; }
-    .result-panel .btn { margin-top: 20px; background: var(--accent-strong); color: var(--accent-fg); }
-    .result-panel .btn:hover { background: var(--accent-hover); }
-
-    .caveat { margin-top: 14px; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.6; max-width: 620px; margin-left: auto; margin-right: auto; text-align: center; }
-
-    /* About copy (below the tool) */
+    .caveat { margin: 14px auto 0; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.6; max-width: 620px; text-align: center; }
     .about-section { max-width: var(--wrap-tool); margin: 0 auto; padding: 56px 32px 0; }
     .about-section h2 { font-size: var(--fs-l); font-weight: 650; letter-spacing: -0.02em; margin-bottom: 12px; }
     .about-section p { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 72ch; }
     .about-section p + p { margin-top: 12px; }
 
+    @keyframes vm-in { from { transform: translateY(-14px) scale(.96); opacity: 0; } }
+    @keyframes vm-stamp { from { transform: scale(2.2) rotate(-20deg); opacity: 0; } }
+    @keyframes vm-shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+    @keyframes vm-lost { from { transform: scale(1.7); opacity: 1; } }
     @media (max-width: 768px) {
-      .stage { min-height: 300px; padding: 24px 16px; }
-      .stage-word { font-size: 32px; }
-      .choices { gap: 10px; }
-      .choice-btn { flex: 1 1 45%; min-width: 0; padding: 18px 12px; }
-      .result-avg { font-size: 36px; }
+      .tool { --g-gap: 12px; }
+      .stage { padding: 12px 12px 16px; }
+      .stage-word { font-size: 38px; }
       .about-section { padding: 40px 16px 0; }
     }
-      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
-</style>
+    @media (prefers-reduced-motion: reduce) { .stage *, .vm-card { animation: none !important; transition: none !important; } }
+  </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Verbal Memory Test", "description": "Free online verbal memory test. Words appear one at a time and you mark each one SEEN or NEW; you have three lives and your score is how many times you answer correctly before running out.", "url": "https://tools.stackfreeks.com/test/verbal-memory/ko/", "applicationCategory": "GameApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Organization", "name": "StackFreeks", "url": "https://tools.stackfreeks.com/test/verbal-memory/ko/"}}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "좋은 언어 기억력 점수는 어느 정도인가요?", "acceptedAnswer": {"@type": "Answer", "text": "이 페이지에는 공식 점수표가 없고, 평균도 따로 재지 않았어요. 남과 비교하기보다 내 점수 변화를 보세요. 점수가 높게 나오는 건 보통 단어를 묶거나 어떤 단어가 다시 나오는지 살피는 전략 덕분이에요. 단어 수가 정해져 있어서 아주 높은 점수는 기억력만큼 집중력과 지구력에도 달려 있어요."}}, {"@type": "Question", "name": "언어 기억력 테스트는 무엇을 측정하나요?", "acceptedAnswer": {"@type": "Answer", "text": "언어 작업기억과 재인기억을 측정해요. 점점 늘어나는 단어 목록을 머릿속에 유지하면서 새 단어가 이미 본 것인지 빠르게 판단하는 능력이에요. 후반의 한 번의 실수로 판이 끝나므로 지속적 주의력도 함께 측정해요. 임상 기억 검사는 아니지만 몇 분간 언어 정보를 얼마나 잘 유지하는지에 대한 합리적인 지표예요."}}, {"@type": "Question", "name": "언어·작업기억을 어떻게 개선하나요?", "acceptedAnswer": {"@type": "Answer", "text": "단기적으로는 연습이 도움이 돼요. 속도를 늦추고 각 단어를 꼼꼼히 읽으며, 평평한 목록을 통째로 외우기보다 작은 묶음으로 그룹화하세요. 장기적으로는 뇌 훈련 앱보다 수면, 유산소 운동, 분산 주의 줄이기(알림 줄이기, 한 번에 한 가지)가 작업기억에 더 효과적이에요. 꾸준한 독서와 새 어휘 학습도 언어 회상력을 유지해 줘요."}}, {"@type": "Question", "name": "테스트가 왜 영어 단어를 사용하나요?", "acceptedAnswer": {"@type": "Answer", "text": "Human Benchmark로 알려진 이 테스트의 표준 버전은 점수를 서로 비교할 수 있도록 고정된 common 영어 단어 풀을 사용해요. 저희도 같은 이유로 영어 단어 목록을 유지하며, 언어를 바꾸면 단어 길이와 친숙도가 달라져 결과를 비교할 수 없게 돼요. 영어가 모국어가 아니어도 테스트할 수 있어요. 단어가 전에 나왔는지 알아보는 데는 뜻을 알 필요가 없어요."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "좋은 언어 기억력 점수는 어느 정도인가요?", "acceptedAnswer": {"@type": "Answer", "text": "실제 이용자의 평균은 재지 않아서 보여 주지 않아요. 대신 결과에서 계산한 값과 견줘 줘요. 최근 단어 K개는 절대 잊지 않고 그보다 오래된 단어는 모두 잊는 사람을 가정해, 이 게임 규칙 그대로 2만 판씩 돌렸어요. 가운데 점수는 K가 0(NEW만 누르기)일 때 6점, 10일 때 31점, 20일 때 53점, 40일 때 105점이었어요. 한 판은 운에 따라 몇 점씩 달라지니 여러 판을 견줘 보세요."}}, {"@type": "Question", "name": "언어 기억력 테스트는 무엇을 측정하나요?", "acceptedAnswer": {"@type": "Answer", "text": "언어 작업기억과 재인기억을 측정해요. 점점 늘어나는 단어 목록을 머릿속에 유지하면서 새 단어가 이미 본 것인지 빠르게 판단하는 능력이에요. 후반의 한 번의 실수로 판이 끝나므로 지속적 주의력도 함께 측정해요. 임상 기억 검사는 아니지만 몇 분간 언어 정보를 얼마나 잘 유지하는지에 대한 합리적인 지표예요."}}, {"@type": "Question", "name": "언어·작업기억을 어떻게 개선하나요?", "acceptedAnswer": {"@type": "Answer", "text": "단기적으로는 연습이 도움이 돼요. 속도를 늦추고 각 단어를 꼼꼼히 읽으며, 평평한 목록을 통째로 외우기보다 작은 묶음으로 그룹화하세요. 장기적으로는 뇌 훈련 앱보다 수면, 유산소 운동, 분산 주의 줄이기(알림 줄이기, 한 번에 한 가지)가 작업기억에 더 효과적이에요. 꾸준한 독서와 새 어휘 학습도 언어 회상력을 유지해 줘요."}}, {"@type": "Question", "name": "테스트가 왜 영어 단어를 사용하나요?", "acceptedAnswer": {"@type": "Answer", "text": "모두가 같은 영어 단어 240개로 하면 점수를 서로 견줄 수 있어요. 언어를 바꾸면 단어 길이와 친숙도가 달라져 결과를 비교할 수 없게 돼요. 영어가 모국어가 아니어도 테스트할 수 있어요. 단어가 전에 나왔는지 알아보는 데는 뜻을 알 필요가 없어요."}}]}</script>
 <!-- Cloudflare Web Analytics --><script data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}' defer src="https://static.cloudflareinsights.com/beacon.min.js"></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -148,18 +144,10 @@
 </header>
 <!-- 4. Tool body -->
 <main class="tool wrap-tool" id="main" tabindex="-1">
-<div class="stage" id="stage">
-<div class="lives" id="lives"><svg aria-hidden="true" class="ico ico-inline"><use href="/shared/icons.svg#i-heart"></use></svg> <svg aria-hidden="true" class="ico ico-inline"><use href="/shared/icons.svg#i-heart"></use></svg> <svg aria-hidden="true" class="ico ico-inline"><use href="/shared/icons.svg#i-heart"></use></svg></div>
-<div class="stage-word" data-i18n="x_verbal_memory_test" id="word">Verbal Memory Test</div>
-<div class="stage-flash" id="flash"></div>
-<div class="choices" id="choices">
-<button class="choice-btn" data-i18n="btn_start" id="btnStart" type="button">Start</button>
-</div>
-<div class="scoreline" id="scoreline"></div>
-</div>
+<div class="stage" id="stage"></div>
 <div class="progress" data-i18n="hint_keys" id="progress">Shortcuts: NEW = Left arrow or K &nbsp;&middot;&nbsp; SEEN = Right arrow or L</div>
 <div class="yourbest" hidden id="yourBest"></div>
-<p class="caveat" data-i18n="caveat">The word pool is a fixed list of about 250 common English words, so once you have seen most of them the game leans on focus and stamina as much as raw memory. Treat your score as a relative benchmark, not a clinical measurement.</p>
+<p class="caveat" data-i18n="caveat">The words come from a fixed list of 240 common English words. Your score is a number to compare with your own runs, not a medical test.</p>
 <div class="rank-box" id="rankBox"></div>
 </main>
 <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -180,8 +168,8 @@
 
 <div class="lang-ko">
 <h2>언어 기억력 테스트 소개</h2>
-<p>이 언어 기억력 테스트는 Human Benchmark로 널리 알려진 "몇 개의 단어를 기억할 수 있는가" 챌린지예요. 한 번에 한 단어가 표시돼요. 초반에는 대부분 처음 보는 단어이므로 NEW를 누르고, 그 단어는 "본 단어" 목록에 조용히 추가돼요. 판이 진행되면 단어가 반복되기 시작하고, 그것을 알아보고 SEEN을 눌러야 해요. 정답마다 1점씩 올라가고, 오답(반복된 단어를 NEW로, 새 단어를 SEEN으로)마다 생명 3개 중 하나를 잃어요. 3개가 모두 사라지면 게임이 끝나고 점수가 표시돼요.</p>
-<p>단어 목록은 영어로 고정되어 있어요. 이것이 이 테스트의 표준 방식이며, KO 사용자도 단어의 뜻을 알 필요 없이 "전에 나왔는지"만 판단하면 돼요. 툴은 본 단어 전체를 JavaScript Set에 저장하고, 목록이 커질수록 반복 단어를 더 자주 보여주는 간단한 휴리스틱으로 다음 단어를 고르며, 최고 점수는 localStorage로 이 브라우저에 저장해요. 마우스&middot;터치&middot;키보드 모두 지원하고 가입이 필요 없어요. 페이지는 개인 정보 없이 판 수(시작&middot;끝&middot;공유)만 세고, 기록을 닉네임으로 랭킹에 올리면 닉네임&middot;무작위 기기 번호&middot;점수가 랭킹 서버로 가요.</p>
+<p>한 번에 한 단어가 나오고, 이번 판에서 이미 나온 단어인지 답하는 테스트예요. 초반에는 대부분 처음 보는 단어이므로 NEW를 누르고, 그 단어는 "본 단어" 목록에 조용히 추가돼요. 판이 진행되면 단어가 반복되기 시작하고, 그것을 알아보고 SEEN을 눌러야 해요. 정답마다 1점씩 올라가고, 오답(반복된 단어를 NEW로, 새 단어를 SEEN으로)마다 생명 3개 중 하나를 잃어요. 3개가 모두 사라지면 판이 끝나요. 결과에서는 알아본 단어마다 전에 나온 자리와 실로 이어 주고, 생명을 잃은 단어 세 개를 따로 보여 줘요.</p>
+<p>단어 목록은 영어로 고정되어 있어요. 모두가 같은 단어로 겨루게 하려는 것이고, 단어의 뜻을 몰라도 "전에 나왔는지"만 판단하면 돼요. 툴은 본 단어 전체를 JavaScript Set에 저장하고, 목록이 커질수록 반복 단어를 더 자주 보여주는 간단한 휴리스틱으로 다음 단어를 고르며, 최고 점수는 localStorage로 이 브라우저에 저장해요. 마우스&middot;터치&middot;키보드 모두 지원하고 가입이 필요 없어요. 페이지는 개인 정보 없이 판 수(시작&middot;끝&middot;공유)만 세고, 기록을 닉네임으로 랭킹에 올리면 닉네임&middot;무작위 기기 번호&middot;점수가 랭킹 서버로 가요.</p>
 </div>
 </section>
 <!-- 5. How-to section -->
@@ -192,7 +180,7 @@
 <div class="guide-grid">
 <div class="guide-card">
 <h3>1. 판 시작</h3>
-<p>Start를 누르세요. 박스 중앙에 단어 하나가 나타나고 위에 생명 3개가 표시돼요.</p>
+<p>시작을 누르세요. 상자 가운데에 단어 하나가 나타나고 위에 생명 3개가 표시돼요.</p>
 </div>
 <div class="guide-card">
 <h3>2. 각 단어 판단</h3>
@@ -204,7 +192,7 @@
 </div>
 <div class="guide-card">
 <h3>4. 결과 확인</h3>
-<p>생명이 0이 되면 점수와 저장된 최고 기록이 표시돼요. Try again으로 새 판을 시작하세요.</p>
+<p>생명이 0이 되면 점수와 그 뜻, 놓친 단어와 헷갈린 단어, 내 최고 기록이 나와요. 다시 하기를 누르면 바로 새 판이에요.</p>
 </div>
 </div>
 </div>
@@ -216,7 +204,7 @@
 <h2 class="faq-title">자주 묻는 질문</h2>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>좋은 언어 기억력 점수는 어느 정도인가요?</span><span class="faq-icon">+</span></button>
-<div class="faq-a">이 페이지에는 공식 점수표가 없고, 평균도 따로 재지 않았어요. 남과 비교하기보다 내 점수 변화를 보세요. 점수가 높게 나오는 건 보통 단어를 묶거나 어떤 단어가 다시 나오는지 살피는 전략 덕분이에요. 단어 수가 정해져 있어서 아주 높은 점수는 기억력만큼 집중력과 지구력에도 달려 있어요.</div>
+<div class="faq-a">실제 이용자의 평균은 재지 않아서 보여 주지 않아요. 대신 결과에서 계산한 값과 견줘 줘요. 최근 단어 K개는 절대 잊지 않고 그보다 오래된 단어는 모두 잊는 사람을 가정해, 이 게임 규칙 그대로 2만 판씩 돌렸어요. 가운데 점수는 K가 0(NEW만 누르기)일 때 6점, 10일 때 31점, 20일 때 53점, 40일 때 105점이었어요. 한 판은 운에 따라 몇 점씩 달라지니 여러 판을 견줘 보세요.</div>
 </div>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>언어 기억력 테스트는 무엇을 측정하나요?</span><span class="faq-icon">+</span></button>
@@ -228,7 +216,7 @@
 </div>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>테스트가 왜 영어 단어를 사용하나요?</span><span class="faq-icon">+</span></button>
-<div class="faq-a">Human Benchmark로 알려진 이 테스트의 표준 버전은 점수를 서로 비교할 수 있도록 고정된 common 영어 단어 풀을 사용해요. 저희도 같은 이유로 영어 단어 목록을 유지하며, 언어를 바꾸면 단어 길이와 친숙도가 달라져 결과를 비교할 수 없게 돼요. 영어가 모국어가 아니어도 테스트할 수 있어요. 단어가 전에 나왔는지 알아보는 데는 뜻을 알 필요가 없어요.</div>
+<div class="faq-a">모두가 같은 영어 단어 240개로 하면 점수를 서로 견줄 수 있어요. 언어를 바꾸면 단어 길이와 친숙도가 달라져 결과를 비교할 수 없게 돼요. 영어가 모국어가 아니어도 테스트할 수 있어요. 단어가 전에 나왔는지 알아보는 데는 뜻을 알 필요가 없어요.</div>
 </div>
 </div>
 </section>
@@ -270,8 +258,42 @@
 <script>
 window.SF_PAGE_I18N = {
   en: {
-    share_btn: "Share result",
-    share_line: "{n} points",
+    img_miss: "Lost lives on: {w}",
+    row_mix: "Word {b} was its first time.",
+    row_miss: "Word {a}, back again at {b}.",
+    tag_mix: "mixed up, you said SEEN",
+    tag_miss: "missed, you said NEW",
+    long_tpl: "Longest hold: {w}, after {g} words.",
+    mean_top: "Your score is like never losing the last 150 words or more.",
+    mean_tpl: "Your score is like never losing the last {k} words.",
+    mean_zero: "That is about what you get by pressing NEW every time.",
+    mean_low: "Pressing NEW every time would get about 6.",
+    grade_6: "Word library",
+    grade_5: "Word bookcase",
+    grade_4: "Word drawer",
+    grade_3: "Small notebook",
+    grade_2: "Pocket memo",
+    grade_1: "One sticky note",
+    grade_0: "Words in passing",
+    goal_tpl: "{d} more to “{g}”",
+    best_old: "{d} more to beat your best of {p}",
+    best_new: "New best! {d} above your old {p}",
+    zero_first: "Out before the first point",
+    best_first: "First record saved",
+    bad_seen: "“{w}” came {g} back",
+    bad_new: "“{w}” was a new word",
+    ok_seen: "“{w}” again, {g} back",
+    ok_new: "“{w}” was new",
+    thread_alt: "Thread of this run: each word you recognised is tied to the place you saw it before",
+    lives_alt: "Lives left: {n}",
+    demo_label: "How it works",
+    memo_tpl: "Words to keep {n}",
+    rank_btn: "Ranking",
+    save_done: "Saved the picture as a PNG file.",
+    save_btn: "Save image",
+    share_line0: "{n} points, “{g}”. How far can you get?",
+    share_btn: "Share",
+    share_line: "{n} points, “{g}”. I still knew “{w}” after {x} words. How far can you get?",
     share_name: "Verbal Memory Test",
     cat_fun: "Fun & Tests",
     more_tools: "More fun & tests",
@@ -281,27 +303,55 @@ window.SF_PAGE_I18N = {
     badge_free: "Free",
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
-    caveat: "The word pool is a fixed list of about 250 common English words, so once you have seen most of them the game leans on focus and stamina as much as raw memory. Treat your score as a relative benchmark, not a clinical measurement.",
+    caveat: "The words come from a fixed list of 240 common English words. Your score is a number to compare with your own runs, not a medical test.",
     hint_keys: "Shortcuts: NEW = Left arrow or K · SEEN = Right arrow or L",
     btn_start: "Start",
     btn_new: "NEW",
     btn_seen: "SEEN",
-    btn_new_sub: "← / K — first time",
-    btn_seen_sub: "→ / L — seen before",
+    btn_new_sub: "first time",
+    btn_seen_sub: "seen before",
     btn_retry: "Try again",
-    idle_word: "Verbal Memory Test",
-    flash_correct: "Correct",
-    flash_wrong: "Wrong — lost a life",
-    score_tpl: "Score: {n}",
-    result_label: "correct answers",
-    result_context: "Compare with your own best. Grouping words helps you go further.",
+    score_tpl: "Score {n}",
+    result_label: "points",
     your_best_tpl: "Your best: {n}",
-    new_best: "New best!",
-        x_verbal_memory_test: "Verbal Memory Test"
       },
   ko: {
-    share_btn: "결과 공유",
-    share_line: "{n}점",
+    img_miss: "생명을 잃은 단어: {w}",
+    row_mix: "{b}번째에 처음 나온 단어였어요.",
+    row_miss: "{a}번째에 보고 {b}번째에 또 나왔어요.",
+    tag_mix: "헷갈린 단어 · SEEN이라고 답함",
+    tag_miss: "놓친 단어 · NEW라고 답함",
+    long_tpl: "가장 오래 붙잡은 단어는 {w}, {g}번 만이에요.",
+    mean_top: "최근 단어 150개 넘게 놓치지 않는 기억력과 비슷한 점수예요.",
+    mean_tpl: "최근 단어 {k}개를 하나도 놓치지 않는 기억력과 비슷한 점수예요.",
+    mean_zero: "NEW만 계속 누른 것과 비슷한 점수예요.",
+    mean_low: "NEW만 계속 눌러도 6점쯤 나와요.",
+    grade_6: "단어 도서관",
+    grade_5: "단어 책장",
+    grade_4: "단어 서랍",
+    grade_3: "작은 수첩",
+    grade_2: "주머니 메모지",
+    grade_1: "포스트잇 한 장",
+    grade_0: "스쳐 간 단어",
+    goal_tpl: "‘{g}’까지 {d}점",
+    best_old: "내 최고 {p}점을 넘으려면 {d}점 더",
+    best_new: "최고 기록! 지난 최고 {p}점보다 {d}점 높아요",
+    zero_first: "첫 점수를 내기 전에 끝났어요",
+    best_first: "첫 기록을 남겼어요",
+    bad_seen: "{w}: {g}번 전에 나왔어요",
+    bad_new: "{w}: 처음 나온 단어였어요",
+    ok_seen: "{w}: {g}번 만에 알아봤어요",
+    ok_new: "{w}: 처음 맞아요",
+    thread_alt: "이번 판 기억의 실: 알아본 단어마다 전에 나온 자리와 이어져요",
+    lives_alt: "남은 생명 {n}개",
+    demo_label: "이렇게 해요",
+    memo_tpl: "기억할 단어 {n}",
+    rank_btn: "랭킹",
+    save_done: "그림을 PNG 파일로 저장했어요.",
+    save_btn: "그림 저장",
+    share_line0: "{n}점, ‘{g}’. 몇 점까지 갈 수 있어요?",
+    share_btn: "공유",
+    share_line: "{n}점, ‘{g}’. ‘{w}’ 단어는 {x}번 만에 다시 봐도 알아봤어요. 몇 점까지 갈 수 있어요?",
     share_name: "언어 기억력 테스트",
     cat_fun: "재미 & 테스트",
     more_tools: "재미 & 테스트 더 보기",
@@ -311,23 +361,17 @@ window.SF_PAGE_I18N = {
     badge_free: "무료",
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
-    caveat: "단어 풀은 약 250개의 흔한 영어 단어로 고정되어 있어, 대부분을 본 뒤에는 순수 기억력만큼이나 집중력과 지구력이 관건이 돼요. 점수는 임상 측정이 아닌 상대적 벤치마크로 보세요.",
+    caveat: "단어는 흔한 영어 단어 240개로 정해져 있어요. 점수는 내 기록끼리 견주는 숫자이고 의학 검사가 아니에요.",
     hint_keys: "단축키: NEW = 왼쪽 화살표 또는 K · SEEN = 오른쪽 화살표 또는 L",
     btn_start: "시작",
     btn_new: "NEW",
     btn_seen: "SEEN",
-    btn_new_sub: "← / K — 처음",
-    btn_seen_sub: "→ / L — 본 적 있음",
-    btn_retry: "다시 시도",
-    idle_word: "언어 기억력 테스트",
-    flash_correct: "정답",
-    flash_wrong: "오답 — 생명 감소",
-    score_tpl: "점수: {n}",
-    result_label: "번 맞힘",
-    result_context: "내 최고 기록과 비교해 보세요. 단어를 묶어 외우면 더 멀리 갈 수 있어요.",
-    your_best_tpl: "최고 기록: {n}",
-    new_best: "최고 기록 갱신!",
-        x_verbal_memory_test: "단어 기억력 테스트"
+    btn_new_sub: "처음 봐요",
+    btn_seen_sub: "아까 봤어요",
+    btn_retry: "다시 하기",
+    score_tpl: "점수 {n}",
+    result_label: "점",
+    your_best_tpl: "내 최고 {n}점",
       }
 };
 </script>
@@ -337,55 +381,146 @@ window.SF_PAGE_I18N = {
   var rank = SFRank.attach(document.getElementById('rankBox'), 'verbal', 'pt');
 (function () {
   // ── Verbal Memory Test game ──
-  // Human Benchmark style: a word shows, player marks it SEEN or NEW.
+  // A word shows, player marks it SEEN or NEW.
   // ponytail: the seen-vs-new probability is a plain heuristic — it ramps from
-  // ~30% to ~60% as the seen list grows (see pRepeat()). It is not tuned against
-  // real play data; adjust the two endpoints / ramp length if it feels off.
-  // Word list is English only by design — that's the standard test; KO players
-  // still judge English words (noted in the KO copy).
+  // ~30% to ~60% as the seen list grows (see pRepeat()). Ranked scores depend on it: do not change.
+  // Word list is English only by design; KO players still judge English words (noted in the KO copy).
   var WORDS = ["time","year","people","way","day","man","thing","woman","life","child","world","school","state","family","student","group","country","problem","hand","part","place","case","week","company","system","program","question","work","government","number","night","point","home","water","room","mother","area","money","story","fact","month","lot","right","study","book","eye","job","word","business","issue","side","kind","head","house","service","friend","father","power","hour","game","line","end","member","law","car","city","community","name","president","team","minute","idea","body","information","back","parent","face","others","level","office","door","health","person","art","war","history","party","result","change","morning","reason","research","girl","guy","moment","air","teacher","force","education","foot","boy","age","policy","music","market","sense","nation","plan","college","interest","death","course","experience","effect","use","class","control","care","field","development","role","effort","rate","heart","drug","show","leader","light","voice","wife","police","mind","price","report","decision","son","view","relationship","town","road","arm","difference","value","building","action","model","season","society","tax","director","position","player","record","paper","space","ground","form","event","official","matter","center","couple","site","project","activity","star","table","need","court","product","goal","skill","week","step","language","doctor","stone","river","tree","summer","winter","mountain","garden","window","picture","dream","letter","phone","street","music","bridge","forest","island","ocean","desert","valley","cloud","storm","thunder","shadow","mirror","candle","engine","machine","bottle","basket","pocket","ticket","market","corner","planet","rocket","circle","square","triangle","diamond","copper","silver","golden","purple","orange","yellow","silent","gentle","clever","brave","calm","proud","fresh","sharp","smooth","heavy","empty","quiet","early","final","future","common","simple","modern","ancient","future","narrow","broad"];
 
+  // 점수의 뜻: "최근에 본 단어 K개만 완벽히 기억하고 나머지는 NEW라고 답하는 사람"을 이 규칙 그대로 K마다 2만 판 돌린 가운데 점수 [K, 점수]
+  var REF = [[0, 6], [1, 10], [3, 15], [5, 20], [7, 25], [10, 31], [15, 42], [20, 53], [25, 65], [30, 77], [40, 105], [50, 133], [60, 161], [80, 217], [100, 272], [150, 407]];
+  var GRADES = [0, 6, 15, 31, 53, 105, 217];  // 이름이 바뀌는 점수 = 위 표의 K 0·3·10·20·40·80
+
   var stage = document.getElementById('stage');
-  var wordEl = document.getElementById('word');
-  var livesEl = document.getElementById('lives');
-  var flashEl = document.getElementById('flash');
-  var choicesEl = document.getElementById('choices');
-  var scoreEl = document.getElementById('scoreline');
-  var progressEl = document.getElementById('progress');
   var yourBestEl = document.getElementById('yourBest');
-
-  var HEART = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-heart"/></svg>';
   var state = 'idle';   // idle | playing | over
-  var pool = [];        // words not yet introduced
-  var seenList = [];     // words the player has been shown (for weighted pick)
-  var seen = new Set();
-  var current = '';
-  var currentIsNew = true;
-  var lives = 3;
-  var score = 0;
+  var pool = [], seenList = [], seen = new Set();
+  var current = '', currentIsNew = true, lives = 3, score = 0;
+  var log = [];         // 이번 판: {w, isNew, ok, prev}. prev = 그 단어가 바로 전에 나온 순서(없으면 -1)
+  var lastAt = {};      // 단어 -> 마지막으로 나온 순서
+  var last = null;      // 끝난 판(결과 화면을 다시 그릴 때)
+  var demoT = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  var icon = function (n, c) { return '<svg class="ico ' + (c || '') + '" aria-hidden="true"><use href="/shared/icons.svg#i-' + n + '"/></svg>'; };
 
-  function t(key) {
+  // 아이콘 묶음의 하트는 테두리만 있어서 남은 생명을 꽉 채우려고 같은 모양을 직접 쓴다
+  var heart = function (c) { return '<svg class="' + c + '" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>'; };
+
+  function t(key, o) {
     var lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current) || 'en';
     var dict = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang]) || window.SF_PAGE_I18N.en;
-    return dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    var s = dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    return o ? s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }) : s;
   }
-
-  function renderLives() {
-    livesEl.innerHTML = lives > 0 ? new Array(lives + 1).join(HEART + ' ').trim() : '';
-  }
-
-  function renderScore() {
-    scoreEl.textContent = state === 'playing' ? t('score_tpl').replace('{n}', score) : '';
-  }
-
+  function readBest() { try { return parseInt(localStorage.getItem('verbmem-best'), 10) || 0; } catch (e) { return 0; } }
   function showBest() {
-    try {
-      var b = localStorage.getItem('verbmem-best');
-      if (b) {
-        yourBestEl.hidden = false;
-        yourBestEl.textContent = t('your_best_tpl').replace('{n}', b);
+    var b = readBest();
+    yourBestEl.hidden = !b || state === 'over';
+    yourBestEl.textContent = t('your_best_tpl', { n: b });
+  }
+
+  // ── 기억의 실: 답한 순서대로 점을 찍고, 다시 나온 단어를 알아보면 처음 자리와 실로 잇는다. 놓치면 끊어진 붉은 실, 헷갈리면 X ──
+  function drawThread(c, w, h, lg, o) {
+    o = o || {};
+    var css = getComputedStyle(document.documentElement), col = function (n) { return css.getPropertyValue(n).trim(); };
+    var ink = col('--camp-ink'), brick = col('--camp-brick'), kraft = col('--camp-kraft'), must = col('--camp-mustard');
+    var n = Math.max(lg.length - 1, o.min || 1), pad = 18, base = h - 22, top = o.top || 24;
+    var X = function (i) { return pad + i * (w - 2 * pad) / n; };
+    var far = 1; lg.forEach(function (e, i) { if (e.prev >= 0) far = Math.max(far, i - e.prev); });
+    function arc(a, b) {
+      var rx = (X(b) - X(a)) / 2, ry = Math.max(8, (base - top) * Math.sqrt((b - a) / far));
+      c.beginPath(); c.ellipse(X(a) + rx, base, rx, ry, 0, Math.PI, 0); c.stroke(); return ry;
+    }
+    c.lineCap = 'round';
+    c.strokeStyle = kraft; c.lineWidth = 1.5; c.beginPath(); c.moveTo(pad, base); c.lineTo(w - pad, base); c.stroke();
+    var best = longest(lg);
+    lg.forEach(function (e, i) { if (e.prev >= 0 && e.ok && i !== best) { c.strokeStyle = kraft; c.lineWidth = 1.5; arc(e.prev, i); } });
+    if (best >= 0) {
+      c.strokeStyle = ink; c.lineWidth = 6; arc(lg[best].prev, best); c.strokeStyle = must; c.lineWidth = 3;
+      var ry = arc(lg[best].prev, best), mid = (X(lg[best].prev) + X(best)) / 2;
+      if (o.label) {
+        c.font = '16px ' + col('--font-d'); c.textAlign = 'center';
+        var tw = c.measureText(lg[best].w).width / 2 + 4; mid = Math.min(w - tw, Math.max(tw, mid));
+        c.fillStyle = ink; c.fillText(lg[best].w, mid, base - ry - 7);
       }
-    } catch (e) { /* localStorage unavailable */ }
+    }
+    var r = Math.max(1.5, Math.min(4, (w - 2 * pad) / n / 3)), k = 0;
+    lg.forEach(function (e, i) { if (e.ok) { c.fillStyle = ink; c.beginPath(); c.arc(X(i), base, r, 0, 7); c.fill(); } });
+    lg.forEach(function (e, i) {
+      if (e.ok) return;
+      k++; c.strokeStyle = brick;
+      if (e.prev >= 0) { c.lineWidth = 3; c.setLineDash([6, 6]); arc(e.prev, i); c.setLineDash([]); }
+      c.lineWidth = 3.5; c.beginPath(); c.moveTo(X(i) - 6, base - 6); c.lineTo(X(i) + 6, base + 6); c.moveTo(X(i) + 6, base - 6); c.lineTo(X(i) - 6, base + 6); c.stroke();
+      if (o.label) { c.font = '14px ' + col('--font-d'); c.textAlign = 'center'; c.fillStyle = brick; c.fillText(k, X(i), base + 20); }
+    });
+  }
+  function longest(lg) {
+    var b = -1; lg.forEach(function (e, i) { if (e.prev >= 0 && e.ok && (b < 0 || i - e.prev > b - lg[b].prev)) b = i; }); return b;
+  }
+  function paint(lg, o) {
+    var cv = $('thread'); if (!cv) return;
+    var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = w * d; cv.height = h * d;
+    var c = cv.getContext('2d'); c.scale(d, d); drawThread(c, w, h, lg, o);
+  }
+
+  // ── 화면 ──
+  function frame(isDemo) {
+    var el = isDemo ? 'span' : 'button type="button"', end = isDemo ? 'span' : 'button';
+    stage.className = 'stage';
+    stage.innerHTML =
+      '<div class="vm-top"><div class="lives" id="lives" role="img"></div><span id="memo"></span><span id="scoreline"></span></div>' +
+      '<div class="vm-card" id="card"><div class="stage-word" id="word"' + (isDemo ? ' aria-hidden="true"' : ' aria-live="polite"') + '></div><div class="stage-flash" id="flash"' + (isDemo ? ' aria-hidden="true"' : '') + '></div></div>' +
+      '<div class="choices" id="choices"' + (isDemo ? ' aria-hidden="true"' : '') + '><' + el + ' class="choice-btn" id="btnNew">' + t('btn_new') + '<small>' + t('btn_new_sub') + '</small></' + end + '>' +
+      '<' + el + ' class="choice-btn" id="btnSeen">' + t('btn_seen') + '<small>' + t('btn_seen_sub') + '</small></' + end + '></div>' +
+      (isDemo ? '<button class="btn btn-primary vm-start" id="btnStart" type="button">' + t('btn_start') + '</button>' : '') +
+      '<canvas class="vm-thread" id="thread" role="img" aria-label="' + t('thread_alt') + '"></canvas>';
+    if (!isDemo) {
+      $('btnNew').addEventListener('click', function () { answer(true); });
+      $('btnSeen').addEventListener('click', function () { answer(false); });
+    }
+  }
+  function renderTop(lost) {
+    var h = '';
+    for (var i = 0; i < 3; i++) h += heart(i < lives ? '' : 'lost' + (lost && i === lives ? ' now' : ''));
+    $('lives').innerHTML = h;
+    $('lives').setAttribute('aria-label', t('lives_alt', { n: lives }));
+    $('scoreline').innerHTML = t('score_tpl', { n: '<b>' + score + '</b>' });
+    $('memo').innerHTML = t('memo_tpl', { n: '<b>' + seenList.length + '</b>' });
+  }
+  function flash(e, i) {
+    var gap = i - e.prev, card = $('card');
+    card.className = 'vm-card ' + (e.ok ? 'ok' : 'bad');
+    void card.offsetWidth;  // 같은 모양이 이어져도 움직임을 처음부터 다시
+    card.classList.add('go');
+    $('flash').className = 'stage-flash ' + (e.ok ? 'ok' : 'bad');
+    $('flash').innerHTML = icon(e.ok ? 'check' : 'x') + '<span>' + t(e.ok ? (e.isNew ? 'ok_new' : 'ok_seen') : (e.isNew ? 'bad_new' : 'bad_seen'), { w: e.w, g: gap }) + '</span>';
+  }
+
+  // 첫 화면: 진짜 판과 같은 칸에서 네 단어를 3초쯤 시범으로 보여 준다
+  var DEMO = [{ w: 'river', isNew: true, ok: true, prev: -1 }, { w: 'cloud', isNew: true, ok: true, prev: -1 }, { w: 'stone', isNew: true, ok: true, prev: -1 }, { w: 'river', isNew: false, ok: true, prev: 0 }];
+  function idle() {
+    state = 'idle'; frame(true); lives = 3;
+    $('btnStart').addEventListener('click', start);
+    $('lives').innerHTML = heart('') + heart('') + heart('');
+    $('lives').setAttribute('aria-label', t('lives_alt', { n: 3 }));
+    $('memo').textContent = t('demo_label');
+    clearTimeout(demoT);
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches, i = still ? 3 : 0;
+    (function step() {
+      if (state !== 'idle') return;
+      var e = DEMO[i];
+      $('word').textContent = e.w; $('card').className = 'vm-card go'; $('flash').textContent = '';
+      $('btnNew').classList.remove('press'); $('btnSeen').classList.remove('press');
+      paint(DEMO.slice(0, i), { min: 4, top: 14 });
+      demoT = setTimeout(function () {
+        if (state !== 'idle') return;
+        $(e.isNew ? 'btnNew' : 'btnSeen').classList.add('press');
+        flash(e, i); paint(DEMO.slice(0, i + 1), { min: 4, top: 14 });
+        if (still) return;
+        demoT = setTimeout(function () { i = (i + 1) % DEMO.length; step(); }, i === 3 ? 1800 : 550);
+      }, still ? 0 : 450);
+    })();
   }
 
   // ponytail: repeat probability ramps 0.30 -> 0.60 over the first ~40 seen words.
@@ -404,104 +539,143 @@ window.SF_PAGE_I18N = {
       current = pool.splice(i, 1)[0];
       currentIsNew = true;
     }
-    wordEl.textContent = current;
+    $('word').textContent = current;
   }
 
   function answer(saidNew) {
     if (state !== 'playing') return;
-    if (window.SFX) SFX.play('pick');
     var correct = saidNew ? currentIsNew : !currentIsNew;
-    if (correct) {
-      score++;
-      flashEl.textContent = t('flash_correct');
-      flashEl.className = 'stage-flash ok';
-    } else {
-      lives--;
-      flashEl.textContent = t('flash_wrong');
-      flashEl.className = 'stage-flash bad';
-      renderLives();
-    }
+    if (window.SFX) SFX.play(correct ? 'pick' : 'next');  // 오답 소리는 next(agents/sfx-artist.md §3)
+    var e = { w: current, isNew: currentIsNew, ok: correct, prev: currentIsNew ? -1 : lastAt[current] };
+    lastAt[current] = log.length; log.push(e);
+    if (correct) score++; else lives--;
     // A shown word is always "seen" from here on.
     if (currentIsNew && !seen.has(current)) { seen.add(current); seenList.push(current); }
-    renderScore();
     if (lives <= 0) { gameOver(); return; }
+    renderTop(!correct);
+    flash(e, log.length - 1);
+    paint(log, { min: 12, top: 10 });
     nextWord();
   }
 
-  function buildChoices() {
-    choicesEl.innerHTML =
-      '<button class="choice-btn" id="btnNew" type="button">' + t('btn_new') +
-        '<small>' + t('btn_new_sub') + '</small></button>' +
-      '<button class="choice-btn" id="btnSeen" type="button">' + t('btn_seen') +
-        '<small>' + t('btn_seen_sub') + '</small></button>';
-    document.getElementById('btnNew').addEventListener('click', function () { answer(true); });
-    document.getElementById('btnSeen').addEventListener('click', function () { answer(false); });
-  }
-
   function start() {
+    clearTimeout(demoT);
     pool = Array.from(new Set(WORDS)); // dedupe any repeats in the source list
-    seenList = [];
-    seen = new Set();
+    seenList = []; seen = new Set(); log = []; lastAt = {};
     lives = 3;
     score = 0;
     rank.hide(); rank.start();
     state = 'playing';
-    stage.className = 'stage';
-    renderLives();
-    renderScore();
-    buildChoices();
-    flashEl.textContent = '';
-    flashEl.className = 'stage-flash';
+    frame(false);
+    renderTop(false);
+    $('card').classList.add('go');
+    paint(log, { min: 12, top: 10 });
+    showBest();
     nextWord();
+    if (stage.getBoundingClientRect().top < 0 || scrollY > 80) window.scrollTo(0, 0);
   }
 
   function gameOver() {
     if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
     state = 'over';
-    var final = score;
-    if (final >= 1) rank.show(final);
-    var newBest = false;
-    try {
-      var prev = parseInt(localStorage.getItem('verbmem-best'), 10);
-      if (final > 0 && (!prev || final > prev)) { localStorage.setItem('verbmem-best', String(final)); newBest = true; }
-    } catch (e) { /* ignore */ }
-
-    wordEl.textContent = '';
-    livesEl.textContent = '';
-    flashEl.textContent = '';
-    flashEl.className = 'stage-flash';
-    scoreEl.textContent = '';
-    choicesEl.innerHTML =
-      '<div class="result-panel">' +
-        '<div class="result-avg">' + final + ' <span>' + t('result_label') + '</span></div>' +
-        (newBest ? '<div class="result-band">' + t('new_best') + ' <svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg></div>' : '') +
-        '<div class="result-context">' + t('result_context') + '</div>' +
-        '<button class="btn" id="btnRetry" type="button">' + t('btn_retry') + '</button> ' +
-        '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
-        '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
-      '</div>';
-    document.getElementById('btnRetry').addEventListener('click', start);
-    document.getElementById('shareBtn').addEventListener('click', function () { SFShare(t('share_line').replace('{n}', final), t('share_name'), document.getElementById('shareNote')); });
-    showBest();
+    var final = score, prev = readBest();
+    if (final >= 1) {
+      // rank.show는 0.7초 뒤 랭킹 창을 스스로 띄워 결과를 덮는다. 부르는 동안만 창 여는 손잡이를 감추고, 창은 결과의 버튼으로 연다
+      var sh = window.SFSheet; window.SFSheet = null; rank.show(final); window.SFSheet = sh;
+    }
+    try { if (final > 0 && (!prev || final > prev)) localStorage.setItem('verbmem-best', String(final)); } catch (e) { /* ignore */ }
+    last = { score: final, prev: prev, log: log.slice() };
+    renderResult();
+    window.scrollTo(0, 0);
   }
 
-  document.getElementById('btnStart').addEventListener('click', start);
+  function gradeOf(n) { var g = 0; GRADES.forEach(function (v, i) { if (n >= v) g = i; }); return g; }
+  function spanOf(n) {  // 점수 -> "최근 K단어"(표 사이는 곧은 선으로 잇는다)
+    for (var i = 1; i < REF.length; i++) if (n < REF[i][1]) {
+      var a = REF[i - 1], b = REF[i]; return Math.round(a[0] + (b[0] - a[0]) * (n - a[1]) / (b[1] - a[1]));
+    }
+    return 150;
+  }
+  function meaning(n) { return n < 6 ? t('mean_low') : n < 10 ? t('mean_zero') : n >= 407 ? t('mean_top') : t('mean_tpl', { k: spanOf(n) }); }
+
+  function renderResult() {
+    var n = last.score, g = gradeOf(n), b = longest(last.log), k = 0, rows = '';
+    last.log.forEach(function (e, i) {
+      if (e.ok) return;
+      k++;
+      rows += '<li><i>' + k + '</i><span><b>' + e.w + '</b><em>' + t(e.isNew ? 'tag_mix' : 'tag_miss') + '</em><br>' +
+        t(e.isNew ? 'row_mix' : 'row_miss', { a: e.prev + 1, b: i + 1, g: i - e.prev }) + '</span></li>';
+    });
+    var goal = (n > last.prev ? (last.prev ? t('best_new', { p: last.prev, d: n - last.prev }) : t('best_first')) : last.prev ? t('best_old', { p: last.prev, d: last.prev - n + 1 }) : t('zero_first')) +
+      (g < GRADES.length - 1 ? ' · ' + t('goal_tpl', { g: t('grade_' + (g + 1)), d: GRADES[g + 1] - n }) : '');
+    stage.className = 'stage over';
+    stage.innerHTML =
+      '<div class="res-name">' + t('grade_' + g) + '</div>' +
+      '<div class="res-score">' + n + '<small>' + t('result_label') + '</small></div>' +
+      '<canvas class="vm-thread" id="thread" role="img" aria-label="' + t('thread_alt') + '"></canvas>' +
+      '<p class="res-line">' + (b >= 0 ? t('long_tpl', { w: '<b>' + last.log[b].w + '</b>', g: b - last.log[b].prev }) + ' ' : '') + meaning(n) + '</p>' +
+      '<ol class="miss-list">' + rows + '</ol>' +
+      '<p class="res-goal">' + goal + '</p>' +
+      '<div class="res-btns' + (n >= 1 ? '' : ' two') + '"><button class="btn btn-primary" id="btnRetry" type="button">' + t('btn_retry') + '</button>' +
+        '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
+        '<button class="btn" id="saveBtn" type="button">' + t('save_btn') + '</button>' +
+        (n >= 1 ? '<button class="btn" id="rankBtn" type="button">' + t('rank_btn') + '</button>' : '') + '</div>' +
+      '<p class="share-note" id="shareNote" aria-live="polite"></p>';
+    showBest();
+    paint(last.log, { label: true });
+    $('btnRetry').addEventListener('click', start);
+    $('shareBtn').addEventListener('click', function () {
+      SFShare(t(b >= 0 ? 'share_line' : 'share_line0', { n: n, g: t('grade_' + g), w: b >= 0 ? last.log[b].w : '', x: b >= 0 ? b - last.log[b].prev : 0 }), t('share_name'), $('shareNote'));
+    });
+    $('saveBtn').addEventListener('click', saveImage);
+    if ($('rankBtn')) $('rankBtn').addEventListener('click', function () { if (window.SFSheet) SFSheet.open('rankSheet'); });
+  }
+
+  // 결과 그림 저장: 화면과 같은 그림에 이름·점수·한 줄을 얹은 1080x1080 PNG
+  function saveImage() {
+    var n = last.score, g = gradeOf(n), b = longest(last.log), miss = last.log.filter(function (e) { return !e.ok; });
+    var cv = document.createElement('canvas'), c = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+    var col = function (k) { return css.getPropertyValue(k).trim(); }, W = 360;
+    cv.width = cv.height = 1080; c.scale(3, 3);
+    c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, W);
+    c.strokeStyle = c.fillStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(8, 8, W - 16, W - 16);
+    function line(s, size, y, f) {
+      c.textAlign = 'center';
+      do { c.font = size + 'px ' + col(f || '--font-d'); size--; } while (c.measureText(s).width > W - 44 && size > 9);
+      c.fillText(s, W / 2, y);
+    }
+    line(t('share_name'), 15, 36); line(t('grade_' + g), 28, 70); line(n + ' ' + t('result_label'), 34, 108);
+    c.save(); c.translate(16, 116); drawThread(c, W - 32, 140, last.log, { label: true }); c.restore();
+    c.fillStyle = col('--camp-ink');
+    if (b >= 0) line(t('long_tpl', { w: last.log[b].w, g: b - last.log[b].prev }), 14, 280, '--font');
+    line(t('img_miss', { w: miss.map(function (e) { return e.w; }).join(', ') }), 14, 302, '--font');
+    line('tools.stackfreeks.com/test/verbal-memory', 12, 336, '--font');
+    cv.toBlob(function (bl) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'verbal-memory-' + n + '.png'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      $('shareNote').textContent = t('save_done');
+    });
+  }
 
   document.addEventListener('keydown', function (e) {
-    if (state !== 'playing') return;
+    if (state !== 'playing' || document.querySelector('dialog[open]')) return;
     if (e.key === 'ArrowLeft' || e.key === 'k' || e.key === 'K') { e.preventDefault(); answer(true); }
     else if (e.key === 'ArrowRight' || e.key === 'l' || e.key === 'L') { e.preventDefault(); answer(false); }
   });
 
+  function redraw() { if (state === 'playing') paint(log, { min: 12, top: 10 }); else if (state === 'over') paint(last.log, { label: true }); }
+  window.addEventListener('resize', redraw);
+  if (document.fonts) document.fonts.ready.then(redraw);
+
   // Re-render language-dependent text on toggle
   document.addEventListener('sfLangChanged', function () {
-    if (state === 'idle') { wordEl.textContent = t('idle_word'); }
-    else if (state === 'playing') { buildChoices(); renderScore(); }
+    if (state === 'idle') idle();
+    else if (state === 'over') renderResult();
     showBest();
   });
 
   // init
-  wordEl.textContent = t('idle_word');
+  idle();
   showBest();
 })();
 
