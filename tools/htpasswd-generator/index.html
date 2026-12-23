@@ -33,285 +33,72 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
-    /* .htpasswd Generator — tool-specific only; the shell lives in /shared/sf.css */
+    /* Htpasswd Generator — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    /* ── Main tool area ── */
-
-    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
-    .tool .card {
-      display: block;
-      height: auto;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
+    [hidden] { display: none !important; }
+    .panel { margin-bottom: 16px; padding: 14px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .panel h2 { margin-bottom: 4px; font-size: var(--fs-l); }
+    .panel h3 { margin: 14px 0 4px; font-size: var(--fs-s); }
+    .panel p, .say { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .lab { display: block; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-s); line-height: 1.35; }
+    .panel :is(input[type="text"], input[type="password"], input[type="date"], select, textarea) { width: 100%; }
+    .panel .err { margin-top: 4px; color: var(--danger); font-size: var(--fs-s); line-height: 1.4; }
+    [aria-invalid="true"] { border-color: var(--danger) !important; }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px 12px; margin-top: 10px; align-items: start; }
+    .fields .say { margin-top: 4px; }
+    .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .facts { display: grid; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+    .facts li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; color: var(--text-1); font-size: var(--fs-s); line-height: 1.5; }
+    .facts .ico { width: 18px; height: 18px; margin-top: 2px; color: var(--accent-text); }
+    .code { margin-top: 12px; }
+    .code .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .code h3 { margin: 0; }
+    .code pre { margin: 0; padding: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .plain { flex: none; padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .list { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+    .list th { padding: 4px 8px 4px 0; color: var(--text-2); font-weight: 600; text-align: left; }
+    .list td { padding: 7px 8px 7px 0; border-top: 1px solid var(--border); }
+    .list :is(td, th):last-child { padding-right: 0; text-align: right; }
+    #cp { width: 100%; margin-top: 10px; }
+    .panel .eg-row { margin: 12px 0 0; }
+    @media (max-width: 600px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 14px; padding-bottom: 14px; }
     }
 
-    /* ── Form elements ── */
-    .form-group { margin-bottom: 16px; }
-    
-    input[type="text"],
-    input[type="password"] {
-      width: 100%;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text-1);
-      padding: 9px 12px;
-      font-size: 13px;
-      font-family: var(--font);
-      outline: none;
-      transition: border-color 0.15s;
-    }
-    input[type="text"]:focus,
-    input[type="password"]:focus { border-color: var(--border-2); }
-
-    .pw-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-    .pw-wrapper input {
-      padding-right: 44px;
-    }
-    .pw-toggle {
-      position: absolute;
-      right: 10px;
-      background: none;
-      border: none;
-      color: var(--text-3);
-      cursor: pointer;
-      font-size: 13px;
-      padding: 4px;
-      line-height: 1;
-      transition: color 0.15s;
-    }
-    .pw-toggle:hover { color: var(--text-2); }
-
-    /* ── Hash format radio pills ── */
-    .format-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .format-option {
-      display: block;
-      cursor: pointer;
-    }
-    .format-option input[type="radio"] { display: none; }
-    .format-pill {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 10px 12px;
-      transition: border-color 0.15s, background 0.15s;
-    }
-    .format-option input:checked + .format-pill {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-    .format-pill-name {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-1);
-    }
-    .format-pill-desc {
-      font-size: 12px;
-      color: var(--text-3);
-    }
-    .format-option input:checked + .format-pill .format-pill-name { color: var(--accent-text); }
-    .badge-recommended {
-      display: inline-block;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--success-fg);
-      background: var(--success);
-      border-radius: 20px;
-      padding: 1px 7px;
-      margin-left: 6px;
-      vertical-align: middle;
-    }
-    .badge-warning {
-      display: inline-block;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--warning);
-      background: var(--warning-bg);
-      border-radius: 20px;
-      padding: 1px 7px;
-      margin-left: 6px;
-      vertical-align: middle;
-    }
-
-    /* ── Spinner ── */
-    .spinner {
-      width: 14px;
-      height: 14px;
-      border: 2px solid var(--border);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.6s linear infinite;
-      flex-shrink: 0;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    /* ── Output area ── */
-    .output-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-    .output-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-    }
-    .output-label {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-3);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-    .copy-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text-3);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 3px 10px;
-      cursor: pointer;
-      font-family: var(--font);
-      transition: border-color 0.15s, color 0.15s;
-    }
-    .copy-btn:hover { border-color: var(--border-2); color: var(--text-2); }
-    .copy-btn.copied { color: var(--success-fg); border-color: var(--success); }
-
-    .output-body {
-      padding: 16px;
-      min-height: 80px;
-    }
-    .output-code {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text-1);
-      white-space: pre-wrap;
-      word-break: break-all;
-      line-height: 1.8;
-    }
-    .output-empty {
-      font-size: 13px;
-      color: var(--text-3);
-      font-style: italic;
-    }
-
-    /* ── Plain text warning banner ── */
-    .plain-warning {
-      display: none;
-      background: var(--danger-bg);
-      border: 1px solid var(--danger);
-      border-radius: var(--radius);
-      padding: 10px 14px;
-      font-size: 12px;
-      color: var(--danger);
-      margin-bottom: 16px;
-    }
-    .plain-warning.visible { display: flex; align-items: flex-start; gap: 8px; }
-
-    /* ── Append-mode info ── */
-    .info-box {
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-soft);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      font-size: 12px;
-      color: var(--text-2);
-      line-height: 1.7;
-      margin-top: 16px;
-    }
-    .info-box strong { color: var(--text-1); font-weight: 500; }
-
-    /* ── Add-another user row ── */
-    .add-user-row {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 16px;
-    }
-
-    /* ── Layout: two columns on desktop ── */
-    .tool-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-      align-items: start;
-    }
-    @media (max-width: 720px) {
-      .tool-grid { grid-template-columns: 1fr; }
-      .format-grid { grid-template-columns: 1fr 1fr; }
-    }
-    @media (max-width: 440px) {
-      .format-grid { grid-template-columns: 1fr; }
-    }
-
-    /* ── Entry list items in output ── */
-    .output-entry {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text-1);
-      padding: 4px 0;
-      border-bottom: 1px solid var(--border);
-      word-break: break-all;
-    }
-    .output-entry:last-child { border-bottom: none; padding-bottom: 0; }
-    .entry-count {
-      font-size: 12px;
-      color: var(--text-3);
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
-    /* additional user rows */
-    .user-rows { display: flex; flex-direction: column; gap: 16px; }
-    .user-row-block {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      position: relative;
-    }
-    .remove-user-btn {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      background: none;
-      border: none;
-      color: var(--text-3);
-      font-size: 16px;
-      cursor: pointer;
-      line-height: 1;
-      padding: 2px 6px;
-      transition: color 0.15s;
-    }
-    .remove-user-btn:hover { color: var(--danger); }
-    .user-row-block .form-group:last-child { margin-bottom: 0; }
-  
-    
+    #big { display: block; font-family: var(--font-d); font-weight: 400; font-size: 27px; line-height: 1.15; }
+    #why.weak { color: var(--danger); font-weight: 600; }
+    #out { min-height: 66px; margin: 8px 0 0; padding: 8px 10px; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; word-break: break-all; }
+    #out div + div { margin-top: 6px; }
+    #out span, .legend i { border-bottom: 3px solid transparent; }
+    .s-name { border-color: var(--text-1) !important; font-weight: 700; }
+    .s-kind { border-color: var(--accent-strong) !important; }
+    .s-cost { border-color: var(--water) !important; }
+    .s-salt { border-color: var(--success-fg) !important; }
+    .s-hash { border-color: var(--border-2) !important; }
+    .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 5px 0 8px; font-size: 12px; color: var(--text-2); }
+    .legend i { font-style: normal; }
+    .pair { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 10px; align-items: start; }
+    .pair .err { grid-column: 1 / -1; margin: 0; }
+    /* System fonts only: a web font would fetch a file for each new kind of letter typed */
+    #u0, #p0, #more input, #check input { font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 16px; }
+    #more { display: grid; gap: 14px; margin-top: 10px; }
+    #more .pair { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) 44px; }
+    #more .plain { display: grid; place-items: center; width: 44px; height: 44px; margin-top: 23px; padding: 0; }
+    .code pre { font-family: ui-monospace, Consolas, Menlo, monospace !important; }
+    @media (max-width: 600px) { #more .pair { grid-template-columns: minmax(0, 1fr) 44px; } #more .pair > div:nth-child(2) { grid-row: 2; grid-column: 1 / -1; } #more { gap: 20px; } }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    #verdict { margin-top: 10px; color: var(--text-1); font-weight: 600; }
+    @media (min-width: 760px) { #big { font-size: 36px; } #out { min-height: 0; font-size: 15px; } #cp { width: auto; } }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Htpasswd Generator","description":"Htpasswd generator for Apache and Nginx basic auth. Create bcrypt, MD5, SHA1 or plain .htpasswd entries. Client-side, free.","url":"https://tools.stackfreeks.com/tools/htpasswd-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is an .htpasswd file?","acceptedAnswer":{"@type":"Answer","text":"An .htpasswd file is a flat text file that stores username and hashed password pairs, one per line. Apache and Nginx use it to enforce HTTP Basic Authentication — prompting visitors for a username and password before serving protected content."}},{"@type":"Question","name":"Which hash format should I use?","acceptedAnswer":{"@type":"Answer","text":"bcrypt is the best choice for new setups. It's slow by design (making brute-force attacks impractical) and works in Apache 2.4+ and in Nginx on current Linux releases. MD5-APR ( $apr1$ ) is widely supported but weaker. SHA1 is legacy and should be avoided on new deployments. Plain text is never acceptable in production."}},{"@type":"Question","name":"Is bcrypt safe for .htpasswd?","acceptedAnswer":{"@type":"Answer","text":"Yes. bcrypt at cost factor 10 requires roughly 100ms per hash check, making automated credential-stuffing attacks extremely slow. Apache 2.4+ supports bcrypt natively via AuthType Basic + AuthUserFile . Nginx checks bcrypt through the system's crypt() function, so it works on current Linux releases such as Debian 11+, Ubuntu 20.04+ and Alpine."}},{"@type":"Question","name":"How do I use .htpasswd with Nginx?","acceptedAnswer":{"@type":"Answer","text":"Add these directives to your Nginx server or location block: auth_basic \"Protected Area\"; auth_basic_user_file /etc/nginx/.htpasswd; Nginx reads MD5-APR and SHA1 itself. Nginx checks bcrypt through the system's crypt() function, so it works on current Linux releases such as Debian 11+, Ubuntu 20.04+ and Alpine."}},{"@type":"Question","name":"Is my password sent to a server?","acceptedAnswer":{"@type":"Answer","text":"No. This tool runs entirely in your browser. All hashing is performed client-side using JavaScript — bcrypt via the bcryptjs library, SHA1 via the Web Crypto API, and MD5-APR via a self-contained pure-JS implementation. No data is transmitted anywhere."}}]}
+  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is an .htpasswd file?", "acceptedAnswer": {"@type": "Answer", "text": "A text file with one person per line: the username, a colon, and a hashed password. Nginx and Apache read it when they ask a visitor to log in with the small browser window (HTTP Basic auth). Keep it outside the folder your website is served from."}}, {"@type": "Question", "name": "Which hash format should I use?", "acceptedAnswer": {"@type": "Answer", "text": "bcrypt. It is slow on purpose, so a stolen file is hard to guess through. Use MD5 apr1 only when an old server cannot read bcrypt. SHA-1 has no salt and is very fast to guess. Plain text gives the password to anyone who sees the file."}}, {"@type": "Question", "name": "Is bcrypt safe for .htpasswd?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, with a good password. The cost sets how slow each guess is. The server repeats that work on every request, because browsers send the password each time, so a very high cost makes pages slow. 10 is our default. bcrypt reads only the first 72 bytes of a password."}}, {"@type": "Question", "name": "How do I use .htpasswd with Nginx?", "acceptedAnswer": {"@type": "Answer", "text": "Put these two lines inside the server or location block you want to protect: auth_basic \"Private\"; auth_basic_user_file /etc/nginx/.htpasswd; Then run sudo nginx -t && sudo systemctl reload nginx. Later changes to the password file work without a reload."}}, {"@type": "Question", "name": "Is my password sent to a server?", "acceptedAnswer": {"@type": "Answer", "text": "No. The lines are made in your browser. The page loads the bcryptjs library from a public CDN when it opens, with a checksum so a changed file is refused, and nothing you type goes out. You can check this in the Network tab of your browser."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -341,11 +128,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>.htpasswd Generator</h1>
-        <p>Generate .htpasswd entries for Apache and Nginx basic auth — bcrypt, MD5-APR, SHA1. Client-side only, your password never leaves the browser.</p>
+        <p>Make login lines for Nginx or Apache. Nothing you type leaves this page.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">.htpasswd 생성기</div>
-        <p>Apache·Nginx 기본 인증용 .htpasswd 항목 생성 — bcrypt, MD5-APR, SHA1. 브라우저에서만 처리되며 비밀번호는 서버로 전송되지 않습니다.</p>
+        <p>Nginx나 Apache에 넣을 로그인 줄을 만들어요. 입력한 내용은 밖으로 나가지 않아요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -356,131 +143,63 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-    <div class="container">
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="panel" id="answer">
+      <strong id="big" aria-live="polite">-</strong>
+      <p id="why"></p>
+      <div id="out" tabindex="0" role="region" data-i18n-aria="a_out" aria-label="Lines for the .htpasswd file"></div>
+      <div class="legend" id="legend"></div>
+      <div class="pair">
+        <div><label class="lab" for="u0" data-i18n="l_name">Username</label><input type="text" id="u0" value="admin" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e0"></div>
+        <div><label class="lab" for="p0" data-i18n="l_pw">Password</label><input type="text" id="p0" value="" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e0"></div>
+        <p class="err" id="e0" role="alert" hidden></p>
+      </div>
+      <button type="button" class="btn btn-primary" id="cp" data-i18n="cp">Copy for .htpasswd</button>
+      <div class="eg-row" id="eg">
+        <span data-i18n="eg">Try:</span>
+        <button type="button" data-eg="one" aria-pressed="true" data-i18n="eg_one">One admin</button>
+        <button type="button" data-eg="team" data-i18n="eg_team">Three people</button>
+        <button type="button" data-eg="apache" data-i18n="eg_apache">Apache</button>
+        <button type="button" data-eg="old" data-i18n="eg_old">Very old server</button>
+      </div>
+      <p class="say" id="keep" style="margin-top:10px" data-i18n="s_keep">Save the password now. The line cannot be turned back into it. We made a random one for you, in this browser. Type your own if you like.</p>
+    </div>
 
-      <div class="tool-grid">
+    <div class="panel" id="opts">
+      <h2 data-i18n="h_opts">People and settings</h2>
+      <div id="more"></div>
+      <div class="acts"><button type="button" class="plain" id="add" data-i18n="add">Add a person</button><button type="button" class="plain" id="rand" data-i18n="rand">New random passwords</button><button type="button" class="plain" id="hide" aria-pressed="false" data-i18n="hide">Hide passwords</button></div>
+      <div class="fields">
+        <div><label class="lab" for="srv" data-i18n="l_srv">Server</label><select id="srv"><option value="nginx">Nginx</option><option value="apache">Apache</option></select></div>
+        <div><label class="lab" for="kind" data-i18n="l_kind">Method</label><select id="kind"><option value="bcrypt" data-i18n="k_bcrypt">bcrypt (strong, use this)</option><option value="apr1" data-i18n="k_apr1">MD5 apr1 (weak, old servers)</option><option value="sha1" data-i18n="k_sha1">SHA-1 (very weak)</option><option value="plain" data-i18n="k_plain">Plain text (no protection)</option></select><p class="err" id="e-kind" role="alert" hidden></p></div>
+        <div id="costBox"><label class="lab" for="cost" data-i18n="l_cost">bcrypt cost</label><select id="cost"><option>8</option><option>9</option><option selected>10</option><option>11</option><option>12</option><option>13</option></select><p class="say" id="s-cost"></p></div>
+        <div><label class="lab" for="path" data-i18n="l_path">Password file on the server</label><input type="text" id="path" value="/etc/nginx/.htpasswd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e-path"><p class="err" id="e-path" role="alert" hidden></p></div>
+      </div>
+      <ul class="facts" id="facts" style="margin-top:14px"></ul>
+    </div>
 
-        <!-- LEFT: Input form -->
-        <div class="card">
+    <div class="panel" id="serverSide">
+      <h2 data-i18n="h_put">Put it on the server</h2>
+      <div class="code"><div class="row"><h3 data-i18n="c_add">1. Add the lines, keeping what is there</h3><button type="button" class="plain" data-copy="addCmd" data-i18n="copy">Copy</button></div>
+        <p class="say" data-i18n="s_add">Paste into a terminal on the server. It stops if a name is already in the file, saves a backup first, and prints the command that undoes it. Only the hashed line is in it, not the password.</p>
+        <pre id="addCmd" tabindex="0" style="margin-top:6px"></pre></div>
+      <div class="code"><div class="row"><h3 id="c_conf"></h3><button type="button" class="plain" data-copy="conf" data-i18n="copy">Copy</button></div>
+        <pre id="conf" tabindex="0"></pre></div>
+      <div class="code"><div class="row"><h3 data-i18n="c_load">3. Check the config, then load it</h3><button type="button" class="plain" data-copy="load" data-i18n="copy">Copy</button></div>
+        <pre id="load" tabindex="0"></pre></div>
+      <div class="code"><div class="row"><h3 data-i18n="c_test">4. Try the login</h3><button type="button" class="plain" data-copy="test" data-i18n="copy">Copy</button></div>
+        <p class="say" data-i18n="s_test">Change the address to yours. curl asks for the password. 200 means it works, 401 means the name or password is wrong.</p>
+        <pre id="test" tabindex="0" style="margin-top:6px"></pre></div>
+    </div>
 
-          <!-- Plain-text warning (shown only when Plain is selected) -->
-          <div class="plain-warning" id="plainWarning">
-            <span><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg></span>
-            <span class="lang-en">Plain text passwords are extremely insecure. Anyone who can read your .htpasswd file will see passwords in clear text. Use bcrypt instead.</span>
-            <span class="lang-ko">평문 비밀번호는 매우 위험합니다. .htpasswd 파일을 읽을 수 있는 누구나 비밀번호를 볼 수 있습니다. bcrypt를 사용하세요.</span>
-          </div>
-
-          <!-- Hash format selector -->
-          <div class="form-group">
-            <label>
-              <span class="lang-en">Hash Format</span>
-              <span class="lang-ko">해시 형식</span>
-            </label>
-            <div class="format-grid" id="formatGrid">
-              <label class="format-option">
-                <input type="radio" name="hashFormat" value="bcrypt" checked onchange="onFormatChange()">
-                <div class="format-pill">
-                  <span class="format-pill-name">bcrypt <span class="badge-recommended" data-i18n="x_recommended">recommended</span></span>
-                  <span class="format-pill-desc" data-i18n="x_fmt_bcrypt_desc">$2y$… · most secure</span>
-                </div>
-              </label>
-              <label class="format-option">
-                <input type="radio" name="hashFormat" value="apr1" onchange="onFormatChange()">
-                <div class="format-pill">
-                  <span class="format-pill-name">MD5-APR</span>
-                  <span class="format-pill-desc" data-i18n="x_fmt_apr1_desc">$apr1$… · Apache compat</span>
-                </div>
-              </label>
-              <label class="format-option">
-                <input type="radio" name="hashFormat" value="sha1" onchange="onFormatChange()">
-                <div class="format-pill">
-                  <span class="format-pill-name">SHA1</span>
-                  <span class="format-pill-desc" data-i18n="x_fmt_sha1_desc">{SHA}… · legacy</span>
-                </div>
-              </label>
-              <label class="format-option">
-                <input type="radio" name="hashFormat" value="plain" onchange="onFormatChange()">
-                <div class="format-pill">
-                  <span class="format-pill-name">Plain <span class="badge-warning" data-i18n="x_insecure">insecure</span></span>
-                  <span class="format-pill-desc" data-i18n="x_no_hashing_avoid">no hashing — avoid</span>
-                </div>
-              </label>
-            </div>
-          </div>
-
-          <!-- Primary user -->
-          <div class="form-group">
-            <label for="username0">
-              <span class="lang-en">Username</span>
-              <span class="lang-ko">사용자명</span>
-            </label>
-            <input type="text" id="username0" placeholder="e.g. admin" data-i18n-placeholder="x_eg_admin" autocomplete="off" spellcheck="false" />
-          </div>
-          <div class="form-group">
-            <label for="password0">
-              <span class="lang-en">Password</span>
-              <span class="lang-ko">비밀번호</span>
-            </label>
-            <div class="pw-wrapper">
-              <input type="password" id="password0" placeholder="Enter password" autocomplete="new-password"  data-i18n-placeholder="x_enter_password"/>
-              <button class="pw-toggle" type="button" onclick="togglePw('password0', this)" title="Show / hide password" data-i18n-title="x_show_hide_password"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-eye"/></svg></button>
-            </div>
-          </div>
-
-          <!-- Additional user rows container -->
-          <div class="user-rows" id="extraUsers"></div>
-
-          <!-- Add another user -->
-          <div class="add-user-row">
-            <button class="btn btn-ghost" type="button" onclick="addUserRow()">
-              <span class="lang-en">+ Add another user</span>
-              <span class="lang-ko">+ 사용자 추가</span>
-            </button>
-          </div>
-
-          <!-- Generate button -->
-          <div style="margin-top:20px;">
-            <button class="btn btn-primary" id="generateBtn" onclick="generate()">
-              <span class="lang-en">Generate .htpasswd Entry</span>
-              <span class="lang-ko">.htpasswd 항목 생성</span>
-            </button>
-            <p id="formError" role="alert" style="margin:8px 0 0;font-size:14px;color:var(--danger)"></p>
-          </div>
-
-        </div>
-
-        <!-- RIGHT: Output -->
-        <div>
-          <div class="output-card">
-            <div class="output-header">
-              <span class="output-label" data-i18n="x_htpasswd_output">.htpasswd output</span>
-              <button class="copy-btn" id="copyBtn" onclick="copyOutput()">
-                <span class="lang-en">Copy</span>
-                <span class="lang-ko">복사</span>
-              </button>
-            </div>
-            <div class="output-body" id="outputBody">
-              <p class="output-empty" id="outputPlaceholder">
-                <span class="lang-en">Your generated entries will appear here.</span>
-                <span class="lang-ko">생성된 항목이 여기에 표시됩니다.</span>
-              </p>
-              <div id="outputEntries" style="display:none;"></div>
-            </div>
-          </div>
-
-          <!-- Append-mode info box -->
-          <div class="info-box">
-            <div class="lang-en">
-              <strong>Tip:</strong> You can append multiple entries to a single <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--text-1);">.htpasswd</code> file — one <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--text-1);">username:hash</code> per line. Use "Add another user" to generate multiple entries at once and copy them all together.
-            </div>
-            <div class="lang-ko">
-              <strong>팁:</strong> 하나의 <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--text-1);">.htpasswd</code> 파일에 여러 항목을 추가할 수 있습니다 — 한 줄에 <code style="font-family:var(--font-mono);font-size:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--text-1);">사용자명:해시</code> 형식으로 작성하세요. "사용자 추가"를 눌러 여러 항목을 한 번에 생성하고 복사할 수 있습니다.
-            </div>
-          </div>
-        </div>
-
-      </div><!-- /.tool-grid -->
+    <div class="panel" id="check">
+      <h2 data-i18n="h_check">Does this password match a line?</h2>
+      <p data-i18n="p_check">For a line you already have. Checked in this browser.</p>
+      <div class="fields">
+        <div><label class="lab" for="ckLine" data-i18n="l_line">Line from .htpasswd</label><input type="text" id="ckLine" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="admin:$2y$10$…"></div>
+        <div><label class="lab" for="ckPw" data-i18n="l_pw">Password</label><input type="text" id="ckPw" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+      </div>
+      <p id="verdict" aria-live="polite"></p>
     </div>
   </main>
 
@@ -502,23 +221,23 @@
   <!-- How to use -->
   <section class="guide">
     <div class="lang-en">
-      <h2 class="guide-title">How to use</h2>
+      <h2 class="guide-title">How to use this tool</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Choose a hash format</h3>
-          <p>Select bcrypt for maximum security. Use MD5-APR if your server only supports older Apache formats. SHA1 is legacy and not recommended for new setups.</p>
+          <h3>1. Name and password</h3>
+          <p>Type a username. Keep the random password or type your own.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Enter credentials</h3>
-          <p>Type a username and password. Add more users with the "Add another user" button — all entries will be generated at once.</p>
+          <h3>2. Pick your server</h3>
+          <p>Nginx or Apache. Leave the method on bcrypt unless your server is very old.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Generate &amp; copy</h3>
-          <p>Click "Generate" and copy the output. Each line is a ready-to-use .htpasswd entry in <code style="font-family:var(--font-mono);font-size:12px;">username:hash</code> format.</p>
+          <h3>3. Add it to the server</h3>
+          <p>Copy the first command. It keeps the people who are already in the file.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Deploy to your server</h3>
-          <p>Save the output to a file named <code style="font-family:var(--font-mono);font-size:12px;">.htpasswd</code> and reference it in your Apache or Nginx config. Keep this file outside the web root.</p>
+          <h3>4. Turn it on</h3>
+          <p>Add the config, check it, reload, and try the login.</p>
         </div>
       </div>
     </div>
@@ -526,71 +245,115 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 해시 형식 선택</h3>
-          <p>최고의 보안을 위해 bcrypt를 선택하세요. 구버전 Apache 형식만 지원하는 서버라면 MD5-APR을 사용하세요. SHA1은 레거시 형식으로 새 설정에는 권장하지 않습니다.</p>
+          <h3>1. 이름과 비밀번호</h3>
+          <p>사용자 이름을 넣고, 만들어 준 비밀번호를 쓰거나 직접 넣으세요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 자격증명 입력</h3>
-          <p>사용자명과 비밀번호를 입력하세요. "사용자 추가" 버튼으로 여러 사용자를 추가하면 한 번에 모든 항목을 생성할 수 있습니다.</p>
+          <h3>2. 서버 고르기</h3>
+          <p>Nginx나 Apache를 고르세요. 아주 오래된 서버가 아니면 bcrypt 그대로 두세요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 생성 및 복사</h3>
-          <p>생성 버튼을 클릭하고 결과를 복사하세요. 각 줄은 <code style="font-family:var(--font-mono);font-size:12px;">사용자명:해시</code> 형식의 .htpasswd 항목입니다.</p>
+          <h3>3. 서버에 넣기</h3>
+          <p>첫 명령을 복사하세요. 파일에 이미 있는 사람은 그대로 남아요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 서버에 배포</h3>
-          <p>출력 내용을 <code style="font-family:var(--font-mono);font-size:12px;">.htpasswd</code> 파일로 저장하고 Apache 또는 Nginx 설정에서 참조하세요. 이 파일은 웹 루트 외부에 보관하세요.</p>
+          <h3>4. 켜기</h3>
+          <p>설정을 넣고, 검사하고, 다시 읽게 한 뒤 로그인해 보세요.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- FAQ -->
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How the lines are made</h2>
+      <ul>
+        <li><b>bcrypt</b>: <code>$2y$</code>, the cost, 22 characters of salt, 31 of hash. Cost 10 means 2<sup>10</sup> rounds, and each step up doubles the work. Apache calls it very secure (<a href="https://httpd.apache.org/docs/2.4/programs/htpasswd.html" target="_blank" rel="noopener">htpasswd manual</a>).</li>
+        <li><b>apr1</b>: 1,000 rounds of MD5 with a salt. Fixed at 1,000, so it cannot get slower as computers get faster.</li>
+        <li><b>SHA-1</b>: one round, no salt. Two people with the same password get the same line. Nginx says it <a href="https://nginx.org/en/docs/http/ngx_http_auth_basic_module.html" target="_blank" rel="noopener">should not be used for new passwords</a>, and Apache <a href="https://httpd.apache.org/docs/2.4/misc/password_encryptions.html" target="_blank" rel="noopener">calls it insecure</a>.</li>
+        <li><b>Plain</b>: Nginx reads <code>{PLAIN}</code> as an example only. Apache on Linux does not accept plain text.</li>
+      </ul>
+      <h3>Checked on 2026-12-23</h3>
+      <p>We compared these lines with <code>openssl</code> and Apache's own <code>htpasswd</code>, and logged in with them on the official Docker images of Nginx (Debian and Alpine) and Apache 2.4. On other systems Nginx leaves bcrypt to the crypt() function of the system, and an old one may not know it. If a correct password gives you a 500 error there, use apr1.</p>
+      <h3>When this is not enough</h3>
+      <ul>
+        <li>Use HTTPS. Browsers send the name and password with every request in a form anyone on the way can read (<a href="https://www.rfc-editor.org/rfc/rfc7617" target="_blank" rel="noopener">RFC 7617</a>).</li>
+        <li>There is no limit on guesses, no log-out and no second step. For staff tools, a real login system is better.</li>
+        <li>bcrypt reads only the first 72 bytes. A Korean letter is 3 bytes, so 24 letters fill it. We stop you at that point, because the rest would be ignored.</li>
+      </ul>
+      <h3>Check that nothing is sent</h3>
+      <p>Open the Network tab of your browser's developer tools and type a password. The page counts visits with Google Analytics and Cloudflare, so you may see their requests, but none holds what you typed. The page also works after you go offline.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>줄을 만드는 방법</h2>
+      <ul>
+        <li><b>bcrypt</b>: <code>$2y$</code>, 비용, 소금값 22자, 해시 31자예요. 비용 10은 2<sup>10</sup>번 반복이고, 1 올릴 때마다 일이 두 배가 돼요. Apache는 매우 안전하다고 설명해요(<a href="https://httpd.apache.org/docs/2.4/programs/htpasswd.html" target="_blank" rel="noopener">htpasswd 문서</a>).</li>
+        <li><b>apr1</b>: 소금값을 넣고 MD5를 1,000번 돌려요. 횟수가 고정이라 컴퓨터가 빨라져도 느리게 만들 수 없어요.</li>
+        <li><b>SHA-1</b>: 한 번만 돌리고 소금값이 없어요. 비밀번호가 같은 두 사람은 줄도 같아요. Nginx는 <a href="https://nginx.org/en/docs/http/ngx_http_auth_basic_module.html" target="_blank" rel="noopener">새 비밀번호에 쓰지 말라</a>고 하고, Apache도 <a href="https://httpd.apache.org/docs/2.4/misc/password_encryptions.html" target="_blank" rel="noopener">안전하지 않다</a>고 해요.</li>
+        <li><b>평문</b>: Nginx는 <code>{PLAIN}</code>을 예시로만 읽어요. 리눅스의 Apache는 평문을 받지 않아요.</li>
+      </ul>
+      <h3>2026-12-23에 확인했어요</h3>
+      <p>이 줄들을 <code>openssl</code>과 Apache의 <code>htpasswd</code> 결과와 견줬고, Nginx(Debian, Alpine)와 Apache 2.4 공식 Docker 이미지에서 로그인해 봤어요. 다른 시스템의 Nginx는 bcrypt를 시스템의 crypt() 함수에 맡기는데, 오래된 것은 모를 수 있어요. 맞는 비밀번호인데 500 오류가 나면 apr1을 쓰세요.</p>
+      <h3>이것으로 모자란 경우</h3>
+      <ul>
+        <li>HTTPS를 쓰세요. 브라우저는 요청마다 이름과 비밀번호를 중간에서 읽을 수 있는 모양으로 보내요(<a href="https://www.rfc-editor.org/rfc/rfc7617" target="_blank" rel="noopener">RFC 7617</a>).</li>
+        <li>틀린 횟수 제한, 로그아웃, 2단계 인증이 없어요. 직원용 도구라면 제대로 된 로그인이 나아요.</li>
+        <li>bcrypt는 앞의 72바이트만 읽어요. 한글은 한 글자가 3바이트라 24자면 꽉 차요. 뒤가 무시되기 때문에 그 길이를 넘으면 막아요.</li>
+      </ul>
+      <h3>보내지 않는지 직접 보기</h3>
+      <p>브라우저 개발자 도구의 네트워크 탭을 열고 비밀번호를 쳐 보세요. 방문 수를 세는 Google Analytics와 Cloudflare 요청은 보일 수 있지만, 입력한 내용은 어디에도 없어요. 인터넷을 끊은 뒤에도 동작해요.</p>
+    </div>
+  </section>
+
   <section class="faq">
     <div class="lang-en">
       <h2 class="faq-title">Frequently asked questions</h2>
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>What is an .htpasswd file?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">An <code>.htpasswd</code> file is a flat text file that stores username and hashed password pairs, one per line. Apache and Nginx use it to enforce HTTP Basic Authentication — prompting visitors for a username and password before serving protected content.</div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>Which hash format should I use?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a"><strong>bcrypt</strong> is the best choice for new setups. It's slow by design (making brute-force attacks impractical) and works in Apache 2.4+ and in Nginx on current Linux releases. MD5-APR (<code>$apr1$</code>) is widely supported but weaker. SHA1 is legacy and should be avoided on new deployments. Plain text is never acceptable in production.</div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>Is bcrypt safe for .htpasswd?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes. bcrypt at cost factor 10 requires roughly 100ms per hash check, making automated credential-stuffing attacks extremely slow. Apache 2.4+ supports bcrypt natively via <code>AuthType Basic</code> + <code>AuthUserFile</code>. Nginx checks bcrypt through the system's crypt() function, so it works on current Linux releases such as Debian 11+, Ubuntu 20.04+ and Alpine.</div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>How do I use .htpasswd with Nginx?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Add these directives to your Nginx <code>server</code> or <code>location</code> block:<br><br><code>auth_basic "Protected Area";<br>auth_basic_user_file /etc/nginx/.htpasswd;</code><br><br>Nginx reads MD5-APR and SHA1 itself. Nginx checks bcrypt through the system's crypt() function, so it works on current Linux releases such as Debian 11+, Ubuntu 20.04+ and Alpine.</div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>Is my password sent to a server?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">No. This tool runs entirely in your browser. All hashing is performed client-side using JavaScript — bcrypt via the bcryptjs library, SHA1 via the Web Crypto API, and MD5-APR via a self-contained pure-JS implementation. No data is transmitted anywhere.</div>
+      <div class="faq-list">
+        <div class="faq-item">
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>What is an .htpasswd file?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">A text file with one person per line: the username, a colon, and a hashed password. Nginx and Apache read it when they ask a visitor to log in with the small browser window (HTTP Basic auth). Keep it outside the folder your website is served from.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>Which hash format should I use?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a"><strong>bcrypt</strong>. It is slow on purpose, so a stolen file is hard to guess through. Use MD5 apr1 only when an old server cannot read bcrypt. SHA-1 has no salt and is very fast to guess. Plain text gives the password to anyone who sees the file.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>Is bcrypt safe for .htpasswd?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">Yes, with a good password. The cost sets how slow each guess is. The server repeats that work on every request, because browsers send the password each time, so a very high cost makes pages slow. 10 is our default. bcrypt reads only the first 72 bytes of a password.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>How do I use .htpasswd with Nginx?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">Put these two lines inside the <code>server</code> or <code>location</code> block you want to protect:<br><br><code>auth_basic "Private";<br>auth_basic_user_file /etc/nginx/.htpasswd;</code><br><br>Then run <code>sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code>. Later changes to the password file work without a reload.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>Is my password sent to a server?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">No. The lines are made in your browser. The page loads the bcryptjs library from a public CDN when it opens, with a checksum so a changed file is refused, and nothing you type goes out. You can check this in the Network tab of your browser.</div>
+        </div>
       </div>
     </div>
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>.htpasswd 파일이란 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a"><code>.htpasswd</code> 파일은 사용자명과 해시된 비밀번호 쌍을 한 줄씩 저장하는 텍스트 파일입니다. Apache와 Nginx는 이 파일을 사용해 HTTP 기본 인증(Basic Auth)을 적용하며, 보호된 콘텐츠에 접근하기 전에 방문자에게 사용자명과 비밀번호를 요구합니다.</div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>어떤 해시 형식을 사용해야 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">새 설정에는 <strong>bcrypt</strong>가 가장 좋은 선택입니다. 설계상 느리게 동작해 무차별 대입 공격을 실용적으로 불가능하게 만들며, Apache 2.4+와 요즘 리눅스의 Nginx에서 동작합니다. MD5-APR(<code>$apr1$</code>)은 광범위하게 지원되지만 보안이 약합니다. SHA1은 레거시 형식으로 새 환경에는 피하세요. 평문은 프로덕션에서 절대 사용하면 안 됩니다.</div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>bcrypt는 .htpasswd에 안전한가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네. 비용 인자(cost factor) 10의 bcrypt는 해시 검증에 약 100ms가 소요되어 자동화된 크리덴셜 스터핑 공격을 극도로 느리게 만듭니다. Apache 2.4+는 <code>AuthType Basic</code> + <code>AuthUserFile</code> 조합으로 bcrypt를 기본 지원합니다. Nginx는 시스템의 crypt() 함수로 bcrypt를 확인하므로 Debian 11+, Ubuntu 20.04+, Alpine 같은 요즘 리눅스에서 동작합니다.</div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>Nginx에서 .htpasswd를 어떻게 사용하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Nginx <code>server</code> 또는 <code>location</code> 블록에 다음 지시어를 추가하세요:<br><br><code>auth_basic "Protected Area";<br>auth_basic_user_file /etc/nginx/.htpasswd;</code><br><br>Nginx는 MD5-APR과 SHA1을 직접 읽습니다. Nginx는 시스템의 crypt() 함수로 bcrypt를 확인하므로 Debian 11+, Ubuntu 20.04+, Alpine 같은 요즘 리눅스에서 동작합니다.</div>
-      </div>
-      <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>비밀번호가 서버로 전송되나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">아닙니다. 이 도구는 완전히 브라우저 내에서 실행됩니다. 모든 해싱은 JavaScript를 통해 클라이언트 측에서 처리됩니다 — bcrypt는 bcryptjs 라이브러리, SHA1은 Web Crypto API, MD5-APR은 순수 JS 구현을 사용합니다. 어떠한 데이터도 전송되지 않습니다.</div>
+      <div class="faq-list">
+        <div class="faq-item">
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>.htpasswd 파일이란 무엇인가요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">한 줄에 한 사람씩 사용자 이름, 콜론, 해시된 비밀번호를 적은 텍스트 파일이에요. Nginx와 Apache가 브라우저의 작은 로그인 창(HTTP Basic 인증)을 띄울 때 읽어요. 웹사이트로 공개되는 폴더 밖에 두세요.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>어떤 해시 형식을 사용해야 하나요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a"><strong>bcrypt</strong>를 쓰세요. 일부러 느리게 만들어서 파일이 새어 나가도 알아맞히기 어려워요. MD5 apr1은 오래된 서버가 bcrypt를 못 읽을 때만 쓰세요. SHA-1은 소금값이 없고 아주 빨리 맞혀져요. 평문은 파일을 본 사람 누구나 비밀번호를 알게 돼요.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>bcrypt는 .htpasswd에 안전한가요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">비밀번호가 좋다면 안전해요. 비용은 한 번 맞혀 보는 데 걸리는 시간을 정해요. 브라우저가 요청마다 비밀번호를 보내서 서버도 매번 그 계산을 하니, 비용을 너무 높이면 페이지가 느려져요. 기본값은 10이에요. bcrypt는 비밀번호의 앞 72바이트만 읽어요.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>Nginx에서 .htpasswd를 어떻게 사용하나요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">보호할 <code>server</code>나 <code>location</code> 블록 안에 두 줄을 넣으세요:<br><br><code>auth_basic "Private";<br>auth_basic_user_file /etc/nginx/.htpasswd;</code><br><br>그다음 <code>sudo nginx -t &amp;&amp; sudo systemctl reload nginx</code>를 실행하세요. 나중에 비밀번호 파일만 고칠 때는 다시 읽게 할 필요가 없어요.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" type="button" onclick="toggleFaq(this)"><span>비밀번호가 서버로 전송되나요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">아니에요. 줄은 브라우저 안에서 만들어요. 페이지를 열 때 bcryptjs 라이브러리를 공개 CDN에서 받고, 체크섬이 다르면 쓰지 않아요. 입력한 내용은 밖으로 나가지 않아요. 브라우저의 네트워크 탭에서 확인할 수 있어요.</div>
+        </div>
       </div>
     </div>
   </section>
@@ -660,395 +423,6 @@
     </div>
   </footer>
 
-<!-- ── Tool JavaScript ── -->
-<script>
-  // ── State ──
-  let extraUserCount = 0;
-  let generatedLines = [];
-
-  // ── Format change handler ──
-  function onFormatChange() {
-    const fmt = getFormat();
-    const warn = document.getElementById('plainWarning');
-    warn.classList.toggle('visible', fmt === 'plain');
-  }
-
-  function getFormat() {
-    return document.querySelector('input[name="hashFormat"]:checked').value;
-  }
-
-  // ── Show/hide password toggle ──
-  function togglePw(inputId, btn) {
-    const inp = document.getElementById(inputId);
-    if (inp.type === 'password') {
-      inp.type = 'text';
-      btn.innerHTML = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-eye-off"/></svg>';
-    } else {
-      inp.type = 'password';
-      btn.innerHTML = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-eye"/></svg>';
-    }
-  }
-
-  // ── Add extra user row ──
-  function addUserRow() {
-    extraUserCount++;
-    const idx = extraUserCount;
-    const container = document.getElementById('extraUsers');
-    const block = document.createElement('div');
-    block.className = 'user-row-block';
-    block.id = 'userBlock' + idx;
-    block.innerHTML = `
-      <button class="remove-user-btn" type="button" onclick="removeUserRow(${idx})" title="${sfT('x_remove')}"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg></button>
-      <div class="form-group">
-        <label for="username${idx}">
-          <span class="lang-en">Username</span>
-          <span class="lang-ko">사용자명</span>
-        </label>
-        <input type="text" id="username${idx}" placeholder="${sfT('x_eg_editor')}" data-i18n-placeholder="x_eg_editor" autocomplete="off" spellcheck="false" />
-      </div>
-      <div class="form-group">
-        <label for="password${idx}">
-          <span class="lang-en">Password</span>
-          <span class="lang-ko">비밀번호</span>
-        </label>
-        <div class="pw-wrapper">
-          <input type="password" id="password${idx}" placeholder="${sfT('x_enter_password')}" data-i18n-placeholder="x_enter_password" autocomplete="new-password" />
-          <button class="pw-toggle" type="button" onclick="togglePw('password${idx}', this)" title="${sfT('x_show_hide_password')}" data-i18n-title="x_show_hide_password"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-eye"/></svg></button>
-        </div>
-      </div>
-    `;
-    container.appendChild(block);
-    // Re-apply i18n for the new block if available
-    if (window.sfLang) {
-      document.dispatchEvent(new Event('DOMContentLoaded'));
-    }
-  }
-
-  function removeUserRow(idx) {
-    const block = document.getElementById('userBlock' + idx);
-    if (block) block.remove();
-  }
-
-  // ── Collect all user pairs ──
-  function collectUsers() {
-    const users = [];
-    const u0 = document.getElementById('username0').value.trim();
-    const p0 = document.getElementById('password0').value;
-    if (u0 || p0) users.push({ username: u0, password: p0 });
-
-    document.querySelectorAll('.user-row-block').forEach(block => {
-      const idx = block.id.replace('userBlock', '');
-      const u = document.getElementById('username' + idx);
-      const p = document.getElementById('password' + idx);
-      if (u && (u.value.trim() || p.value)) users.push({ username: u.value.trim(), password: p.value });
-    });
-    return users;
-  }
-
-  // ── SHA-1 via Web Crypto ──
-  async function sha1Hash(password) {
-    const encoder = new TextEncoder();
-    const data = encoder.encode(password);
-    const hashBuffer = await crypto.subtle.digest('SHA-1', data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const b64 = btoa(String.fromCharCode(...hashArray));
-    return '{SHA}' + b64;
-  }
-
-  // ── MD5 / APR1 implementation ──
-  // Pure-JS APR1-MD5 ($apr1$) — Apache-specific variant of MD5-crypt
-  function apr1Md5(password, salt) {
-    // Work on UTF-8 bytes, like openssl and htpasswd do
-    password = String.fromCharCode(...new TextEncoder().encode(password));
-    // Underlying MD5 (pure JS)
-    function md5(input) {
-      function safeAdd(x, y) {
-        const lsw = (x & 0xffff) + (y & 0xffff);
-        const msw = (x >> 16) + (y >> 16) + (lsw >> 16);
-        return (msw << 16) | (lsw & 0xffff);
-      }
-      function bitRotateLeft(num, cnt) { return (num << cnt) | (num >>> (32 - cnt)); }
-      function md5cmn(q, a, b, x, s, t) { return safeAdd(bitRotateLeft(safeAdd(safeAdd(a, q), safeAdd(x, t)), s), b); }
-      function md5ff(a,b,c,d,x,s,t){ return md5cmn((b&c)|((~b)&d),a,b,x,s,t); }
-      function md5gg(a,b,c,d,x,s,t){ return md5cmn((b&d)|(c&(~d)),a,b,x,s,t); }
-      function md5hh(a,b,c,d,x,s,t){ return md5cmn(b^c^d,a,b,x,s,t); }
-      function md5ii(a,b,c,d,x,s,t){ return md5cmn(c^(b|(~d)),a,b,x,s,t); }
-
-      const bArr = [];
-      for (let i = 0; i < input.length * 8; i += 8) {
-        bArr[i >> 5] |= (input.charCodeAt(i / 8) & 0xff) << (i % 32);
-      }
-      const len = input.length * 8;
-      bArr[len >> 5] |= 0x80 << (len % 32);
-      bArr[(((len + 64) >>> 9) << 4) + 14] = len;
-
-      let a = 1732584193, b = -271733879, c = -1732584194, d = 271733878;
-      for (let i = 0; i < bArr.length; i += 16) {
-        const oa=a,ob=b,oc=c,od=d;
-        a=md5ff(a,b,c,d,bArr[i],7,-680876936);d=md5ff(d,a,b,c,bArr[i+1],12,-389564586);c=md5ff(c,d,a,b,bArr[i+2],17,606105819);b=md5ff(b,c,d,a,bArr[i+3],22,-1044525330);
-        a=md5ff(a,b,c,d,bArr[i+4],7,-176418897);d=md5ff(d,a,b,c,bArr[i+5],12,1200080426);c=md5ff(c,d,a,b,bArr[i+6],17,-1473231341);b=md5ff(b,c,d,a,bArr[i+7],22,-45705983);
-        a=md5ff(a,b,c,d,bArr[i+8],7,1770035416);d=md5ff(d,a,b,c,bArr[i+9],12,-1958414417);c=md5ff(c,d,a,b,bArr[i+10],17,-42063);b=md5ff(b,c,d,a,bArr[i+11],22,-1990404162);
-        a=md5ff(a,b,c,d,bArr[i+12],7,1804603682);d=md5ff(d,a,b,c,bArr[i+13],12,-40341101);c=md5ff(c,d,a,b,bArr[i+14],17,-1502002290);b=md5ff(b,c,d,a,bArr[i+15],22,1236535329);
-        a=md5gg(a,b,c,d,bArr[i+1],5,-165796510);d=md5gg(d,a,b,c,bArr[i+6],9,-1069501632);c=md5gg(c,d,a,b,bArr[i+11],14,643717713);b=md5gg(b,c,d,a,bArr[i],20,-373897302);
-        a=md5gg(a,b,c,d,bArr[i+5],5,-701558691);d=md5gg(d,a,b,c,bArr[i+10],9,38016083);c=md5gg(c,d,a,b,bArr[i+15],14,-660478335);b=md5gg(b,c,d,a,bArr[i+4],20,-405537848);
-        a=md5gg(a,b,c,d,bArr[i+9],5,568446438);d=md5gg(d,a,b,c,bArr[i+14],9,-1019803690);c=md5gg(c,d,a,b,bArr[i+3],14,-187363961);b=md5gg(b,c,d,a,bArr[i+8],20,1163531501);
-        a=md5gg(a,b,c,d,bArr[i+13],5,-1444681467);d=md5gg(d,a,b,c,bArr[i+2],9,-51403784);c=md5gg(c,d,a,b,bArr[i+7],14,1735328473);b=md5gg(b,c,d,a,bArr[i+12],20,-1926607734);
-        a=md5hh(a,b,c,d,bArr[i+5],4,-378558);d=md5hh(d,a,b,c,bArr[i+8],11,-2022574463);c=md5hh(c,d,a,b,bArr[i+11],16,1839030562);b=md5hh(b,c,d,a,bArr[i+14],23,-35309556);
-        a=md5hh(a,b,c,d,bArr[i+1],4,-1530992060);d=md5hh(d,a,b,c,bArr[i+4],11,1272893353);c=md5hh(c,d,a,b,bArr[i+7],16,-155497632);b=md5hh(b,c,d,a,bArr[i+10],23,-1094730640);
-        a=md5hh(a,b,c,d,bArr[i+13],4,681279174);d=md5hh(d,a,b,c,bArr[i],11,-358537222);c=md5hh(c,d,a,b,bArr[i+3],16,-722521979);b=md5hh(b,c,d,a,bArr[i+6],23,76029189);
-        a=md5hh(a,b,c,d,bArr[i+9],4,-640364487);d=md5hh(d,a,b,c,bArr[i+12],11,-421815835);c=md5hh(c,d,a,b,bArr[i+15],16,530742520);b=md5hh(b,c,d,a,bArr[i+2],23,-995338651);
-        a=md5ii(a,b,c,d,bArr[i],6,-198630844);d=md5ii(d,a,b,c,bArr[i+7],10,1126891415);c=md5ii(c,d,a,b,bArr[i+14],15,-1416354905);b=md5ii(b,c,d,a,bArr[i+5],21,-57434055);
-        a=md5ii(a,b,c,d,bArr[i+12],6,1700485571);d=md5ii(d,a,b,c,bArr[i+3],10,-1894986606);c=md5ii(c,d,a,b,bArr[i+10],15,-1051523);b=md5ii(b,c,d,a,bArr[i+1],21,-2054922799);
-        a=md5ii(a,b,c,d,bArr[i+8],6,1873313359);d=md5ii(d,a,b,c,bArr[i+15],10,-30611744);c=md5ii(c,d,a,b,bArr[i+6],15,-1560198380);b=md5ii(b,c,d,a,bArr[i+13],21,1309151649);
-        a=md5ii(a,b,c,d,bArr[i+4],6,-145523070);d=md5ii(d,a,b,c,bArr[i+11],10,-1120210379);c=md5ii(c,d,a,b,bArr[i+2],15,718787259);b=md5ii(b,c,d,a,bArr[i+9],21,-343485551);
-        a=safeAdd(a,oa);b=safeAdd(b,ob);c=safeAdd(c,oc);d=safeAdd(d,od);
-      }
-      // Return raw bytes as string
-      const bytes = [];
-      for (let i = 0; i < 4; i++) {
-        for (let j = 0; j < 4; j++) {
-          const word = (i === 0 ? a : i === 1 ? b : i === 2 ? c : d);
-          bytes.push((word >>> (j * 8)) & 0xff);
-        }
-      }
-      return bytes;
-    }
-
-    // APR1-specific base64 alphabet (different from standard)
-    const APR_ALPHA = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-    function apr64(bytes, n1, n2, n3, cnt) {
-      let v = (bytes[n1] << 16) | (bytes[n2] << 8) | bytes[n3];
-      let out = '';
-      for (let i = 0; i < cnt; i++) {
-        out += APR_ALPHA[v & 0x3f];
-        v >>= 6;
-      }
-      return out;
-    }
-
-    // Helper: string to byte array
-    function strToBytes(s) {
-      const arr = [];
-      for (let i = 0; i < s.length; i++) arr.push(s.charCodeAt(i) & 0xff);
-      return arr;
-    }
-    // Helper: concat byte arrays
-    function concatBytes(...arrs) {
-      const total = arrs.reduce((a, b) => a + b.length, 0);
-      const out = new Array(total);
-      let pos = 0;
-      for (const arr of arrs) { for (const b of arr) out[pos++] = b; }
-      return out;
-    }
-    // Helper: bytes to string
-    function bytesToStr(bytes) {
-      return bytes.map(b => String.fromCharCode(b)).join('');
-    }
-
-    const pw = strToBytes(password);
-    const sl = strToBytes(salt);
-    const magic = strToBytes('$apr1$');
-
-    // Step 1: Start digest A = MD5(password + "$apr1$" + salt)
-    // Step 2: Digest B = MD5(password + salt + password)
-    const digestB = md5(bytesToStr(concatBytes(pw, sl, pw)));
-
-    // Step 3: Build intermediate string for digest A
-    let iA = bytesToStr(concatBytes(pw, magic, sl));
-    // Append bytes from digest B (plen bytes)
-    let plen = password.length;
-    while (plen > 16) { iA += bytesToStr(digestB); plen -= 16; }
-    iA += bytesToStr(digestB.slice(0, plen));
-
-    // Step 4: Alternate last bit
-    let pl = password.length;
-    while (pl > 0) {
-      if (pl & 1) iA += String.fromCharCode(0);
-      else iA += String.fromCharCode(password.charCodeAt(0));
-      pl >>= 1;
-    }
-
-    // Step 5: 1000 rounds
-    let digestA = md5(iA);
-    for (let i = 0; i < 1000; i++) {
-      let iC = [];
-      if (i & 1) iC = concatBytes(iC, pw);
-      else iC = concatBytes(iC, digestA);
-      if (i % 3) iC = concatBytes(iC, sl);
-      if (i % 7) iC = concatBytes(iC, pw);
-      if (i & 1) iC = concatBytes(iC, digestA);
-      else iC = concatBytes(iC, pw);
-      digestA = md5(bytesToStr(iC));
-    }
-
-    // Step 6: Encode using APR base64 (non-standard byte order)
-    const h = digestA;
-    const encoded =
-      apr64(h,0,6,12,4) +
-      apr64(h,1,7,13,4) +
-      apr64(h,2,8,14,4) +
-      apr64(h,3,9,15,4) +
-      apr64(h,4,10,5,4) +
-      apr64(h,11,0,0,2); // last group: only 2 chars
-
-    // Actually the last call should be apr64(h,11,0,0,2) — but we need the last 11
-    // Standard APR1 byte mapping (from FreeBSD crypt.c):
-    // We rebuild with correct mapping:
-    function to64(v, n) {
-      let s = '';
-      while (n-- > 0) { s += APR_ALPHA[v & 0x3f]; v >>= 6; }
-      return s;
-    }
-    const hash =
-      to64((h[0]<<16)|(h[6]<<8)|h[12], 4) +
-      to64((h[1]<<16)|(h[7]<<8)|h[13], 4) +
-      to64((h[2]<<16)|(h[8]<<8)|h[14], 4) +
-      to64((h[3]<<16)|(h[9]<<8)|h[15], 4) +
-      to64((h[4]<<16)|(h[10]<<8)|h[5], 4) +
-      to64(h[11], 2);
-
-    return '$apr1$' + salt + '$' + hash;
-  }
-
-  // ── Random salt for APR1 ──
-  function randomAprSalt(len) {
-    const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789./';
-    let s = '';
-    const arr = new Uint8Array(len);
-    crypto.getRandomValues(arr);
-    for (let i = 0; i < len; i++) s += chars[arr[i] % chars.length];
-    return s;
-  }
-
-  // ── Hash a single user entry ──
-  async function hashEntry(username, password, format) {
-    switch (format) {
-      case 'bcrypt': {
-        const bcryptLib = window.dcodeIO ? window.dcodeIO.bcrypt : window.bcrypt;
-        // $2a$ and $2y$ are the same algorithm; Apache's own htpasswd writes $2y$
-        const hash = bcryptLib.hashSync(password, 10).replace(/^\$2[ab]\$/, '$2y$');
-        return username + ':' + hash;
-      }
-      case 'apr1': {
-        const salt = randomAprSalt(8);
-        const hash = apr1Md5(password, salt);
-        return username + ':' + hash;
-      }
-      case 'sha1': {
-        const hash = await sha1Hash(password);
-        return username + ':' + hash;
-      }
-      case 'plain':
-        return username + ':' + password;
-      default:
-        throw new Error('Unknown format');
-    }
-  }
-
-  // ── Main generate function ──
-  async function generate() {
-    const users = collectUsers();
-    const alert = msg => { document.getElementById('formError').textContent = msg; };
-    alert('');
-    if (users.length === 0) {
-      alert(sfT('x_need_username'));
-      return;
-    }
-    // Validate
-    for (const u of users) {
-      if (!u.username) { alert(sfT('x_fill_usernames')); return; }
-      if (!u.password) { alert(sfT('x_fill_passwords')); return; }
-      if (u.username.includes(':')) { alert(sfT('x_no_colon')); return; }
-      if (getFormat() === 'bcrypt' && new TextEncoder().encode(u.password).length > 72) { alert(sfT('x_too_long')); return; }
-    }
-
-    const btn = document.getElementById('generateBtn');
-    const format = getFormat();
-
-    // Show spinner for bcrypt (slow)
-    if (format === 'bcrypt') {
-      btn.disabled = true;
-      btn.innerHTML = '<div class="spinner"></div><span>' + sfT('x_generating') + '</span>';
-    }
-
-    try {
-      const lines = [];
-      for (const u of users) {
-        const line = await hashEntry(u.username, u.password, format);
-        lines.push(line);
-      }
-      generatedLines = lines;
-      renderOutput(lines);
-    } catch (e) {
-      console.error(e);
-      alert(sfT('x_hash_error') + e.message);
-    } finally {
-      btn.disabled = false;
-      const lang = window.sfLang ? window.sfLang.current : 'en';
-      btn.innerHTML = lang === 'ko'
-        ? '<span class="lang-en" style="display:none">.htpasswd Entry 생성</span><span class="lang-ko">.htpasswd 항목 생성</span>'
-        : '<span class="lang-en">.htpasswd Entry 생성</span><span class="lang-ko" style="display:none">.htpasswd 항목 생성</span>';
-      // Simpler reset:
-      btn.innerHTML = '<span class="lang-en">Generate .htpasswd Entry</span><span class="lang-ko">.htpasswd 항목 생성</span>';
-      if (window.sfLang) document.dispatchEvent(new Event('DOMContentLoaded'));
-    }
-  }
-
-  // ── Render output ──
-  function renderOutput(lines) {
-    const placeholder = document.getElementById('outputPlaceholder');
-    const entriesEl = document.getElementById('outputEntries');
-    placeholder.style.display = 'none';
-    entriesEl.style.display = 'block';
-    entriesEl.innerHTML = '';
-
-    lines.forEach(line => {
-      const div = document.createElement('div');
-      div.className = 'output-entry';
-      div.textContent = line;
-      entriesEl.appendChild(div);
-    });
-
-    if (lines.length > 1) {
-      const count = document.createElement('p');
-      count.className = 'entry-count';
-      const lang = window.sfLang ? window.sfLang.current : 'en';
-      count.textContent = lang === 'ko'
-        ? lines.length + '개 항목 생성됨'
-        : lines.length + ' entries generated';
-      entriesEl.appendChild(count);
-    }
-  }
-
-  // ── Copy output ──
-  function copyOutput() {
-    if (!generatedLines.length) return;
-    const text = generatedLines.join('\n');
-    navigator.clipboard.writeText(text).then(() => {
-      const btn = document.getElementById('copyBtn');
-      const lang = window.sfLang ? window.sfLang.current : 'en';
-      btn.classList.add('copied');
-      btn.textContent = lang === 'ko' ? '복사됨 ✓' : 'Copied ✓';
-      setTimeout(() => {
-        btn.classList.remove('copied');
-        btn.innerHTML = '<span class="lang-en">Copy</span><span class="lang-ko">복사</span>';
-        if (window.sfLang) document.dispatchEvent(new Event('DOMContentLoaded'));
-      }, 2000);
-    }).catch(() => {
-      // Fallback for older browsers
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    });
-  }
-</script>
-
-<!-- Page-specific i18n keys -->
 <script>
 window.SF_PAGE_I18N = {
   en: {
@@ -1066,25 +440,84 @@ window.SF_PAGE_I18N = {
     vultr_sub: "Get $300 free credit — valid for 30 days",
     vultr_cta: "Claim your credit →",
     footer_copy: "© 2026 StackFreeks",
-        x_enter_password: "Enter password",
-        x_htpasswd_output: ".htpasswd output",
-        x_insecure: "insecure",
-        x_no_hashing_avoid: "no hashing — avoid",
-        x_recommended: "recommended",
-        x_show_hide_password: "Show / hide password",
-        x_fill_passwords: "Please fill in all passwords.",
-        x_fill_usernames: "Please fill in all usernames.",
-        x_generating: "Generating…",
-        x_hash_error: "Error generating hash: ",
-        x_need_username: "Please enter at least one username.",
-        x_no_colon: "Usernames cannot contain a colon (:).",
-        x_eg_admin: "e.g. admin",
-        x_too_long: "bcrypt only reads the first 72 bytes. Use a shorter password.",
-        x_eg_editor: "e.g. editor",
-        x_fmt_bcrypt_desc: "$2y$… · most secure",
-        x_fmt_apr1_desc: "$apr1$… · Apache compat",
-        x_fmt_sha1_desc: "{SHA}… · legacy"
-      },
+    a_out: "Lines for the .htpasswd file",
+    l_name: "Username",
+    l_pw: "Password",
+    cp: "Copy for .htpasswd",
+    cp_short: "Copy",
+    eg: "Try:",
+    eg_one: "One admin",
+    eg_team: "Three people",
+    eg_apache: "Apache",
+    eg_old: "Very old server",
+    s_keep: "Save the password now. The line cannot be turned back into it. We made a random one for you, in this browser. Type your own if you like.",
+    h_opts: "People and settings",
+    add: "Add a person",
+    rand: "New random passwords",
+    hide: "Hide passwords",
+    show: "Show passwords",
+    l_srv: "Server",
+    l_kind: "Method",
+    k_bcrypt: "bcrypt (strong, use this)",
+    k_apr1: "MD5 apr1 (weak, old servers)",
+    k_sha1: "SHA-1 (very weak)",
+    k_plain: "Plain text (no protection)",
+    l_cost: "bcrypt cost",
+    l_path: "Password file on the server",
+    h_put: "Put it on the server",
+    c_add: "1. Add the lines, keeping what is there",
+    copy: "Copy",
+    s_add: "Paste into a terminal on the server. It stops if a name is already in the file, saves a backup first, and prints the command that undoes it. Only the hashed line is in it, not the password.",
+    c_load: "3. Check the config, then load it",
+    c_test: "4. Try the login",
+    s_test: "Change the address to yours. curl asks for the password. 200 means it works, 401 means the name or password is wrong.",
+    h_check: "Does this password match a line?",
+    p_check: "For a line you already have. Checked in this browser.",
+    l_line: "Line from .htpasswd",
+    c_ng: "2. Inside your server or location block",
+    c_ap: "2. In your site's config file",
+    big1: "{n} is ready",
+    bigN: "{n} people are ready",
+    busy: "Working...",
+    w_bcrypt: "Strong. One line goes in {p}.",
+    w_bcryptN: "Strong. {n} lines go in {p}.",
+    w_apr1: "Weak: fast to guess if the file leaks.",
+    w_sha1: "Very weak: no salt, and very fast to guess.",
+    w_plain: "No protection: anyone who sees the file can read it.",
+    g_name: "name",
+    g_kind: "method",
+    g_cost: "cost",
+    g_salt: "salt",
+    g_hash: "hash",
+    g_pw: "the password itself",
+    s_cost: "{ms} ms for one line in this browser. The server does this work on every request.",
+    e_name: "Type a username.",
+    e_colon: "A username cannot contain a colon, because the colon ends the name.",
+    e_hash: "A username cannot start with #. The server would read the line as a comment.",
+    e_space: "Remove the space at the start or end of the username. It is easy to miss at login.",
+    e_ctrl: "Remove the tab or other hidden character from the username.",
+    e_long: "The username is {n} bytes. Apache allows up to 255.",
+    e_dup: "This name is already in the list. The server would use only one of them.",
+    e_pw: "Type a password.",
+    e_pcolon: "With plain text, Nginx stops reading at a colon. Remove it or pick bcrypt.",
+    e_72: "This password is {n} bytes. bcrypt reads only the first 72 and would ignore the rest.",
+    e_255: "This password is {n} bytes. Keep it at 255 or less.",
+    e_plain: "Apache on Linux does not accept plain text. Pick bcrypt.",
+    e_path: "Use a full path such as /etc/nginx/.htpasswd, with only letters, numbers and . _ - /",
+    e_lib: "The bcrypt library did not load. Check your connection or ad blocker, then reload the page.",
+    f_space: "The password of {n} starts or ends with a space. We kept it, so it must be typed at login too.",
+    f_utf: "{n} has letters outside English in the name or password. Try the login in every browser and program that will use it, because some send them in another encoding.",
+    f_short: "The password of {n} is only {c} characters. Use at least 12.",
+    f_https: "Use HTTPS. Basic auth sends the password with every request.",
+    f_reuse: "To change someone's password later, remove the old line first, then add the new one.",
+    person: "Person {n}",
+    del_: "Remove this person",
+    ck_yes: "Yes, it matches.",
+    ck_no: "No, it does not match.",
+    ck_fmt: "We cannot read this line. It should look like name:$2y$…, name:$apr1$… or name:{SHA}…",
+    ck_other: "This line uses {k}, which this page cannot check.",
+    ck_72: " Only the first 72 bytes count."
+  },
   ko: {
     cat_devops: "DevOps & 설정 생성기",
     more_tools: "DevOps 툴 더 보기",
@@ -1100,34 +533,321 @@ window.SF_PAGE_I18N = {
     vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)",
     vultr_cta: "크레딧 받기 →",
     footer_copy: "© 2026 StackFreeks",
-        x_enter_password: "비밀번호 입력",
-        x_htpasswd_output: ".htpasswd 출력",
-        x_insecure: "안전하지 않음",
-        x_no_hashing_avoid: "해싱 없음 — 사용 비권장",
-        x_recommended: "권장",
-        x_show_hide_password: "비밀번호 표시 / 숨기기",
-        x_fill_passwords: "모든 비밀번호를 입력하세요.",
-        x_fill_usernames: "모든 사용자명을 입력하세요.",
-        x_generating: "생성 중…",
-        x_hash_error: "해시 생성 오류: ",
-        x_need_username: "사용자명을 하나 이상 입력하세요.",
-        x_no_colon: "사용자명에는 콜론(:)을 쓸 수 없습니다.",
-        x_eg_admin: "예: admin",
-        x_too_long: "bcrypt는 앞의 72바이트만 읽습니다. 더 짧은 비밀번호를 쓰세요.",
-        x_eg_editor: "예: editor",
-        x_fmt_bcrypt_desc: "$2y$… · 가장 안전",
-        x_fmt_apr1_desc: "$apr1$… · Apache 호환",
-        x_fmt_sha1_desc: "{SHA}… · 레거시"
-      }
+    a_out: ".htpasswd 파일에 넣을 줄",
+    l_name: "사용자 이름",
+    l_pw: "비밀번호",
+    cp: ".htpasswd용으로 복사",
+    cp_short: "복사",
+    eg: "예시:",
+    eg_one: "관리자 한 명",
+    eg_team: "세 사람",
+    eg_apache: "Apache",
+    eg_old: "아주 오래된 서버",
+    s_keep: "비밀번호를 지금 저장하세요. 이 줄에서 되돌릴 수 없어요. 이 브라우저에서 무작위로 만든 비밀번호예요. 직접 넣어도 돼요.",
+    h_opts: "사람과 설정",
+    add: "사람 더하기",
+    rand: "비밀번호 새로 만들기",
+    hide: "비밀번호 가리기",
+    show: "비밀번호 보기",
+    l_srv: "서버",
+    l_kind: "방식",
+    k_bcrypt: "bcrypt (강함, 이걸 쓰세요)",
+    k_apr1: "MD5 apr1 (약함, 옛 서버용)",
+    k_sha1: "SHA-1 (매우 약함)",
+    k_plain: "평문 (보호 안 됨)",
+    l_cost: "bcrypt 비용",
+    l_path: "서버의 비밀번호 파일",
+    h_put: "서버에 넣기",
+    c_add: "1. 있던 줄은 두고 새 줄 더하기",
+    copy: "복사",
+    s_add: "서버 터미널에 붙여 넣으세요. 같은 이름이 이미 있으면 멈추고, 먼저 백업하고, 되돌리는 명령을 보여 줘요. 비밀번호는 없고 해시된 줄만 들어 있어요.",
+    c_load: "3. 설정 검사하고 다시 읽기",
+    c_test: "4. 로그인해 보기",
+    s_test: "주소를 내 것으로 바꾸세요. 비밀번호는 curl이 물어봐요. 200이면 된 것이고, 401이면 이름이나 비밀번호가 틀린 거예요.",
+    h_check: "이 비밀번호가 그 줄과 맞나요?",
+    p_check: "이미 가지고 있는 줄을 확인해요. 이 브라우저 안에서만 해요.",
+    l_line: ".htpasswd의 한 줄",
+    c_ng: "2. server나 location 블록 안에",
+    c_ap: "2. 사이트 설정 파일에",
+    big1: "{n} 준비됐어요",
+    bigN: "{n}명 준비됐어요",
+    busy: "만드는 중...",
+    w_bcrypt: "강해요. {p}에 한 줄을 넣으세요.",
+    w_bcryptN: "강해요. {p}에 {n}줄을 넣으세요.",
+    w_apr1: "약해요. 파일이 새면 빨리 맞혀져요.",
+    w_sha1: "매우 약해요. 소금값이 없고 아주 빨리 맞혀져요.",
+    w_plain: "보호가 없어요. 파일을 본 사람은 그대로 읽어요.",
+    g_name: "이름",
+    g_kind: "방식",
+    g_cost: "비용",
+    g_salt: "소금값",
+    g_hash: "해시",
+    g_pw: "비밀번호 그대로",
+    s_cost: "이 브라우저에서 한 줄에 {ms} ms 걸렸어요. 서버는 요청마다 이 계산을 해요.",
+    e_name: "사용자 이름을 넣으세요.",
+    e_colon: "이름에 콜론을 쓸 수 없어요. 콜론에서 이름이 끝나요.",
+    e_hash: "이름을 #으로 시작할 수 없어요. 서버가 그 줄을 메모로 읽어요.",
+    e_space: "이름 앞뒤의 빈칸을 지우세요. 로그인할 때 놓치기 쉬워요.",
+    e_ctrl: "이름에서 탭 같은 보이지 않는 글자를 지우세요.",
+    e_long: "이름이 {n}바이트예요. Apache는 255바이트까지예요.",
+    e_dup: "같은 이름이 이미 있어요. 서버는 하나만 써요.",
+    e_pw: "비밀번호를 넣으세요.",
+    e_pcolon: "평문이면 Nginx가 콜론에서 읽기를 멈춰요. 콜론을 빼거나 bcrypt를 고르세요.",
+    e_72: "이 비밀번호는 {n}바이트예요. bcrypt는 앞 72바이트만 읽고 나머지는 무시해요.",
+    e_255: "이 비밀번호는 {n}바이트예요. 255바이트 이하로 줄이세요.",
+    e_plain: "리눅스의 Apache는 평문을 받지 않아요. bcrypt를 고르세요.",
+    e_path: "/etc/nginx/.htpasswd 같은 전체 경로를 넣으세요. 영문, 숫자, . _ - / 만 쓸 수 있어요.",
+    e_lib: "bcrypt 라이브러리를 받지 못했어요. 인터넷 연결이나 광고 차단기를 확인하고 새로 고치세요.",
+    f_space: "{n}: 비밀번호 앞이나 뒤에 빈칸이 있어요. 그대로 두었으니 로그인할 때도 넣어야 해요.",
+    f_utf: "{n}: 이름이나 비밀번호에 영어가 아닌 글자가 있어요. 다른 인코딩으로 보내는 프로그램이 있으니, 쓸 브라우저와 프로그램마다 로그인해 보세요.",
+    f_short: "{n}: 비밀번호가 {c}자뿐이에요. 12자 이상으로 하세요.",
+    f_https: "HTTPS를 쓰세요. Basic 인증은 요청마다 비밀번호를 보내요.",
+    f_reuse: "나중에 비밀번호를 바꾸려면 옛 줄을 지운 뒤 새 줄을 더하세요.",
+    person: "사람 {n}",
+    del_: "이 사람 빼기",
+    ck_yes: "네, 맞아요.",
+    ck_no: "아니요, 맞지 않아요.",
+    ck_fmt: "읽을 수 없는 줄이에요. name:$2y$…, name:$apr1$…, name:{SHA}… 모양이어야 해요.",
+    ck_other: "{k} 방식의 줄은 이 페이지에서 확인할 수 없어요.",
+    ck_72: " 앞의 72바이트만 봐요."
+  }
 };
 </script>
 <script src="/shared/i18n.js?v=20261223b"></script>
+<script src="/shared/tool-ui.js?v=20261223a"></script>
 <script>
-  function toggleFaq(btn) {
-    const item = btn.closest('.faq-item');
-    item.classList.toggle('open');
+const $ = id => document.getElementById(id);
+const T = (k, v) => sfT(k).replace(/\{(\w+)\}/g, (m, n) => v && n in v ? v[n] : m);
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const bytes = s => [...new TextEncoder().encode(s)];
+const AB = './0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+const PATHS = { nginx: '/etc/nginx/.htpasswd', apache: '/etc/apache2/.htpasswd' };
+const lib = () => window.dcodeIO ? window.dcodeIO.bcrypt : window.bcrypt;
+let extra = [], run = 0, lines = '', typedPath = false;
+const cache = new Map();
+
+// 16 characters without look-alikes (0 O 1 l I). Bytes past the last full set are thrown away, so every one is equally likely.
+function random(len, set) {
+  let s = ''; const cut = 256 - 256 % set.length;
+  while (s.length < len) for (const b of crypto.getRandomValues(new Uint8Array(32))) if (b < cut && s.length < len) s += set[b % set.length];
+  return s;
+}
+const newPassword = () => random(16, 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789');
+
+const MD5_K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) | 0);
+const MD5_S = [[7, 12, 17, 22], [5, 9, 14, 20], [4, 11, 16, 23], [6, 10, 15, 21]];
+function md5(input) {
+  const m = input.concat(0x80); while (m.length % 64 !== 56) m.push(0);
+  const bits = input.length * 8; for (let i = 0; i < 8; i++) m.push(i < 4 ? bits >>> i * 8 & 255 : 0);
+  const h = [0x67452301, 0xefcdab89 | 0, 0x98badcfe | 0, 0x10325476];
+  for (let o = 0; o < m.length; o += 64) {
+    let [a, b, c, d] = h;
+    for (let i = 0; i < 64; i++) {
+      const r = i >> 4, f = r === 0 ? b & c | ~b & d : r === 1 ? d & b | ~d & c : r === 2 ? b ^ c ^ d : c ^ (b | ~d);
+      const w = o + 4 * (r === 0 ? i : r === 1 ? (5 * i + 1) % 16 : r === 2 ? (3 * i + 5) % 16 : 7 * i % 16);
+      const x = a + f + MD5_K[i] + (m[w] | m[w + 1] << 8 | m[w + 2] << 16 | m[w + 3] << 24) | 0, s = MD5_S[r][i % 4];
+      a = d; d = c; c = b; b = b + (x << s | x >>> 32 - s) | 0;
+    }
+    h[0] = h[0] + a | 0; h[1] = h[1] + b | 0; h[2] = h[2] + c | 0; h[3] = h[3] + d | 0;
   }
+  return h.flatMap(v => [v & 255, v >>> 8 & 255, v >>> 16 & 255, v >>> 24]);
+}
+// Apache's variant of MD5-crypt (apr_md5.c), on UTF-8 bytes like openssl and htpasswd
+function apr1(password, salt) {
+  const pw = bytes(password), sl = bytes(salt), alt = md5([...pw, ...sl, ...pw]);
+  let s = [...pw, ...bytes('$apr1$'), ...sl];
+  for (let n = pw.length; n > 0; n -= 16) s.push(...alt.slice(0, Math.min(16, n)));
+  for (let n = pw.length; n; n >>= 1) s.push(n & 1 ? 0 : pw[0]);
+  let h = md5(s);
+  for (let i = 0; i < 1000; i++) h = md5([...(i & 1 ? pw : h), ...(i % 3 ? sl : []), ...(i % 7 ? pw : []), ...(i & 1 ? h : pw)]);
+  const to64 = (v, n) => { let o = ''; while (n--) { o += AB[v & 63]; v >>= 6; } return o; };
+  return '$apr1$' + salt + '$' + [[0, 6, 12], [1, 7, 13], [2, 8, 14], [3, 9, 15], [4, 10, 5]].map(([a, b, c]) => to64(h[a] << 16 | h[b] << 8 | h[c], 4)).join('') + to64(h[11], 2);
+}
+async function sha1(password) { return '{SHA}' + btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(password))))); }
+
+// One hash per password and setting, so typing in one row does not change the other lines
+function hash(id, password, kind, cost) {
+  const key = JSON.stringify([id, password, kind, cost]);
+  if (cache.size > 60) cache.delete(cache.keys().next().value);
+  if (!cache.has(key)) cache.set(key, makeHash(password, kind, cost));
+  return cache.get(key);
+}
+async function makeHash(password, kind, cost) {
+  const t = performance.now(); let h;
+  if (kind === 'bcrypt') h = (await new Promise((ok, no) => lib().hash(password, cost, (e, v) => e ? no(e) : ok(v)))).replace(/^\$2[ab]\$/, '$2y$');
+  else h = kind === 'apr1' ? apr1(password, random(8, AB)) : kind === 'sha1' ? await sha1(password) : '{PLAIN}' + password;
+  return { h, ms: performance.now() - t };
+}
+
+const people = () => [{ id: 0, name: $('u0').value, pw: $('p0').value, err: $('e0'), u: $('u0'), p: $('p0') }]
+  .concat(extra.map(r => ({ id: r.id, name: $('u' + r.id).value, pw: $('p' + r.id).value, err: $('e' + r.id), u: $('u' + r.id), p: $('p' + r.id) })));
+
+// A name in another script would make the browser fetch font files for its letters, so sentences say 'Person 1' instead.
+const label = (r, i) => /[^\x20-\x7e]/.test(r.name) ? T('person', { n: i + 1 }) : r.name.length > 20 ? r.name.slice(0, 19) + '...' : r.name;
+
+function problem(r, seen, kind) {
+  const n = bytes(r.name).length, p = bytes(r.pw).length;
+  if (!r.name) return ['u', T('e_name')];
+  if (/[\u0000-\u001f\u007f]/.test(r.name)) return ['u', T('e_ctrl')];
+  if (r.name.includes(':')) return ['u', T('e_colon')];
+  if (r.name !== r.name.trim()) return ['u', T('e_space')];
+  if (r.name[0] === '#') return ['u', T('e_hash')];
+  if (n > 255) return ['u', T('e_long', { n })];
+  if (seen.has(r.name)) return ['u', T('e_dup')];
+  if (!r.pw) return ['p', T('e_pw')];
+  if (kind === 'bcrypt' && p > 72) return ['p', T('e_72', { n: p })];
+  if (kind === 'plain' && r.pw.includes(':')) return ['p', T('e_pcolon')];
+  if (p > 255) return ['p', T('e_255', { n: p })];
+  return null;
+}
+
+function paint(name, h) {
+  const seg = (c, t) => `<span class="s-${c}">${esc(t)}</span>`, m = /^(\$2y\$)(\d\d\$)(.{22})(.{31})$/.exec(h), a = /^(\$apr1\$)(.*\$)(.*)$/.exec(h), b = /^(\{\w+\})(.*)$/.exec(h);
+  return `<div>${seg('name', name)}:${m ? seg('kind', m[1]) + seg('cost', m[2]) + seg('salt', m[3]) + seg('hash', m[4]) : a ? seg('kind', a[1]) + seg('salt', a[2]) + seg('hash', a[3]) : seg('kind', b[1]) + seg('hash', b[2])}</div>`;
+}
+const LEGEND = { bcrypt: ['name', 'kind', 'cost', 'salt', 'hash'], apr1: ['name', 'kind', 'salt', 'hash'], sha1: ['name', 'kind', 'hash'], plain: ['name', 'kind', 'pw'] };
+
+// The whole script is one sh -eu, so any failed step stops it before the real file is touched.
+function addCommand(path, srv) {
+  return `sudo sh -eu -s <<'HTPASSWD_SCRIPT'
+if [ ! -d "$(dirname "${path}")" ]; then echo "The folder of ${path} does not exist. Nothing changed." >&2; exit 1; fi
+f=$(readlink -f "${path}")
+if [ -e "$f" ] && [ ! -f "$f" ]; then echo "$f is not a file. Nothing changed." >&2; exit 1; fi
+new=$(mktemp "$f.new.XXXXXX")
+trap 'rm -f "$new"' EXIT
+cat > "$new" <<'HTPASSWD_LINES'
+${lines}HTPASSWD_LINES
+if [ -e "$f" ]; then
+  while IFS= read -r line; do
+    if cut -d: -f1 "$f" | grep -qxF -e "\${line%%:*}"; then echo "\${line%%:*} is already in $f. Nothing changed." >&2; exit 1; fi
+  done < "$new"
+  bak="$f.bak-$(date +%Y%m%d-%H%M%S)"
+  cp -p "$f" "$bak"
+  add=$(cat "$new")
+  cp -p "$f" "$new"
+  if [ -s "$new" ] && [ -n "$(tail -c 1 "$new")" ]; then echo >> "$new"; fi
+  printf '%s\\n' "$add" >> "$new"
+  undo="sudo cp -p '$bak' '$f'"
+else
+  group=$(getent group ${srv === 'nginx' ? 'nginx www-data' : 'apache www-data'} | head -n 1 | cut -d: -f1)
+  if [ -z "$group" ]; then echo "Web server group not found. Nothing changed." >&2; exit 1; fi
+  chown "root:$group" "$new"
+  chmod 640 "$new"
+  undo="sudo rm '$f'"
+fi
+mv "$new" "$f"
+echo "Done. To undo: $undo"
+HTPASSWD_SCRIPT
+`;
+}
+const quote = s => "'" + s.replace(/'/g, "'\\''") + "'";
+
+async function recalc() {
+  const mine = ++run, kind = $('kind').value, srv = $('srv').value, cost = +$('cost').value, path = $('path').value, list = people(), seen = new Set();
+  $('costBox').hidden = kind !== 'bcrypt';
+  let first = '';
+  list.forEach(r => {
+    const e = problem(r, seen, kind); seen.add(r.name);
+    r.err.textContent = e ? e[1] : ''; r.err.hidden = !e;
+    r.u.setAttribute('aria-invalid', String(!!e && e[0] === 'u')); r.p.setAttribute('aria-invalid', String(!!e && e[0] === 'p'));
+    if (e && !first) first = e[1];
+  });
+  const kErr = kind === 'plain' && srv === 'apache' ? T('e_plain') : kind === 'bcrypt' && !lib() ? T('e_lib') : '';
+  $('e-kind').textContent = kErr; $('e-kind').hidden = !kErr; $('kind').setAttribute('aria-invalid', String(!!kErr));
+  const pOk = /^(\/[A-Za-z0-9._-]+)+$/.test(path) && !/\/\.\.?(\/|$)/.test(path);
+  $('e-path').textContent = pOk ? '' : T('e_path'); $('e-path').hidden = pOk; $('path').setAttribute('aria-invalid', String(!pOk));
+  first = first || kErr;
+  blank(first || T('busy'), !!first);
+  $('conf').textContent = $('load').textContent = $('test').textContent = '';
+  if (pOk) serverText(srv, path, list[0].name);
+  if (first) return;
+
+  const out = [];
+  for (const r of list) { out.push(await hash(r.id, r.pw, kind, cost)); if (mine !== run) return; }
+  lines = list.map((r, i) => r.name + ':' + out[i].h + '\n').join('');
+  $('out').innerHTML = list.map((r, i) => paint(r.name, out[i].h)).join('');
+  $('legend').innerHTML = LEGEND[kind].map(k => `<i class="s-${k === 'pw' ? 'hash' : k}">${T('g_' + k)}</i>`).join('');
+  $('big').textContent = list.length === 1 ? T('big1', { n: label(list[0], 0) }) : T('bigN', { n: list.length });
+  $('why').textContent = T('w_' + kind + (kind === 'bcrypt' && list.length > 1 ? 'N' : ''), { p: pOk ? path : '.htpasswd', n: list.length }); $('why').classList.toggle('weak', kind !== 'bcrypt');
+  $('s-cost').textContent = kind === 'bcrypt' ? T('s_cost', { ms: Math.round(out[0].ms) }) : '';
+  const facts = [];
+  list.forEach((r, i) => {
+    if (r.pw !== r.pw.trim()) facts.push(T('f_space', { n: label(r, i) }));
+    if (/[^\x00-\x7f]/.test(r.name + r.pw)) facts.push(T('f_utf', { n: label(r, i) }));
+    if ([...r.pw].length < 12) facts.push(T('f_short', { n: label(r, i), c: [...r.pw].length }));
+  });
+  facts.push(T('f_https'), T('f_reuse'));
+  $('facts').innerHTML = facts.map(f => `<li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-info"/></svg><span>${esc(f)}</span></li>`).join('');
+  $('addCmd').textContent = pOk ? addCommand(path, srv) : '';
+  buttons(); SFTool.set($('why').textContent, $('big').textContent, true);
+}
+function blank(msg, isErr) {
+  lines = ''; $('big').textContent = isErr ? '-' : msg; $('why').textContent = isErr ? msg : ''; $('why').classList.remove('weak');
+  $('out').innerHTML = ''; $('legend').innerHTML = ''; $('addCmd').textContent = ''; $('facts').innerHTML = ''; $('s-cost').textContent = '';
+  buttons(); SFTool.set(msg, '-', false);
+}
+function buttons() { $('cp').disabled = !lines; document.querySelectorAll('[data-copy]').forEach(b => { b.disabled = !$(b.dataset.copy).textContent; }); }
+function serverText(srv, path, name) {
+  $('conf').textContent = srv === 'nginx' ? `auth_basic "Private";\nauth_basic_user_file ${path};\n`
+    : `<Directory "/var/www/html">\n    AuthType Basic\n    AuthName "Private"\n    AuthBasicProvider file\n    AuthUserFile "${path}"\n    Require valid-user\n</Directory>\n`;
+  $('load').textContent = srv === 'nginx' ? 'sudo nginx -t && sudo systemctl reload nginx\n' : 'sudo apachectl configtest && sudo apachectl graceful\n';
+  $('test').textContent = name && !name.includes(':') ? `curl -sS -o /dev/null -w '%{http_code}\\n' -u ${quote(name)} https://example.com/\n` : '';
+}
+function headings() { $('c_conf').textContent = T($('srv').value === 'nginx' ? 'c_ng' : 'c_ap'); $('hide').textContent = T($('hide').getAttribute('aria-pressed') === 'true' ? 'show' : 'hide'); }
+
+let wait;
+function soon() { run++; blank(T('busy'), false); clearTimeout(wait); wait = setTimeout(recalc, 250); }
+let nextId = 1;
+function drawRows(values) {
+  const now = values || extra.map(r => ({ id: r.id, name: $('u' + r.id).value, pw: $('p' + r.id).value })), type = $('hide').getAttribute('aria-pressed') === 'true' ? 'password' : 'text';
+  extra = now.map(r => ({ id: r.id }));
+  $('more').innerHTML = now.map((r, i) => `<div class="pair" role="group" aria-label="${T('person', { n: i + 2 })}"><div><label class="lab" for="u${r.id}">${T('person', { n: i + 2 })}</label><input type="text" id="u${r.id}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e${r.id}"></div>
+    <div><label class="lab" for="p${r.id}">${T('l_pw')}</label><input type="${type}" id="p${r.id}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e${r.id}"></div>
+    <button type="button" class="plain" data-del="${r.id}" aria-label="${T('del_')}"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg></button><p class="err" id="e${r.id}" role="alert" hidden></p></div>`).join('');
+  now.forEach(r => { $('u' + r.id).value = r.name; $('p' + r.id).value = r.pw; });
+}
+function press(name) { document.querySelectorAll('#eg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.eg === name))); }
+function load(name) {
+  const srv = name === 'apache' ? 'apache' : 'nginx';
+  $('u0').value = 'admin'; $('p0').value = newPassword(); $('srv').value = srv; $('kind').value = name === 'old' ? 'apr1' : 'bcrypt'; $('cost').value = '10'; $('path').value = PATHS[srv]; typedPath = false;
+  drawRows(name === 'team' ? ['mina', 'alex'].map(n => ({ id: nextId++, name: n, pw: newPassword() })) : []);
+  press(name); headings(); recalc();
+}
+
+$('eg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) load(b.dataset.eg); });
+['answer', 'opts'].forEach(id => $(id).addEventListener('input', e => {
+  press('');
+  if (e.target.id === 'path') typedPath = true;
+  if (e.target.id === 'srv') { if (!typedPath) $('path').value = PATHS[$('srv').value]; headings(); }
+  soon();
+}));
+$('add').addEventListener('click', () => { const id = nextId++; drawRows(extra.map(r => ({ id: r.id, name: $('u' + r.id).value, pw: $('p' + r.id).value })).concat({ id, name: '', pw: newPassword() })); press(''); recalc(); $('u' + id).focus(); });
+$('more').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; drawRows(extra.filter(r => r.id !== +b.dataset.del).map(r => ({ id: r.id, name: $('u' + r.id).value, pw: $('p' + r.id).value }))); press(''); recalc(); $('add').focus(); });
+$('rand').addEventListener('click', () => { people().forEach(r => { r.p.value = newPassword(); }); press(''); recalc(); });
+$('hide').addEventListener('click', () => { const on = $('hide').getAttribute('aria-pressed') !== 'true'; $('hide').setAttribute('aria-pressed', String(on)); people().forEach(r => { r.p.type = on ? 'password' : 'text'; }); headings(); });
+$('cp').addEventListener('click', () => SFTool.copy($('cp'), lines));
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => SFTool.copy(b, $(b.dataset.copy).textContent)));
+
+let ckRun = 0, ckWait;
+async function check() {
+  const mine = ++ckRun, line = $('ckLine').value.trim(), pw = $('ckPw').value, h = line.slice(line.indexOf(':') + 1).split(':')[0];
+  if (!line || !pw) { $('verdict').textContent = ''; return; }
+  let ok = null, note = '';
+  if (!line.includes(':')) { $('verdict').textContent = T('ck_fmt'); return; }
+  if (/^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$/.test(h) && lib()) { if (bytes(pw).length > 72) note = T('ck_72'); ok = await new Promise(r => lib().compare(pw, h.replace(/^\$2y/, '$2a'), (e, v) => r(!!v))); }
+  else if (/^\$apr1\$[^$]{1,8}\$[./A-Za-z0-9]{22}$/.test(h)) ok = apr1(pw, h.split('$')[2]) === h;
+  else if (/^\{SHA\}[A-Za-z0-9+/]{27}=$/.test(h)) ok = await sha1(pw) === h;
+  else if (h.startsWith('{PLAIN}')) ok = line.slice(line.indexOf('{PLAIN}') + 7) === pw;
+  if (mine !== ckRun) return;
+  const other = { 1: 'MD5-crypt', 5: 'SHA-256 crypt', 6: 'SHA-512 crypt', y: 'yescrypt' }[(/^\$(\w)\$/.exec(h) || [])[1]];
+  $('verdict').textContent = ok === null ? (other ? T('ck_other', { k: other }) : /^\$2/.test(h) && !lib() ? T('e_lib') : T('ck_fmt')) : T(ok ? 'ck_yes' : 'ck_no') + note;
+}
+$('check').addEventListener('input', () => { $('verdict').textContent = ''; ckRun++; clearTimeout(ckWait); ckWait = setTimeout(check, 250); });
+
+document.addEventListener('DOMContentLoaded', () => { SFTool.bar({ watch: '#big', text: T('cp_short'), copy: () => lines }); load('one'); });
+document.addEventListener('sfLangChanged', () => { drawRows(); headings(); recalc(); check(); });
+function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
 </script>
-  <script src="/shared/card.js?v=20261209d" defer></script>
+<script src="/shared/card.js?v=20261209d" defer></script>
 </body>
 </html>
