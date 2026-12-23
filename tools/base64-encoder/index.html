@@ -31,53 +31,66 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
-    /* Base64 Encoder / Decoder — tool-specific only; the shell lives in /shared/sf.css */
+    /* Base64 Encoder — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; }
-    .tab-btn { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); font-family: var(--font); font-size: 13px; padding: 8px 16px; border-radius: var(--radius-s); cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .tab-btn:hover { border-color: var(--border-2); color: var(--text-1); }
-    .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-    .code-area { width: 100%; font-family: var(--font-mono); font-size: 13px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 12px; color: var(--text-1); resize: vertical; min-height: 140px; line-height: 1.5; }
-    .code-area:focus { outline: none; border-color: var(--border-2); }
-    .code-area::placeholder { color: var(--text-3); }
-    .two-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 600px) {
-      .two-panel { grid-template-columns: 1fr; }
+    .src-box code { overflow-wrap: anywhere; }
+    .tool .card { display: block; height: auto; margin-bottom: 16px; padding: 18px 20px; background: var(--surface); }
+    .tool .card:hover { box-shadow: none; transform: none; }
+    .card h2 { margin-bottom: 8px; font-size: var(--fs-l); }
+    .nt { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; overflow-wrap: anywhere; }
+    .nt:empty, .er:empty { display: none; }
+    .lb { display: block; margin-bottom: 4px; color: var(--text-2); font-size: var(--fs-s); }
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+    .seg button { padding: 4px 6px; border: 2px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .seg button[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--accent-strong); color: var(--accent-fg); }
+    .tool textarea { width: 100%; height: 76px; padding: 9px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); font-family: var(--font-mono); line-height: 1.45; resize: vertical; overflow-wrap: anywhere; }
+    .tool [aria-invalid="true"] { border-color: var(--danger); }
+    .drop { display: block; padding: 14px; border: 2px dashed var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); }
+    .drop.over { border-color: var(--accent-strong); }
+    .drop input { width: 100%; color: var(--text-1); }
+    .er { margin-top: 6px; color: var(--bad-fg); font-size: var(--fs-s); line-height: 1.5; overflow-wrap: anywhere; }
+    .er code { display: block; margin-top: 4px; font-family: var(--font-mono); font-size: var(--fs-m); white-space: pre-wrap; }
+    .er mark { padding: 1px 4px; border: 2px solid var(--danger); border-radius: 4px; background: var(--danger-bg); color: var(--bad-fg); }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .big { height: 100px; padding: 6px 12px; overflow: auto; border: 2px solid var(--line); border-radius: var(--radius-s); font: 22px/1.35 var(--font-mono); overflow-wrap: anywhere; white-space: pre-wrap; }
+    .big.none { color: var(--text-3); }
+    .big img { display: block; max-width: 100%; max-height: 84px; }
+    .acts { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0; }
+    .acts select, .acts input { min-width: 0; }
+    .pic { margin-bottom: 8px; }
+    .pic-h { display: flex; align-items: center; gap: 8px; }
+    .pic-h p { flex: 1; } .pic-h .btn { width: 44px; padding: 0; }
+    .bits { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); margin-bottom: 8px; text-align: center; font-family: var(--font-mono); }
+    .bits b { grid-column: span 8; margin: 0 1px; padding: 3px 0; overflow: hidden; border: 2px solid var(--border-2); border-bottom: 0; border-radius: 6px 6px 0 0; font-size: var(--fs-s); font-weight: 400; white-space: nowrap; }
+    .bits i { padding: 3px 0; background: var(--butter); color: var(--camp-ink); font-size: 14px; font-style: normal; }
+    .bits i.x { background: var(--surface-2); color: var(--text-1); }
+    .bits i.pad { opacity: .55; text-decoration: line-through; }
+    .bits u { grid-column: span 6; padding: 2px 0 4px; background: var(--butter); color: var(--camp-ink); font-size: 22px; line-height: 1.2; text-decoration: none; }
+    .bits u small { font-size: 12px; }
+    .bits u.x { background: var(--surface-2); color: var(--text-1); }
+    .sn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; margin-top: 12px; }
+    .sn span { grid-column: 1 / -1; color: var(--text-2); font-size: var(--fs-s); }
+    .sn code { max-height: 90px; padding: 10px 12px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); font: 14px/1.5 var(--font-mono); overflow-wrap: anywhere; }
+    @media (max-width: 700px) {
+      .tool .card { padding: 10px; }
+      .seg { margin-bottom: 8px; }
+      .tool .eg-row { gap: 4px; margin-bottom: 8px; } .tool .eg-row > span { display: none; } .tool .eg-row button { min-width: 44px; padding: 4px 8px; }
+      .two { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .two .lb { display: none; }
+      .tool textarea { height: 50px; } .drop { padding: 6px 10px; }
+      .big { height: 54px; padding: 8px 10px; font-size: 20px; } .big:has(img) { height: 104px; }
+      .acts { gap: 8px; margin: 8px 0; } #fmt, #cs { flex: 1 1 110px; } .acts .btn { padding: 6px 12px; }
+      .bits i { font-size: 12px; }
     }
-    .panel-label { font-size: 12px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
-    .action-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    .btn-copy { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); font-family: var(--font); font-size: 12px; padding: 6px 12px; border-radius: var(--radius-s); cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); margin-left: auto; }
-    .btn-copy:hover { border-color: var(--accent); color: var(--accent-text); }
-    .btn-copy.copied { border-color: var(--success); color: var(--success-fg); }
-    .char-count { font-size: 12px; color: var(--text-3); margin-left: 4px; }
-    .status-msg { font-size: 12px; padding: 6px 10px; border-radius: var(--radius-s); margin-top: 8px; display: none; }
-    .status-msg.error { background: var(--danger-bg); color: var(--danger); display: block; }
-    .status-msg.ok { background: var(--success); color: var(--success-fg); display: block; }
-    .drop-zone { border: 2px dashed var(--border-2); border-radius: var(--radius); padding: 36px 24px; text-align: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
-    .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: var(--accent-soft); }
-    .drop-zone-icon { width: 32px; height: 32px; margin: 0 auto 10px; display: block; color: var(--accent-text); }
-    .drop-zone-title { font-size: 14px; font-weight: 500; color: var(--text-1); margin-bottom: 4px; }
-    .drop-zone-sub { font-size: 12px; color: var(--text-3); }
-    #fileInput { display: none; }
-    .file-info { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 14px; margin-top: 10px; font-size: 13px; color: var(--text-2); display: none; }
-    .file-info.visible { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .file-info strong { color: var(--text-1); }
-    .toggle-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--text-2); }
-    .toggle-row input[type="checkbox"] { accent-color: var(--accent); cursor: pointer; }
-    .toggle-row label { cursor: pointer; }
-    .select-wrap { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
-    .select-wrap label { font-size: 12px; color: var(--text-3); }
-    .mime-select { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-1); font-family: var(--font); font-size: 13px; padding: 6px 10px; border-radius: var(--radius-s); cursor: pointer; }
-    .mime-select:focus { outline: none; border-color: var(--border-2); }
-  </style>  <script type="application/ld+json">
+  </style>
+  <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Base64 Encoder / Decoder","description":"Encode text and files to Base64 or decode Base64 strings. Supports images and any file type. Free, instant, works in your browser.","url":"https://tools.stackfreeks.com/tools/base64-encoder/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is Base64 encoding and what is it used for?","acceptedAnswer":{"@type":"Answer","text":"Base64 is a binary-to-text encoding scheme that represents binary data using 64 printable ASCII characters. It is widely used to embed images in HTML/CSS (as data URLs), transmit binary data in JSON APIs, encode email attachments (MIME), and store binary data in environments that only support text."}},{"@type":"Question","name":"How do I encode an image to Base64 online?","acceptedAnswer":{"@type":"Answer","text":"Switch to the \"File → Base64\" tab, then drag and drop your image file onto the upload area or click to browse. The tool instantly converts it to a Base64 data URL. You can toggle between the full data:image/...;base64, prefix and the raw Base64-only string."}},{"@type":"Question","name":"How do I decode a Base64 string back to a file?","acceptedAnswer":{"@type":"Answer","text":"Go to the \"Base64 → File\" tab, paste your Base64 string (with or without the data URL prefix), choose the file type if not auto-detected, and click \"Download File\". Your browser will prompt you to save the decoded file."}},{"@type":"Question","name":"Does Base64 encoding make data secure?","acceptedAnswer":{"@type":"Answer","text":"No. Base64 is an encoding scheme, not encryption. Anyone can decode a Base64 string without a key. Do not use Base64 to protect sensitive data — use proper encryption (AES, RSA, etc.) instead. Base64 is only for encoding, not security."}},{"@type":"Question","name":"Why is Base64 encoded data longer than the original?","acceptedAnswer":{"@type":"Answer","text":"Base64 encodes every 3 bytes of binary data as 4 ASCII characters, which means the output is approximately 33% larger than the input. This overhead is the trade-off for representing arbitrary binary data as safe, printable text characters."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is Base64?","acceptedAnswer":{"@type":"Answer","text":"Base64 writes any data with 64 plain letters, so it can travel through places that only take text, such as email, JSON, HTML and CSS. It makes the data about 33% longer."}},{"@type":"Question","name":"Is Base64 encryption?","acceptedAnswer":{"@type":"Answer","text":"No. There is no key, and anyone can turn it back. Never use it to protect a password."}},{"@type":"Question","name":"What is the difference between Base64 and base64url?","acceptedAnswer":{"@type":"Answer","text":"base64url uses - and _ in place of + and /, because + and / have a special meaning in links. The = at the end is often left out. This page reads both."}},{"@type":"Question","name":"Why does my Base64 not decode?","acceptedAnswer":{"@type":"Answer","text":"Usually a letter was lost or changed when it was copied. This page tells you which character is wrong, or that the length cannot be right."}},{"@type":"Question","name":"How do I turn an image into a data URL?","acceptedAnswer":{"@type":"Answer","text":"Choose File, pick the image and choose Data URL. The img tag and the CSS line are ready to copy below the result."}},{"@type":"Question","name":"Are my files uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. The file is read and changed inside your browser. Nothing is sent."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -106,11 +119,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Base64 Encoder / Decoder</h1>
-        <p>Encode text and files to Base64, or decode Base64 strings back. Free, instant, works in your browser.</p>
+        <p>Text or files to Base64, and back.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">Base64 인코더 / 디코더</div>
-        <p>텍스트와 파일을 Base64로 인코딩하거나 Base64 문자열을 디코딩하세요. 무료, 즉시, 브라우저에서 작동.</p>
+        <p>글·파일을 Base64로, 다시 원래대로.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -120,117 +133,63 @@
     </div>
   </header>
 
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap">
-  <!-- Tabs -->
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('text')" id="tab-text" data-i18n="tab_text">Text Encode / Decode</button>
-    <button class="tab-btn" onclick="switchTab('file')" id="tab-file" data-i18n="tab_file">File → Base64</button>
-    <button class="tab-btn" onclick="switchTab('decode')" id="tab-decode" data-i18n="tab_decode">Base64 → File</button>
-  </div>
-
-  <!-- Tab 1: Text Encode/Decode -->
-  <div class="tab-panel active" id="panel-text">
-    <div class="two-panel">
-      <div>
-        <div class="panel-label" data-i18n="x_plain_text">Plain Text</div>
-        <textarea
-          id="textInput"
-          class="code-area"
-          placeholder="Type or paste plain text here…"
-          oninput="syncTextToBase64()"
-         data-i18n-placeholder="x_type_or_paste_plain_text_here"></textarea>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card tool-section">
+      <div class="seg" id="seg" role="group" data-i18n-aria="x_mode" aria-label="What to do">
+        <button type="button" data-m="enc" aria-pressed="true" data-i18n="x_enc">To Base64</button>
+        <button type="button" data-m="dec" aria-pressed="false" data-i18n="x_dec">From Base64</button>
+        <button type="button" data-m="file" aria-pressed="false" data-i18n="x_file">File</button>
       </div>
-      <div>
-        <div class="panel-label">Base64</div>
-        <textarea
-          id="base64Output"
-          class="code-area"
-          placeholder="Base64 output appears here…"
-          oninput="syncBase64ToText()"
-         data-i18n-placeholder="x_base64_output_appears_here"></textarea>
+      <div class="eg-row" id="egs"><span data-i18n="x_try">Try:</span>
+        <button type="button" data-eg="hello" aria-pressed="true">Hello</button>
+        <button type="button" data-eg="ko" aria-pressed="false">안녕</button>
+        <button type="button" data-eg="emoji" aria-pressed="false" data-i18n="x_eg_emoji">Emoji</button>
+        <button type="button" data-eg="data" aria-pressed="false">Data URL</button>
+        <button type="button" data-eg="bad" aria-pressed="false" data-i18n="x_eg_bad">Broken</button>
       </div>
-    </div>
-    <div class="action-row">
-      <button class="btn btn-primary" onclick="encodeText()" data-i18n="encode_btn">Encode →</button>
-      <button class="btn btn-ghost" onclick="decodeText()" data-i18n="decode_btn">← Decode</button>
-      <button class="btn-copy" id="copyTextBtn" onclick="copyOutput('base64Output','copyTextBtn')" data-i18n="copy_btn">Copy</button>
-    </div>
-    <div id="textStatus" class="status-msg"></div>
-  </div>
-
-  <!-- Tab 2: File → Base64 -->
-  <div class="tab-panel" id="panel-file">
-    <div
-      class="drop-zone"
-      id="dropZone"
-      onclick="document.getElementById('fileInput').click()"
-      ondragover="handleDragOver(event)"
-      ondragleave="handleDragLeave(event)"
-      ondrop="handleDrop(event)"
-    >
-      <svg class="ico drop-zone-icon" aria-hidden="true"><use href="/shared/icons.svg#i-file-text"/></svg>
-      <div class="drop-zone-title" data-i18n="x_drop_any_file_here_or_click_to_select">Drop any file here, or click to select</div>
-      <div class="drop-zone-sub" data-i18n="x_image_pdf_binary_any_file_type">Image, PDF, binary — any file type</div>
-    </div>
-    <input type="file" id="fileInput" onchange="handleFileSelect(event)" />
-
-    <div class="file-info" id="fileInfo">
-      <span><strong id="fileName">—</strong></span>
-      <span id="fileMeta" style="color:var(--text-3);font-size:12px;"></span>
-    </div>
-
-    <div class="toggle-row">
-      <input type="checkbox" id="showFullUrl" checked onchange="renderFileOutput()" />
-      <label for="showFullUrl"><span data-i18n="x_show_full_url_pre">Show full data URL (with</span> <code style="font-size:12px;color:var(--text-3)">data:mime;base64,</code> <span data-i18n="x_show_full_url_post">prefix)</span></label>
-    </div>
-
-    <div style="margin-top:12px;">
-      <div class="panel-label" id="fileCharLabel"><span data-i18n="char_count_label">Characters</span>: <span id="fileCharCount">0</span></div>
-      <textarea id="fileOutput" class="code-area" style="min-height:160px;" readonly placeholder="Base64 output will appear here after selecting a file…" data-i18n-placeholder="x_base64_output_will_appear_here_after_selecti"></textarea>
-    </div>
-    <div class="action-row">
-      <button class="btn-copy" id="copyFileBtn" onclick="copyOutput('fileOutput','copyFileBtn')" data-i18n="copy_btn">Copy</button>
-    </div>
-  </div>
-
-  <!-- Tab 3: Base64 → File -->
-  <div class="tab-panel" id="panel-decode">
-    <div>
-      <div class="panel-label" data-i18n="x_paste_base64_string_with_or_without_data_url">Paste Base64 string (with or without data URL prefix)</div>
-      <textarea
-        id="decodeInput"
-        class="code-area"
-        style="min-height:160px;"
-        placeholder="data:image/png;base64,iVBORw0KGgo… or just the raw base64 string"
-        data-i18n-placeholder="x_decode_input_ph"
-        oninput="autoDetectMime()"
-      ></textarea>
+      <div class="two">
+        <div>
+          <div id="inText"><label class="lb" for="src" id="srcL"></label><textarea id="src" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="err">Hello</textarea></div>
+          <div id="inFile" hidden><label class="drop" id="drop"><span class="lb" data-i18n="x_pick">Choose a file or drop it here. It stays on your device.</span><input type="file" id="file" aria-describedby="err"></label></div>
+          <p class="er" id="err" role="alert"></p>
+        </div>
+        <div>
+          <span class="lb" id="outL"></span>
+          <div class="big" id="out" tabindex="0" role="region" aria-labelledby="outL"></div>
+        </div>
+      </div>
+      <div class="acts">
+        <select id="fmt" data-i18n-aria="x_fmt" aria-label="Base64 style">
+          <option value="std" data-i18n="x_std">Standard</option>
+          <option value="url" data-i18n="x_url">URL-safe (base64url)</option>
+          <option value="mime" data-i18n="x_mime">76 letters per line</option>
+          <option value="data" data-i18n="x_data">Data URL</option>
+        </select>
+        <select id="cs" data-i18n-aria="x_cs" aria-label="Read the bytes as" hidden>
+          <option value="auto" data-i18n="x_auto">Find the type</option>
+          <option value="utf-8">UTF-8</option>
+          <option value="utf-16le">UTF-16 LE</option>
+          <option value="utf-16be">UTF-16 BE</option>
+          <option value="euc-kr">EUC-KR</option>
+          <option value="shift_jis">Shift_JIS</option>
+          <option value="windows-1252">Windows-1252</option>
+        </select>
+        <button type="button" class="btn btn-primary" id="copy" data-i18n="x_copy">Copy</button>
+        <button type="button" class="btn btn-ghost" id="save" data-i18n="x_save">Save file</button>
+        <button type="button" class="btn btn-ghost" id="stop" data-i18n="x_stop" hidden>Stop</button>
+      </div>
+      <div class="pic" id="pic">
+        <div class="bits" id="bits" role="img"></div>
+        <div class="pic-h"><p class="nt" id="picSay"></p><button type="button" class="btn btn-ghost" id="prev" data-i18n-aria="x_prev" aria-label="Previous 3 bytes">←</button><button type="button" class="btn btn-ghost" id="next" data-i18n-aria="x_next" aria-label="Next 3 bytes">→</button></div>
+      </div>
+      <p class="nt" id="stat" role="status"></p>
+      <p class="nt" id="note"></p>
     </div>
 
-    <div class="select-wrap">
-      <label for="mimeSelect" data-i18n="x_file_type">File type:</label>
-      <select id="mimeSelect" class="mime-select">
-        <option value="auto" data-i18n="x_auto_detect">Auto-detect</option>
-        <option value="image/png" data-i18n="x_image_png">Image (PNG)</option>
-        <option value="image/jpeg" data-i18n="x_image_jpeg">Image (JPEG)</option>
-        <option value="image/gif" data-i18n="x_image_gif">Image (GIF)</option>
-        <option value="image/webp" data-i18n="x_image_webp">Image (WebP)</option>
-        <option value="image/svg+xml" data-i18n="x_image_svg">Image (SVG)</option>
-        <option value="application/pdf">PDF</option>
-        <option value="text/plain" data-i18n="x_text_txt">Text (TXT)</option>
-        <option value="text/html">HTML</option>
-        <option value="application/json">JSON</option>
-        <option value="application/zip">ZIP</option>
-        <option value="application/octet-stream" data-i18n="x_binary_other">Binary / Other</option>
-      </select>
-      <span id="detectedMime" style="font-size:12px;color:var(--text-3);"></span>
+    <div class="card tool-section" id="use">
+      <h2 data-i18n="x_use">Ready to paste</h2>
+      <div id="snips"></div>
     </div>
-
-    <div class="action-row">
-      <button class="btn btn-primary" onclick="downloadDecoded()" data-i18n="download_btn">Download File</button>
-    </div>
-    <div id="decodeStatus" class="status-msg"></div>
-  </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -249,97 +208,86 @@
   </section>
 
   <section class="guide">
-  <div class="lang-en">
-    <h2 class="guide-title">How to use</h2>
-    <div class="guide-grid">
-      <div class="guide-card">
-        <h3>1. Choose conversion type</h3>
-        <p>Select the tab that matches your task: text encode/decode, file to Base64, or Base64 back to a file.</p>
-      </div>
-      <div class="guide-card">
-        <h3>2. Paste text or drop a file</h3>
-        <p>Type or paste your plain text into the left panel, or drag and drop any file onto the upload area.</p>
-      </div>
-      <div class="guide-card">
-        <h3>3. Result appears instantly</h3>
-        <p>Encoding and decoding happen in real time in your browser — no upload, no server, fully private.</p>
-      </div>
-      <div class="guide-card">
-        <h3>4. Copy or download</h3>
-        <p>Click Copy to grab the Base64 output, or use Download File to save the decoded result to your device.</p>
+    <div class="lang-en">
+      <h2 class="guide-title">How to use</h2>
+      <div class="guide-grid">
+        <div class="guide-card"><h3>1. Choose what to do</h3><p>To Base64 for text, From Base64 to turn it back, or File.</p></div>
+        <div class="guide-card"><h3>2. Type, paste or choose a file</h3><p>The result changes as you type. If something is wrong, you see which character it is.</p></div>
+        <div class="guide-card"><h3>3. Pick the style</h3><p>Standard for most uses, URL-safe for links and tokens, 76 per line for email, Data URL for HTML and CSS.</p></div>
+        <div class="guide-card"><h3>4. Copy or save</h3><p>Copy the result, take a ready-made line of code, or save it as a file.</p></div>
       </div>
     </div>
-  </div>
-  <div class="lang-ko">
-    <h2 class="guide-title">사용 방법</h2>
-    <div class="guide-grid">
-      <div class="guide-card">
-        <h3>1. 변환 유형 선택</h3>
-        <p>텍스트 인코딩/디코딩, 파일 → Base64, Base64 → 파일 중 원하는 탭을 선택하세요.</p>
-      </div>
-      <div class="guide-card">
-        <h3>2. 텍스트 붙여넣기 또는 파일 드롭</h3>
-        <p>왼쪽 패널에 일반 텍스트를 입력하거나, 파일을 업로드 영역에 드래그 앤 드롭하세요.</p>
-      </div>
-      <div class="guide-card">
-        <h3>3. 결과 즉시 표시</h3>
-        <p>인코딩과 디코딩은 브라우저에서 실시간으로 처리됩니다. 서버 업로드 없이 완전히 비공개로 작동합니다.</p>
-      </div>
-      <div class="guide-card">
-        <h3>4. 복사 또는 다운로드</h3>
-        <p>복사 버튼으로 Base64 결과를 클립보드에 저장하거나, 파일 다운로드 버튼으로 디코딩된 파일을 저장하세요.</p>
+    <div class="lang-ko">
+      <h2 class="guide-title">사용 방법</h2>
+      <div class="guide-grid">
+        <div class="guide-card"><h3>1. 할 일 고르기</h3><p>글을 바꾸려면 Base64로, 원래대로 돌리려면 되돌리기, 파일이면 파일을 눌러요.</p></div>
+        <div class="guide-card"><h3>2. 쓰거나 붙이거나 파일 고르기</h3><p>쓰는 대로 결과가 바뀌어요. 틀린 곳이 있으면 몇 번째 글자인지 알려 줘요.</p></div>
+        <div class="guide-card"><h3>3. 모양 고르기</h3><p>보통은 표준, 주소와 토큰에는 URL용, 메일에는 76자 줄바꿈, HTML·CSS에는 Data URL을 골라요.</p></div>
+        <div class="guide-card"><h3>4. 복사하거나 저장하기</h3><p>결과를 복사하거나, 만들어 둔 코드 한 줄을 가져가거나, 파일로 저장해요.</p></div>
       </div>
     </div>
-  </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How Base64 works</h2>
+      <ul>
+        <li><strong>Rule</strong>: 3 bytes are 24 bits. They are cut into 4 pieces of 6 bits, and each piece is one letter from a list of 64. If 1 or 2 bytes are left at the end, <code>=</code> fills the gap. So the result is about 33% longer: <code>4 × ceil(bytes ÷ 3)</code> letters.</li>
+        <li><strong>Standard and URL-safe</strong>: the URL-safe list uses <code>-</code> and <code>_</code> in place of <code>+</code> and <code>/</code>. We leave out the <code>=</code> there, as web tokens (JWT) do. Both lists are in <a href="https://www.rfc-editor.org/rfc/rfc4648" target="_blank" rel="noopener">RFC 4648</a>.</li>
+        <li><strong>76 letters per line</strong>: the longest line email allows, from <a href="https://www.rfc-editor.org/rfc/rfc2045#section-6.8" target="_blank" rel="noopener">RFC 2045</a>. We end lines with LF, like the Linux <code>base64</code> command. Email itself uses CRLF.</li>
+        <li><strong>Data URL</strong>: <code>data:type;base64,…</code> puts a small file inside HTML or CSS. See <a href="https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Schemes/data" target="_blank" rel="noopener">MDN</a>.</li>
+        <li><strong>Text</strong>: letters become UTF-8 bytes first. One Korean letter is 3 bytes, most emoji are 4 or more.</li>
+      </ul>
+      <h3>When it does not fit</h3>
+      <ul>
+        <li><strong>Base64 is not a lock.</strong> Anyone can turn it back. Do not use it to hide a password.</li>
+        <li>Old Korean files may be EUC-KR, not UTF-8. If the text looks wrong, change “Find the type”.</li>
+        <li>Large images are better as normal files. A data URL is about 33% bigger and is loaded again with every page.</li>
+        <li>Missing <code>=</code>, spaces and line breaks are accepted here. Some programs refuse them.</li>
+      </ul>
+      <h3>Check it on your computer</h3>
+      <p>Linux: <code>printf %s 'Hello' | base64</code> gives <code>SGVsbG8=</code>. With <code>echo</code>, a line break is added and the answer is <code>SGVsbG8K</code>.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>Base64가 바뀌는 방법과 근거</h2>
+      <ul>
+        <li><strong>규칙</strong>: 3바이트는 24비트예요. 이것을 6비트씩 네 조각으로 자르고, 조각마다 64글자 목록에서 한 글자를 골라요. 끝에 1~2바이트가 남으면 <code>=</code>로 채워요. 그래서 결과는 약 33% 길어져요: <code>4 × 올림(바이트 ÷ 3)</code>글자.</li>
+        <li><strong>표준과 URL용</strong>: URL용은 <code>+</code>와 <code>/</code> 대신 <code>-</code>와 <code>_</code>를 써요. 웹 토큰(JWT)처럼 <code>=</code>는 빼요. 두 목록 모두 <a href="https://www.rfc-editor.org/rfc/rfc4648" target="_blank" rel="noopener">RFC 4648</a>에 있어요.</li>
+        <li><strong>76자 줄바꿈</strong>: 메일에서 허용하는 가장 긴 줄이에요(<a href="https://www.rfc-editor.org/rfc/rfc2045#section-6.8" target="_blank" rel="noopener">RFC 2045</a>). 줄 끝은 리눅스 <code>base64</code> 명령처럼 LF예요. 메일 안에서는 CRLF를 써요.</li>
+        <li><strong>Data URL</strong>: <code>data:종류;base64,…</code>로 작은 파일을 HTML이나 CSS 안에 넣어요. <a href="https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Schemes/data" target="_blank" rel="noopener">MDN 설명</a></li>
+        <li><strong>글</strong>: 글자를 먼저 UTF-8 바이트로 바꿔요. 한글 한 글자는 3바이트, 이모지는 대부분 4바이트 이상이에요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li><strong>Base64는 잠금이 아니에요.</strong> 누구나 되돌릴 수 있으니 비밀번호를 숨기는 데 쓰지 마세요.</li>
+        <li>오래된 한글 파일은 UTF-8이 아니라 EUC-KR일 수 있어요. 글이 깨져 보이면 “알아서 찾기”를 바꿔 보세요.</li>
+        <li>큰 그림은 보통 파일로 두는 편이 좋아요. Data URL은 약 33% 더 크고 페이지를 열 때마다 다시 받아요.</li>
+        <li>여기서는 <code>=</code>가 빠지거나 빈칸·줄바꿈이 있어도 읽어요. 받지 않는 프로그램도 있어요.</li>
+      </ul>
+      <h3>내 컴퓨터에서 확인하기</h3>
+      <p>리눅스: <code>printf %s 'Hello' | base64</code>의 답은 <code>SGVsbG8=</code>예요. <code>echo</code>를 쓰면 줄바꿈이 붙어서 <code>SGVsbG8K</code>가 나와요.</p>
+    </div>
   </section>
 
   <section class="faq">
-  <div class="lang-en">
-    <h2 class="faq-title">FAQ</h2>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>What is Base64 encoding and what is it used for?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Base64 is a binary-to-text encoding scheme that represents binary data using 64 printable ASCII characters. It is widely used to embed images in HTML/CSS (as data URLs), transmit binary data in JSON APIs, encode email attachments (MIME), and store binary data in environments that only support text.</div>
+    <div class="lang-en">
+      <h2 class="faq-title">FAQ</h2>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>What is Base64?</span><span class="faq-icon">+</span></button><div class="faq-a">Base64 writes any data with 64 plain letters, so it can travel through places that only take text, such as email, JSON, HTML and CSS. It makes the data about 33% longer.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Is Base64 encryption?</span><span class="faq-icon">+</span></button><div class="faq-a">No. There is no key, and anyone can turn it back. Never use it to protect a password.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>What is the difference between Base64 and base64url?</span><span class="faq-icon">+</span></button><div class="faq-a">base64url uses - and _ in place of + and /, because + and / have a special meaning in links. The = at the end is often left out. This page reads both.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Why does my Base64 not decode?</span><span class="faq-icon">+</span></button><div class="faq-a">Usually a letter was lost or changed when it was copied. This page tells you which character is wrong, or that the length cannot be right.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>How do I turn an image into a data URL?</span><span class="faq-icon">+</span></button><div class="faq-a">Choose File, pick the image and choose Data URL. The img tag and the CSS line are ready to copy below the result.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Are my files uploaded?</span><span class="faq-icon">+</span></button><div class="faq-a">No. The file is read and changed inside your browser. Nothing is sent.</div></div>
     </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>How do I encode an image to Base64 online?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Switch to the "File → Base64" tab, then drag and drop your image file onto the upload area or click to browse. The tool instantly converts it to a Base64 data URL. You can toggle between the full <code style="font-size:12px">data:image/...;base64,</code> prefix and the raw Base64-only string.</div>
+    <div class="lang-ko">
+      <h2 class="faq-title">자주 묻는 질문</h2>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Base64가 뭔가요?</span><span class="faq-icon">+</span></button><div class="faq-a">어떤 데이터든 평범한 글자 64가지로 적는 방법이에요. 메일, JSON, HTML, CSS처럼 글만 받는 곳에 데이터를 넣을 수 있어요. 길이는 약 33% 늘어나요.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Base64는 암호화인가요?</span><span class="faq-icon">+</span></button><div class="faq-a">아니에요. 열쇠가 없어서 누구나 되돌릴 수 있어요. 비밀번호를 지키는 데 쓰면 안 돼요.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Base64와 base64url은 무엇이 다른가요?</span><span class="faq-icon">+</span></button><div class="faq-a">base64url은 +와 / 대신 -와 _를 써요. +와 /는 주소에서 따로 쓰이기 때문이에요. 끝의 =는 빼는 일이 많아요. 이 페이지는 둘 다 읽어요.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Base64가 왜 안 풀리나요?</span><span class="faq-icon">+</span></button><div class="faq-a">대개 복사할 때 글자가 빠지거나 바뀐 거예요. 이 페이지는 몇 번째 글자가 틀렸는지, 길이가 맞지 않는지 알려 줘요.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>그림을 Data URL로 바꾸려면 어떻게 하나요?</span><span class="faq-icon">+</span></button><div class="faq-a">파일을 누르고 그림을 고른 뒤 Data URL을 고르세요. 결과 아래에 img 태그와 CSS 한 줄이 준비돼 있어요.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>파일이 업로드되나요?</span><span class="faq-icon">+</span></button><div class="faq-a">아니에요. 브라우저 안에서 파일을 읽고 바꿔요. 어디에도 보내지 않아요.</div></div>
     </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>How do I decode a Base64 string back to a file?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Go to the "Base64 → File" tab, paste your Base64 string (with or without the data URL prefix), choose the file type if not auto-detected, and click "Download File". Your browser will prompt you to save the decoded file.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>Does Base64 encoding make data secure?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">No. Base64 is an encoding scheme, not encryption. Anyone can decode a Base64 string without a key. Do not use Base64 to protect sensitive data — use proper encryption (AES, RSA, etc.) instead. Base64 is only for encoding, not security.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>Why is Base64 encoded data longer than the original?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Base64 encodes every 3 bytes of binary data as 4 ASCII characters, which means the output is approximately 33% larger than the input. This overhead is the trade-off for representing arbitrary binary data as safe, printable text characters.</div>
-    </div>
-  </div>
-  <div class="lang-ko">
-    <h2 class="faq-title">자주 묻는 질문</h2>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>Base64 인코딩이란 무엇이고 어떤 용도로 사용되나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Base64는 바이너리 데이터를 64개의 출력 가능한 ASCII 문자로 표현하는 인코딩 방식입니다. HTML/CSS에 이미지 삽입(데이터 URL), JSON API에서 바이너리 데이터 전송, 이메일 첨부 파일 인코딩(MIME), 텍스트만 지원하는 환경에서 바이너리 데이터 저장 등에 널리 사용됩니다.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>이미지를 온라인으로 Base64로 인코딩하는 방법은?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">"파일 → Base64" 탭으로 전환한 후, 이미지 파일을 업로드 영역에 드래그 앤 드롭하거나 클릭해서 파일을 선택하세요. 도구가 즉시 Base64 데이터 URL로 변환합니다. 전체 <code style="font-size:12px">data:image/...;base64,</code> 접두사 포함 여부를 토글로 선택할 수 있습니다.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>Base64 문자열을 파일로 다시 디코딩하는 방법은?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">"Base64 → 파일" 탭으로 이동하여 Base64 문자열을 붙여넣고(데이터 URL 접두사 포함 여부 무관), 파일 유형이 자동 감지되지 않으면 선택한 후 "파일 다운로드"를 클릭하세요. 브라우저가 디코딩된 파일을 저장하도록 안내합니다.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>Base64 인코딩으로 데이터를 보안처리할 수 있나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">아니요. Base64는 인코딩 방식이지 암호화가 아닙니다. 누구든지 키 없이 Base64 문자열을 디코딩할 수 있습니다. 민감한 데이터 보호에는 Base64를 사용하지 말고 적절한 암호화(AES, RSA 등)를 사용하세요.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>Base64로 인코딩된 데이터가 원본보다 크기가 더 큰 이유는?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Base64는 바이너리 데이터 3바이트를 ASCII 문자 4개로 인코딩하기 때문에 출력이 입력보다 약 33% 더 큽니다. 이것은 임의의 바이너리 데이터를 안전한 출력 가능 텍스트 문자로 표현하기 위한 트레이드오프입니다.</div>
-    </div>
-  </div>
   </section>
 
   <section class="sf-related">
@@ -388,6 +336,7 @@
     </div>
   </footer>
 
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
 window.SF_PAGE_I18N = {
   en: {
@@ -399,41 +348,75 @@ window.SF_PAGE_I18N = {
     badge_free: "Free",
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
-    tab_text: 'Text Encode / Decode',
-    tab_file: 'File → Base64',
-    tab_decode: 'Base64 → File',
-    encode_btn: 'Encode →',
-    decode_btn: '← Decode',
-    copy_btn: 'Copy',
-    copied_btn: 'Copied!',
-    download_btn: 'Download File',
-    char_count_label: 'Characters',
-    vultr_label: 'Sponsor',
-    vultr_title: 'Get started on Vultr',
-    vultr_sub: 'Get $300 free credit — valid for 30 days',
-    vultr_cta: 'Claim your credit →',
-    footer_copy: '© 2026 StackFreeks',
-        x_auto_detect: "Auto-detect",
-        x_base64_output_appears_here: "Base64 output appears here…",
-        x_base64_output_will_appear_here_after_selecti: "Base64 output will appear here after selecting a file…",
-        x_binary_other: "Binary / Other",
-        x_drop_any_file_here_or_click_to_select: "Drop any file here, or click to select",
-        x_file_type: "File type:",
-        x_image_gif: "Image (GIF)",
-        x_image_jpeg: "Image (JPEG)",
-        x_image_pdf_binary_any_file_type: "Image, PDF, binary — any file type",
-        x_image_png: "Image (PNG)",
-        x_image_svg: "Image (SVG)",
-        x_image_webp: "Image (WebP)",
-        x_paste_base64_string_with_or_without_data_url: "Paste Base64 string (with or without data URL prefix)",
-        x_plain_text: "Plain Text",
-        x_text_txt: "Text (TXT)",
-        x_type_or_paste_plain_text_here: "Type or paste plain text here…",
-        x_detected: "Detected: ",
-        x_show_full_url_pre: "Show full data URL (with",
-        x_show_full_url_post: "prefix)",
-        x_decode_input_ph: "data:image/png;base64,iVBORw0KGgo… or just the raw base64 string"
-      },
+    vultr_label: "Sponsor",
+    vultr_title: "Get started on Vultr",
+    vultr_sub: "Get $300 free credit — valid for 30 days",
+    vultr_cta: "Claim your credit →",
+    footer_copy: "© 2026 StackFreeks",
+    x_mode: "What to do",
+    x_enc: "To Base64",
+    x_dec: "From Base64",
+    x_file: "File",
+    x_try: "Try:",
+    x_eg_emoji: "Emoji",
+    x_eg_bad: "Broken",
+    x_pick: "Choose a file or drop it here. It stays on your device.",
+    x_fmt: "Base64 style",
+    x_std: "Standard",
+    x_url: "URL-safe (base64url)",
+    x_mime: "76 letters per line",
+    x_data: "Data URL",
+    x_cs: "Read the bytes as",
+    x_auto: "Find the type",
+    x_copy: "Copy",
+    x_save: "Save file",
+    x_stop: "Stop",
+    x_prev: "Previous 3 bytes",
+    x_next: "Next 3 bytes",
+    x_use: "Ready to paste",
+    x_in_enc: "Your text",
+    x_in_dec: "Base64, base64url or a data URL",
+    x_out_enc: "Base64",
+    x_out_dec: "Decoded",
+    x_empty: "The result shows here.",
+    x_s_enc: "{b} bytes became {n} characters.",
+    x_s_dec: "{b} bytes, {t}.",
+    x_s_cut: "Showing the first {n} characters.",
+    x_s_big: "Too big to copy. Use Save file.",
+    x_s_work: "Working… {p}%",
+    x_s_stopped: "Stopped.",
+    x_s_zero: "The file is empty (0 bytes), so its Base64 is empty too.",
+    x_t_text: "{c} text",
+    x_t_file: "{c} file",
+    x_t_bin: "not text",
+    x_bin: "These bytes are not UTF-8 text. Save them as a file, or choose another reading above.",
+    x_isfile: "This is a {c} file. Save it to open it.",
+    x_n_pad: "The = at the end was missing. We read it anyway.",
+    x_n_url: "This is base64url (- and _).",
+    x_n_bits: "The last letter carries extra bits, so it may have been cut or changed.",
+    x_n_bom: "It starts with a hidden mark (BOM).",
+    x_n_ctrl: "It has hidden control characters.",
+    x_e_at: "Character {n}",
+    x_e_line: "Character {n} (line {l}, place {c})",
+    x_e_bad: "{at} is wrong: {c} is not a Base64 letter. Remove it or copy the text again.",
+    x_e_pct: "{at} is %, so this text went through a link. Turn it back with the URL decoder first.",
+    x_e_mix: "{at} is {c}, but the text before it uses the other style. Use + and /, or - and _, not both.",
+    x_e_after: "{at} comes after the =, which must be the end. Two Base64 texts may be joined here.",
+    x_e_pad: "{at} is one = too many. Remove it.",
+    x_e_len: "There are {n} letters, and that length cannot be right. A letter is missing or extra, most likely at the end.",
+    x_e_not64: "This data URL is not Base64. It has no ;base64 before the comma.",
+    x_e_half: "Character {n} is half of an emoji. Type or copy it again.",
+    x_e_cs: "These bytes are not {c} text. Choose another reading.",
+    x_e_read: "The browser could not read this file. Choose it again.",
+    x_p_say: "Bytes {a} to {b} of {n}: 3 bytes make 4 letters",
+    x_p_none: "filler",
+    x_u_sh: "Linux terminal",
+    x_u_py: "Python",
+    x_u_js: "JavaScript in a browser",
+    x_u_img: "HTML image",
+    x_u_css: "CSS background",
+    x_u_none: "Code shows here for results up to 100,000 characters."
+  },
   ko: {
     cat_converters: "변환 & 인코딩",
     more_tools: "변환 툴 더 보기",
@@ -443,333 +426,310 @@ window.SF_PAGE_I18N = {
     badge_free: "무료",
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
-    tab_text: '텍스트 인코딩 / 디코딩',
-    tab_file: '파일 → Base64',
-    tab_decode: 'Base64 → 파일',
-    encode_btn: '인코딩 →',
-    decode_btn: '← 디코딩',
-    copy_btn: '복사',
-    copied_btn: '복사됨!',
-    download_btn: '파일 다운로드',
-    char_count_label: '문자 수',
-    vultr_label: '스폰서',
-    vultr_title: 'Vultr로 시작하세요',
-    vultr_sub: '$300 무료 크레딧 — 가입 후 30일 유효',
-    vultr_cta: '크레딧 받기 →',
-    footer_copy: '© 2026 StackFreeks',
-        x_auto_detect: "자동 감지",
-        x_base64_output_appears_here: "Base64 결과가 여기에 표시됩니다…",
-        x_base64_output_will_appear_here_after_selecti: "파일을 선택하면 Base64 결과가 여기에 표시됩니다…",
-        x_binary_other: "바이너리 / 기타",
-        x_drop_any_file_here_or_click_to_select: "파일을 여기에 끌어다 놓거나 클릭해서 선택하세요",
-        x_file_type: "파일 형식:",
-        x_image_gif: "이미지 (GIF)",
-        x_image_jpeg: "이미지 (JPEG)",
-        x_image_pdf_binary_any_file_type: "이미지, PDF, 바이너리 — 모든 파일 형식",
-        x_image_png: "이미지 (PNG)",
-        x_image_svg: "이미지 (SVG)",
-        x_image_webp: "이미지 (WebP)",
-        x_paste_base64_string_with_or_without_data_url: "Base64 문자열을 붙여넣으세요 (data URL 접두사는 있어도 없어도 됩니다)",
-        x_plain_text: "일반 텍스트",
-        x_text_txt: "텍스트 (TXT)",
-        x_type_or_paste_plain_text_here: "텍스트를 입력하거나 붙여넣으세요…",
-        x_detected: "감지됨: ",
-        x_show_full_url_pre: "전체 data URL 표시 (",
-        x_show_full_url_post: "접두사 포함)",
-        x_decode_input_ph: "data:image/png;base64,iVBORw0KGgo… 또는 순수 base64 문자열"
-      }
+    vultr_label: "스폰서",
+    vultr_title: "Vultr로 시작하세요",
+    vultr_sub: "$300 무료 크레딧 — 가입 후 30일 유효",
+    vultr_cta: "크레딧 받기 →",
+    footer_copy: "© 2026 StackFreeks",
+    x_mode: "할 일",
+    x_enc: "Base64로",
+    x_dec: "되돌리기",
+    x_file: "파일",
+    x_try: "예시:",
+    x_eg_emoji: "이모지",
+    x_eg_bad: "깨짐",
+    x_pick: "파일을 고르거나 여기에 놓으세요. 기기 밖으로 나가지 않아요.",
+    x_fmt: "Base64 모양",
+    x_std: "표준",
+    x_url: "URL용 (base64url)",
+    x_mime: "76자마다 줄바꿈",
+    x_data: "Data URL",
+    x_cs: "바이트를 읽는 방법",
+    x_auto: "알아서 찾기",
+    x_copy: "복사",
+    x_save: "파일로 저장",
+    x_stop: "멈추기",
+    x_prev: "앞의 3바이트",
+    x_next: "다음 3바이트",
+    x_use: "바로 붙여 넣기",
+    x_in_enc: "내 글",
+    x_in_dec: "Base64, base64url, Data URL",
+    x_out_enc: "Base64",
+    x_out_dec: "되돌린 결과",
+    x_empty: "여기에 결과가 나와요.",
+    x_s_enc: "{b}바이트가 {n}글자가 됐어요.",
+    x_s_dec: "{b}바이트, {t}.",
+    x_s_cut: "앞의 {n}글자만 보여 줘요.",
+    x_s_big: "복사하기에는 커요. 파일로 저장하세요.",
+    x_s_work: "바꾸는 중… {p}%",
+    x_s_stopped: "멈췄어요.",
+    x_s_zero: "파일이 비어 있어요(0바이트). 그래서 Base64도 비어 있어요.",
+    x_t_text: "{c} 글",
+    x_t_file: "{c} 파일",
+    x_t_bin: "글이 아님",
+    x_bin: "UTF-8 글이 아닌 바이트예요. 파일로 저장하거나 위에서 읽는 방법을 바꾸세요.",
+    x_isfile: "{c} 파일이에요. 저장해서 여세요.",
+    x_n_pad: "끝의 =가 빠져 있었지만 읽었어요.",
+    x_n_url: "base64url(-와 _)이에요.",
+    x_n_bits: "마지막 글자에 남는 비트가 있어요. 잘리거나 바뀐 글일 수 있어요.",
+    x_n_bom: "맨 앞에 보이지 않는 표시(BOM)가 있어요.",
+    x_n_ctrl: "보이지 않는 제어 문자가 들어 있어요.",
+    x_e_at: "{n}번째 글자",
+    x_e_line: "{n}번째 글자({l}번째 줄 {c}번째 칸)",
+    x_e_bad: "{at}에서 틀렸어요. Base64에 없는 글자예요: {c}. 지우거나 다시 복사하세요.",
+    x_e_pct: "{at}: %가 있어요. 주소용으로 한 번 더 바뀐 글이니 URL 디코더로 먼저 되돌리세요.",
+    x_e_mix: "{at}: {c}. 앞에는 다른 모양이 쓰였어요. +와 /, 또는 -와 _ 중 한 가지만 쓰세요.",
+    x_e_after: "{at}: = 뒤에 글자가 더 있어요. =는 맨 끝에만 와요. Base64 두 개가 붙은 것일 수 있어요.",
+    x_e_pad: "{at}: =가 하나 더 많아요. 지우세요.",
+    x_e_len: "글자가 {n}개인데 나올 수 없는 길이예요. 글자가 빠졌거나 더 있어요. 끝부분을 먼저 보세요.",
+    x_e_not64: "이 Data URL은 Base64가 아니에요. 쉼표 앞에 ;base64가 없어요.",
+    x_e_half: "{n}번째 글자는 반쪽만 남은 이모지예요. 다시 쓰거나 복사하세요.",
+    x_e_cs: "이 바이트는 {c} 글이 아니에요. 다른 방법을 고르세요.",
+    x_e_read: "브라우저가 이 파일을 읽지 못했어요. 다시 고르세요.",
+    x_p_say: "{n}바이트 중 {a}~{b}번째: 3바이트가 4글자로",
+    x_p_none: "채움",
+    x_u_sh: "리눅스 터미널",
+    x_u_py: "파이썬",
+    x_u_js: "브라우저 자바스크립트",
+    x_u_img: "HTML 그림",
+    x_u_css: "CSS 배경",
+    x_u_none: "결과가 100,000글자까지일 때 코드가 나와요."
+  }
 };
-</script>
-
+  </script>
   <script>
-// ── Utilities ─────────────────────────────────────────────────────────────────
-
-/** Encode string to Base64 as UTF-8. Returns null on unpaired surrogates. */
-function toBase64(str) {
-  // TextEncoder would silently replace unpaired surrogates with U+FFFD
-  if (/\p{Surrogate}/u.test(str)) return null;
-  var binary = '';
-  // per byte: String.fromCharCode(...bytes) overflows the stack on large input
-  new TextEncoder().encode(str).forEach(function(b) { binary += String.fromCharCode(b); });
-  return btoa(binary);
-}
-
-/** Decode Base64 to string. Returns null on invalid Base64 or UTF-8. */
-function fromBase64(b64) {
-  try {
-    var bytes = Uint8Array.from(atob(b64), function(c) { return c.charCodeAt(0); });
-    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
-  } catch (e) {
-    return null;
-  }
-}
-
-function showStatus(id, msg, type) {
-  var el = document.getElementById(id);
-  el.textContent = msg;
-  el.className = 'status-msg ' + type;
-}
-
-function clearStatus(id) {
-  var el = document.getElementById(id);
-  el.textContent = '';
-  el.className = 'status-msg';
-}
-
-// ── Tab switching ─────────────────────────────────────────────────────────────
-
-function switchTab(name) {
-  ['text', 'file', 'decode'].forEach(function(t) {
-    document.getElementById('tab-' + t).classList.toggle('active', t === name);
-    document.getElementById('panel-' + t).classList.toggle('active', t === name);
-  });
-}
-
-// ── Tab 1: Text Encode / Decode ───────────────────────────────────────────────
-
-var _syncing = false;
-
-function syncTextToBase64() {
-  if (_syncing) return;
-  _syncing = true;
-  var val = document.getElementById('textInput').value;
-  if (val === '') {
-    document.getElementById('base64Output').value = '';
-    clearStatus('textStatus');
-    _syncing = false;
-    return;
-  }
-  var encoded = toBase64(val);
-  if (encoded !== null) {
-    document.getElementById('base64Output').value = encoded;
-    clearStatus('textStatus');
-  } else {
-    showStatus('textStatus', 'Encoding failed — check your input.', 'error');
-  }
-  _syncing = false;
-}
-
-function syncBase64ToText() {
-  if (_syncing) return;
-  _syncing = true;
-  var val = document.getElementById('base64Output').value.trim();
-  if (val === '') {
-    document.getElementById('textInput').value = '';
-    clearStatus('textStatus');
-    _syncing = false;
-    return;
-  }
-  var decoded = fromBase64(val);
-  if (decoded !== null) {
-    document.getElementById('textInput').value = decoded;
-    clearStatus('textStatus');
-  } else {
-    showStatus('textStatus', 'Invalid Base64 — check your input.', 'error');
-  }
-  _syncing = false;
-}
-
-function encodeText() {
-  syncTextToBase64();
-}
-
-function decodeText() {
-  syncBase64ToText();
-}
-
-// ── Copy helper ───────────────────────────────────────────────────────────────
-
-function copyOutput(textareaId, btnId) {
-  var val = document.getElementById(textareaId).value;
-  if (!val) return;
-  navigator.clipboard.writeText(val).then(function() {
-    var btn = document.getElementById(btnId);
-    var t = window.SF_PAGE_I18N &&
-            window.sfLang &&
-            window.SF_PAGE_I18N[window.sfLang._lang] &&
-            window.SF_PAGE_I18N[window.sfLang._lang].copied_btn
-            ? window.SF_PAGE_I18N[window.sfLang._lang].copied_btn
-            : 'Copied!';
-    btn.textContent = t;
-    btn.classList.add('copied');
-    setTimeout(function() {
-      btn.textContent = btn.dataset.origText || 'Copy';
-      btn.classList.remove('copied');
-    }, 2000);
-  }).catch(function() {
-    // Fallback for older browsers
-    var ta = document.getElementById(textareaId);
-    ta.select();
-    document.execCommand('copy');
-  });
-}
-
-// Store original button text after i18n loads
-document.addEventListener('DOMContentLoaded', function() {
-  ['copyTextBtn', 'copyFileBtn'].forEach(function(id) {
-    var el = document.getElementById(id);
-    if (el) el.dataset.origText = el.textContent;
-  });
-});
-
-// ── Tab 2: File → Base64 ──────────────────────────────────────────────────────
-
-var _fileBase64Raw = null; // raw base64 without prefix
-var _fileMime = 'application/octet-stream';
-
-function handleDragOver(e) {
-  e.preventDefault();
-  document.getElementById('dropZone').classList.add('drag-over');
-}
-
-function handleDragLeave(e) {
-  document.getElementById('dropZone').classList.remove('drag-over');
-}
-
-function handleDrop(e) {
-  e.preventDefault();
-  document.getElementById('dropZone').classList.remove('drag-over');
-  var files = e.dataTransfer.files;
-  if (files && files[0]) processFile(files[0]);
-}
-
-function handleFileSelect(e) {
-  var files = e.target.files;
-  if (files && files[0]) processFile(files[0]);
-}
-
-function processFile(file) {
-  _fileMime = file.type || 'application/octet-stream';
-  var reader = new FileReader();
-  reader.onload = function(e) {
-    var dataUrl = e.target.result; // "data:mime;base64,..."
-    var idx = dataUrl.indexOf(',');
-    _fileBase64Raw = idx !== -1 ? dataUrl.slice(idx + 1) : dataUrl;
-
-    // Update file info bar
-    var info = document.getElementById('fileInfo');
-    info.classList.add('visible');
-    document.getElementById('fileName').textContent = file.name;
-    document.getElementById('fileMeta').textContent =
-      _fileMime + ' · ' + formatBytes(file.size);
-
-    renderFileOutput();
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var T = function (k, v) {
+    var s = window.sfT ? sfT(k) : SF_PAGE_I18N.en[k];
+    return s.replace(/\{([a-z]+)\}/g, function (m, n) { return v && n in v ? v[n] : m; });
   };
-  reader.readAsDataURL(file);
-}
+  var num = function (n) { return n.toLocaleString('en-US'); };
+  var ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+  var CODE = new Int8Array(128).fill(-1); for (var i = 0; i < 64; i++) CODE[ABC.charCodeAt(i)] = i;
+  CODE[45] = 62; CODE[95] = 63;
+  var SHOW = 2000, COPY_MAX = 20e6, CHUNK = 57 * 36864;  // CHUNK fits whole 3-byte groups and whole 76-letter lines
+  var mode = 'enc', eg = 'hello', file = null, run = 0, R = null, group = 0, imgUrl = '', timer = 0;
 
-function renderFileOutput() {
-  if (_fileBase64Raw === null) return;
-  var showFull = document.getElementById('showFullUrl').checked;
-  var output = showFull
-    ? 'data:' + _fileMime + ';base64,' + _fileBase64Raw
-    : _fileBase64Raw;
-  document.getElementById('fileOutput').value = output;
-  document.getElementById('fileCharCount').textContent = output.length.toLocaleString();
-}
+  // ── Encode ──
+  function b64(bytes) {
+    var s = ''; for (var i = 0; i < bytes.length; i += 24576) s += btoa(String.fromCharCode.apply(null, bytes.subarray(i, i + 24576)));
+    return s;
+  }
+  function style(s, f, mime) {  // s: standard Base64 → the chosen style
+    if (f === 'url') return s.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    if (f === 'mime') return s.replace(/.{76}(?=.)/g, '$&\n');
+    return f === 'data' ? 'data:' + mime + ';base64,' + s : s;
+  }
 
-function formatBytes(bytes) {
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-}
-
-// ── Tab 3: Base64 → File ──────────────────────────────────────────────────────
-
-var MIME_EXT = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/gif': 'gif',
-  'image/webp': 'webp',
-  'image/svg+xml': 'svg',
-  'application/pdf': 'pdf',
-  'text/plain': 'txt',
-  'text/html': 'html',
-  'application/json': 'json',
-  'application/zip': 'zip',
-  'application/octet-stream': 'bin',
-};
-
-function autoDetectMime() {
-  var val = document.getElementById('decodeInput').value.trim();
-  clearStatus('decodeStatus');
-  var match = val.match(/^data:([^;,]+)(?:;[^,]*)?;base64,/);
-  if (match) {
-    var detected = match[1];
-    document.getElementById('detectedMime').textContent = sfT('x_detected') + detected;
-    var sel = document.getElementById('mimeSelect');
-    // Try to match against option values
-    var found = false;
-    for (var i = 0; i < sel.options.length; i++) {
-      if (sel.options[i].value === detected) {
-        sel.value = detected;
-        found = true;
-        break;
-      }
+  // ── Decode: returns bytes, or an error with the place of the wrong character ──
+  function decode(raw) {
+    var m = /^\s*data:([^,]*),/i.exec(raw), start = m ? m[0].length : 0, mime = '', cs = '';
+    if (m) {
+      if (!/;\s*base64\s*$/i.test(m[1])) return { err: 'x_e_not64' };
+      mime = m[1].split(';')[0].trim().toLowerCase(); cs = (/charset="?([^;"\s]+)/i.exec(m[1]) || [])[1] || '';
     }
-    if (!found) sel.value = 'auto';
-  } else {
-    document.getElementById('detectedMime').textContent = '';
+    var out = new Uint8Array(Math.ceil((raw.length - start) * 3 / 4) + 3), n = 0, len = 0, acc = 0, pads = 0, alpha = '';
+    for (var i = start; i < raw.length; i++) {
+      var c = raw.charCodeAt(i), v = c < 128 ? CODE[c] : -1;
+      if (v < 0) {
+        if (c === 61) { pads++; if (len % 4 < 2 || pads > 4 - len % 4) return { err: 'x_e_pad', at: i }; continue; }
+        if (c === 32 || (c > 8 && c < 14) || (c > 127 && /\s/.test(raw[i]))) continue;
+        return { err: c === 37 && /^%[0-9a-f]{2}/i.test(raw.substr(i, 3)) ? 'x_e_pct' : 'x_e_bad', at: i };
+      }
+      if (pads) return { err: 'x_e_after', at: i };
+      if (v > 61) { var k = c === 45 || c === 95 ? 'url' : 'std'; if (alpha && alpha !== k) return { err: 'x_e_mix', at: i }; alpha = k; }
+      acc = (acc << 6 | v) & 0xffffff; len++;
+      if (len % 4 === 0) { out[n++] = acc >> 16; out[n++] = acc >> 8; out[n++] = acc; }
+    }
+    var r = len % 4, bits = 0;
+    if (r === 1) return { err: 'x_e_len', n: len };
+    if (r === 2) { out[n++] = acc >> 4; bits = acc & 15; }
+    if (r === 3) { out[n++] = acc >> 10; out[n++] = acc >> 2; bits = acc & 3; }
+    return { bytes: out.subarray(0, n), mime: mime, cs: cs, notes: [alpha === 'url' && 'x_n_url', alpha !== 'url' && r && pads !== 4 - r && 'x_n_pad', bits && 'x_n_bits'].filter(Boolean) };
   }
-}
+  var TYPES = [['PNG', 'png', 'image/png', /^\x89PNG\r\n\x1a\n/], ['JPEG', 'jpg', 'image/jpeg', /^\xff\xd8\xff/], ['GIF', 'gif', 'image/gif', /^GIF8[79]a/], ['WebP', 'webp', 'image/webp', /^RIFF[\s\S]{4}WEBP/],
+    ['PDF', 'pdf', 'application/pdf', /^%PDF-/], ['ZIP', 'zip', 'application/zip', /^PK\x03\x04/], ['GZIP', 'gz', 'application/gzip', /^\x1f\x8b/], ['MP3', 'mp3', 'audio/mpeg', /^ID3/], ['WOFF2', 'woff2', 'font/woff2', /^wOF2/]];
+  var EXT = { 'image/svg+xml': 'svg', 'text/html': 'html', 'text/css': 'css', 'application/json': 'json', 'text/csv': 'csv', 'image/x-icon': 'ico', 'image/avif': 'avif', 'application/pdf': 'pdf', 'video/mp4': 'mp4', 'audio/mpeg': 'mp3' };
+  function read(bytes, cs) { try { return new TextDecoder(cs, { fatal: true }).decode(bytes); } catch (e) { return null; } }
 
-function downloadDecoded() {
-  var raw = document.getElementById('decodeInput').value.trim();
-  if (!raw) {
-    showStatus('decodeStatus', 'Please paste a Base64 string first.', 'error');
-    return;
+  // ── Results ──
+  function doText() {
+    var t = $('src').value, bad = /[\uD800-\uDFFF]/u.exec(t);
+    if (!t) return null;
+    if (bad) return { err: 'x_e_half', n: Array.from(t.slice(0, bad.index)).length + 1 };
+    var bytes = new TextEncoder().encode(t), std = b64(bytes), s = style(std, $('fmt').value, 'text/plain;charset=utf-8');
+    return { out: s, std: std, bytes: bytes, size: bytes.length, len: s.length, blob: new Blob([s], { type: 'text/plain' }), name: 'base64.txt' };
+  }
+  function doDecode() {
+    var raw = $('src').value; if (!raw.trim()) return null;
+    var d = decode(raw); if (d.err) return d;
+    var b = d.bytes, pick = $('cs').value, head = String.fromCharCode.apply(null, b.subarray(0, 16)), type = TYPES.find(function (t) { return t[3].test(head); }), cs = pick, t = null;
+    if (pick !== 'auto') type = null;
+    else {
+      cs = head.slice(0, 2) === '\xff\xfe' ? 'utf-16le' : head.slice(0, 2) === '\xfe\xff' ? 'utf-16be' : 'utf-8';
+      try { if (d.cs) cs = new TextDecoder(d.cs).encoding; } catch (e) { /* unknown name: keep the guess */ }
+    }
+    if (!type) t = read(b, cs);
+    if (t === null && pick !== 'auto') return { err: 'x_e_cs', c: cs.toUpperCase() };
+    if (t !== null && head.slice(0, 3) === '\xef\xbb\xbf') d.notes.push('x_n_bom');
+    if (t !== null && /[\x00-\x08\x0e-\x1f]/.test(t)) d.notes.push('x_n_ctrl');
+    var mime = type ? type[2] : d.mime || (t !== null ? 'text/plain' : 'application/octet-stream');
+    return { out: t, std: b64(b), bytes: b, size: b.length, len: t === null ? 0 : t.length, type: type, cs: cs, notes: d.notes, img: type && /^image/.test(mime) || mime === 'image/svg+xml' ? mime : '',
+      blob: new Blob([b], { type: mime }), name: 'decoded.' + (type ? type[1] : EXT[mime] || (t !== null ? 'txt' : 'bin')) };
+  }
+  // Reads the file piece by piece, so a big file does not freeze the page. "me" drops the work of an older run.
+  function doFile() {
+    var me = ++run, f = file, fmt = $('fmt').value, mime = f.type || 'application/octet-stream', parts = [], keep = f.size * 1.4 < COPY_MAX, full = '', std = '', len = 0, first = '', at = 0, head = null;
+    function piece() {
+      if (me !== run) return;
+      if (at >= f.size && head) {
+        show({ out: keep ? full : null, big: !keep, std: f.size < 1e5 ? std : '', first: first, bytes: head, size: f.size, len: len, mime: mime, blob: new Blob(parts, { type: 'text/plain' }), name: f.name + '.base64.txt' });
+        return;
+      }
+      f.slice(at, at + CHUNK).arrayBuffer().then(function (buf) {
+        if (me !== run) return;
+        var raw = b64(new Uint8Array(buf)), s = fmt === 'data' ? raw : style(raw, fmt);
+        if (!head) { head = new Uint8Array(buf.slice(0, 3000)); if (fmt === 'data') s = 'data:' + mime + ';base64,' + s; } else if (fmt === 'mime') s = '\n' + s;
+        if (first.length < SHOW) first += s.slice(0, SHOW);
+        len += s.length; if (keep) full += s; if (f.size < 1e5) std += raw;
+        parts.push(new Blob([s])); at += CHUNK;
+        if (at < f.size) $('stat').textContent = T('x_s_work', { p: Math.round(at / f.size * 100) });
+        setTimeout(piece);
+      }).catch(function () { if (me === run) show({ err: 'x_e_read' }); });
+    }
+    show(null); $('stop').hidden = false; $('stat').textContent = T('x_s_work', { p: 0 });
+    piece();
   }
 
-  var b64;
-  var detectedMime = null;
-  var match = raw.match(/^data:([^;,]+)(?:;[^,]*)?;base64,([\s\S]+)$/);
-  if (match) {
-    detectedMime = match[1];
-    b64 = match[2];
-  } else {
-    b64 = raw;
+  // ── Screen ──
+  function update() {
+    clearTimeout(timer); group = 0;
+    if (mode === 'file') { if (file) doFile(); else { run++; show(null); } return; }
+    var me = ++run, go = function () { if (me === run) show(mode === 'enc' ? doText() : doDecode()); };
+    if ($('src').value.length < 3e5) return go();
+    show(null); $('stat').textContent = T('x_s_work', { p: 0 }); timer = setTimeout(go, 200);
   }
-
-  // Determine MIME
-  var selVal = document.getElementById('mimeSelect').value;
-  var mime;
-  if (selVal !== 'auto') {
-    mime = selVal;
-  } else if (detectedMime) {
-    mime = detectedMime;
-  } else {
-    mime = 'application/octet-stream';
+  function errText(r) {
+    var raw = $('src').value, v = { n: num(r.n || 0), c: r.c };
+    if (r.at !== undefined) {
+      var ch = String.fromCodePoint(raw.codePointAt(r.at)), before = raw.slice(0, r.at).split('\n');
+      v.c = /[\p{C}\p{Z}\p{M}]/u.test(ch) ? 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : '\u201c' + ch + '\u201d';
+      v.at = T(raw.trim().indexOf('\n') > 0 ? 'x_e_line' : 'x_e_at', { n: num(r.at + 1), l: num(before.length), c: num(before.pop().length + 1) });
+    }
+    var el = $('err'); el.textContent = T(r.err, v);
+    if (r.at === undefined) return;
+    var code = document.createElement('code'), mark = document.createElement('mark'), a = Math.max(0, r.at - 10), z = r.at + ch.length;
+    mark.textContent = v.c.length > 3 ? v.c : ch;
+    code.append((a ? '…' : '') + raw.slice(a, r.at).replace(/\s/g, ' '), mark, raw.slice(z, z + 8).replace(/\s/g, ' ') + (z + 8 < raw.length ? '…' : ''));
+    el.append(code);
   }
-
-  // Decode
-  var binary;
-  try {
-    binary = atob(b64.replace(/\s/g, ''));
-  } catch (e) {
-    showStatus('decodeStatus', 'Invalid Base64 string — please check your input.', 'error');
-    return;
+  function show(r) {
+    var bad = !!(r && r.err), ok = !!(r && !bad), out = $('out'), img = ok && r.img;
+    R = ok ? r : null;
+    $('stop').hidden = true; $('err').textContent = ''; $('note').textContent = '';
+    $(mode === 'file' ? 'file' : 'src').setAttribute('aria-invalid', String(bad && r.err !== 'x_e_cs'));
+    $('cs').setAttribute('aria-invalid', String(bad && r.err === 'x_e_cs'));
+    if (bad) errText(r);
+    if (imgUrl) { URL.revokeObjectURL(imgUrl); imgUrl = ''; }
+    var text = !ok ? (bad ? '' : T('x_empty')) : r.first !== undefined ? r.first : r.out;
+    if (ok && text === null) text = r.type ? T('x_isfile', { c: r.type[0] }) : T('x_bin');
+    out.classList.toggle('none', !ok); out.textContent = text.slice(0, SHOW);
+    if (img) { var im = new Image(); im.alt = T('x_out_dec'); im.src = imgUrl = URL.createObjectURL(r.blob.slice(0, r.blob.size, img)); if (r.out === null) out.textContent = ''; out.prepend(im); }
+    var st = !ok ? '' : mode !== 'dec' ? (r.size ? T('x_s_enc', { b: num(r.size), n: num(r.len) }) : T('x_s_zero')) :
+      T('x_s_dec', { b: num(r.size), t: r.type ? T('x_t_file', { c: r.type[0] }) : r.out === null ? T('x_t_bin') : T('x_t_text', { c: r.cs.toUpperCase() }) });
+    if (ok && (r.len > SHOW)) st += ' ' + T('x_s_cut', { n: num(SHOW) });
+    if (ok && r.big) st += ' ' + T('x_s_big');
+    $('stat').textContent = st;
+    if (ok && r.notes) $('note').textContent = r.notes.map(function (k) { return T(k); }).join(' ');
+    $('copy').disabled = !ok || !r.out; $('save').disabled = !ok || !r.size;
+    picture(); snippets();
+    SFTool.set(T(mode === 'dec' ? 'x_out_dec' : 'x_out_enc'), ok ? text.slice(0, 200) : '—', ok && !!r.out);
   }
-
-  // Build Uint8Array → Blob → object URL
-  var bytes = new Uint8Array(binary.length);
-  for (var i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
+  // 3 bytes = 24 bits = 4 letters
+  function picture() {
+    var n = R ? R.bytes.length : 0; $('pic').hidden = !n; if (!n) return;
+    group = Math.min(group, Math.ceil(n / 3) - 1);
+    var a = group * 3, b = Array.from(R.bytes.subarray(a, a + 3)), have = b.length, url = mode !== 'dec' && $('fmt').value === 'url', h = '', bits = '', let4 = '';
+    for (var i = 0; i < 3; i++) {
+      var v = b[i]; bits += (v || 0).toString(2).padStart(8, '0');
+      h += '<b>' + (i < have ? (v > 32 && v < 127 ? '&#' + v + '; ' : '') + '0x' + v.toString(16).toUpperCase().padStart(2, '0') : T('x_p_none')) + '</b>';
+    }
+    for (i = 0; i < 24; i++) h += '<i class="' + (Math.floor(i / 6) % 2 ? 'x' : '') + (i >= have * 8 ? ' pad' : '') + '">' + bits[i] + '</i>';
+    for (i = 0; i < 4; i++) {
+      var k = parseInt(bits.substr(i * 6, 6), 2), c = i > have ? '=' : url ? ABC[k].replace('+', '-').replace('/', '_') : ABC[k]; let4 += c;
+      h += '<u class="' + (i % 2 ? 'x' : '') + '">' + c + ' <small>' + (i > have ? '' : k) + '</small></u>';
+    }
+    $('bits').innerHTML = h;
+    $('bits').setAttribute('aria-label', b.map(function (v) { return '0x' + v.toString(16).toUpperCase(); }).join(' ') + ' → ' + let4);
+    $('picSay').textContent = T('x_p_say', { a: num(a + 1), b: num(a + have), n: num(R.size) });
+    $('prev').disabled = !group; $('next').disabled = a + 3 >= n;
   }
-  var blob = new Blob([bytes], { type: mime });
-  var url = URL.createObjectURL(blob);
+  function snippets() {
+    var box = $('snips'), list = [], f = $('fmt').value, s = R && R.std, img = R && (R.img || (/^image\//.test(R.mime) && R.mime));
+    box.textContent = '';
+    if (s && s.length <= 1e5) {
+      if (img) {
+        var u = 'data:' + img + ';base64,' + s;
+        list.push(['x_u_img', '<img src="' + u + '" alt="">'], ['x_u_css', 'background-image: url("' + u + '");']);
+      }
+      var url = mode !== 'dec' && f === 'url', q = url ? style(s, 'url') : s, bin = mode === 'file' || (R.out === null);
+      list.push(['x_u_sh', "printf %s '" + s + "' | base64 -d" + (bin ? ' > ' + (R.type ? R.name : 'file.bin') : '')]);
+      list.push(['x_u_py', 'import base64; ' + (bin ? 'data = ' : 'print(') + (url ? "base64.urlsafe_b64decode('" + s.replace(/\+/g, '-').replace(/\//g, '_') + "')" : "base64.b64decode('" + s + "')") + (bin ? '' : ".decode('" + (R.cs || 'utf-8') + "'))")]);
+      if (!bin) list.push(['x_u_js', "new TextDecoder('" + (R.cs || 'utf-8') + "').decode(Uint8Array.from(atob('" + s + "'), c => c.charCodeAt(0)))"]);
+    }
+    $('use').hidden = !R || !R.size;
+    if (R && R.size && !list.length) { var p = document.createElement('p'); p.className = 'nt'; p.textContent = T('x_u_none'); box.append(p); }
+    list.forEach(function (x) {
+      var d = document.createElement('div'), l = document.createElement('span'), c = document.createElement('code'), b = document.createElement('button');
+      d.className = 'sn'; l.textContent = T(x[0]); c.textContent = x[1].length > 600 ? x[1].slice(0, 400) + ' … ' + x[1].slice(-100) : x[1]; c.tabIndex = 0;
+      b.type = 'button'; b.className = 'btn btn-ghost'; b.textContent = T('x_copy'); b.setAttribute('aria-label', T('x_copy') + ': ' + T(x[0]));
+      b.addEventListener('click', function () { SFTool.copy(b, x[1]); });
+      d.append(l, c, b); box.append(d);
+    });
+  }
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('#seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === m)); });
+    $('inText').hidden = m === 'file'; $('inFile').hidden = m !== 'file'; $('fmt').hidden = m === 'dec'; $('cs').hidden = m !== 'dec';
+    labels();
+  }
+  function labels() { $('srcL').textContent = T(mode === 'dec' ? 'x_in_dec' : 'x_in_enc'); $('outL').textContent = T(mode === 'dec' ? 'x_out_dec' : 'x_out_enc'); }
+  function chip(k) { eg = k; document.querySelectorAll('#egs button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.eg === k)); }); }
 
-  var ext = MIME_EXT[mime] || 'bin';
-  var a = document.createElement('a');
-  a.href = url;
-  a.download = 'decoded-file.' + ext;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(function() { URL.revokeObjectURL(url); }, 10000);
-
-  showStatus('decodeStatus', 'Download started! (' + mime + ')', 'ok');
-}
-</script>
+  // ── Events ──
+  var EG = { hello: ['enc', 'Hello', 'std'], ko: ['enc', '안녕', 'std'], emoji: ['enc', 'Hi \u{1F44B}', 'std'], data: ['dec', 'data:text/plain;charset=utf-8;base64,7JWI64WVIEhlbGxv'], bad: ['dec', 'SGVsbG8*V29ybGQ='] };
+  $('egs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return; var x = EG[b.dataset.eg];
+    setMode(x[0]); $('src').value = x[1]; if (x[2]) $('fmt').value = x[2]; $('cs').value = 'auto'; chip(b.dataset.eg); update();
+  });
+  $('seg').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b || b.dataset.m === mode) return;
+    var was = mode, now = b.dataset.m, r = R;
+    setMode(now); chip('');
+    // Going from text to Base64 or back carries the result over; big results stay out of the box
+    if (was !== 'file' && now !== 'file' && r && r.out && r.len < 3e5) $('src').value = r.out;
+    update();
+  });
+  $('src').addEventListener('input', function () { chip(''); update(); });
+  $('fmt').addEventListener('change', update); $('cs').addEventListener('change', update);
+  function take(f) { if (!f) return; file = f; chip(''); setMode('file'); update(); }
+  $('file').addEventListener('click', function () { this.value = ''; });  // so the same file can be chosen again
+  $('file').addEventListener('change', function () { take(this.files[0]); });
+  ['dragover', 'dragleave', 'drop'].forEach(function (t) {
+    $('drop').addEventListener(t, function (e) { e.preventDefault(); this.classList.toggle('over', t === 'dragover'); if (t === 'drop' && e.dataTransfer.files[0]) { try { $('file').files = e.dataTransfer.files; } catch (x) { /* name only */ } take(e.dataTransfer.files[0]); } });
+  });
+  $('stop').addEventListener('click', function () { run++; show(null); $('stat').textContent = T('x_s_stopped'); });
+  $('prev').addEventListener('click', function () { group--; picture(); }); $('next').addEventListener('click', function () { group++; picture(); });
+  $('copy').addEventListener('click', function () { if (R) SFTool.copy(this, R.out); });
+  $('save').addEventListener('click', function () {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(R.blob); a.download = R.name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+  });
+  document.addEventListener('sfLangChanged', function () { labels(); if (R || $('err').textContent) { var g = group; if (mode === 'file') { if (R) show(R); } else update(); group = g; picture(); } else if ($('stop').hidden) show(null); });
+  document.addEventListener('DOMContentLoaded', function () { SFTool.bar({ watch: '#out', text: T('x_copy'), copy: function () { return R && R.out; } }); setMode('enc'); update(); });
+})();
+  </script>
 
   <script src="/shared/i18n.js?v=20261223b"></script>
 
