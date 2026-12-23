@@ -31,150 +31,68 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Unix Timestamp Converter — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-
-    /* Current time card */
-    .now-card { margin-bottom: 16px; }
-    .now-card-inner {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
+    [hidden] { display: none !important; }
+    .panel { margin-bottom: 16px; padding: 14px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .panel h2 { margin-bottom: 4px; font-size: var(--fs-l); }
+    .panel p, .say { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .lab { display: block; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-s); line-height: 1.35; }
+    .panel .err { margin-top: 4px; color: var(--danger); font-size: var(--fs-s); line-height: 1.45; }
+    [aria-invalid="true"] { border-color: var(--danger) !important; }
+    .plain { flex: none; padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .plain:disabled { opacity: .5; cursor: not-allowed; }
+    .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .panel .eg-row { margin: 0 0 12px; }
+    .code pre { margin: 8px 0 0; padding: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .rows { display: grid; margin-top: 8px; }
+    .rows > div { display: grid; grid-template-columns: 116px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 5px 0; border-top: 1px solid var(--border); }
+    .rows span { color: var(--text-2); font-size: var(--fs-s); }
+    .rows b { font-family: var(--font-mono); font-weight: 400; font-size: 14px; overflow-wrap: anywhere; }
+    @media (max-width: 600px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 14px; padding-bottom: 14px; }
+      .rows > div { grid-template-columns: minmax(0, 1fr) auto; }
+      .rows > div > span { grid-column: 1; } .rows > div > b { grid-column: 1; grid-row: 2; } .rows > div > button { grid-column: 2; grid-row: 1 / 3; }
     }
-    .now-label {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-2);
-      margin-bottom: 6px;
-    }
-    .now-ts {
-      font-size: 30px;
-      font-weight: 650;
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-      color: var(--text-1);
-      letter-spacing: -0.02em;
-    }
-    .now-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 4px;
-      flex-wrap: wrap;
-    }
-    .now-sub {
-      font-size: 14px;
-      color: var(--text-2);
-      font-family: var(--font-mono);
-      font-variant-numeric: tabular-nums;
-    }
-    .now-dates {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 8px;
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-    }
-    .now-date-row { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    .now-date-lbl { font-size: 13px; color: var(--text-3); }
-    .now-date-val { font-size: 14px; font-family: var(--font-mono); color: var(--text-1); overflow-wrap: anywhere; }
-
-    /* Converter */
-    .converter-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-    }
-    .tabs { display: flex; gap: 6px; margin-bottom: 18px; }
-    .tab-btn {
-      background: var(--surface);
-      border: 1px solid var(--border-2);
-      color: var(--text-2);
-      font-family: var(--font);
-      font-size: 14px;
-      font-weight: 600;
-      height: 38px;
-      padding: 0 14px;
-      border-radius: var(--radius-s);
-      cursor: pointer;
-      transition: background-color var(--t), border-color var(--t), color var(--t);
-    }
-    .tab-btn:hover { background: var(--surface-2); color: var(--text-1); }
-    .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .input-group { margin-bottom: 18px; }
-    .input-label { display: block; margin-bottom: 6px; }
-    .input-field { width: 100%; font-family: var(--font-mono); }
-    .input-hint { font-size: 13px; color: var(--text-3); margin-top: 6px; }
-
-    .results-block {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-s);
-      padding: 2px 16px;
-    }
-    .result-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-    .result-row:last-child { border-bottom: none; }
-    .result-label { font-size: 13px; color: var(--text-3); min-width: 100px; }
-    .result-value {
-      font-family: var(--font-mono);
-      font-size: 14px;
-      color: var(--text-1);
-      flex: 1;
-      min-width: 0;
-      word-break: break-all;
-    }
-    .copy-btn {
-      background: var(--surface);
-      border: 1px solid var(--border-2);
-      color: var(--text-1);
-      font-family: var(--font);
-      font-size: 13px;
-      font-weight: 600;
-      height: 30px;
-      padding: 0 10px;
-      border-radius: var(--radius-s);
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color var(--t), border-color var(--t), color var(--t);
-      flex-shrink: 0;
-    }
-    .copy-btn:hover { border-color: var(--accent); color: var(--accent-text); }
-    .copy-btn.copied { background: var(--success); border-color: var(--success); color: var(--success-fg); }
-    .empty-result { color: var(--text-3); }
-    .error-result { font-size: 13px; color: var(--danger); font-family: var(--font-mono); }
-
-    .faq-a code { font-size: 13px; }
-    .related-label { color: var(--text-3); font-size: 13px; font-weight: 500; margin-bottom: 2px; }
-    .related-arrow { display: none; }
-
-    @media (max-width: 768px) {
-      .now-ts { font-size: 24px; }
-      .now-card-inner, .converter-card { padding: 16px; }
-      .tabs { flex-wrap: wrap; }
-      .result-label { min-width: 80px; }
-      .now-dates { grid-template-columns: 1fr; }
-    }
+    .panel :is(input[type="text"], input[type="datetime-local"], select) { width: 100%; }
+    .in2 { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 10px; }
+    .in2 :is(input, select) { height: 46px; }
+    .in2 input, #date { font-family: var(--font-mono); }
+    #big { display: block; margin-top: 12px; font-family: var(--font-d); font-weight: 400; font-size: 38px; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    #sub { margin-top: 2px; }
+    .lanes { display: grid; gap: 2px; margin-top: 10px; }
+    .lane { display: grid; grid-template-columns: 76px minmax(0, 1fr) 82px; gap: 8px; align-items: center; height: 24px; padding: 0 6px; border-radius: 5px; color: var(--text-2); font-size: 13px; }
+    .lane.on { background: var(--butter); color: var(--camp-ink); font-weight: 600; }
+    .lane span:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .track { position: relative; height: 100%; }
+    .track::before { content: ''; position: absolute; inset: 11px 0 auto; border-top: 2px solid var(--border-2); }
+    .track i { position: absolute; top: 6px; left: var(--x); width: 12px; height: 12px; margin-left: -6px; border: 2px solid var(--text-2); border-radius: 50%; background: var(--surface); }
+    .lane.on .track::before { border-color: var(--camp-ink); }
+    .lane.on .track i { top: 3px; width: 18px; height: 18px; margin-left: -9px; border-color: var(--camp-ink); background: var(--orange); }
+    .track i.off { border-radius: 0; width: 0; height: 0; border: 6px solid transparent; border-right: 0; border-left: 9px solid var(--text-2); background: none; }
+    .track i.off.l { border: 6px solid transparent; border-left: 0; border-right: 9px solid var(--text-2); margin-left: 0; }
+    .lane.on .track i.off { top: 6px; width: 0; height: 0; border-left-color: var(--camp-ink); border-right-color: var(--camp-ink); background: none; }
+    .axis { height: 18px; font-size: 12px; }
+    .axis .track::before { display: none; }
+    .axis b { position: absolute; left: var(--x); font-weight: 400; transform: translateX(-50%); white-space: nowrap; }
+    #why { margin: 4px 0 10px; }
+    #cp { width: 100%; }
+    .note { margin-top: 10px; padding: 8px 12px; border: 2px dashed var(--border-2); border-radius: var(--radius-s); color: var(--text-1) !important; }
+    .num { display: block; margin-top: 8px; font-family: var(--font-d); font-weight: 400; font-size: 32px; line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .f2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; margin-top: 10px; }
+    .plain[aria-pressed="true"] { border-color: var(--camp-ink); background: var(--butter); color: var(--camp-ink); }
+    @media (max-width: 600px) { .axis b:nth-child(2) { display: none; } }
+    @media (min-width: 760px) { #big { font-size: 48px; } #cp { width: auto; } }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Unix Timestamp Converter","description":"Convert Unix timestamps to dates and back. See current epoch time live. Free online tool — no account needed, works in your browser.","url":"https://tools.stackfreeks.com/tools/timestamp-converter/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a Unix timestamp?","acceptedAnswer":{"@type":"Answer","text":"A Unix timestamp (also called epoch time) is the number of seconds that have elapsed since January 1, 1970, 00:00:00 UTC — known as the Unix epoch. It is a single integer that represents any point in time unambiguously, regardless of timezone or locale. For example, the timestamp 1719100800 refers to June 23, 2024, 00:00:00 UTC."}},{"@type":"Question","name":"What is the current Unix timestamp?","acceptedAnswer":{"@type":"Answer","text":"The current Unix timestamp is shown live at the top of this page, updating every second. You can also get it in any language: JavaScript: Math.floor(Date.now() / 1000) , Python: import time; int(time.time()) , Bash: date +%s ."}},{"@type":"Question","name":"How do I convert a Unix timestamp to a readable date in JavaScript?","acceptedAnswer":{"@type":"Answer","text":"Use new Date(timestamp * 1000) to create a Date object from a seconds-based timestamp (multiply by 1000 to convert to milliseconds). Then call .toLocaleString() for local time, .toUTCString() for UTC, or .toISOString() for the ISO 8601 format. For example: new Date(1719100800 * 1000).toISOString() returns \"2024-06-23T00:00:00.000Z\" ."}},{"@type":"Question","name":"What's the difference between Unix timestamp in seconds vs milliseconds?","acceptedAnswer":{"@type":"Answer","text":"The standard Unix timestamp counts seconds (a 10-digit number in 2024, e.g. 1719100800 ). Many programming environments — including JavaScript's Date.now() — use milliseconds instead (a 13-digit number, e.g. 1719100800000 ). This converter auto-detects the unit: if the value is greater than 10,000,000,000 (1e10), it treats it as milliseconds."}},{"@type":"Question","name":"What is epoch time and why do developers use it?","acceptedAnswer":{"@type":"Answer","text":"Epoch time is another name for Unix time / Unix timestamp. Developers prefer it because it is a simple integer — easy to store in a database, compare, sort, and do arithmetic on. It has no timezone ambiguity, no daylight saving time complications, and is universally supported across programming languages, operating systems, and databases."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a Unix timestamp?","acceptedAnswer":{"@type":"Answer","text":"A Unix timestamp (also called epoch time) counts the seconds since January 1, 1970, 00:00:00 UTC. It is one number for one moment, the same in every time zone. For example, 1719100800 is June 23, 2024, 00:00:00 UTC."}},{"@type":"Question","name":"What is the current Unix timestamp?","acceptedAnswer":{"@type":"Answer","text":"It ticks on the Now button at the top of this page and in the \"Right now\" box. In code: JavaScript Math.floor(Date.now() / 1000), Python import time; int(time.time()), Linux shell date +%s."}},{"@type":"Question","name":"How do I convert a Unix timestamp to a readable date in JavaScript?","acceptedAnswer":{"@type":"Answer","text":"Multiply seconds by 1000 and pass them to Date: new Date(1719100800 * 1000).toISOString() returns \"2024-06-23T00:00:00.000Z\". If your number already has 13 digits it is in milliseconds, so do not multiply."}},{"@type":"Question","name":"How does the page know seconds from milliseconds?","acceptedAnswer":{"@type":"Answer","text":"By counting digits, without the minus sign: up to 11 digits is seconds, 12 to 14 is milliseconds, 15 to 17 is microseconds, 18 or more is nanoseconds. It is a guess. A millisecond value from before March 3, 1973 has 11 digits or fewer, so choose the unit yourself for those."}},{"@type":"Question","name":"What happens when daylight saving time starts or ends?","acceptedAnswer":{"@type":"Answer","text":"When clocks jump forward, an hour of clock time does not exist. When they go back, an hour happens twice. For those times this page does not pick silently: it tells you and lets you choose. The timestamp itself never jumps."}},{"@type":"Question","name":"What is the year 2038 problem?","acceptedAnswer":{"@type":"Answer","text":"A signed 32-bit integer stops at 2147483647, which is January 19, 2038, 03:14:07 UTC. One second later it overflows. This page tells you whether your timestamp still fits."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -204,11 +122,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Unix Timestamp Converter</h1>
-        <p>Convert Unix timestamps to human-readable dates and back. See the current epoch time live.</p>
+        <p>Paste a number, see the date.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">Unix 타임스탬프 변환기</div>
-        <p>Unix 타임스탬프를 날짜로, 날짜를 타임스탬프로 변환. 현재 Epoch 시간을 실시간으로 확인.</p>
+        <p>숫자를 넣으면 날짜가 나와요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -219,123 +137,62 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-  <!-- Current Time Card -->
-  <section class="now-card" aria-label="Current Unix timestamp" data-i18n-aria="x_current_unix_timestamp">
-    <div class="now-card-inner">
-      <p class="now-label" data-i18n="current_ts_label">Current Unix Timestamp</p>
-      <div class="now-row">
-        <span class="now-ts" id="now-seconds">—</span>
-        <button class="copy-btn" id="copy-now-sec" onclick="copyNow('sec')" data-i18n="copy_btn">Copy</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="panel" id="answer">
+      <div class="in2">
+        <div><label class="lab" for="ts" data-i18n="l_ts">Timestamp</label><input type="text" inputmode="text" id="ts" value="1719100800000" autocomplete="off" spellcheck="false" aria-describedby="e-ts"></div>
+        <div><label class="lab" for="unit" data-i18n="l_unit">Unit</label><select id="unit"><option value="auto" data-i18n="u_auto">Auto</option><option value="s" data-i18n="u_s">Seconds</option><option value="ms" data-i18n="u_ms">Millisec.</option><option value="us" data-i18n="u_us">Microsec.</option><option value="ns" data-i18n="u_ns">Nanosec.</option></select></div>
       </div>
-      <div class="now-row" style="margin-top: 10px;">
-        <span class="now-sub" id="now-ms">— ms</span>
-        <button class="copy-btn" id="copy-now-ms" onclick="copyNow('ms')" data-i18n="copy_btn">Copy</button>
-      </div>
-      <div class="now-dates">
-        <div class="now-date-row">
-          <span class="now-date-lbl" data-i18n="local_label">Local Time</span>
-          <span class="now-date-val" id="now-local">—</span>
-        </div>
-        <div class="now-date-row">
-          <span class="now-date-lbl" data-i18n="utc_label">UTC</span>
-          <span class="now-date-val" id="now-utc">—</span>
-        </div>
-        <div class="now-date-row">
-          <span class="now-date-lbl" data-i18n="iso_label">ISO 8601</span>
-          <span class="now-date-val" id="now-iso">—</span>
-        </div>
+      <p class="err" id="e-ts" role="alert" hidden></p>
+      <strong id="big" aria-live="polite">2024-06-23</strong>
+      <p id="sub"></p>
+      <div class="lanes" id="lanes" role="img" aria-labelledby="why"></div>
+      <p id="why"></p>
+      <button type="button" class="btn btn-primary" id="cp" data-i18n="cp">Copy as ISO 8601</button>
+      <div class="eg-row" id="eg" style="margin:12px 0 0">
+        <button type="button" data-v="now"><span data-i18n="eg_now">Now</span> <span id="tick"></span></button>
+        <button type="button" data-v="1719100800000" aria-pressed="true" data-i18n="eg_ms">JavaScript</button>
+        <button type="button" data-v="2147483647" data-i18n="eg_2038">2038 limit</button>
+        <button type="button" data-v="-1719100800000" data-i18n="eg_neg">Before 1970</button>
+        <button type="button" data-v="1719100800123456789" data-i18n="eg_ns">Nanoseconds</button>
       </div>
     </div>
-  </section>
 
-  <!-- Converter -->
-  <section class="converter" aria-label="Timestamp converter" data-i18n-aria="x_timestamp_converter">
-    <div class="converter-card">
-      <div class="tabs" role="tablist">
-        <button class="tab-btn active" id="tab-ts" role="tab" aria-selected="true"
-          onclick="switchTab('ts')" data-i18n="tab_ts_to_date">Timestamp → Date</button>
-        <button class="tab-btn" id="tab-date" role="tab" aria-selected="false"
-          onclick="switchTab('date')" data-i18n="tab_date_to_ts">Date → Timestamp</button>
-      </div>
-
-      <!-- Tab: Timestamp → Date -->
-      <div class="tab-panel active" id="panel-ts" role="tabpanel">
-        <div class="input-group">
-          <label class="input-label" for="input-ts" data-i18n="tab_ts_to_date">Timestamp → Date</label>
-          <input
-            type="number"
-            id="input-ts"
-            class="input-field"
-            placeholder="e.g. 1719100800 or 1719100800000"
-            data-i18n-placeholder="x_ph_ts"
-            oninput="convertTsToDate()"
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <p class="input-hint lang-en">Enter seconds (10 digits) or milliseconds (13 digits) — auto-detected.</p>
-          <p class="input-hint lang-ko">초 단위(10자리) 또는 밀리초 단위(13자리) 입력 — 자동으로 구분합니다.</p>
-        </div>
-
-        <div class="results-block" id="ts-results">
-          <div class="result-row">
-            <span class="result-label" data-i18n="local_label">Local</span>
-            <span class="result-value empty-result" id="res-ts-local" data-i18n="placeholder_result">—</span>
-            <button class="copy-btn" onclick="copyResult('res-ts-local')" data-i18n="copy_btn">Copy</button>
-          </div>
-          <div class="result-row">
-            <span class="result-label" data-i18n="utc_label">UTC</span>
-            <span class="result-value empty-result" id="res-ts-utc">—</span>
-            <button class="copy-btn" onclick="copyResult('res-ts-utc')" data-i18n="copy_btn">Copy</button>
-          </div>
-          <div class="result-row">
-            <span class="result-label" data-i18n="iso_label">ISO 8601</span>
-            <span class="result-value empty-result" id="res-ts-iso">—</span>
-            <button class="copy-btn" onclick="copyResult('res-ts-iso')" data-i18n="copy_btn">Copy</button>
-          </div>
-          <div class="result-row">
-            <span class="result-label" data-i18n="relative_label">Relative</span>
-            <span class="result-value empty-result" id="res-ts-relative">—</span>
-            <button class="copy-btn" onclick="copyResult('res-ts-relative')" data-i18n="copy_btn">Copy</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tab: Date → Timestamp -->
-      <div class="tab-panel" id="panel-date" role="tabpanel">
-        <div class="input-group">
-          <label class="input-label" for="input-date" data-i18n="tab_date_to_ts">Date → Timestamp</label>
-          <input
-            type="datetime-local"
-            id="input-date"
-            class="input-field"
-            oninput="convertDateToTs()"
-            onchange="convertDateToTs()"
-          />
-          <p class="input-hint lang-en">Select a date and time to get its Unix timestamps.</p>
-          <p class="input-hint lang-ko">날짜와 시간을 선택하면 Unix 타임스탬프를 얻을 수 있습니다.</p>
-        </div>
-
-        <div class="results-block" id="date-results">
-          <div class="result-row">
-            <span class="result-label" data-i18n="seconds_label">Seconds</span>
-            <span class="result-value empty-result" id="res-date-sec">—</span>
-            <button class="copy-btn" onclick="copyResult('res-date-sec')" data-i18n="copy_btn">Copy</button>
-          </div>
-          <div class="result-row">
-            <span class="result-label" data-i18n="ms_label">Milliseconds</span>
-            <span class="result-value empty-result" id="res-date-ms">—</span>
-            <button class="copy-btn" onclick="copyResult('res-date-ms')" data-i18n="copy_btn">Copy</button>
-          </div>
-          <div class="result-row">
-            <span class="result-label" data-i18n="iso_label">ISO 8601</span>
-            <span class="result-value empty-result" id="res-date-iso">—</span>
-            <button class="copy-btn" onclick="copyResult('res-date-iso')" data-i18n="copy_btn">Copy</button>
-          </div>
-        </div>
-      </div>
+    <div class="panel" id="forms">
+      <h2 data-i18n="h_forms">The same moment, every way</h2>
+      <label class="lab" for="tz" style="margin-top:8px" data-i18n="l_tz">Time zone</label><select id="tz"></select>
+      <p class="note" id="twice" hidden></p>
+      <div class="rows" id="rows"></div>
+      <p class="note" id="int32"></p>
     </div>
-  </section>
+
+    <div class="panel" id="back">
+      <h2 data-i18n="h_back">Date to timestamp</h2>
+      <div class="f2">
+        <div><label class="lab" for="date" data-i18n="l_date">Date and time</label><input type="datetime-local" step="1" id="date" aria-describedby="e-date"></div>
+        <div><label class="lab" for="tz2" data-i18n="l_tz2">Time zone of that clock</label><select id="tz2"></select></div>
+      </div>
+      <p class="err" id="e-date" role="alert" hidden></p>
+      <div class="acts" id="fix" hidden></div>
+      <strong class="num" id="num" aria-live="polite"></strong>
+      <p id="numSub"></p>
+      <div class="rows" id="rows2"></div>
+    </div>
+
+    <div class="panel code" id="code">
+      <h2 data-i18n="h_code">Turn the timestamp above into a date in your code</h2>
+      <label class="lab" for="lang" style="margin-top:8px" data-i18n="l_lang">Where will you run it?</label>
+      <select id="lang"><option value="js">JavaScript</option><option value="py">Python 3.9+</option><option value="sh">Linux shell (GNU date)</option><option value="pg">PostgreSQL</option><option value="lite">SQLite</option></select>
+      <pre id="snip" tabindex="0"></pre>
+      <p id="snipSay" style="margin-top:6px"></p>
+      <div class="acts"><button type="button" class="plain" id="cpSnip" data-i18n="cp_code">Copy code</button></div>
+    </div>
+
+    <div class="panel" id="live">
+      <h2 data-i18n="h_live">Right now</h2>
+      <strong class="num" id="nowS"></strong>
+      <div class="acts"><button type="button" class="plain" id="cpS" data-i18n="cp_s">Copy seconds</button><button type="button" class="plain" id="cpMs" data-i18n="cp_ms">Copy milliseconds</button></div>
+    </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -358,20 +215,20 @@
       <h2 class="guide-title">How to use this tool</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. See the current time live</h3>
-          <p>The top card shows the current Unix timestamp in real time, updating every second. Copy it with one click.</p>
+          <h3>1. Paste a number</h3>
+          <p>Seconds, milliseconds, microseconds or nanoseconds, before or after 1970. The date changes as you type.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Paste a timestamp</h3>
-          <p>Switch to the "Timestamp → Date" tab and paste any Unix timestamp (seconds or milliseconds). The tool auto-detects the unit.</p>
+          <h3>2. Check the unit</h3>
+          <p>The yellow line shows the unit we used, and the dots show where the same number lands in the others. If the guess is wrong, choose the unit yourself.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Or pick a date</h3>
-          <p>Use the "Date → Timestamp" tab to select a date and time. Get the corresponding Unix timestamp in seconds, milliseconds, and ISO 8601 instantly.</p>
+          <h3>3. Or start from a date</h3>
+          <p>Type a date and pick the time zone of that clock. If the clocks changed at that hour, the page asks which moment you mean.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Copy any result</h3>
-          <p>Each output field has its own Copy button. Click it once to copy that value to your clipboard — the button briefly confirms the copy.</p>
+          <h3>4. Copy it</h3>
+          <p>Every line has its own Copy button, and there is ready code for five places.</p>
         </div>
       </div>
     </div>
@@ -379,71 +236,103 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 현재 시간을 실시간으로 확인</h3>
-          <p>상단 카드에서 현재 Unix 타임스탬프를 실시간으로 볼 수 있습니다. 매 초 업데이트되며, 버튼 한 번으로 복사할 수 있습니다.</p>
+          <h3>1. 숫자를 붙여 넣기</h3>
+          <p>초, 밀리초, 마이크로초, 나노초 모두 되고 1970년 이전도 돼요. 치는 대로 날짜가 바뀌어요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 타임스탬프 붙여넣기</h3>
-          <p>"Timestamp → Date" 탭으로 전환한 뒤 Unix 타임스탬프를 입력하세요. 초 또는 밀리초 단위를 자동으로 감지합니다.</p>
+          <h3>2. 단위 확인하기</h3>
+          <p>노란 줄이 읽은 단위예요. 점은 같은 숫자를 다른 단위로 읽었을 때의 자리예요. 짐작이 틀렸으면 단위를 직접 고르세요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 날짜 선택</h3>
-          <p>"Date → Timestamp" 탭에서 날짜와 시간을 선택하면, 해당하는 Unix 타임스탬프(초/밀리초)와 ISO 8601 문자열을 즉시 확인할 수 있습니다.</p>
+          <h3>3. 날짜에서 시작하기</h3>
+          <p>날짜를 넣고 그 시계의 시간대를 고르세요. 시계를 돌린 시간이면 어느 순간인지 물어봐요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 결과 복사</h3>
-          <p>각 출력 항목 옆에 복사 버튼이 있습니다. 한 번 클릭하면 해당 값이 클립보드에 복사됩니다.</p>
+          <h3>4. 복사하기</h3>
+          <p>줄마다 복사 버튼이 있고, 다섯 곳에서 바로 쓰는 코드도 있어요.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- FAQ -->
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How it is worked out, and where it stops</h2>
+      <ul>
+        <li>Date = 1970-01-01 00:00:00 UTC + your number. The sum is done in whole nanoseconds, so a 19-digit number keeps every digit. JavaScript numbers are only exact up to 9007199254740991.</li>
+        <li>Unix time has no leap seconds: every day is 86,400 seconds long. That is how <a href="https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap04.html" target="_blank" rel="noopener">POSIX defines "seconds since the Epoch"</a>. So 23:59:60 cannot be written as a timestamp.</li>
+        <li>POSIX leaves numbers below zero undefined. Most systems count backwards from 1970, and this page does the same. MySQL and some old programs may refuse them.</li>
+        <li>The range is that of a <a href="https://tc39.es/ecma262/multipage/numbers-and-dates.html" target="_blank" rel="noopener">JavaScript Date</a>: 100,000,000 days on each side of 1970. Old dates use today's calendar rules, also before 1582.</li>
+        <li>Clock changes come from your browser's copy of the <a href="https://www.iana.org/time-zones" target="_blank" rel="noopener">IANA time zone database</a>. Governments change the rules, so a future local time can still move. An old browser may not know the newest rules.</li>
+      </ul>
+      <p>Check one yourself on Linux: <code>date -u -d @1719100800</code></p>
+    </div>
+    <div class="lang-ko">
+      <h2>계산 방법과 맞지 않는 경우</h2>
+      <ul>
+        <li>날짜 = 1970-01-01 00:00:00 UTC + 넣은 숫자예요. 나노초 정수로 더해서 19자리 숫자도 끝자리까지 지켜요. JavaScript 숫자는 9007199254740991까지만 정확해요.</li>
+        <li>Unix 시간에는 윤초가 없고 하루가 늘 86,400초예요. <a href="https://pubs.opengroup.org/onlinepubs/9799919799/basedefs/V1_chap04.html" target="_blank" rel="noopener">POSIX의 정의</a>가 그래요. 그래서 23:59:60은 타임스탬프로 적을 수 없어요.</li>
+        <li>POSIX는 0보다 작은 값을 정해 두지 않았어요. 대부분의 시스템은 1970년에서 거꾸로 세고, 이 페이지도 그래요. MySQL이나 오래된 프로그램은 받지 않을 수 있어요.</li>
+        <li>범위는 <a href="https://tc39.es/ecma262/multipage/numbers-and-dates.html" target="_blank" rel="noopener">JavaScript Date</a>와 같아요. 1970년 앞뒤로 1억 일이에요. 1582년 이전도 지금 달력 규칙으로 세요.</li>
+        <li>시계를 돌린 기록은 브라우저에 든 <a href="https://www.iana.org/time-zones" target="_blank" rel="noopener">IANA 시간대 데이터</a>를 써요. 규칙은 나라가 바꿀 수 있어서 앞날의 현지 시각은 달라질 수 있어요. 오래된 브라우저는 새 규칙을 모를 수 있어요.</li>
+      </ul>
+      <p>리눅스에서 직접 확인하기: <code>date -u -d @1719100800</code></p>
+    </div>
+  </section>
+
   <section class="faq">
     <div class="lang-en">
       <h2 class="faq-title">Frequently Asked Questions</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is a Unix timestamp?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">A Unix timestamp (also called epoch time) is the number of seconds that have elapsed since January 1, 1970, 00:00:00 UTC — known as the Unix epoch. It is a single integer that represents any point in time unambiguously, regardless of timezone or locale. For example, the timestamp <code>1719100800</code> refers to June 23, 2024, 00:00:00 UTC.</div>
+        <div class="faq-a">A Unix timestamp (also called epoch time) counts the seconds since January 1, 1970, 00:00:00 UTC. It is one number for one moment, the same in every time zone. For example, <code>1719100800</code> is June 23, 2024, 00:00:00 UTC.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is the current Unix timestamp?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">The current Unix timestamp is shown live at the top of this page, updating every second. You can also get it in any language: JavaScript: <code>Math.floor(Date.now() / 1000)</code>, Python: <code>import time; int(time.time())</code>, Bash: <code>date +%s</code>.</div>
+        <div class="faq-a">It ticks on the Now button at the top of this page and in the "Right now" box. In code: JavaScript <code>Math.floor(Date.now() / 1000)</code>, Python <code>import time; int(time.time())</code>, Linux shell <code>date +%s</code>.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I convert a Unix timestamp to a readable date in JavaScript?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Use <code>new Date(timestamp * 1000)</code> to create a Date object from a seconds-based timestamp (multiply by 1000 to convert to milliseconds). Then call <code>.toLocaleString()</code> for local time, <code>.toUTCString()</code> for UTC, or <code>.toISOString()</code> for the ISO 8601 format. For example: <code>new Date(1719100800 * 1000).toISOString()</code> returns <code>"2024-06-23T00:00:00.000Z"</code>.</div>
+        <div class="faq-a">Multiply seconds by 1000 and pass them to Date: <code>new Date(1719100800 * 1000).toISOString()</code> returns <code>"2024-06-23T00:00:00.000Z"</code>. If your number already has 13 digits it is in milliseconds, so do not multiply.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>What's the difference between Unix timestamp in seconds vs milliseconds?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">The standard Unix timestamp counts seconds (a 10-digit number in 2024, e.g. <code>1719100800</code>). Many programming environments — including JavaScript's <code>Date.now()</code> — use milliseconds instead (a 13-digit number, e.g. <code>1719100800000</code>). This converter auto-detects the unit: if the value is greater than 10,000,000,000 (1e10), it treats it as milliseconds.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>How does the page know seconds from milliseconds?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">By counting digits, without the minus sign: up to 11 digits is seconds, 12 to 14 is milliseconds, 15 to 17 is microseconds, 18 or more is nanoseconds. It is a guess. A millisecond value from before March 3, 1973 has 11 digits or fewer, so choose the unit yourself for those.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>What is epoch time and why do developers use it?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Epoch time is another name for Unix time / Unix timestamp. Developers prefer it because it is a simple integer — easy to store in a database, compare, sort, and do arithmetic on. It has no timezone ambiguity, no daylight saving time complications, and is universally supported across programming languages, operating systems, and databases.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What happens when daylight saving time starts or ends?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">When clocks jump forward, an hour of clock time does not exist. When they go back, an hour happens twice. For those times this page does not pick silently: it tells you and lets you choose. The timestamp itself never jumps.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What is the year 2038 problem?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">A signed 32-bit integer stops at <code>2147483647</code>, which is January 19, 2038, 03:14:07 UTC. One second later it overflows. This page tells you whether your timestamp still fits.</div>
       </div>
     </div>
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Unix 타임스탬프란 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Unix 타임스탬프(Epoch 시간이라고도 함)는 1970년 1월 1일 00:00:00 UTC(Unix Epoch)부터 경과한 초(秒) 수입니다. 타임존이나 로케일과 무관하게 특정 시각을 하나의 정수로 표현합니다. 예를 들어 <code>1719100800</code>은 2024년 6월 23일 00:00:00 UTC를 가리킵니다.</div>
+        <div class="faq-a">1970년 1월 1일 00:00:00 UTC부터 센 초예요. Epoch 시간이라고도 해요. 한 순간에 숫자 하나라서 어느 시간대에서나 같아요. 예를 들어 <code>1719100800</code>은 2024년 6월 23일 00:00:00 UTC예요.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>현재 Unix 타임스탬프는 얼마인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">이 페이지 상단 카드에서 현재 Unix 타임스탬프를 실시간으로 확인할 수 있습니다. 코드로 얻으려면: JavaScript: <code>Math.floor(Date.now() / 1000)</code>, Python: <code>import time; int(time.time())</code>, Bash: <code>date +%s</code>.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>지금 Unix 타임스탬프는 얼마인가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">페이지 위쪽의 "지금" 버튼과 "지금 이 순간" 칸에서 계속 움직여요. 코드로는 JavaScript <code>Math.floor(Date.now() / 1000)</code>, Python <code>import time; int(time.time())</code>, 리눅스 셸 <code>date +%s</code>예요.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>JavaScript에서 Unix 타임스탬프를 날짜로 변환하는 방법은?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">초 단위 타임스탬프에 1000을 곱한 뒤 <code>new Date(timestamp * 1000)</code>으로 Date 객체를 만드세요. 그런 다음 <code>.toLocaleString()</code>으로 현지 시간, <code>.toUTCString()</code>으로 UTC, <code>.toISOString()</code>으로 ISO 8601 형식을 얻을 수 있습니다.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>JavaScript에서 타임스탬프를 날짜로 바꾸려면?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">초에 1000을 곱해 Date에 넣으세요. <code>new Date(1719100800 * 1000).toISOString()</code>은 <code>"2024-06-23T00:00:00.000Z"</code>를 돌려줘요. 이미 13자리라면 밀리초이니 곱하지 마세요.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>초 단위 타임스탬프와 밀리초 단위 타임스탬프의 차이는?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">표준 Unix 타임스탬프는 초 단위(2024년 기준 10자리, 예: <code>1719100800</code>)입니다. JavaScript의 <code>Date.now()</code> 등 많은 환경에서는 밀리초 단위(13자리, 예: <code>1719100800000</code>)를 사용합니다. 이 변환기는 10,000,000,000(1e10) 초과 여부로 단위를 자동 감지합니다.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>초인지 밀리초인지 어떻게 아나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">빼기 기호를 뺀 자릿수로 짐작해요. 11자리까지는 초, 12~14자리는 밀리초, 15~17자리는 마이크로초, 18자리부터는 나노초예요. 1973년 3월 3일 이전의 밀리초 값은 11자리 이하라서 틀릴 수 있어요. 그때는 단위를 직접 고르세요.</div>
       </div>
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>Epoch 시간이란 무엇이고 왜 개발자들이 사용하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Epoch 시간은 Unix 타임스탬프의 다른 이름입니다. 단순한 정수이기 때문에 데이터베이스 저장, 비교, 정렬, 산술 연산이 쉽습니다. 타임존이나 일광 절약 시간(DST)의 복잡함 없이 모든 프로그래밍 언어, OS, 데이터베이스에서 범용적으로 지원됩니다.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>서머타임이 시작하거나 끝날 때는 어떻게 되나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">시계를 앞으로 돌리면 없는 시각이 생기고, 뒤로 돌리면 같은 시각이 두 번 생겨요. 그런 시각을 넣으면 말없이 고르지 않고, 알려 준 뒤 직접 고르게 해요. 타임스탬프 자체는 건너뛰지 않아요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>2038년 문제가 무엇인가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">부호 있는 32비트 정수는 <code>2147483647</code>, 곧 2038년 1월 19일 03:14:07 UTC에서 끝나요. 1초 뒤에는 넘쳐요. 넣은 타임스탬프가 아직 들어가는지 이 페이지가 알려 줘요.</div>
       </div>
     </div>
   </section>
@@ -507,7 +396,6 @@
   </footer>
 
   <script>
-    // Page-specific i18n — must come BEFORE i18n.js
     window.SF_PAGE_I18N = {
       en: {
         cat_converters: "Converters & Encoders",
@@ -518,29 +406,88 @@
         badge_free: "Free",
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
-        nav_back:         '← All Tools',
-        copy_btn:         'Copy',
-        copied_btn:       'Copied!',
-        tab_ts_to_date:   'Timestamp → Date',
-        tab_date_to_ts:   'Date → Timestamp',
-        current_ts_label: 'Current Unix Timestamp',
-        local_label:      'Local',
-        utc_label:        'UTC',
-        iso_label:        'ISO 8601',
-        relative_label:   'Relative',
-        seconds_label:    'Seconds',
-        ms_label:         'Milliseconds',
-        vultr_label:      'Sponsor',
-        vultr_title:      'Get started on Vultr',
-        vultr_sub:        'Get $300 free credit — valid for 30 days',
-        vultr_cta:        'Claim your credit →',
-        footer_copy:      '© 2026 StackFreeks',
-        x_current_unix_timestamp: "Current Unix timestamp",
-        x_timestamp_converter: "Timestamp converter",
-        x_ph_ts: "e.g. 1719100800 or 1719100800000",
-        x_invalid_input: "Invalid input",
-        x_invalid_timestamp: "Invalid timestamp",
-        x_invalid_date: "Invalid date"
+        nav_back: "← All Tools",
+        vultr_label: "Sponsor",
+        vultr_title: "Get started on Vultr",
+        vultr_sub: "Get $300 free credit — valid for 30 days",
+        vultr_cta: "Claim your credit →",
+        footer_copy: "© 2026 StackFreeks",
+        l_ts: "Timestamp",
+        l_unit: "Unit",
+        u_auto: "Auto",
+        u_s: "Seconds",
+        u_ms: "Millisec.",
+        u_us: "Microsec.",
+        u_ns: "Nanosec.",
+        n_s: "seconds",
+        n_ms: "milliseconds",
+        n_us: "microseconds",
+        n_ns: "nanoseconds",
+        cp: "Copy as ISO 8601",
+        eg_now: "Now",
+        eg_ms: "JavaScript",
+        eg_2038: "2038 limit",
+        eg_neg: "Before 1970",
+        eg_ns: "Nanoseconds",
+        h_forms: "The same moment, every way",
+        l_tz: "Time zone",
+        h_back: "Date to timestamp",
+        l_date: "Date and time",
+        l_tz2: "Time zone of that clock",
+        h_code: "Turn the timestamp above into a date in your code",
+        l_lang: "Where will you run it?",
+        cp_code: "Copy code",
+        h_live: "Right now",
+        cp_s: "Copy seconds",
+        cp_ms: "Copy milliseconds",
+        cp1: "Copy",
+        g_top: "Used most",
+        g_all: "All time zones",
+        why_auto: "A {d}-digit number, so we read it as {u}.",
+        why_set: "You chose {u}.",
+        today: "today",
+        yr: "year {y}",
+        beyond: "out of range",
+        ago: "{t} ago",
+        ahead: "in {t}",
+        just: "right now",
+        c_sec: "second|seconds",
+        c_min: "minute|minutes",
+        c_hour: "hour|hours",
+        c_day: "day|days",
+        c_mon: "month|months",
+        c_year: "year|years",
+        e_empty: "Type a timestamp, such as 1719100800.",
+        e_isdate: "This looks like a date. Put it in the \"Date to timestamp\" box below.",
+        e_sep: "Take out the commas, spaces or underscores. Only digits, one minus sign and one dot are read.",
+        e_sci: "Write the number out in full. A short form such as 1.7e9 has already lost digits.",
+        e_digits: "Use digits only, such as 1719100800 or -86400.",
+        e_frac: "Too many decimals. In {u}, the most this page can keep is {n} decimal places (one nanosecond).",
+        e_big: "Too far away. In {u}, use a number from -{m} to {m} (years -271821 to 275760).",
+        r_utc: "ISO 8601, UTC",
+        r_loc: "ISO 8601, zone",
+        r_http: "HTTP date",
+        r_s: "Seconds",
+        r_ms: "Milliseconds",
+        r_us: "Microseconds",
+        r_ns: "Nanoseconds",
+        i32_ok: "In whole seconds it fits a signed 32-bit integer. Those columns stop at 2147483647, which is 2038-01-19 03:14:07 UTC.",
+        i32_no: "In whole seconds it does not fit a signed 32-bit integer (-2147483648 to 2147483647). Store it in 64 bits, such as BIGINT.",
+        tw_1: "Clocks went back here, so this clock time happened twice in {z}. This is the first one (UTC{o}).",
+        tw_2: "Clocks went back here, so this clock time happened twice in {z}. This is the second one (UTC{o}).",
+        e_date: "Fill in every part of the date and time.",
+        e_far: "This page covers dates up to the year 275760.",
+        e_gap: "{t} never happened in {z}. The clocks jumped from {a} to {b}. Choose a real time:",
+        use: "Use {t}",
+        e_twice: "{t} happened twice in {z}, because the clocks went back. Choose which one:",
+        first: "First, UTC{o}",
+        second: "Second, UTC{o}",
+        num_sub: "seconds, for {t} in {z} (UTC{o})",
+        sn_js: "Date keeps milliseconds only, so finer digits are left out.",
+        sn_us: "It keeps microseconds only, so the nanoseconds are left out.",
+        sn_lite: "This prints whole seconds in UTC.",
+        sn_ok: "Prints {t}",
+        sn_no: "This date is outside what {l} can hold ({r})."
       },
       ko: {
         cat_converters: "변환 & 인코딩",
@@ -551,292 +498,343 @@
         badge_free: "무료",
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
-        nav_back:         '← 전체 툴',
-        copy_btn:         '복사',
-        copied_btn:       '복사됨!',
-        tab_ts_to_date:   'Timestamp → 날짜',
-        tab_date_to_ts:   '날짜 → Timestamp',
-        current_ts_label: '현재 Unix 타임스탬프',
-        local_label:      '현지 시간',
-        utc_label:        'UTC',
-        iso_label:        'ISO 8601',
-        relative_label:   '상대 시간',
-        seconds_label:    '초 (seconds)',
-        ms_label:         '밀리초 (ms)',
-        vultr_label:      '스폰서',
-        vultr_title:      'Vultr로 시작하세요',
-        vultr_sub:        '$300 무료 크레딧 — 가입 후 30일 유효',
-        vultr_cta:        '크레딧 받기 →',
-        footer_copy:      '© 2026 StackFreeks',
-        x_current_unix_timestamp: "현재 Unix 타임스탬프",
-        x_timestamp_converter: "타임스탬프 변환기",
-        x_ph_ts: "예: 1719100800 또는 1719100800000",
-        x_invalid_input: "잘못된 입력",
-        x_invalid_timestamp: "잘못된 타임스탬프",
-        x_invalid_date: "잘못된 날짜"
+        nav_back: "← 전체 툴",
+        vultr_label: "스폰서",
+        vultr_title: "Vultr로 시작하세요",
+        vultr_sub: "$300 무료 크레딧 — 가입 후 30일 유효",
+        vultr_cta: "크레딧 받기 →",
+        footer_copy: "© 2026 StackFreeks",
+        l_ts: "타임스탬프",
+        l_unit: "단위",
+        u_auto: "자동",
+        u_s: "초",
+        u_ms: "밀리초",
+        u_us: "마이크로초",
+        u_ns: "나노초",
+        n_s: "초",
+        n_ms: "밀리초",
+        n_us: "마이크로초",
+        n_ns: "나노초",
+        cp: "ISO 8601로 복사",
+        eg_now: "지금",
+        eg_ms: "JavaScript",
+        eg_2038: "2038년 한계",
+        eg_neg: "1970년 이전",
+        eg_ns: "나노초",
+        h_forms: "같은 순간을 여러 모양으로",
+        l_tz: "시간대",
+        h_back: "날짜를 타임스탬프로",
+        l_date: "날짜와 시각",
+        l_tz2: "그 시계의 시간대",
+        h_code: "위 타임스탬프를 코드에서 날짜로",
+        l_lang: "어디에서 실행하나요?",
+        cp_code: "코드 복사",
+        h_live: "지금 이 순간",
+        cp_s: "초 복사",
+        cp_ms: "밀리초 복사",
+        cp1: "복사",
+        g_top: "먼저 볼 것",
+        g_all: "모든 시간대",
+        why_auto: "{d}자리라서 {u}로 읽었어요.",
+        why_set: "고른 단위는 {u}예요.",
+        today: "오늘",
+        yr: "{y}년",
+        beyond: "범위 밖",
+        ago: "{t} 전",
+        ahead: "{t} 후",
+        just: "바로 지금",
+        c_sec: "초",
+        c_min: "분",
+        c_hour: "시간",
+        c_day: "일",
+        c_mon: "개월",
+        c_year: "년",
+        e_empty: "타임스탬프를 넣어 주세요. 예: 1719100800",
+        e_isdate: "날짜처럼 보여요. 아래 \"날짜를 타임스탬프로\" 칸에 넣어 주세요.",
+        e_sep: "쉼표·빈칸·밑줄을 빼 주세요. 숫자와 앞의 빼기 하나, 점 하나만 읽어요.",
+        e_sci: "숫자를 끝까지 적어 주세요. 1.7e9처럼 줄인 숫자는 이미 뒷자리가 사라졌어요.",
+        e_digits: "숫자만 넣어 주세요. 예: 1719100800, -86400",
+        e_frac: "소수가 너무 길어요. {u} 단위에서는 소수 {n}자리(1나노초)까지 다뤄요.",
+        e_big: "너무 먼 시각이에요. {u} 단위로는 -{m}부터 {m}까지 넣을 수 있어요(-271821년~275760년).",
+        r_utc: "ISO 8601, UTC",
+        r_loc: "ISO 8601, 시간대",
+        r_http: "HTTP 날짜",
+        r_s: "초",
+        r_ms: "밀리초",
+        r_us: "마이크로초",
+        r_ns: "나노초",
+        i32_ok: "초로 적으면 부호 있는 32비트 정수에 들어가요. 그런 칸은 2147483647(2038-01-19 03:14:07 UTC)에서 끝나요.",
+        i32_no: "초로 적어도 부호 있는 32비트 정수(-2147483648~2147483647)에 안 들어가요. BIGINT 같은 64비트 칸에 저장하세요.",
+        tw_1: "시계를 뒤로 돌린 때라 {z}에서는 이 시각이 두 번 있었어요. 이 숫자는 첫 번째예요(UTC{o}).",
+        tw_2: "시계를 뒤로 돌린 때라 {z}에서는 이 시각이 두 번 있었어요. 이 숫자는 두 번째예요(UTC{o}).",
+        e_date: "날짜와 시각을 빠짐없이 채워 주세요.",
+        e_far: "275760년까지만 다룰 수 있어요.",
+        e_gap: "{z}에 없는 시각이에요: {t}. 시계가 {a}에서 {b}(으)로 건너뛰었어요. 있는 시각을 골라 주세요.",
+        use: "{t} 쓰기",
+        e_twice: "시계를 뒤로 돌려서 {z}에 두 번 있었던 시각이에요: {t}. 어느 쪽인지 골라 주세요.",
+        first: "첫 번째, UTC{o}",
+        second: "두 번째, UTC{o}",
+        num_sub: "초 단위. {z}의 {t} (UTC{o})",
+        sn_js: "Date는 밀리초까지만 담아서 더 작은 자리는 빠져요.",
+        sn_us: "마이크로초까지만 담아서 나노초 자리는 빠져요.",
+        sn_lite: "UTC로 초까지만 나와요.",
+        sn_ok: "나오는 값: {t}",
+        sn_no: "{l}에서 다룰 수 없는 날짜예요({r})."
       }
     };
   </script>
   <script src="/shared/i18n.js?v=20261223b"></script>
-
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
-    // ── Utilities ──────────────────────────────────────────────────────────────
-
-    function getLang() {
-      return document.documentElement.lang === 'ko' ? 'ko' : 'en';
-    }
-
-    function t(key) {
-      const lang = getLang();
-      const map = window.SF_PAGE_I18N;
-      return (map && map[lang] && map[lang][key] != null)
-        ? map[lang][key]
-        : (map && map.en && map.en[key] != null ? map.en[key] : key);
-    }
-
-    // Get local timezone name (e.g. "Asia/Seoul")
-    function getTimezoneName() {
-      try {
-        return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-      } catch (e) { return ''; }
-    }
-
-    // Format a Date to local time string with timezone
-    function formatLocal(d) {
-      const tz = getTimezoneName();
-      const opts = {
-        year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', second: '2-digit',
-        hour12: false,
-      };
-      const str = new Intl.DateTimeFormat(undefined, opts).format(d);
-      return tz ? str + ' (' + tz + ')' : str;
-    }
-
-    // Format a Date to UTC string
-    function formatUTC(d) {
-      const pad = (n) => String(n).padStart(2, '0');
-      return d.getUTCFullYear() + '-' +
-        pad(d.getUTCMonth() + 1) + '-' +
-        pad(d.getUTCDate()) + ' ' +
-        pad(d.getUTCHours()) + ':' +
-        pad(d.getUTCMinutes()) + ':' +
-        pad(d.getUTCSeconds()) + ' UTC';
-    }
-
-    // Relative time — e.g. "2 hours ago", "3 days from now"
-    function formatRelative(d) {
-      const now = Date.now();
-      const diffMs = d.getTime() - now;
-      const diffSec = Math.round(Math.abs(diffMs) / 1000);
-      const past = diffMs < 0;
-      const lang = getLang();
-
-      let val, unit;
-
-      if (diffSec < 60) {
-        val = diffSec; unit = diffSec === 1 ? 'second' : 'seconds';
-      } else if (diffSec < 3600) {
-        val = Math.round(diffSec / 60); unit = val === 1 ? 'minute' : 'minutes';
-      } else if (diffSec < 86400) {
-        val = Math.round(diffSec / 3600); unit = val === 1 ? 'hour' : 'hours';
-      } else if (diffSec < 86400 * 30) {
-        val = Math.round(diffSec / 86400); unit = val === 1 ? 'day' : 'days';
-      } else if (diffSec < 86400 * 365) {
-        val = Math.round(diffSec / (86400 * 30)); unit = val === 1 ? 'month' : 'months';
-      } else {
-        val = Math.round(diffSec / (86400 * 365)); unit = val === 1 ? 'year' : 'years';
-      }
-
-      if (lang === 'ko') {
-        const unitMap = {
-          second: '초', seconds: '초', minute: '분', minutes: '분',
-          hour: '시간', hours: '시간', day: '일', days: '일',
-          month: '개월', months: '개월', year: '년', years: '년',
-        };
-        return past ? val + unitMap[unit] + ' 전' : val + unitMap[unit] + ' 후';
-      }
-
-      return past ? val + ' ' + unit + ' ago' : 'in ' + val + ' ' + unit;
-    }
-
-    // ── Copy helpers ───────────────────────────────────────────────────────────
-
-    function flashCopy(btn) {
-      const orig = btn.textContent;
-      btn.textContent = t('copied_btn');
-      btn.classList.add('copied');
-      setTimeout(function () {
-        btn.textContent = t('copy_btn');
-        btn.classList.remove('copied');
-      }, 1500);
-    }
-
-    function copyText(text, btn) {
-      if (!text || text === '—') return;
-      navigator.clipboard.writeText(text).then(function () {
-        flashCopy(btn);
-      }).catch(function () {
-        // fallback
-        var ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        flashCopy(btn);
-      });
-    }
-
-    function copyResult(id) {
-      var el = document.getElementById(id);
-      var btn = el.nextElementSibling;
-      copyText(el.textContent, btn);
-    }
-
-    function copyNow(type) {
-      var btn = document.getElementById(type === 'sec' ? 'copy-now-sec' : 'copy-now-ms');
-      var text = type === 'sec'
-        ? document.getElementById('now-seconds').textContent
-        : document.getElementById('now-ms').textContent.replace(' ms', '');
-      copyText(text, btn);
-    }
-
-    // ── Live clock ─────────────────────────────────────────────────────────────
-
-    function tickClock() {
-      var now = new Date();
-      var sec = Math.floor(now.getTime() / 1000);
-      var ms  = now.getTime();
-
-      document.getElementById('now-seconds').textContent = sec;
-      document.getElementById('now-ms').textContent = ms + ' ms';
-      document.getElementById('now-local').textContent = formatLocal(now);
-      document.getElementById('now-utc').textContent = formatUTC(now);
-      document.getElementById('now-iso').textContent = now.toISOString();
-    }
-
-    tickClock();
-    setInterval(tickClock, 1000);
-
-    // ── Tab switching ──────────────────────────────────────────────────────────
-
-    function switchTab(tab) {
-      document.getElementById('panel-ts').classList.toggle('active', tab === 'ts');
-      document.getElementById('panel-date').classList.toggle('active', tab === 'date');
-      document.getElementById('tab-ts').classList.toggle('active', tab === 'ts');
-      document.getElementById('tab-ts').setAttribute('aria-selected', tab === 'ts');
-      document.getElementById('tab-date').classList.toggle('active', tab === 'date');
-      document.getElementById('tab-date').setAttribute('aria-selected', tab === 'date');
-    }
-
-    // ── Section A: Timestamp → Date ────────────────────────────────────────────
-
-    function setResult(id, text, isError) {
-      var el = document.getElementById(id);
-      el.textContent = text;
-      el.className = 'result-value' + (isError ? ' error-result' : (text === '—' ? ' empty-result' : ''));
-    }
-
-    function convertTsToDate() {
-      var raw = document.getElementById('input-ts').value.trim();
-
-      if (!raw) {
-        ['res-ts-local','res-ts-utc','res-ts-iso','res-ts-relative'].forEach(function(id) {
-          setResult(id, '—', false);
-        });
-        return;
-      }
-
-      var num = /^[+-]?\d+(\.\d+)?$/.test(raw) ? parseFloat(raw) : NaN;
-
-      if (isNaN(num)) {
-        ['res-ts-local','res-ts-utc','res-ts-iso','res-ts-relative'].forEach(function(id) {
-          setResult(id, t('x_invalid_input'), true);
-        });
-        return;
-      }
-
-      // Auto-detect seconds vs milliseconds
-      var ms = Math.abs(num) > 1e10 ? num : num * 1000;
-      var d = new Date(ms);
-
-      if (isNaN(d.getTime())) {
-        ['res-ts-local','res-ts-utc','res-ts-iso','res-ts-relative'].forEach(function(id) {
-          setResult(id, t('x_invalid_timestamp'), true);
-        });
-        return;
-      }
-
-      setResult('res-ts-local',    formatLocal(d),      false);
-      setResult('res-ts-utc',      formatUTC(d),        false);
-      setResult('res-ts-iso',      d.toISOString(),     false);
-      setResult('res-ts-relative', formatRelative(d),   false);
-    }
-
-    // ── Section B: Date → Timestamp ────────────────────────────────────────────
-
-    function convertDateToTs() {
-      var val = document.getElementById('input-date').value;
-
-      if (!val) {
-        ['res-date-sec','res-date-ms','res-date-iso'].forEach(function(id) {
-          setResult(id, '—', false);
-        });
-        return;
-      }
-
-      var d = new Date(val);
-
-      if (isNaN(d.getTime())) {
-        ['res-date-sec','res-date-ms','res-date-iso'].forEach(function(id) {
-          setResult(id, t('x_invalid_date'), true);
-        });
-        return;
-      }
-
-      var ms  = d.getTime();
-      var sec = Math.floor(ms / 1000);
-
-      setResult('res-date-sec', String(sec),        false);
-      setResult('res-date-ms',  String(ms),         false);
-      setResult('res-date-iso', d.toISOString(),    false);
-    }
-
-    // ── Re-label copy buttons on language change ───────────────────────────────
-
-    document.addEventListener('sfLangChanged', function () {
-      // Update all non-flashing copy buttons
-      document.querySelectorAll('.copy-btn:not(.copied)').forEach(function (btn) {
-        if (btn.dataset.i18n === 'copy_btn') {
-          btn.textContent = t('copy_btn');
-        }
-      });
-      // Re-run relative time if there's a result
-      var relEl = document.getElementById('res-ts-relative');
-      if (relEl && !relEl.classList.contains('empty-result') && !relEl.classList.contains('error-result')) {
-        convertTsToDate();
-      }
-    });
-
-    // Pre-fill datetime-local with current time for convenience
     (function () {
-      try {
-        var now = new Date();
-        var pad = function(n) { return String(n).padStart(2, '0'); };
-        var local = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' +
-          pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
-        document.getElementById('input-date').value = local;
-        convertDateToTs();
-      } catch (e) {}
+      'use strict';
+      const $ = id => document.getElementById(id);
+      const EXP = { s: 9, ms: 6, us: 3, ns: 0 };            // one unit = 10^EXP nanoseconds
+      const LIM = 8640000000000000n * 1000000n;             // JavaScript Date range, in ns
+      const NS = 1000000000n;
+      const T = (k, v) => sfT(k).replace(/\{(\w+)\}/g, (m, n) => v && n in v ? v[n] : m);
+      const abs = n => n < 0n ? -n : n;
+      const fdiv = (a, b) => a / b - (a % b < 0n ? 1n : 0n); // floor, b > 0
+      const p2 = n => String(n).padStart(2, '0');
+      let cur = null, back = null, pick = 0;
+
+      // ── calendar: days since 1970 <-> year-month-day, no range limit ──
+      function toDays(y, m, d) {
+        y -= m <= 2 ? 1 : 0;
+        const era = Math.floor(y / 400), yoe = y - era * 400, doy = Math.floor((153 * (m + (m > 2 ? -3 : 9)) + 2) / 5) + d - 1;
+        return era * 146097 + yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy - 719468;
+      }
+      function split(sec) {                                  // wall-clock seconds -> fields
+        const days = Math.floor(sec / 86400), r = sec - days * 86400, z = days + 719468, era = Math.floor(z / 146097), doe = z - era * 146097;
+        const yoe = Math.floor((doe - Math.floor(doe / 1460) + Math.floor(doe / 36524) - Math.floor(doe / 146096)) / 365);
+        const doy = doe - (365 * yoe + Math.floor(yoe / 4) - Math.floor(yoe / 100)), mp = Math.floor((5 * doy + 2) / 153), m = mp + (mp < 10 ? 3 : -9);
+        return { y: yoe + era * 400 + (m <= 2 ? 1 : 0), m, d: doy - Math.floor((153 * mp + 2) / 5) + 1, h: Math.floor(r / 3600), mi: Math.floor(r % 3600 / 60), s: r % 60, wd: ((days + 4) % 7 + 7) % 7 };
+      }
+      const year = y => y >= 0 && y <= 9999 ? String(y).padStart(4, '0') : (y < 0 ? '-' : '+') + String(Math.abs(y)).padStart(6, '0');
+      const day = f => `${year(f.y)}-${p2(f.m)}-${p2(f.d)}`;
+      const clock = f => `${p2(f.h)}:${p2(f.mi)}:${p2(f.s)}`;
+
+      // ── time zones, from the browser's own data ──
+      const fmts = {};
+      function offset(sec, tz) {                             // seconds east of UTC at that moment
+        if (tz === 'UTC') return 0;
+        const f = fmts[tz] = fmts[tz] || new Intl.DateTimeFormat('en-US', { timeZone: tz, calendar: 'gregory', numberingSystem: 'latn', hourCycle: 'h23', era: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+        const p = {}; f.formatToParts(Math.max(-8.64e15, Math.min(8.64e15, sec * 1000))).forEach(x => { p[x.type] = x.value; });
+        const y = p.era === 'BC' ? 1 - p.year : +p.year;
+        return toDays(y, +p.month, +p.day) * 86400 + p.hour * 3600 + p.minute * 60 + +p.second - Math.max(-8.64e12, Math.min(8.64e12, sec));
+      }
+      function off(o, z) {
+        if (!o && z) return 'Z';
+        const a = Math.abs(o), s = a % 60;
+        return (o < 0 ? '-' : '+') + p2(Math.floor(a / 3600)) + ':' + p2(Math.floor(a % 3600 / 60)) + (s ? ':' + p2(s) : '');
+      }
+      // A clock reading (as if UTC) -> every real moment that shows it. None: the clocks jumped over it.
+      function moments(w, tz) {
+        const at = []; for (let k = -36; k <= 36; k += 3) at.push(w + k * 3600);
+        const o = at.map(t => offset(t, tz));
+        const hit = [...new Set(o)].map(x => w - x).filter(t => t + offset(t, tz) === w).sort((a, b) => a - b);
+        if (hit.length) return { hit };
+        for (let i = 1; i < at.length; i++) {
+          if (o[i] === o[i - 1]) continue;
+          let lo = at[i - 1], hi = at[i];
+          while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (offset(mid, tz) === o[i - 1]) lo = mid; else hi = mid; }
+          if (hi + o[i - 1] <= w && w < hi + o[i]) return { hit, from: hi + o[i - 1], to: hi + o[i], early: w - o[i], late: w - o[i - 1] };
+        }
+        return { hit };
+      }
+
+      // ── writing a moment (ns, BigInt) in different shapes ──
+      function frac(ns, min) {
+        const f = String(ns - fdiv(ns, NS) * NS).padStart(9, '0');
+        let n = f.endsWith('000000000') ? 0 : f.endsWith('000000') ? 3 : f.endsWith('000') ? 6 : 9;
+        n = Math.max(n, min); return n ? '.' + f.slice(0, n) : '';
+      }
+      function iso(ns, tz) {
+        const s = Number(fdiv(ns, NS)), o = offset(s, tz), f = split(s + o);
+        return `${day(f)}T${clock(f)}${frac(ns, 3)}${off(o, tz === 'UTC')}`;
+      }
+      function count(ns, u) {                                // exact number in that unit
+        const e = EXP[u], d = 10n ** BigInt(e), a = abs(ns), r = e ? String(a % d).padStart(e, '0').replace(/0+$/, '') : '';
+        return (ns < 0n ? '-' : '') + a / d + (r ? '.' + r : '');
+      }
+      function relative(ns) {
+        const now = BigInt(Date.now()) * 1000000n, past = ns <= now, a = Number(fdiv(past ? ns : now, NS)), b = Number(fdiv(past ? now : ns, NS)), s = b - a;
+        const w = (n, k) => { const u = sfT(k).split('|'); return u.length > 1 ? `${n} ${n === 1 ? u[0] : u[1]}` : `${n}${u[0]}`; };
+        let t;
+        if (s < 1) return sfT('just');
+        if (s < 60) t = w(s, 'c_sec'); else if (s < 3600) t = w(Math.floor(s / 60), 'c_min'); else if (s < 86400) t = w(Math.floor(s / 3600), 'c_hour'); else if (s < 86400 * 60) t = w(Math.floor(s / 86400), 'c_day');
+        else {
+          const x = split(a), y = split(b), rest = f => f.d * 86400 + f.h * 3600 + f.mi * 60 + f.s;
+          const m = (y.y - x.y) * 12 + y.m - x.m - (rest(y) < rest(x) ? 1 : 0), yy = Math.floor(m / 12), mm = m % 12;
+          t = [yy ? w(yy, 'c_year') : '', mm && yy < 100 ? w(mm, 'c_mon') : ''].filter(Boolean).join(' ');
+        }
+        return T(past ? 'ago' : 'ahead', { t });
+      }
+      function http(ns) {
+        const f = split(Number(fdiv(ns, NS)));
+        if (f.y < 0 || f.y > 9999) return '';
+        return `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][f.wd]}, ${p2(f.d)} ${'JanFebMarAprMayJunJulAugSepOctNovDec'.substr(f.m * 3 - 3, 3)} ${year(f.y)} ${clock(f)} GMT`;
+      }
+
+      // ── reading the box ──
+      function read(raw, unit) {
+        raw = raw.trim();
+        const m = /^([+-]?)(\d+)(?:\.(\d+))?$/.exec(raw);
+        if (!raw) return { err: sfT('e_empty') };
+        if (!m) return { err: sfT(/^\d{4}[-/.]\d{1,2}[-/.]\d|\d:\d\d|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(raw) ? 'e_isdate' : /^[+-]?[\d.]+e[+-]?\d+$/i.test(raw) ? 'e_sci' : /^[+-]?\d[\d,_\s.]*$/.test(raw) ? 'e_sep' : 'e_digits') };
+        const int = m[2].replace(/^0+(?=\d)/, ''), dec = (m[3] || '').replace(/0+$/, ''), digits = int.length;
+        const u = unit !== 'auto' ? unit : digits <= 11 ? 's' : digits <= 14 ? 'ms' : digits <= 17 ? 'us' : 'ns';
+        if (dec.length > EXP[u]) return { err: T('e_frac', { u: sfT('n_' + u), n: EXP[u] }) };
+        const sign = m[1] === '-' ? -1n : 1n, as = v => sign * (BigInt(int) * 10n ** BigInt(EXP[v]) + (dec.length <= EXP[v] ? BigInt(dec.padEnd(EXP[v], '0') || 0) : 0n));
+        const ns = as(u);
+        if (abs(ns) > LIM) return { err: T('e_big', { u: sfT('n_' + u), m: LIM / 10n ** BigInt(EXP[u]) }) };
+        return { ns, u, digits, auto: unit === 'auto', as };
+      }
+
+      // ── drawing: the same number in each unit, on a line from 1900 to 2100 ──
+      const A = toDays(1900, 1, 1), B = toDays(2100, 1, 1), pos = sec => (sec / 86400 - A) / (B - A) * 100;
+      function lanes(r) {
+        const box = $('lanes'); box.textContent = '';
+        const row = (cls, a, b, x) => {
+          const d = document.createElement('div'), s1 = document.createElement('span'), t = document.createElement('span'), s2 = document.createElement('span');
+          d.className = 'lane ' + cls; t.className = 'track'; s1.textContent = a; s2.textContent = b;
+          x.forEach(([p, text]) => { const i = document.createElement(text ? 'b' : 'i'); if (text) i.textContent = text; else if (p > 100) i.className = 'off'; else if (p < 0) i.className = 'off l'; i.style.setProperty('--x', Math.max(0, Math.min(text ? 100 : p > 100 ? 98 : 100, p)) + '%'); t.append(i); });
+          d.append(s1, t, s2); box.append(d);
+        };
+        Object.keys(EXP).forEach(u => {
+          const ns = r.as(u), s = Number(fdiv(ns, NS)), ok = abs(ns) <= LIM, f = ok && split(s);
+          row(u === r.u ? 'on' : '', sfT('u_' + u), !ok ? sfT('beyond') : f.y > 9999 || f.y < 1 ? T('yr', { y: f.y }) : day(f), [[pos(s)]]);
+        });
+        row('axis', '', '', [[pos(0), '1970'], [pos(Date.now() / 1000) - 2, sfT('today')], [pos(2147483647) + 9, '2038']]);
+      }
+
+      function rows(box, list) {
+        box.textContent = '';
+        list.forEach(([k, v]) => {
+          if (!v) return;
+          const d = document.createElement('div'), s = document.createElement('span'), b = document.createElement('b'), c = document.createElement('button');
+          s.textContent = sfT(k); b.textContent = v; c.type = 'button'; c.className = 'plain'; c.textContent = sfT('cp1'); c.setAttribute('aria-label', sfT('cp1') + ': ' + sfT(k));
+          c.addEventListener('click', () => SFTool.copy(c, v)); d.append(s, b, c); box.append(d);
+        });
+      }
+      function fail(input, box, msg) { box.textContent = msg || ''; box.hidden = !msg; input.setAttribute('aria-invalid', String(!!msg)); }
+
+      function render() {
+        const r = read($('ts').value, $('unit').value), tz = $('tz').value;
+        cur = r.err ? null : r;
+        fail($('ts'), $('e-ts'), r.err);
+        $('cp').disabled = $('cpSnip').disabled = !cur;
+        $('twice').hidden = true; $('int32').hidden = !cur;
+        SFTool.set(tz, cur ? '' : '—', !!cur);
+        code();
+        if (!cur) { $('big').textContent = '—'; ['sub', 'lanes', 'why', 'rows'].forEach(i => { $(i).textContent = ''; }); return; }
+        const s = Number(fdiv(r.ns, NS)), o = offset(s, tz), f = split(s + o), text = `${day(f)} ${clock(f)}${frac(r.ns, 0)}`;
+        $('big').textContent = text;
+        SFTool.set(`${tz}, UTC${off(o)}`, text, true);
+        sub();
+        lanes(r);
+        $('why').textContent = T(r.auto ? 'why_auto' : 'why_set', { d: r.digits, u: sfT('n_' + r.u) });
+        rows($('rows'), [['r_utc', iso(r.ns, 'UTC')], ['r_loc', tz === 'UTC' ? '' : iso(r.ns, tz)], ['r_s', count(r.ns, 's')], ['r_ms', count(r.ns, 'ms')], ['r_us', count(r.ns, 'us')], ['r_ns', count(r.ns, 'ns')], ['r_http', http(r.ns)]]);
+        const both = moments(s + o, tz).hit;
+        if (both.length > 1) { $('twice').textContent = T(both[0] === s ? 'tw_1' : 'tw_2', { z: tz, o: off(o) }); $('twice').hidden = false; }
+        $('int32').textContent = sfT(s >= -2147483648 && s <= 2147483647 ? 'i32_ok' : 'i32_no');
+      }
+      function sub() {
+        if (!cur) return;
+        const tz = $('tz').value, s = Number(fdiv(cur.ns, NS)), o = offset(s, tz);
+        const wd = new Intl.DateTimeFormat(document.documentElement.lang, { weekday: 'long', timeZone: 'UTC' }).format((3 + split(s + o).wd) * 86400000);
+        $('sub').textContent = `${wd}, ${tz} (UTC${off(o)}), ${relative(cur.ns)}`;
+      }
+
+      // ── code for the timestamp above ──
+      function code() {
+        const l = $('lang').value, tz = $('tz').value; let text = '', say = '';
+        if (cur) {
+          const ns = cur.ns, s = fdiv(ns, NS), us = fdiv(ns, 1000n), ms = fdiv(ns, 1000000n), y = split(Number(s)).y, ly = split(Number(s) + offset(Number(s), tz)).y;
+          const no = (n, r) => { say = T('sn_no', { l: n, r }); }, ok = t => T('sn_ok', { t }), cutUs = us * 1000n !== ns, fr = frac(ns, 0);
+          if (l === 'js') { text = `const date = new Date(${ms});\nconsole.log(date.toISOString());`; say = ok(iso(ms * 1000000n, 'UTC')) + (ms * 1000000n !== ns ? '. ' + sfT('sn_js') : ''); }
+          else if (l === 'py') {
+            if (Math.min(y, ly) < 1 || Math.max(y, ly) > 9999) no('Python datetime', '0001–9999');
+            else {
+              text = `from datetime import datetime, timedelta, timezone\n${tz === 'UTC' ? '' : 'from zoneinfo import ZoneInfo\n'}\nmoment = datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=${us})\nprint(moment${tz === 'UTC' ? '' : `.astimezone(ZoneInfo("${tz}"))`}.isoformat())`;
+              say = cutUs ? sfT('sn_us') : '';
+            }
+          }
+          else if (l === 'sh') text = `TZ='${tz}' date -d '@${count(ns, 's')}' '+%Y-%m-%d %H:%M:%S${fr ? '.%N' : ''} %z'`;
+          else if (l === 'pg') {
+            if (y < -4711) no('PostgreSQL', '4713 BC – 294276');
+            else { text = `SELECT (TIMESTAMPTZ 'epoch' + ${s} * INTERVAL '1 second'${us - s * 1000000n ? ` + ${us - s * 1000000n} * INTERVAL '1 microsecond'` : ''})\n  AT TIME ZONE '${tz}';`; say = cutUs ? sfT('sn_us') : ''; }
+          }
+          else if (y < 0 || y > 9999) no('SQLite', '0000–9999');
+          else { text = `SELECT datetime(${s}, 'unixepoch');`; say = sfT('sn_lite'); }
+        }
+        $('snip').textContent = text; $('snip').hidden = !text; $('snipSay').textContent = say; $('cpSnip').disabled = !text;
+      }
+
+      // ── date -> timestamp ──
+      function renderBack() {
+        const el = $('date'), tz = $('tz2').value, m = /^(\d{4,6})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d)(?:\.(\d{1,3}))?)?$/.exec(el.value);
+        const fix = $('fix'); fix.hidden = true; fix.textContent = ''; back = null;
+        const stop = msg => { fail(el, $('e-date'), msg); $('num').textContent = '—'; $('numSub').textContent = ''; $('rows2').textContent = ''; };
+        const btn = (text, on, go) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'plain'; b.textContent = text; if (on != null) b.setAttribute('aria-pressed', on); b.addEventListener('click', go); fix.append(b); fix.hidden = false; };
+        if (!m) return stop(sfT('e_date'));
+        const w = toDays(+m[1], +m[2], +m[3]) * 86400 + m[4] * 3600 + m[5] * 60 + +(m[6] || 0), f = split(w), shown = `${day(f)} ${clock(f)}`;
+        if (w > 8.64e12 - 86400) return stop(sfT('e_far'));
+        const r = moments(w, tz);
+        if (!r.hit.length) {
+          stop(T('e_gap', { t: shown, z: tz, a: clock(split(r.from)), b: (split(r.to).d !== split(r.from).d ? day(split(r.to)) + ' ' : '') + clock(split(r.to)) }));
+          [r.early, r.late].forEach(t => { const g = split(t + offset(t, tz)), v = `${day(g)}T${clock(g)}`; btn(T('use', { t: v.replace('T', ' ') }), null, () => { el.value = v; renderBack(); }); });
+          return;
+        }
+        if (r.hit.length > 1) {
+          $('e-date').textContent = T('e_twice', { t: shown, z: tz }); $('e-date').hidden = false; el.setAttribute('aria-invalid', 'false');
+          pick = Math.min(pick, r.hit.length - 1);
+          r.hit.forEach((t, i) => btn(T(i ? 'second' : 'first', { o: off(offset(t, tz)) }), String(i === pick), () => { pick = i; renderBack(); }));
+        } else { pick = 0; fail(el, $('e-date'), ''); }
+        const s = r.hit[pick], ns = BigInt(s) * NS + BigInt((m[7] || '0').padEnd(3, '0')) * 1000000n;
+        back = ns;
+        $('num').textContent = count(ns, 's');
+        $('numSub').textContent = T('num_sub', { t: shown, z: tz, o: off(offset(s, tz)) });
+        rows($('rows2'), [['r_s', count(ns, 's')], ['r_ms', count(ns, 'ms')], ['r_us', count(ns, 'us')], ['r_ns', count(ns, 'ns')], ['r_utc', iso(ns, 'UTC')]]);
+      }
+
+      // ── wiring ──
+      // Browsers still list some old names. Debian and PostgreSQL may not know them, so use today's IANA names.
+      const RENAMED = { 'Africa/Asmera': 'Africa/Asmara', 'America/Buenos_Aires': 'America/Argentina/Buenos_Aires', 'America/Catamarca': 'America/Argentina/Catamarca', 'America/Cordoba': 'America/Argentina/Cordoba', 'America/Godthab': 'America/Nuuk', 'America/Indianapolis': 'America/Indiana/Indianapolis', 'America/Jujuy': 'America/Argentina/Jujuy', 'America/Louisville': 'America/Kentucky/Louisville', 'America/Mendoza': 'America/Argentina/Mendoza', 'Asia/Calcutta': 'Asia/Kolkata', 'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Rangoon': 'Asia/Yangon', 'Asia/Saigon': 'Asia/Ho_Chi_Minh', 'Atlantic/Faeroe': 'Atlantic/Faroe', 'Europe/Kiev': 'Europe/Kyiv', 'Pacific/Enderbury': 'Pacific/Kanton', 'Pacific/Ponape': 'Pacific/Pohnpei', 'Pacific/Truk': 'Pacific/Chuuk' };
+      function named(z) { const n = RENAMED[z]; try { if (n) new Intl.DateTimeFormat('en', { timeZone: n }); return n || z; } catch (e) { return z; } }
+      function zones() {
+        const mine = named(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'), all = Intl.supportedValuesOf ? [...new Set(Intl.supportedValuesOf('timeZone').map(named))].filter(z => z !== 'UTC').sort() : ['America/New_York', 'America/Los_Angeles', 'Europe/London', 'Asia/Seoul'];
+        ['tz', 'tz2'].forEach(id => {
+          const g = (k, list) => { const o = document.createElement('optgroup'); o.dataset.k = k; o.label = sfT(k); list.forEach(z => o.append(new Option(z, z))); $(id).append(o); };
+          g('g_top', [...new Set([mine, 'UTC'])]); g('g_all', all.filter(z => z !== mine)); $(id).value = mine;
+        });
+      }
+      function chips() { document.querySelectorAll('#eg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === $('ts').value.trim() && $('unit').value === 'auto'))); }
+      function tick() {
+        const n = Math.floor(Date.now() / 1000);
+        $('tick').textContent = $('nowS').textContent = n; sub();
+      }
+      zones();
+      const now = Math.floor(Date.now() / 1000), nf = split(now + offset(now, $('tz2').value));
+      $('date').value = `${day(nf)}T${clock(nf)}`;
+      ['ts', 'unit'].forEach(id => $(id).addEventListener('input', () => { chips(); render(); }));
+      $('tz').addEventListener('input', render);
+      $('tz2').addEventListener('input', () => { pick = 0; renderBack(); });
+      $('date').addEventListener('input', () => { pick = 0; renderBack(); });
+      $('lang').addEventListener('input', code);
+      $('eg').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        $('ts').value = b.dataset.v === 'now' ? Math.floor(Date.now() / 1000) : b.dataset.v; $('unit').value = 'auto'; chips(); render();
+      });
+      $('cp').addEventListener('click', e => SFTool.copy(e.currentTarget, cur && iso(cur.ns, 'UTC')));
+      $('cpSnip').addEventListener('click', e => SFTool.copy(e.currentTarget, $('snip').textContent));
+      $('cpS').addEventListener('click', e => SFTool.copy(e.currentTarget, String(Math.floor(Date.now() / 1000))));
+      $('cpMs').addEventListener('click', e => SFTool.copy(e.currentTarget, String(Date.now())));
+      SFTool.bar({ watch: '#big', text: sfT('cp1'), copy: () => cur && iso(cur.ns, 'UTC') });
+      tick(); setInterval(tick, 1000); render(); renderBack();
+      document.addEventListener('sfLangChanged', () => { document.querySelectorAll('optgroup').forEach(o => { o.label = sfT(o.dataset.k); }); render(); renderBack(); });
     })();
-  
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
-    }
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
