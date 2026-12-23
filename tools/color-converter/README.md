@@ -2,39 +2,22 @@
 
 **Live URL:** https://tools.stackfreeks.com/tools/color-converter/
 
-A free, browser-based color format converter that converts between HEX, RGB, and HSL in real time. No sign-up, no server — everything runs client-side.
+Paste any CSS color, get the other forms. Runs in the browser, no sign-up.
 
 ## Features
 
-- **Three-way live sync** — editing any field (HEX, RGB, or HSL) instantly updates the other two
-- **Native color picker** — visual selection that stays in sync with all three formats
-- **Color swatch preview** — large 160 px preview rectangle showing the current color with the HEX value centered
-- **One-click copy** — copies the formatted string (`#rrggbb`, `rgb(r, g, b)`, or `hsl(h, s%, l%)`) to clipboard
-- **8 preset swatches** — common web colors for quick loading
-- **EN / KO bilingual** — full English and Korean UI via `/shared/i18n.js`
-- **Mobile responsive** — works on all screen sizes
-
-## Preset Colors
-
-| Swatch | HEX |
-|--------|-----|
-| Red | `#ef4444` |
-| Orange | `#f97316` |
-| Yellow | `#eab308` |
-| Green | `#22c55e` |
-| Cyan | `#06b6d4` |
-| Indigo | `#6366f1` |
-| Purple | `#a855f7` |
-| Pink | `#ec4899` |
+- One box reads HEX (3, 4, 6, 8 digits), the 148 CSS names, `rgb()`, `hsl()`, `hwb()`, `oklab()`, `oklch()`, with opacity
+- The line you typed is shown and copied exactly as typed. Other lines use the shortest form that turns back into the same HEX
+- Values CSS would clamp silently (`rgb(300 0 0)`) are an error here
+- White and black text on the color with contrast numbers, WCAG 2.2 check against any background, closest shade that passes 4.5
+- Sliders, color picker, `:root` CSS block with a matching text color
+- English / Korean via `/shared/i18n.js`
 
 ## Conversion Math
 
-- **HEX → RGB**: `parseInt(pair, 16)` for each channel pair
-- **RGB → HEX**: `channel.toString(16).padStart(2, '0')`
-- **RGB → HSL**: standard luminance formula with float rounding
-- **HSL → RGB**: hue2rgb interpolation
-
-HEX ↔ RGB is lossless. HSL may have ±1 rounding due to float math.
+- CSS Color 4 formulas. The browser's own computed value has the last word, because browsers can land one step apart on an exact half
+- Outside sRGB: each channel is cut to 0-255, and the page says so
+- Contrast is cut to two decimals, never rounded up
 
 ## Tech Stack
 
