@@ -31,50 +31,62 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* QR Code Generator — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .tool-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
-
-    .controls-panel { display: flex; flex-direction: column; gap: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
-    .control-group { display: flex; flex-direction: column; gap: 8px; }
-    .control-label { font-size: 13px; font-weight: 600; color: var(--text-2); }
-    .qr-input { width: 100%; resize: vertical; min-height: 96px; line-height: 1.5; }
-
-    .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
-    .btn-group button { background: var(--surface); border: 1px solid var(--border-2); color: var(--text-2); font: 500 14px var(--font); padding: 7px 14px; border-radius: var(--radius-s); cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .btn-group button:hover { border-color: var(--text-3); color: var(--text-1); }
-    .btn-group button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
-
-    .color-row { display: flex; gap: 16px; flex-wrap: wrap; }
-    .color-field { display: flex; align-items: center; gap: 8px; }
-    .color-field label { font-size: 14px; color: var(--text-2); }
-    .color-field input[type="color"] { width: 38px; height: 38px; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); cursor: pointer; padding: 3px; }
-    .color-field input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-    .color-field input[type="color"]::-webkit-color-swatch { border: none; border-radius: 5px; }
-
-    .qr-preview-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; text-align: center; position: sticky; top: 76px; }
-    .qr-canvas-wrap { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); display: flex; justify-content: center; padding: 12px; margin-bottom: 16px; }
-    #qr-canvas { max-width: 100%; height: auto !important; }
-    .qr-empty { width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; color: var(--text-3); font-size: 14px; line-height: 1.5; }
-    .qr-download-btns { display: flex; gap: 8px; justify-content: center; margin-bottom: 12px; }
-    .qr-download-btns .btn { flex: 1; padding: 0 10px; }
-    .no-watermark-note { font-size: 13px; color: var(--text-3); line-height: 1.5; }
-
-    .related-title { font-size: var(--fs-l); font-weight: 650; margin-bottom: 8px; }
-    .related-note { font-size: 14px; color: var(--text-2); margin-bottom: 8px; }
-
-    @media (max-width: 768px) {
-      .tool-layout { grid-template-columns: minmax(0, 1fr); }
-      .controls-panel, .qr-preview-card { padding: 16px; }
-      .qr-preview-card { position: static; }
+    [hidden] { display: none !important; }
+    .panel { margin-bottom: 16px; padding: 14px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .panel h2 { margin-bottom: 4px; font-size: var(--fs-l); }
+    .panel p { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .panel label.l { display: block; margin-bottom: 4px; font-size: var(--fs-s); font-weight: 600; }
+    .panel :is(textarea, input:not([type="checkbox"], [type="color"]), select) { width: 100%; }
+    .panel .err { margin-top: 4px; color: var(--danger); }
+    .panel .err:empty { display: none; }
+    .panel [aria-invalid="true"] { border-color: var(--danger) !important; }
+    .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 2px solid var(--line); border-radius: var(--radius-s); overflow: hidden; }
+    .seg button { padding: 4px 6px; border: 0; border-left: 1px solid var(--line); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); line-height: 1.2; cursor: pointer; }
+    .seg button:first-child { border-left: 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); font-weight: 600; }
+    .seg button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+    .plain { flex: none; padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; padding: 6px 12px; border-radius: var(--radius-s); background: var(--warning-bg); }
+    .note span { flex: 1 1 180px; color: var(--text-1); font-size: var(--fs-s); line-height: 1.45; }
+    pre.code { margin: 8px 0; padding: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
+    @media (max-width: 600px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 14px; padding-bottom: 14px; }
+      .panel { padding: 12px 14px 14px; }
+      .panel .eg-row { gap: 5px; margin-bottom: 12px; }
+      .panel .eg-row button { padding-inline: 10px; }
     }
+    .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; }
+    .form .w { grid-column: 1 / -1; }
+    #link { min-height: 48px; max-height: 150px; field-sizing: content; padding: 10px 12px; line-height: 1.4; resize: vertical; }
+    .chk { display: flex; align-items: center; gap: 10px; align-self: end; font-size: var(--fs-s); cursor: pointer; }
+    .chk input { width: 20px; height: 20px; accent-color: var(--accent-strong); }
+    .res { display: grid; grid-template-columns: 164px minmax(0, 1fr); gap: 14px; align-items: center; margin-top: 12px; }
+    #qr { display: block; width: 100%; aspect-ratio: 1; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); image-rendering: pixelated; }
+    #verdict { display: block; font-family: var(--font-d); font-size: 27px; line-height: 1.1; }
+    #facts { margin: 6px 0 10px; }
+    .get { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .get .btn { padding-inline: 6px; }
+    #inside { margin-top: 10px; font-family: var(--font-mono); font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-wrap; max-height: 104px; overflow: auto; color: var(--text-1); }
+    #insideL { margin-top: 10px; }
+    @media (min-width: 700px) { .res { grid-template-columns: 260px minmax(0, 1fr); gap: 24px; } #verdict { font-size: 40px; } .get { max-width: 320px; } }
+    /* picture: the code on a ruler at its true relative size, and one dot blown up into printer dots */
+    .paper { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; max-width: 560px; margin: 12px 0 4px; }
+    .paper figure { margin: 0; } .paper svg { display: block; width: 100%; border: 2px solid var(--camp-ink); border-radius: var(--radius-s); background: var(--camp-ticket); }
+    .paper figcaption { margin-top: 4px; color: var(--text-1); font-size: var(--fs-s); line-height: 1.4; }
+    .paper text { fill: var(--camp-ink); font-family: var(--font); }
+    .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+    .cols input[type="color"] { width: 100%; height: 44px; padding: 4px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); cursor: pointer; }
+    #ecP { margin-top: 6px; }
   </style>  <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"QR Code Generator","description":"Generate QR codes free online — no watermark, no account required. Customize colors, size, and error correction. Download PNG or SVG.","url":"https://tools.stackfreeks.com/tools/qr-code-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is error correction level and which should I choose?","acceptedAnswer":{"@type":"Answer","text":"Error correction allows a QR code to be read even when partially damaged or covered. Level L recovers 7% of data — good for clean digital screens. Level M (15%) is the default and suits most use cases. Level Q (25%) is ideal for QR codes on surfaces that may get scratched. Level H (30%) is best for logos overlaid on the QR code, but produces a denser, larger code."}},{"@type":"Question","name":"Can I create a QR code for free without watermarks?","acceptedAnswer":{"@type":"Answer","text":"Yes — completely. This tool generates QR codes entirely in your browser using open-source libraries. There are no watermarks, no subscriptions, no account required, and no usage limits. The downloaded PNG and SVG files are clean and ready to use."}},{"@type":"Question","name":"What's the best QR code size for printing?","acceptedAnswer":{"@type":"Answer","text":"For most printed materials, choose Large (1024px) to ensure the highest resolution output. As a rule of thumb, a QR code should be at least 2 cm × 2 cm when printed, and the scanning distance should be no more than 10× the code's width. For billboards or large posters, export as SVG and scale to any size without quality loss."}},{"@type":"Question","name":"Can I change the color of my QR code?","acceptedAnswer":{"@type":"Answer","text":"Yes. Use the Foreground color picker to change the module (dot) color, and the Background color picker for the quiet zone. Make sure there is sufficient contrast between the two colors — scanners need at least a 4:1 contrast ratio to reliably decode the code. Avoid reversing dark/light if the background becomes too close to the foreground."}},{"@type":"Question","name":"How do I create a QR code for a website URL?","acceptedAnswer":{"@type":"Answer","text":"Paste your full URL (including https://) into the input box. The QR code generates instantly. We recommend using HTTPS URLs and keeping them as short as possible — shorter URLs produce simpler, more scannable codes. You can also use a URL shortener before generating the QR code to reduce density."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is error correction level and which should I choose?","acceptedAnswer":{"@type":"Answer","text":"Error correction lets a scanner read a code that is dirty or torn. L repairs about 7% of the code, M 15%, Q 25% and H 30%. M is the usual choice, and L is fine for a clean screen. Q and H suit places where the code gets dirty, but they need more dots, so each dot gets smaller at the same width."}},{"@type":"Question","name":"Can I create a QR code for free without watermarks?","acceptedAnswer":{"@type":"Answer","text":"Yes. The code is made in your browser, with no watermark, account or limit. What you type is not sent to us. The code holds your text itself, so it does not expire."}},{"@type":"Question","name":"What's the best QR code size for printing?","acceptedAnswer":{"@type":"Answer","text":"It depends on how many dots the code has. DENSO WAVE recommends at least 4 printer dots for each dot of the code. At 300 dpi that is 0.34 mm a dot, so a code with 25 dots across plus its margin needs about 12 mm. Longer text needs more. Type your width and the page works this out for your code. Bigger is easier to scan."}},{"@type":"Question","name":"Can I change the color of my QR code?","acceptedAnswer":{"@type":"Answer","text":"Yes. Keep the dots dark and the background light. GS1 asks for at least 30% contrast and recommends about 50%, and this page warns you below that. Light dots on a dark background work in many phone apps, but not every reader tries that. Do not use red dots for a code that a shop till will scan."}},{"@type":"Question","name":"How do I create a QR code for a website URL?","acceptedAnswer":{"@type":"Answer","text":"Paste the full link, including https://. Without it, some phones treat it as plain text, so the page offers to add it. A shorter link gives fewer and bigger dots."}},{"@type":"Question","name":"Is it safe to put my Wi-Fi password in a QR code?","acceptedAnswer":{"@type":"Answer","text":"Anyone who scans the code can read the password, because the code holds it as plain text. This page makes the code in your browser and does not send or save the password. A guest network is a good idea for a code on the wall."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -104,11 +116,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>QR Code Generator</h1>
-        <p>Generate QR codes instantly — no watermark, no account, free forever. Download as PNG or SVG.</p>
+        <p>Free, with no watermark. It also checks if your code will print well.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">QR 코드 생성기</div>
-        <p>워터마크 없이 QR 코드를 즉시 생성. 계정 불필요, 무료. PNG·SVG 다운로드.</p>
+        <p>워터마크 없이 무료예요. 인쇄해도 잘 읽힐지 함께 봐 드려요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -119,74 +131,79 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-layout">
-    <!-- Left: Controls -->
-    <div class="controls-panel">
-      <!-- Content input -->
-      <div class="control-group">
-        <span class="control-label" data-i18n="input_label">Content</span>
-        <textarea
-          id="qr-input"
-          class="qr-input"
-          data-i18n-placeholder="input_placeholder"
-          placeholder="Enter URL, text, email, phone..."
-          rows="4"
-        ></textarea>
-        <div class="error-text" id="inErr" role="alert" hidden></div>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <section class="panel" id="top">
+      <div class="eg-row" id="kind">
+        <button type="button" data-v="link" data-i18n="k_link">Link or text</button>
+        <button type="button" data-v="wifi" data-i18n="k_wifi">Wi-Fi</button>
+        <button type="button" data-v="card" data-i18n="k_card">Contact</button>
+        <button type="button" data-v="tel" data-i18n="k_tel">Phone</button>
       </div>
-
-      <!-- Size -->
-      <div class="control-group">
-        <span class="control-label" data-i18n="size_label">Size</span>
-        <div class="btn-group" id="size-group">
-          <button data-size="256" class="active" data-i18n="x_small">Small</button>
-          <button data-size="512" data-i18n="x_medium">Medium</button>
-          <button data-size="1024" data-i18n="x_large">Large</button>
-        </div>
+      <div data-form="link">
+        <label class="l" for="link" data-i18n="l_link">Link or text</label>
+        <textarea id="link" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="linkErr"></textarea>
+        <p class="err" id="linkErr" role="alert"></p>
       </div>
-
-      <!-- Error Correction -->
-      <div class="control-group">
-        <span class="control-label" data-i18n="ec_label">Error Correction</span>
-        <div class="btn-group" id="ec-group">
-          <button data-ec="L" title="L — 7% data recovery" data-i18n-title="x_l_7_data_recovery">L</button>
-          <button data-ec="M" class="active" title="M — 15% data recovery" data-i18n-title="x_m_15_data_recovery">M</button>
-          <button data-ec="Q" title="Q — 25% data recovery" data-i18n-title="x_q_25_data_recovery">Q</button>
-          <button data-ec="H" title="H — 30% data recovery" data-i18n-title="x_h_30_data_recovery">H</button>
-        </div>
+      <div class="form" data-form="wifi" hidden>
+          <div><label class="l" for="ssid" data-i18n="l_ssid">Network name</label><input id="ssid" type="text" autocomplete="off" spellcheck="false" aria-describedby="ssidErr"><p class="err" id="ssidErr" role="alert"></p></div>
+          <div><label class="l" for="pass" data-i18n="l_pass">Password</label><input id="pass" type="text" autocomplete="off" spellcheck="false" aria-describedby="passErr"><p class="err" id="passErr" role="alert"></p></div>
+          <div><label class="l" for="sec" data-i18n="l_sec">Security</label><select id="sec"><option value="WPA">WPA – WPA3</option><option value="WEP">WEP</option><option value="nopass" data-i18n="s_none">No password</option></select></div>
+          <label class="chk"><input type="checkbox" id="hid"><span data-i18n="l_hid">Hidden network</span></label>
       </div>
-
-      <!-- Colors -->
-      <div class="control-group">
-        <span class="control-label" data-i18n="x_colors">Colors</span>
-        <div class="color-row">
-          <div class="color-field">
-            <input type="color" id="fg-color" value="#000000" />
-            <label for="fg-color" data-i18n="fg_label">Foreground</label>
-          </div>
-          <div class="color-field">
-            <input type="color" id="bg-color" value="#ffffff" />
-            <label for="bg-color" data-i18n="bg_label">Background</label>
+      <div class="form" data-form="card" hidden>
+          <div><label class="l" for="cn" data-i18n="l_cn">Name</label><input id="cn" type="text" autocomplete="off" spellcheck="false" aria-describedby="cnErr"><p class="err" id="cnErr" role="alert"></p></div>
+          <div><label class="l" for="ct" data-i18n="l_ct">Phone</label><input id="ct" type="text" autocomplete="off" spellcheck="false" aria-describedby="ctErr" inputmode="tel"><p class="err" id="ctErr" role="alert"></p></div>
+          <div><label class="l" for="ce" data-i18n="l_ce">Email</label><input id="ce" type="text" autocomplete="off" spellcheck="false" aria-describedby="ceErr" inputmode="email"><p class="err" id="ceErr" role="alert"></p></div>
+          <div><label class="l" for="co" data-i18n="l_co">Company</label><input id="co" type="text" autocomplete="off" spellcheck="false" aria-describedby="coErr"><p class="err" id="coErr" role="alert"></p></div>
+      </div>
+      <div data-form="tel" hidden>
+          <div><label class="l" for="tel" data-i18n="l_tel">Phone number</label><input id="tel" type="text" autocomplete="off" spellcheck="false" aria-describedby="telErr" inputmode="tel"><p class="err" id="telErr" role="alert"></p></div>
+      </div>
+      <div class="res">
+        <canvas id="qr" width="37" height="37" role="img"></canvas>
+        <div>
+          <output id="verdict"></output>
+          <p id="facts"></p>
+          <div class="get">
+            <button type="button" class="btn btn-primary" id="png" data-i18n-aria="a_png" aria-label="Download PNG">PNG</button>
+            <button type="button" class="btn btn-secondary" id="svg" data-i18n-aria="a_svg" aria-label="Download SVG">SVG</button>
           </div>
         </div>
-        <div class="error-text" id="colorWarn" role="status" hidden></div>
       </div>
-    </div>
+      <div id="notes"></div>
+      <p id="insideL" data-i18n="inside">The text in this code</p>
+      <div id="inside" tabindex="0"></div>
+    </section>
 
-    <!-- Right: QR Preview -->
-    <div class="qr-preview-card">
-      <div class="qr-canvas-wrap" id="qr-wrap">
-        <div class="qr-empty" id="qr-empty" data-i18n="x_type_something_to_generate_a_qr_code">Type something to generate a QR code</div>
-        <canvas id="qr-canvas" style="display:none;"></canvas>
+    <section class="panel">
+      <h2 data-i18n="h_paper">On paper</h2>
+      <p data-i18n="p_paper">The SVG and the PNG both open at this width in a layout or photo app.</p>
+      <div class="cols">
+        <div><label class="l" for="mm" data-i18n="l_mm">Width with margin (mm)</label><input id="mm" type="text" inputmode="decimal" value="30" aria-describedby="mmErr"><p class="err" id="mmErr" role="alert"></p></div>
+        <div><label class="l" for="dpi" data-i18n="l_dpi">Printer</label><select id="dpi"><option value="203" data-i18n="d203">203 dpi, label</option><option value="300" selected data-i18n="d300">300 dpi</option><option value="600" data-i18n="d600">600 dpi</option></select></div>
       </div>
+      <div class="paper" id="paper"></div>
+      <p id="paperP"></p>
+    </section>
 
-      <div class="qr-download-btns">
-        <button class="btn btn-primary btn-download" id="btn-png" disabled data-i18n="download_png">Download PNG</button>
-        <button class="btn btn-secondary btn-download" id="btn-svg" disabled data-i18n="download_svg">Download SVG</button>
+    <section class="panel">
+      <h2 data-i18n="h_look">Look and strength</h2>
+      <p data-i18n="l_ec">Error correction: how much of the code may be dirty or torn</p>
+      <div class="seg" id="ec" role="group" data-i18n-aria="l_ec" aria-label="Error correction" style="margin-top:6px">
+        <button type="button" data-v="L">L · 7%</button>
+        <button type="button" data-v="M">M · 15%</button>
+        <button type="button" data-v="Q">Q · 25%</button>
+        <button type="button" data-v="H">H · 30%</button>
       </div>
-
-      <p class="no-watermark-note" data-i18n="no_watermark_note">No watermark · No signup · Unlimited</p>
-    </div>
+      <p id="ecP"></p>
+      <div class="cols">
+        <div><label class="l" for="fg" data-i18n="l_fg">Dots</label><input type="color" id="fg" value="#000000"></div>
+        <div><label class="l" for="bg" data-i18n="l_bg">Background</label><input type="color" id="bg" value="#ffffff"></div>
+        <div><label class="l" for="margin" data-i18n="l_margin">Empty margin (dots)</label><select id="margin"><option>0</option><option>1</option><option>2</option><option>3</option><option selected>4</option><option>6</option><option>8</option></select></div>
+        <div><label class="l" for="px" data-i18n="l_px">PNG picture size</label><select id="px"><option value="256"></option><option value="512"></option><option value="1024" selected></option><option value="2048"></option></select></div>
+      </div>
+      <p id="colP" style="margin-top:10px"></p>
+    </section>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -206,98 +223,119 @@
 
   <!-- How to use -->
   <section class="guide">
-    <h2 class="guide-title lang-en">How to use</h2>
-    <h2 class="guide-title lang-ko">사용 방법</h2>
-
-    <div class="guide-grid lang-en">
-      <div class="guide-card">
-        <h3>1. Enter your content</h3>
-        <p>Type or paste any URL, plain text, email address, or phone number into the input box.</p>
-      </div>
-      <div class="guide-card">
-        <h3>2. Customize options</h3>
-        <p>Choose size (Small / Medium / Large), error correction level, and foreground / background colors.</p>
-      </div>
-      <div class="guide-card">
-        <h3>3. Preview live</h3>
-        <p>The QR code updates in real time as you type — no button to click, no reload needed.</p>
-      </div>
-      <div class="guide-card">
-        <h3>4. Download PNG or SVG</h3>
-        <p>PNG is perfect for printing; SVG scales infinitely without quality loss for design use.</p>
+    <div class="lang-en">
+      <h2 class="guide-title">How to use this tool</h2>
+      <div class="guide-grid">
+        <div class="guide-card"><h3>1. Pick what it is for</h3><p>A link or text, your Wi-Fi, a contact card or a phone number. The code changes as you type.</p></div>
+        <div class="guide-card"><h3>2. Look at the verdict</h3><p>It checks the margin, the colours and the size of the dots, and offers a button that fixes each problem.</p></div>
+        <div class="guide-card"><h3>3. Set the width on paper</h3><p>Type the width in mm. The ruler picture shows how big it will be.</p></div>
+        <div class="guide-card"><h3>4. Download and test</h3><p>Use SVG for print and PNG for screens. Scan one printed copy before you print many.</p></div>
       </div>
     </div>
-
-    <div class="guide-grid lang-ko">
-      <div class="guide-card">
-        <h3>1. 콘텐츠 입력</h3>
-        <p>URL, 텍스트, 이메일, 전화번호 등을 입력창에 입력하거나 붙여넣으세요.</p>
-      </div>
-      <div class="guide-card">
-        <h3>2. 옵션 설정</h3>
-        <p>크기(소/중/대), 오류 수정 레벨, 전경색·배경색을 자유롭게 설정하세요.</p>
-      </div>
-      <div class="guide-card">
-        <h3>3. 실시간 미리보기</h3>
-        <p>입력하는 즉시 QR 코드가 자동 생성됩니다. 별도 버튼 클릭이 필요 없습니다.</p>
-      </div>
-      <div class="guide-card">
-        <h3>4. PNG 또는 SVG 다운로드</h3>
-        <p>PNG는 인쇄용에, SVG는 크기 조절이 자유로워 디자인 작업에 적합합니다.</p>
+    <div class="lang-ko">
+      <h2 class="guide-title">사용 방법</h2>
+      <div class="guide-grid">
+        <div class="guide-card"><h3>1. 용도를 골라요</h3><p>링크나 글, 와이파이, 연락처, 전화번호 중에서 고르세요. 치는 대로 코드가 바뀌어요.</p></div>
+        <div class="guide-card"><h3>2. 판정을 봐요</h3><p>여백, 색, 점 크기를 살피고, 문제마다 고치는 버튼을 보여 줘요.</p></div>
+        <div class="guide-card"><h3>3. 종이에서의 너비를 정해요</h3><p>너비를 mm로 넣으세요. 자 그림으로 실제 크기를 가늠할 수 있어요.</p></div>
+        <div class="guide-card"><h3>4. 내려받아 찍어 봐요</h3><p>인쇄에는 SVG, 화면에는 PNG가 좋아요. 많이 뽑기 전에 한 장을 먼저 찍어 보세요.</p></div>
       </div>
     </div>
   </section>
 
   <!-- FAQ -->
-  <section class="faq">
-    <h2 class="faq-title lang-en">Frequently Asked Questions</h2>
-    <h2 class="faq-title lang-ko">자주 묻는 질문</h2>
-
-    <!-- EN FAQs -->
+  <section class="src-box" aria-labelledby="h-src">
     <div class="lang-en">
+      <h2 id="h-src">Where the checks come from</h2>
+      <p>Dot size = width ÷ (dots across + both margins). Printer dots = dot size ÷ 25.4 × dpi.</p>
+      <ul>
+        <li><strong>Margin.</strong> DENSO WAVE, who made the QR code, <a href="https://www.qrcode.com/en/howto/code.html" target="_blank" rel="noopener">asks for four empty dots on every side</a>.</li>
+        <li><strong>Dot size.</strong> DENSO WAVE <a href="https://www.qrcode.com/en/howto/cell.html" target="_blank" rel="noopener">recommends 4 or more printer dots for each dot of the code</a>. Shop tills need more: <a href="https://ref.gs1.org/docs/2025/GS1-2D-colour-guide-i10-f-25-02-10" target="_blank" rel="noopener">GS1</a> sets 0.396 mm as the smallest dot there.</li>
+        <li><strong>Colours.</strong> <a href="https://ref.gs1.org/docs/2025/GS1-2D-colour-guide-i10-f-25-02-10" target="_blank" rel="noopener">GS1</a> asks for at least 30% contrast and recommends about 50%. Contrast here is the difference in how much light the two colours give off on a screen, an estimate of what ink will do. Shop scanners use red light, so red dots look white to them.</li>
+        <li><strong>Error correction.</strong> 7, 15, 25 and 30% are <a href="https://www.qrcode.com/en/about/error_correction.html" target="_blank" rel="noopener">approximate shares of the code words</a> that can be repaired.</li>
+        <li><strong>Contents.</strong> Wi-Fi follows the <a href="https://github.com/zxing/zxing/wiki/Barcode-Contents" target="_blank" rel="noopener">ZXing format</a>, contacts follow <a href="https://www.rfc-editor.org/rfc/rfc2426" target="_blank" rel="noopener">vCard 3.0</a>, and phone numbers follow <a href="https://www.rfc-editor.org/rfc/rfc3966" target="_blank" rel="noopener">RFC 3966</a>.</li>
+      </ul>
+      <h3>When it does not fit</h3>
+      <ul>
+        <li>We found no official rule for reading distance, so this page gives none. Print one copy and scan it from where people will stand.</li>
+        <li>Paper, ink and light change the result. Shiny paper is the usual trouble. The checks here cannot see that.</li>
+        <li>Some older Android versions may cut a Wi-Fi password that ends in <code>\</code>. Networks with a user name (company Wi-Fi) are not covered.</li>
+        <li>The code holds the text itself. It cannot be changed after printing, and nothing counts the scans.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>무엇을 보고 판단하나요</h2>
+      <p>점 크기 = 너비 ÷ (가로 점 수 + 양쪽 여백). 프린터 점 수 = 점 크기 ÷ 25.4 × dpi.</p>
+      <ul>
+        <li><strong>여백.</strong> QR 코드를 만든 덴소웨이브는 <a href="https://www.qrcode.com/en/howto/code.html" target="_blank" rel="noopener">네 면에 점 4개만큼 빈칸</a>을 두라고 해요.</li>
+        <li><strong>점 크기.</strong> 덴소웨이브는 <a href="https://www.qrcode.com/en/howto/cell.html" target="_blank" rel="noopener">코드의 점 하나를 프린터 점 4개 이상</a>으로 찍으라고 권해요. 가게 계산대는 더 커야 해요. <a href="https://ref.gs1.org/docs/2025/GS1-2D-colour-guide-i10-f-25-02-10" target="_blank" rel="noopener">GS1</a>은 가장 작은 점을 0.396mm로 정했어요.</li>
+        <li><strong>색.</strong> <a href="https://ref.gs1.org/docs/2025/GS1-2D-colour-guide-i10-f-25-02-10" target="_blank" rel="noopener">GS1</a>은 대비 30% 이상을 요구하고 50%쯤을 권해요. 여기 대비는 두 색이 화면에서 내는 빛의 차이라서 잉크 결과를 어림한 값이에요. 가게 스캐너는 빨간 빛을 써서 빨간 점이 하얗게 보여요.</li>
+        <li><strong>오류 복원.</strong> 7, 15, 25, 30%는 되살릴 수 있는 <a href="https://www.qrcode.com/en/about/error_correction.html" target="_blank" rel="noopener">코드 단위의 대략적인 비율</a>이에요.</li>
+        <li><strong>내용.</strong> 와이파이는 <a href="https://github.com/zxing/zxing/wiki/Barcode-Contents" target="_blank" rel="noopener">ZXing 형식</a>, 연락처는 <a href="https://www.rfc-editor.org/rfc/rfc2426" target="_blank" rel="noopener">vCard 3.0</a>, 전화번호는 <a href="https://www.rfc-editor.org/rfc/rfc3966" target="_blank" rel="noopener">RFC 3966</a>을 따라요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>읽히는 거리에 대한 공식 규칙은 찾지 못해서 적지 않았어요. 한 장 뽑아서 사람들이 설 자리에서 찍어 보세요.</li>
+        <li>종이, 잉크, 조명에 따라 결과가 달라져요. 번쩍이는 종이가 특히 문제예요. 여기 검사로는 알 수 없어요.</li>
+        <li><code>\</code>로 끝나는 와이파이 비밀번호는 옛 안드로이드 일부에서 잘릴 수 있어요. 아이디까지 넣는 회사 와이파이는 만들지 못해요.</li>
+        <li>코드에는 글 자체가 들어가요. 인쇄한 뒤에는 바꿀 수 없고, 찍은 횟수도 세지 않아요.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="faq">
+    <div class="lang-en">
+      <h2 class="faq-title">Frequently Asked Questions</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is error correction level and which should I choose?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Error correction allows a QR code to be read even when partially damaged or covered. Level L recovers 7% of data — good for clean digital screens. Level M (15%) is the default and suits most use cases. Level Q (25%) is ideal for QR codes on surfaces that may get scratched. Level H (30%) is best for logos overlaid on the QR code, but produces a denser, larger code.</div>
+        <div class="faq-a">Error correction lets a scanner read a code that is dirty or torn. L repairs about 7% of the code, M 15%, Q 25% and H 30%. M is the usual choice, and L is fine for a clean screen. Q and H suit places where the code gets dirty, but they need more dots, so each dot gets smaller at the same width.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can I create a QR code for free without watermarks?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes — completely. This tool generates QR codes entirely in your browser using open-source libraries. There are no watermarks, no subscriptions, no account required, and no usage limits. The downloaded PNG and SVG files are clean and ready to use.</div>
+        <div class="faq-a">Yes. The code is made in your browser, with no watermark, account or limit. What you type is not sent to us. The code holds your text itself, so it does not expire.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What's the best QR code size for printing?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">For most printed materials, choose Large (1024px) to ensure the highest resolution output. As a rule of thumb, a QR code should be at least 2 cm × 2 cm when printed, and the scanning distance should be no more than 10× the code's width. For billboards or large posters, export as SVG and scale to any size without quality loss.</div>
+        <div class="faq-a">It depends on how many dots the code has. DENSO WAVE recommends at least 4 printer dots for each dot of the code. At 300 dpi that is 0.34 mm a dot, so a code with 25 dots across plus its margin needs about 12 mm. Longer text needs more. Type your width and the page works this out for your code. Bigger is easier to scan.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can I change the color of my QR code?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes. Use the Foreground color picker to change the module (dot) color, and the Background color picker for the quiet zone. Make sure there is sufficient contrast between the two colors — scanners need at least a 4:1 contrast ratio to reliably decode the code. Avoid reversing dark/light if the background becomes too close to the foreground.</div>
+        <div class="faq-a">Yes. Keep the dots dark and the background light. GS1 asks for at least 30% contrast and recommends about 50%, and this page warns you below that. Light dots on a dark background work in many phone apps, but not every reader tries that. Do not use red dots for a code that a shop till will scan.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I create a QR code for a website URL?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Paste your full URL (including https://) into the input box. The QR code generates instantly. We recommend using HTTPS URLs and keeping them as short as possible — shorter URLs produce simpler, more scannable codes. You can also use a URL shortener before generating the QR code to reduce density.</div>
+        <div class="faq-a">Paste the full link, including https://. Without it, some phones treat it as plain text, so the page offers to add it. A shorter link gives fewer and bigger dots.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Is it safe to put my Wi-Fi password in a QR code?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Anyone who scans the code can read the password, because the code holds it as plain text. This page makes the code in your browser and does not send or save the password. A guest network is a good idea for a code on the wall.</div>
       </div>
     </div>
-
-    <!-- KO FAQs -->
     <div class="lang-ko">
+      <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>오류 수정 레벨이란 무엇이며 어떤 것을 선택해야 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">오류 수정은 QR 코드가 일부 손상되거나 가려진 경우에도 인식되도록 합니다. L은 7% 복구로 깨끗한 화면 표시에 적합하고, M(15%)은 기본값으로 대부분의 용도에 맞습니다. Q(25%)는 긁힘이 생길 수 있는 표면에, H(30%)는 로고를 QR 코드 위에 겹칠 때 적합하지만 코드가 더 조밀해집니다.</div>
+        <div class="faq-a">오류 수정은 코드가 더러워지거나 찢어져도 읽히게 해 줘요. L은 코드의 약 7%, M은 15%, Q는 25%, H는 30%를 되살려요. 보통은 M을 쓰고, 깨끗한 화면이면 L도 괜찮아요. Q와 H는 더러워지기 쉬운 곳에 맞지만 점이 많아져서 같은 너비라면 점이 작아져요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>워터마크 없이 무료로 QR 코드를 만들 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네, 완전 무료입니다. 이 도구는 오픈소스 라이브러리를 사용해 브라우저에서 직접 QR 코드를 생성합니다. 워터마크, 구독, 계정, 사용 제한이 전혀 없습니다. 다운로드한 PNG 및 SVG 파일은 깨끗하게 바로 사용할 수 있습니다.</div>
+        <div class="faq-a">네. 브라우저 안에서 만들고 워터마크, 계정, 개수 제한이 없어요. 넣은 내용은 저희에게 오지 않아요. 코드에 글 자체가 들어가서 만료되지도 않아요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>인쇄용 QR 코드에 적합한 크기는 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">대부분의 인쇄물에는 Large(1024px)를 선택하여 최고 해상도를 확보하세요. 일반적으로 QR 코드는 인쇄 시 최소 2cm × 2cm 이상이어야 하며, 스캔 거리는 코드 너비의 10배를 넘지 않아야 합니다. 대형 포스터나 현수막에는 SVG로 내보내어 품질 손실 없이 원하는 크기로 확대하세요.</div>
+        <div class="faq-a">코드에 점이 몇 개인지에 따라 달라요. 덴소웨이브는 코드의 점 하나를 프린터 점 4개 이상으로 찍으라고 권해요. 300dpi라면 점 하나가 0.34mm라서, 가로 점이 25개인 코드는 여백까지 약 12mm가 필요해요. 글이 길면 더 커야 해요. 너비를 넣으면 지금 코드에 맞춰 계산해 줘요. 클수록 찍기 쉬워요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>QR 코드 색상을 바꿀 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">가능합니다. 전경색 선택기로 모듈(점) 색상을, 배경색 선택기로 여백 영역 색상을 변경하세요. 스캐너가 코드를 인식하려면 두 색상 사이의 명도 대비가 최소 4:1 이상이어야 합니다. 전경과 배경이 너무 가깝지 않도록 주의하세요.</div>
+        <div class="faq-a">네. 점은 어둡게, 바탕은 밝게 두세요. GS1은 대비 30% 이상을 요구하고 50%쯤을 권해요. 그보다 낮으면 알려 드려요. 어두운 바탕에 밝은 점은 많은 휴대폰 앱에서 읽히지만 모든 리더가 읽지는 않아요. 가게 계산대에서 찍을 코드라면 빨간 점은 쓰지 마세요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>웹사이트 URL QR 코드는 어떻게 만드나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">전체 URL(https:// 포함)을 입력창에 붙여넣으면 QR 코드가 즉시 생성됩니다. HTTPS URL을 사용하고 가능한 짧게 유지하는 것이 좋습니다. URL이 짧을수록 더 단순하고 스캔하기 쉬운 코드가 만들어집니다. 코드 밀도를 줄이려면 URL 단축 서비스를 먼저 사용하세요.</div>
+        <div class="faq-a">https://까지 링크 전체를 붙여 넣으세요. 빠지면 그냥 글로 읽는 휴대폰도 있어서, 붙여 주는 버튼이 나와요. 링크가 짧을수록 점이 적고 커져요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>와이파이 비밀번호를 QR 코드에 넣어도 안전한가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">코드에 비밀번호가 글 그대로 들어가서, 찍은 사람은 누구나 볼 수 있어요. 코드는 브라우저에서 만들고 비밀번호를 보내거나 저장하지 않아요. 벽에 붙일 코드라면 손님용 와이파이를 쓰는 게 좋아요.</div>
       </div>
     </div>
   </section>
@@ -358,15 +396,9 @@
     </div>
   </footer>
 
-
-  <!-- 10. Scripts -->
   <script>
     window.SF_PAGE_I18N = {
       en: {
-        x_too_long: "Too long for one QR code: {n} bytes, and level {ec} holds up to {max}. Shorten the text{hint}.",
-        x_hint_l: " or pick error correction L ({l} bytes)",
-        x_low_contrast: "The two colours are too close (contrast {c}:1). Many scanners will not read this code. Aim for 4:1 or more.",
-        x_inverted: "The code is lighter than its background. Some scanners cannot read inverted codes, so test it before you print it.",
         cat_image: 'Image Tools',
         more_tools: 'More image tools',
         all_in_cat: 'All Image Tools tools',
@@ -375,35 +407,92 @@
         badge_free: 'Free',
         badge_signup: 'No sign-up',
         badge_browser: 'Runs in your browser',
-        input_label: 'Content',
-        input_placeholder: 'Enter URL, text, email, phone...',
-        size_label: 'Size',
-        ec_label: 'Error Correction',
-        fg_label: 'Foreground',
-        bg_label: 'Background',
-        download_png: 'Download PNG',
-        download_svg: 'Download SVG',
-        no_watermark_note: 'No watermark · No signup · Unlimited',
         vultr_label: 'Sponsor',
         vultr_title: 'Get started on Vultr',
         vultr_sub: 'Get $300 free credit — valid for 30 days',
         vultr_cta: 'Claim your credit →',
         footer_copy: '© 2026 StackFreeks',
-        x_colors: "Colors",
-        x_h_30_data_recovery: "H — 30% data recovery",
-        x_l_7_data_recovery: "L — 7% data recovery",
-        x_large: "Large",
-        x_m_15_data_recovery: "M — 15% data recovery",
-        x_medium: "Medium",
-        x_q_25_data_recovery: "Q — 25% data recovery",
-        x_small: "Small",
-        x_type_something_to_generate_a_qr_code: "Type something to generate a QR code"
+        k_link: "Link or text",
+        k_wifi: "Wi-Fi",
+        k_card: "Contact",
+        k_tel: "Phone",
+        l_link: "Link or text",
+        l_ssid: "Network name",
+        l_pass: "Password",
+        l_sec: "Security",
+        s_none: "No password",
+        l_hid: "Hidden network",
+        l_cn: "Name",
+        l_ct: "Phone",
+        l_ce: "Email",
+        l_co: "Company",
+        l_tel: "Phone number",
+        v_ok: "Good to print",
+        v_col: "Colours too close",
+        v_mar: "Margin too thin",
+        v_dot: "Dots too small",
+        v_test: "Test it first",
+        facts: "{n} × {n} dots, {d} mm each, at {w} mm wide",
+        alt: "QR code: {s}",
+        inside: "The text in this code",
+        h_paper: "On paper",
+        p_paper: "Both files carry this width, so they can be placed at true size.",
+        l_mm: "Width with margin (mm)",
+        l_dpi: "Printer",
+        d203: "203 dpi, label",
+        d300: "300 dpi",
+        d600: "600 dpi",
+        f_rule: "Next to a ruler: {w} mm ({i} in)",
+        f_dot: "One dot is {k} printer dots wide",
+        p_min: "Smallest width for this code on this printer: {m} mm. For a shop till: {g} mm.",
+        h_look: "Look and strength",
+        l_ec: "Error correction: how much of the code may be dirty or torn",
+        p_ec: "Version {v}, {b} bytes of text. Level {e} can hold {m} bytes.",
+        l_fg: "Dots",
+        l_bg: "Background",
+        l_margin: "Empty margin (dots)",
+        l_px: "PNG picture size",
+        px_o: "{p} × {p} px",
+        p_col: "Contrast: {c}% for a phone, {r}% under the red light of a shop scanner.",
+        n_col: "Contrast is {c}%. Readers need at least 30%, and 50% is safer.",
+        b_bw: "Use black on white",
+        n_mar: "The margin is {m}. Scanners look for 4 empty dots on every side.",
+        b_mar: "Set it to 4",
+        n_dot: "One dot is only {k} printer dots wide. Four or more is the advice.",
+        b_dot: "Make it {m} mm",
+        n_inv: "Light dots on a dark background. Not every reader tries that.",
+        b_inv: "Swap the colours",
+        n_red: "A shop scanner uses red light and sees only {r}% contrast here. Phones are fine.",
+        n_px: "The PNG has only {k} px for each dot. Pick a bigger one, or use the SVG.",
+        n_http: "This link has no https://, so some phones will show it as plain text.",
+        b_http: "Add https://",
+        n_mail: "This is plain text. With mailto: in front, a phone offers to write an email.",
+        b_mail: "Add mailto:",
+        n_edge: "There is a space or line break at the start or end. It goes into the code too.",
+        b_trim: "Remove it",
+        n_nat: "No country code. It will not work from abroad. Start with + and the country code.",
+        n_bs: "This password ends in \\. Test the code with an older Android phone.",
+        e_empty: "Type a link or some text.",
+        e_long: "Too long for one code: {n} bytes. Level {e} holds {m}.",
+        e_longl: "Level L holds {l}.",
+        e_sur: "Character {i} is half of an emoji, so it cannot be saved.",
+        e_ssid: "Type the network name.",
+        e_ssid2: "A name can be 32 bytes. This one is {n}.",
+        e_wpa: "A WPA password has 8 to 63 plain letters, digits or signs. This one has {n}.",
+        e_wpa2: "A WPA password can hold only English letters, digits and signs.",
+        e_wep: "A WEP key has 5 or 13 letters, or 10 or 26 hex digits.",
+        e_name: "Type a name.",
+        e_tel: "Use digits, with + in front if you like. For example +1 202-555-0143.",
+        e_mail: "This does not look like an email address.",
+        e_mm: "Type a width from 5 to 2000 mm.",
+        e_same: "The two colours are almost the same, so there is no code to see.",
+        e_lib: "The QR part did not load. Check your connection and reload the page.",
+        a_png: "Download PNG",
+        a_svg: "Download SVG",
+        bar: "QR code",
+        bar_no: "Fix the field first",
       },
       ko: {
-        x_too_long: "QR 하나에 담기에 너무 길어요. 지금 {n}바이트이고 {ec} 단계는 {max}바이트까지예요. 글을 줄이세요{hint}.",
-        x_hint_l: " (오류 복원 L은 {l}바이트까지예요)",
-        x_low_contrast: "두 색이 너무 비슷해요(대비 {c}:1). 많은 스캐너가 읽지 못해요. 4:1 이상으로 맞춰 주세요.",
-        x_inverted: "코드가 바탕보다 밝아요. 뒤집힌 색을 못 읽는 스캐너도 있으니 인쇄하기 전에 찍어 보세요.",
         cat_image: '이미지 도구',
         more_tools: '이미지 툴 더 보기',
         all_in_cat: '이미지 도구 전체',
@@ -412,193 +501,256 @@
         badge_free: '무료',
         badge_signup: '가입 없음',
         badge_browser: '브라우저에서 실행',
-        input_label: '입력 내용',
-        input_placeholder: 'URL, 텍스트, 이메일, 전화번호 등을 입력하세요...',
-        size_label: '크기',
-        ec_label: '오류 수정 레벨',
-        fg_label: '전경색',
-        bg_label: '배경색',
-        download_png: 'PNG 다운로드',
-        download_svg: 'SVG 다운로드',
-        no_watermark_note: '워터마크 없음 · 가입 불필요 · 무제한',
         vultr_label: '스폰서',
         vultr_title: 'Vultr로 시작하세요',
         vultr_sub: '$300 무료 크레딧 — 가입 후 30일 유효',
         vultr_cta: '크레딧 받기 →',
         footer_copy: '© 2026 StackFreeks',
-        x_colors: "색상",
-        x_h_30_data_recovery: "H — 30% 복원",
-        x_l_7_data_recovery: "L — 7% 복원",
-        x_large: "크게",
-        x_m_15_data_recovery: "M — 15% 복원",
-        x_medium: "보통",
-        x_q_25_data_recovery: "Q — 25% 복원",
-        x_small: "작게",
-        x_type_something_to_generate_a_qr_code: "내용을 입력하면 QR 코드가 생성됩니다"
+        k_link: "링크·글",
+        k_wifi: "와이파이",
+        k_card: "연락처",
+        k_tel: "전화",
+        l_link: "링크나 글",
+        l_ssid: "와이파이 이름",
+        l_pass: "비밀번호",
+        l_sec: "보안",
+        s_none: "비밀번호 없음",
+        l_hid: "숨긴 네트워크",
+        l_cn: "이름",
+        l_ct: "전화",
+        l_ce: "이메일",
+        l_co: "회사",
+        l_tel: "전화번호",
+        v_ok: "인쇄해도 좋아요",
+        v_col: "색이 너무 비슷해요",
+        v_mar: "여백이 좁아요",
+        v_dot: "점이 너무 작아요",
+        v_test: "먼저 찍어 보세요",
+        facts: "점 {n} × {n}개, 하나에 {d}mm, 너비 {w}mm",
+        alt: "QR 코드: {s}",
+        inside: "이 코드에 든 글",
+        h_paper: "종이에서",
+        p_paper: "두 파일에 이 너비가 들어 있어서 실제 크기로 놓을 수 있어요.",
+        l_mm: "여백까지 너비 (mm)",
+        l_dpi: "프린터",
+        d203: "203dpi 라벨",
+        d300: "300dpi",
+        d600: "600dpi",
+        f_rule: "자 옆에 놓으면: {w}mm",
+        f_dot: "점 하나가 프린터 점 {k}개 너비",
+        p_min: "이 코드와 프린터에서 가장 작은 너비는 {m}mm예요. 가게 계산대용이면 {g}mm예요.",
+        h_look: "모양과 튼튼함",
+        l_ec: "오류 복원: 코드가 얼마나 더러워지거나 찢어져도 되는지",
+        p_ec: "버전 {v}, 글 {b}바이트예요. {e} 단계에는 {m}바이트까지 들어가요.",
+        l_fg: "점 색",
+        l_bg: "바탕색",
+        l_margin: "빈 여백 (점 수)",
+        l_px: "PNG 그림 크기",
+        px_o: "{p} × {p}px",
+        p_col: "대비: 휴대폰 {c}%, 가게 스캐너의 빨간 빛에서는 {r}%예요.",
+        n_col: "대비가 {c}%예요. 30% 이상이어야 하고, 50%면 더 안전해요.",
+        b_bw: "흰 바탕에 검정으로",
+        n_mar: "여백이 {m}이에요. 스캐너는 네 면에 점 4개만큼 빈칸이 있어야 잘 찾아요.",
+        b_mar: "4로 바꾸기",
+        n_dot: "점 하나가 프린터 점 {k}개 너비예요. 4개 이상을 권해요.",
+        b_dot: "{m}mm로 바꾸기",
+        n_inv: "어두운 바탕에 밝은 점이에요. 모든 리더가 읽지는 않아요.",
+        b_inv: "두 색 바꾸기",
+        n_red: "가게 스캐너는 빨간 빛을 써서 대비가 {r}%로 보여요. 휴대폰은 괜찮아요.",
+        n_px: "PNG에서 점 하나가 {k}px뿐이에요. 더 큰 크기를 고르거나 SVG를 쓰세요.",
+        n_http: "https://가 없어서 그냥 글로 읽는 휴대폰도 있어요.",
+        b_http: "https:// 붙이기",
+        n_mail: "지금은 그냥 글이에요. 앞에 mailto:를 붙이면 휴대폰이 메일 쓰기를 열어요.",
+        b_mail: "mailto: 붙이기",
+        n_edge: "앞이나 끝에 공백이나 줄바꿈이 있어요. 그것도 코드에 들어가요.",
+        b_trim: "지우기",
+        n_nat: "국가 번호가 없어서 해외에서는 걸리지 않아요. +와 국가 번호로 시작하세요.",
+        n_bs: "비밀번호가 \\로 끝나요. 옛 안드로이드 휴대폰으로도 찍어 보세요.",
+        e_empty: "링크나 글을 넣어 주세요.",
+        e_long: "코드 하나에 담기에 너무 길어요. 지금 {n}바이트이고 {e} 단계는 {m}바이트까지예요.",
+        e_longl: "L 단계는 {l}바이트까지예요.",
+        e_sur: "{i}번째 글자가 반쪽 이모지라서 담을 수 없어요.",
+        e_ssid: "와이파이 이름을 넣어 주세요.",
+        e_ssid2: "이름은 32바이트까지예요. 지금은 {n}바이트예요.",
+        e_wpa: "WPA 비밀번호는 영문자, 숫자, 기호 8~63자예요. 지금은 {n}자예요.",
+        e_wpa2: "WPA 비밀번호에는 영문자, 숫자, 기호만 쓸 수 있어요.",
+        e_wep: "WEP 키는 5자나 13자, 또는 16진수 10자리나 26자리예요.",
+        e_name: "이름을 넣어 주세요.",
+        e_tel: "숫자로 넣어 주세요. 앞에 +를 붙여도 돼요. 예: +82 10-1234-5678",
+        e_mail: "이메일 주소 모양이 아니에요.",
+        e_mm: "5에서 2000 사이의 mm를 넣어 주세요.",
+        e_same: "두 색이 거의 같아서 코드가 보이지 않아요.",
+        e_lib: "QR 부품을 불러오지 못했어요. 인터넷 연결을 보고 새로고침해 주세요.",
+        a_png: "PNG 내려받기",
+        a_svg: "SVG 내려받기",
+        bar: "QR 코드",
+        bar_no: "칸을 먼저 고쳐 주세요",
       }
     };
   </script>
+  <script src="/shared/i18n.js?v=20261223b"></script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js" integrity="sha384-0RsG1yo/crf/1Qc14sho26SXXOTngNCjgJw7fuvXBt9W/OChF/Ijx+aUuBDqQwEk" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script>
-    (function () {
-      var canvas = document.getElementById('qr-canvas');
-      var emptyMsg = document.getElementById('qr-empty');
-      var btnPng = document.getElementById('btn-png');
-      var btnSvg = document.getElementById('btn-svg');
-      var input = document.getElementById('qr-input');
-      var fgColor = document.getElementById('fg-color');
-      var bgColor = document.getElementById('bg-color');
+  (function () {
+    var $ = function (id) { return document.getElementById(id); }, T = function (k, o) { return sfT(k).replace(/\{(\w+)\}/g, function (m, n) { return o && n in o ? o[n] : m; }); };
+    var kind = 'link', ec = 'M', now = null;
+    var MAX = { L: 2953, M: 2331, Q: 1663, H: 1273 };  // bytes in version 40
+    function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function bytes(s) { return new TextEncoder().encode(s).length; }
+    function num(x, d) { return String(+x.toFixed(d)); }
+    function fail(id, k, o) { return { id: id, msg: T(k, o) }; }
 
-      var currentSize = 256;
-      var currentEc = 'M';
-      var debounceTimer = null;
-      var lastText = '';
+    /* the text that goes into the code, or the field that is wrong */
+    function telUri(v) { var t = v.replace(/[\s().\-]/g, ''); return /^\+?[0-9*#]{2,20}$/.test(t) ? t : null; }
+    var build = {
+      link: function () { var s = $('link').value; return s ? { text: s } : fail('link', 'e_empty'); },
+      wifi: function () {
+        var e = function (s) { return s.replace(/[\\;,":]/g, '\\$&'); }, s = $('ssid').value, p = $('pass').value, t = $('sec').value, n = bytes(s);
+        if (!s) return fail('ssid', 'e_ssid');
+        if (n > 32) return fail('ssid', 'e_ssid2', { n: n });
+        if (t === 'WPA' && !/^[0-9a-f]{64}$/i.test(p)) {
+          if (/[^ -~]/.test(p)) return fail('pass', 'e_wpa2');
+          if (p.length < 8 || p.length > 63) return fail('pass', 'e_wpa', { n: p.length });
+        }
+        if (t === 'WEP' && !/^([ -~]{5}|[ -~]{13}|[0-9a-f]{10}|[0-9a-f]{26})$/i.test(p)) return fail('pass', 'e_wep');
+        return { text: 'WIFI:T:' + t + ';S:' + e(s) + ';' + (t === 'nopass' ? '' : 'P:' + e(p) + ';') + ($('hid').checked ? 'H:true;' : '') + ';' };
+      },
+      card: function () {
+        var e = function (s) { return s.trim().replace(/[\\;,]/g, '\\$&'); }, n = $('cn').value, t = $('ct').value.trim(), m = $('ce').value.trim(), o = $('co').value;
+        if (!n.trim()) return fail('cn', 'e_name');
+        if (t && !telUri(t)) return fail('ct', 'e_tel');
+        if (m && !/^[^\s@]+@[^\s@]+$/.test(m)) return fail('ce', 'e_mail');
+        return { text: ['BEGIN:VCARD', 'VERSION:3.0', 'N:' + e(n) + ';;;;', 'FN:' + e(n)].concat(o.trim() ? 'ORG:' + e(o) : [], t ? 'TEL:' + telUri(t) : [], m ? 'EMAIL:' + e(m) : [], 'END:VCARD').join('\r\n') };
+      },
+      tel: function () { var t = telUri($('tel').value); return t ? { text: 'tel:' + t.replace(/#/g, '%23') } : fail('tel', 'e_tel'); }
+    };
 
-      // Size button group
-      document.getElementById('size-group').addEventListener('click', function (e) {
-        var btn = e.target.closest('button');
-        if (!btn) return;
-        document.querySelectorAll('#size-group button').forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        currentSize = parseInt(btn.dataset.size, 10);
-        generateQR();
-      });
+    function rgb(h) { return [1, 3, 5].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); }
+    function light(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
 
-      // EC button group
-      document.getElementById('ec-group').addEventListener('click', function (e) {
-        var btn = e.target.closest('button');
-        if (!btn) return;
-        document.querySelectorAll('#ec-group button').forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        currentEc = btn.dataset.ec;
-        generateQR();
-      });
-
-      // Input with debounce
-      input.addEventListener('input', function () {
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(generateQR, 300);
-      });
-
-      // Color pickers
-      fgColor.addEventListener('input', generateQR);
-      bgColor.addEventListener('input', generateQR);
-
-      // Bytes one code can hold (version 40, byte mode)
-      var MAX = { L: 2953, M: 2331, Q: 1663, H: 1273 };
-      var errBox = document.getElementById('inErr');
-      var warnBox = document.getElementById('colorWarn');
-
-      function lum(hex) {
-        return [1, 3, 5].reduce(function (s, i, k) {
-          var v = parseInt(hex.substr(i, 2), 16) / 255;
-          return s + [0.2126, 0.7152, 0.0722][k] * (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-        }, 0);
+    function make() {
+      var r = build[kind](); if (!r.text) return r;
+      if (typeof QRCode === 'undefined') return fail(FIRST[kind], 'e_lib');
+      var bad = r.text.search(/[\ud800-\udbff](?![\udc00-\udfff])|(?:^|[^\ud800-\udbff])[\udc00-\udfff]/);
+      if (bad >= 0) return fail(FIRST[kind], 'e_sur', { i: Array.from(r.text.slice(0, bad)).length + (/[\udc00-\udfff]/.test(r.text[bad]) ? 1 : 1 + /^[^\ud800-\udfff]/.test(r.text.slice(bad))) });
+      r.bytes = bytes(r.text);
+      try { var q = QRCode.create(r.text, { errorCorrectionLevel: ec }); } catch (e) {
+        r = fail(FIRST[kind], 'e_long', { n: r.bytes.toLocaleString(), e: ec, m: MAX[ec].toLocaleString() });
+        if (ec !== 'L') r.msg += ' ' + T('e_longl', { l: MAX.L.toLocaleString() });
+        return r;
       }
-      function checkColors() {
-        var f = lum(fgColor.value), b = lum(bgColor.value);
-        var c = (Math.max(f, b) + 0.05) / (Math.min(f, b) + 0.05);
-        warnBox.textContent = c < 4 ? sfT('x_low_contrast').replace('{c}', c.toFixed(1)) : f > b ? sfT('x_inverted') : '';
-        warnBox.hidden = !warnBox.textContent;
-      }
-      function noCode(msg) {
-        lastText = '';
-        canvas.style.display = 'none';
-        emptyMsg.style.display = 'flex';
-        btnPng.disabled = true;
-        btnSvg.disabled = true;
-        errBox.textContent = msg;
-        errBox.hidden = !msg;
-        input.setAttribute('aria-invalid', msg ? 'true' : 'false');
-      }
-
-      function generateQR() {
-        var text = input.value.trim();
-        checkColors();
-        if (!text) { noCode(''); return; }
-
-        var opts = {
-          errorCorrectionLevel: currentEc,
-          width: currentSize,
-          margin: 4, // the quiet zone the QR standard asks for
-          color: {
-            dark: fgColor.value,
-            light: bgColor.value
-          }
-        };
-
-        QRCode.toCanvas(canvas, text, opts, function (err) {
-          if (err) {
-            var n = new TextEncoder().encode(text).length;
-            noCode(sfT('x_too_long').replace('{n}', n.toLocaleString()).replace('{ec}', currentEc).replace('{max}', MAX[currentEc].toLocaleString())
-              .replace('{hint}', currentEc !== 'L' && n <= MAX.L ? sfT('x_hint_l').replace('{l}', MAX.L.toLocaleString()) : ''));
-            return;
-          }
-          lastText = text;
-          errBox.hidden = true;
-          input.setAttribute('aria-invalid', 'false');
-          canvas.style.display = 'block';
-          emptyMsg.style.display = 'none';
-          btnPng.disabled = false;
-          btnSvg.disabled = false;
-        });
-      }
-
-      // Download PNG
-      btnPng.addEventListener('click', function () {
-        if (!lastText) return;
-        canvas.toBlob(function (blob) {
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = 'qrcode.png';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        }, 'image/png');
-      });
-
-      // Download SVG
-      btnSvg.addEventListener('click', function () {
-        if (!lastText) return;
-        var opts = {
-          errorCorrectionLevel: currentEc,
-          type: 'svg',
-          width: currentSize,
-          margin: 4, // the quiet zone the QR standard asks for
-          color: {
-            dark: fgColor.value,
-            light: bgColor.value
-          }
-        };
-        QRCode.toString(lastText, opts, function (err, svgString) {
-          if (err) {
-            console.error('SVG generation error:', err);
-            return;
-          }
-          var blob = new Blob([svgString], { type: 'image/svg+xml' });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement('a');
-          a.href = url;
-          a.download = 'qrcode.svg';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        });
-      });
-
-      // The messages are written by script, so refresh them when the language changes
-      document.addEventListener('sfLangChanged', generateQR);
-    })();
-  </script>
-  <script src="/shared/i18n.js?v=20261223b"></script>
-  <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
+      r.n = q.modules.size; r.v = q.version; r.on = function (x, y) { return q.modules.data[y * r.n + x]; };
+      r.m = +$('margin').value; r.all = r.n + 2 * r.m; r.fg = $('fg').value; r.bg = $('bg').value;
+      var a = rgb(r.fg), b = rgb(r.bg);
+      r.con = Math.round(Math.abs(light(a) - light(b)) * 100); r.red = Math.round(Math.abs(a[0] - b[0]) * 100); r.inv = light(a) > light(b);
+      if (r.con < 3) return { id: 'mm', msg: T('e_same') };
+      var w = $('mm').value.trim().replace(',', '.');
+      if (!/^\d+(\.\d+)?$/.test(w) || +w < 5 || +w > 2000) return fail('mm', 'e_mm');
+      r.mm = +w; r.dot = r.mm / r.all; r.k = r.dot / 25.4 * $('dpi').value; r.min = Math.max(5, Math.ceil(4 * 25.4 / $('dpi').value * r.all));
+      r.px = Math.max(1, Math.floor($('px').value / r.all));
+      return r;
     }
+    var FIRST = { link: 'link', wifi: 'ssid', card: 'cn', tel: 'tel' };
+
+    /* files: one rectangle per run of dots */
+    function path(r) {
+      var d = '';
+      for (var y = 0; y < r.n; y++) for (var x = 0; x < r.n; x++) if (r.on(x, y)) { var s = x; while (x < r.n && r.on(x, y)) x++; d += 'M' + (s + r.m) + ' ' + (y + r.m) + 'h' + (x - s) + 'v1h-' + (x - s) + 'z'; }
+      return d;
+    }
+    function svgOf(r) {
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="' + r.mm + 'mm" height="' + r.mm + 'mm" viewBox="0 0 ' + r.all + ' ' + r.all + '" shape-rendering="crispEdges"><path fill="' + r.bg + '" d="M0 0h' + r.all + 'v' + r.all + 'H0z"/><path fill="' + r.fg + '" d="' + path(r) + '"/></svg>';
+    }
+    function paint(c, r, k) {
+      c.width = c.height = r.all * k; var g = c.getContext('2d');
+      g.fillStyle = r.bg; g.fillRect(0, 0, c.width, c.width); g.fillStyle = r.fg;
+      for (var y = 0; y < r.n; y++) for (var x = 0; x < r.n; x++) if (r.on(x, y)) g.fillRect((x + r.m) * k, (y + r.m) * k, k, k);
+    }
+    /* a PNG says how big it is on paper in its pHYs part (pixels per metre) */
+    function withSize(buf, perM) {
+      var p = new DataView(new ArrayBuffer(21)), c = -1; p.setUint32(0, 9); p.setUint32(4, 0x70485973); p.setUint32(8, perM); p.setUint32(12, perM); p.setUint8(16, 1);
+      for (var i = 4; i < 17; i++) { c ^= p.getUint8(i); for (var j = 0; j < 8; j++) c = c & 1 ? c >>> 1 ^ 0xEDB88320 : c >>> 1; }
+      p.setUint32(17, ~c >>> 0);
+      return new Blob([buf.slice(0, 33), p.buffer, buf.slice(33)], { type: 'image/png' });
+    }
+    function save(blob, name) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    }
+    function savePng() {
+      var r = now, c = document.createElement('canvas'); if (!r) return; paint(c, r, r.px);
+      c.toBlob(function (b) { b.arrayBuffer().then(function (buf) { save(withSize(buf, Math.round(c.width / r.mm * 1000)), 'qr-' + kind + '.png'); }); });
+    }
+
+    function paper(r) {
+      var R = [50, 100, 200, 500, 1000, 2500].filter(function (x) { return x >= r.mm * 1.1; })[0], s = 200 / R, q = r.mm * s, h = '';
+      for (var i = 0; i <= 10; i++) { var x = 10 + i * 20; h += '<path d="M' + x + ' 220v-' + (i % 5 ? 7 : 14) + '" stroke="var(--camp-ink)" stroke-width="1.5"/>' + (i % 5 ? '' : '<text x="' + x + '" y="237" font-size="14" text-anchor="' + (i ? i === 10 ? 'end' : 'middle' : 'start') + '">' + i * R / 100 + (i === 10 ? ' cm' : '') + '</text>'); }
+      var k = Math.min(r.k, 24), g = '', u = 150 / k;
+      for (i = 1; i < k; i++) g += 'M' + (35 + i * u) + ' 45v150M35 ' + (45 + i * u) + 'h150';
+      $('paper').innerHTML = '<figure><svg viewBox="0 0 220 244" aria-hidden="true"><svg x="10" y="' + (204 - q) + '" width="' + q + '" height="' + q + '" viewBox="0 0 ' + r.all + ' ' + r.all + '" style="border:0;border-radius:0"><path fill="' + r.bg + '" d="M0 0h' + r.all + 'v' + r.all + 'H0z"/><path fill="' + r.fg + '" d="' + path(r) + '"/></svg><rect x="10" y="' + (204 - q) + '" width="' + q + '" height="' + q + '" fill="none" stroke="var(--camp-ink)" stroke-dasharray="3 3"/><path d="M10 220h200" stroke="var(--camp-ink)" stroke-width="2"/>' + h + '</svg><figcaption>' + esc(T('f_rule', { w: num(r.mm, 1), i: num(r.mm / 25.4, 2) })) + '</figcaption></figure>' +
+        '<figure><svg viewBox="0 0 220 244" aria-hidden="true"><rect x="35" y="45" width="150" height="150" fill="' + (r.k < 4 ? 'var(--camp-brick)' : 'var(--camp-ink)') + '"/><path d="' + g + '" stroke="var(--camp-ticket)" stroke-width="' + (k > 12 ? 1 : 3) + '"/></svg><figcaption>' + esc(T('f_dot', { k: num(r.k, 1) })) + '</figcaption></figure>';
+      $('paperP').textContent = T('p_min', { m: r.min, g: Math.ceil(Math.max(r.min, r.all * 0.396)) });
+    }
+
+    function note(msg, btn, fn) {
+      var d = document.createElement('div'), s = document.createElement('span'); d.className = 'note'; s.textContent = msg; d.append(s);
+      if (btn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'plain'; b.textContent = btn; b.addEventListener('click', function () { fn(); draw(); }); d.append(b); }
+      $('notes').append(d);
+    }
+    function draw() {
+      var r = make(), ok = !!r.text, s = $('link').value;
+      $('kind').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === kind); });
+      document.querySelectorAll('[data-form]').forEach(function (f) { f.hidden = f.dataset.form !== kind; });
+      $('ec').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === ec); });
+      $('pass').disabled = $('sec').value === 'nopass';
+      ['link', 'ssid', 'pass', 'cn', 'ct', 'ce', 'co', 'tel', 'mm'].forEach(function (id) { var bad = !ok && r.id === id; $(id + 'Err').textContent = bad ? r.msg : ''; $(id).setAttribute('aria-invalid', bad); });
+      now = ok ? r : null; $('png').disabled = $('svg').disabled = !ok; $('notes').textContent = '';
+      ['verdict', 'facts', 'inside', 'paper', 'paperP', 'ecP', 'colP'].forEach(function (id) { $(id).textContent = ''; }); $('insideL').hidden = !ok;
+      if (!ok) {
+        $('qr').width = $('qr').height = 37; $('qr').removeAttribute('aria-label');
+        if (r.id === 'mm') note(r.msg, r.msg === T('e_same') && T('b_bw'), bw);  // that field is further down
+        if (r.msg === T('e_same')) { $('mmErr').textContent = ''; $('mm').setAttribute('aria-invalid', false); $('colP').textContent = r.msg; }
+        SFTool.set(T('bar'), T('bar_no'), false); return;
+      }
+      paint($('qr'), r, Math.max(1, Math.floor(640 / r.all))); $('qr').setAttribute('aria-label', T('alt', { s: r.text.slice(0, 200) }));
+      var v = r.con < 30 ? 'v_col' : r.m < 4 ? 'v_mar' : r.k < 4 ? 'v_dot' : r.con < 50 || r.inv ? 'v_test' : 'v_ok';
+      $('verdict').textContent = T(v); $('facts').textContent = T('facts', { n: r.n, d: num(r.dot, 2), w: num(r.mm, 1) }); $('inside').textContent = r.text;
+      SFTool.set(T('bar') + ' · ' + num(r.mm, 1) + ' mm', T(v), true);
+      if (r.con < 50) note(T('n_col', { c: r.con }), T('b_bw'), bw);
+      if (r.inv) note(T('n_inv'), T('b_inv'), function () { $('fg').value = r.bg; $('bg').value = r.fg; });
+      if (r.m < 4) note(T('n_mar', { m: r.m }), T('b_mar'), function () { $('margin').value = 4; });
+      if (r.k < 4) note(T('n_dot', { k: num(Math.floor(r.k * 10) / 10, 1) }), T('b_dot', { m: r.min }), function () { $('mm').value = r.min; });
+      if (r.con >= 50 && r.red < 30) note(T('n_red', { r: r.red }));
+      if (r.px < 3) note(T('n_px', { k: r.px }));
+      if (kind === 'link') {
+        if (s !== s.trim()) note(T('n_edge'), s.trim() && T('b_trim'), function () { $('link').value = s.trim(); });
+        if (/^(www\.\S+|[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}([\/?#:]\S*)?)$/i.test(s.trim())) note(T('n_http'), T('b_http'), function () { $('link').value = 'https://' + s.trim(); });
+        if (/^[^\s@:\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(s.trim())) note(T('n_mail'), T('b_mail'), function () { $('link').value = 'mailto:' + s.trim(); });
+      }
+      if (kind === 'wifi' && $('sec').value !== 'nopass' && /\\$/.test($('pass').value)) note(T('n_bs'));
+      if ((kind === 'tel' || kind === 'card' && $('ct').value) && /^0/.test(telUri($(kind === 'tel' ? 'tel' : 'ct').value))) note(T('n_nat'));
+      paper(r);
+      $('ecP').textContent = T('p_ec', { v: r.v, b: r.bytes.toLocaleString(), e: ec, m: MAX[ec].toLocaleString() });
+      $('colP').textContent = T('p_col', { c: r.con, r: r.red });
+      Array.from($('px').options).forEach(function (o) { var k = Math.max(1, Math.floor(o.value / r.all)); o.textContent = T('px_o', { p: k * r.all, k: k }); });
+    }
+    function bw() { $('fg').value = '#000000'; $('bg').value = '#ffffff'; }
+
+    var EG = { link: 'https://example.com/menu', ssid: 'Cafe Guest', pass: 'tea; milk: 2,50', cn: 'Mina Park', ct: '+1 202-555-0143', co: 'Park, Lee & Co', tel: '+1 202-555-0143' };
+    EG.ce = 'mina' + '@' + 'example.com';
+    Object.keys(EG).forEach(function (id) { if (!$(id).value) $(id).value = EG[id]; });
+    document.querySelector('main.tool').addEventListener('input', draw);
+    document.querySelector('main.tool').addEventListener('change', draw);
+    $('kind').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { kind = b.dataset.v; draw(); } });
+    $('ec').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) { ec = b.dataset.v; draw(); } });
+    $('png').addEventListener('click', savePng);
+    $('svg').addEventListener('click', function () { if (now) save(new Blob([svgOf(now)], { type: 'image/svg+xml' }), 'qr-' + kind + '.svg'); });
+    SFTool.bar({ watch: '#verdict', text: 'PNG', click: savePng });
+    document.addEventListener('sfLangChanged', draw);
+    draw();
+  })();
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
