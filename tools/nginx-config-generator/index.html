@@ -30,83 +30,59 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
-    /* Nginx Config Generator — tool-specific only; the shell lives in /shared/sf.css */
+    /* Nginx Config Generator: tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .tool-wrap { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
-
-    .form-panel {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 20px; display: flex; flex-direction: column; gap: 14px;
-    }
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field select, .field input[type="text"] { width: 100%; }
-
-    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .toggle-label { font-size: var(--fs-s); color: var(--text-1); font-weight: 500; }
-    .toggle-sub { font-size: var(--fs-xs); color: var(--text-3); margin-top: 1px; }
-
-    /* switch */
-    .switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
-    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
-    .switch-track {
-      position: absolute; inset: 0; cursor: pointer;
-      background: var(--surface-2); border: 1px solid var(--border-2); border-radius: 999px;
-      transition: background-color var(--t), border-color var(--t);
-    }
-    .switch-track::after {
-      content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px;
-      background: var(--text-3); border-radius: 50%; transition: transform var(--t), background-color var(--t);
-    }
-    .switch input:checked + .switch-track { background: var(--accent-strong); border-color: var(--accent-strong); }
-    .switch input:checked + .switch-track::after { transform: translateX(16px); background: var(--accent-fg); }
-    .switch input:focus-visible + .switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-    .sub-field { margin-top: 8px; }
-    .sub-field.hidden { display: none; }
-    .form-divider { height: 1px; background: var(--border); margin: 2px 0; }
-
-    /* output */
-    .output-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-    .output-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-    .output-header {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--border);
-    }
-    .output-label { font-size: var(--fs-s); font-weight: 600; color: var(--text-1); }
-    .btn-row { display: flex; gap: 8px; }
-    .output-header .btn { height: 32px; padding: 0 12px; font-size: var(--fs-xs); }
-    .output-code {
-      margin: 0; border: 0; border-radius: 0; padding: 16px;
-      font-family: var(--font-mono); font-size: 13px; color: var(--text-1); line-height: 1.7;
-      white-space: pre; overflow-x: auto; min-height: 120px;
-    }
-    .output-code.error { color: var(--danger); background: var(--danger-bg); font-family: var(--font); font-size: var(--fs-s); white-space: normal; }
-    .output-code.placeholder { color: var(--text-3); font-family: var(--font); font-size: var(--fs-s); white-space: normal; }
-
-    /* blog links (below the tool) */
-    .related { display: flex; flex-direction: column; gap: 8px; }
-    .related .related-card {
-      display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px;
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); text-decoration: none;
-      transition: border-color var(--t), box-shadow var(--t);
-    }
-    .related .related-card:hover { border-color: var(--border-2); box-shadow: var(--shadow-lift); }
-    .related-label { font-size: var(--fs-xs); color: var(--text-3); margin-bottom: 2px; }
-    .related-title { font-size: 15px; font-weight: 500; color: var(--accent-text); }
-    .related-arrow { width: 16px; height: 16px; color: var(--accent-text); }
-
-    @media (max-width: 768px) {
-      .tool-wrap { grid-template-columns: minmax(0, 1fr); }
-      .form-panel { padding: 16px; }
+    .tool .card { display: block; height: auto; margin-bottom: 16px; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
+    .card h2 { margin-bottom: 8px; font-size: var(--fs-l); }
+    .nt { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; overflow-wrap: anywhere; }
+    .nt:empty, .error-text:empty { display: none; }
+    .ans { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; margin-bottom: 12px; }
+    .big { font-family: var(--font-d); font-size: 40px; line-height: 1.1; }
+    .two { display: grid; gap: 16px; } .two > * { min-width: 0; }
+    /* the picture: one request on its way through the server */
+    .road { margin: 0; padding: 0; list-style: none; }
+    .road li { position: relative; display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; padding: 6px 0; }
+    .road li + li::before { content: ''; position: absolute; left: 45px; top: -7px; height: 14px; border-left: 2px solid var(--line); }
+    .road .who { display: grid; place-items: center; min-height: 44px; padding: 4px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface-2); font-size: var(--fs-s); font-weight: 600; text-align: center; line-height: 1.2; }
+    .road .turn .who { background: var(--butter); color: var(--camp-ink); }
+    .road .end .who { background: var(--success); color: var(--success-fg); }
+    .road .stop .who { border-color: var(--danger); }
+    .road .txt { align-self: center; font-size: var(--fs-s); line-height: 1.4; overflow-wrap: anywhere; }
+    .road .txt code { font-family: var(--font-mono); font-size: 13px; }
+    .road input { width: 100%; font-family: var(--font-mono); font-size: 16px; }
+    .seg { display: flex; flex-wrap: wrap; }
+    .seg button { flex: 1 0 auto; padding: 4px 10px; margin: 0 -1px -1px 0; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    .f { margin-bottom: 14px; }
+    .f > label, .lb { display: block; margin-bottom: 4px; color: var(--text-2); font-size: var(--fs-s); font-weight: 400; }
+    .f :is(input:not([type="checkbox"]), select) { width: 100%; }
+    .f input[aria-invalid="true"], .road input[aria-invalid="true"] { border-color: var(--danger); }
+    .error-text { margin-top: 4px; font-size: var(--fs-s); line-height: 1.5; }
+    .error-text button { min-height: 36px; margin-left: 4px; padding: 2px 10px; border: 1px solid var(--border-2); border-radius: 999px; background: var(--surface); color: var(--text-1); font: inherit; cursor: pointer; }
+    .chk { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: center; min-height: 48px; padding: 6px 0; border-top: 1px solid var(--border); font-size: var(--fs-s); line-height: 1.4; cursor: pointer; }
+    .chk input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+    .chk small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin-top: 14px; align-items: end; }
+    .code { min-height: 48px; max-height: 560px; margin: 10px 0; padding: 12px 14px; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); font: 13px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; }
+    .code.short { max-height: 260px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 10px; }
+    .steps { margin: 0 0 12px; padding-left: 20px; font-size: var(--fs-s); line-height: 1.6; }
+    .src-box code { overflow-wrap: anywhere; }
+    @media (min-width: 900px) { #code { max-height: 380px; } .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+    @media (max-width: 700px) {
+      .tool .card { padding: 14px; } .tool .eg-row { gap: 6px; margin-bottom: 8px; } .tool .eg-row button { padding: 4px 9px; }
+      .big { font-size: 28px; } .row { grid-template-columns: 1fr; margin-top: 8px; } .code { max-height: 420px; }
     }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Nginx Config Generator","description":"Generate nginx server block configs instantly. Supports SSL, PHP-FPM, reverse proxy, gzip and static caching — copy or download your config.","url":"https://tools.stackfreeks.com/tools/nginx-config-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why can't I use PHP-FPM and Proxy Pass at the same time?","acceptedAnswer":{"@type":"Answer","text":"PHP-FPM and Proxy Pass both handle the location / block differently — PHP-FPM uses FastCGI to pass PHP files to a PHP process, while Proxy Pass forwards all requests to an upstream server (e.g. Node.js, Python). Combining them on the same location / would create a conflict. If you need both, configure them under separate location blocks and edit the output manually."}},{"@type":"Question","name":"How do I get an SSL certificate with Let's Encrypt?","acceptedAnswer":{"@type":"Answer","text":"Install certbot and the nginx plugin: apt install certbot python3-certbot-nginx . Then run certbot --nginx -d example.com -d www.example.com . Certbot will obtain the certificate and update your nginx config automatically. The generated config uses the expected Let's Encrypt paths at /etc/letsencrypt/live/[domain]/ ."}},{"@type":"Question","name":"Where do I put the nginx config file on my server?","acceptedAnswer":{"@type":"Answer","text":"Save the file to /etc/nginx/sites-available/example.com . Then create a symlink: ln -s /etc/nginx/sites-available/example.com /etc/nginx/sites-enabled/ . Test the config with nginx -t , then reload: systemctl reload nginx . On some setups (e.g. CentOS), configs go directly in /etc/nginx/conf.d/ instead."}},{"@type":"Question","name":"What PHP-FPM socket path should I use?","acceptedAnswer":{"@type":"Answer","text":"The default socket path for PHP 8.1 on Ubuntu/Debian is /run/php/php8.1-fpm.sock — that's what this tool generates. If you're running a different PHP version (e.g. 8.2, 7.4), change the version number in the config. You can verify the actual socket path with ls /run/php/ on your server."}},{"@type":"Question","name":"Does this tool send my config data to a server?","acceptedAnswer":{"@type":"Answer","text":"No. All config generation happens entirely in your browser with JavaScript. Nothing you type is transmitted anywhere. Your domain names and server paths stay completely private."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Why can't I use PHP-FPM and Proxy Pass at the same time?","acceptedAnswer":{"@type":"Answer","text":"One address can have only one answer. PHP-FPM runs PHP files from a folder, and a proxy hands the whole request to an app such as Node.js. If you need both on one domain, make the config for one of them and add a second location block by hand, for example location /api/ with its own proxy_pass."}},{"@type":"Question","name":"How do I get an SSL certificate with Let's Encrypt?","acceptedAnswer":{"@type":"Answer","text":"Point your domain to the server first. Then run the Certificate step: sudo certbot certonly --nginx --cert-name example.com -d example.com -d www.example.com. It saves the certificate in /etc/letsencrypt/live/example.com/, where the config looks for it. Do it before Apply, because nginx refuses a config whose certificate is missing."}},{"@type":"Question","name":"Where do I put the nginx config file on my server?","acceptedAnswer":{"@type":"Answer","text":"On Ubuntu and Debian: /etc/nginx/sites-available/example.com, with a link in /etc/nginx/sites-enabled/. On others: /etc/nginx/conf.d/example.com.conf. The Apply command picks the right one. It saves a copy of /etc/nginx, asks before it replaces a file, runs nginx -t and reloads nginx only if the test passes."}},{"@type":"Question","name":"What PHP-FPM socket path should I use?","acceptedAnswer":{"@type":"Answer","text":"It has your PHP version in it. Run ls /run/php/ on the server and type what you see. Ubuntu 24.04 has PHP 8.3, so it is /run/php/php8.3-fpm.sock. If PHP listens on a port, type 127.0.0.1:9000."}},{"@type":"Question","name":"Does this tool send my config data to a server?","acceptedAnswer":{"@type":"Answer","text":"No. The config is made in your browser. Your domain and paths are not sent anywhere."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -139,11 +115,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Nginx Config Generator</h1>
-        <p>Fill out the form and get a ready-to-use <strong>nginx server block</strong> config. Supports SSL, PHP-FPM, reverse proxy, gzip, and static file caching — no manual editing required.</p>
+        <p>See where each request goes, then paste</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">Nginx 설정 생성기</div>
-        <p>폼을 채우면 바로 사용할 수 있는 <strong>nginx 서버 블록</strong> 설정이 생성됩니다. SSL, PHP-FPM, 리버스 프록시, gzip, 정적 파일 캐싱 지원 — 수동 편집 불필요.</p>
+        <p>요청이 가는 길을 보고 그대로 붙여 넣으세요</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -154,129 +130,65 @@
   </header>
 
   <!-- Tool -->
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap">
-
-    <!-- Left: Form -->
-    <div class="form-panel">
-
-      <!-- Server name -->
-      <div class="field">
-        <label data-i18n="label_domain">Server Name (Domain)</label>
-        <input type="text" id="inp-domain" placeholder="example.com" oninput="generate()" />
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <!-- The answer first: the finished config and where a request goes -->
+    <div class="card tool-section">
+      <div class="eg-row" id="egs">
+        <button type="button" data-eg="app" data-i18n="x_eg_app">App</button>
+        <button type="button" data-eg="files" data-i18n="x_eg_files">Files</button>
+        <button type="button" data-eg="ws" data-i18n="x_eg_ws">WebSocket</button>
+        <button type="button" data-eg="php">PHP</button>
       </div>
-
-      <!-- Root directory -->
-      <div class="field">
-        <label data-i18n="label_root">Root Directory</label>
-        <input type="text" id="inp-root" value="/var/www/html" oninput="generate()" />
-      </div>
-
-      <div class="form-divider"></div>
-
-      <!-- SSL -->
-      <div>
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label" data-i18n="label_ssl">SSL (Let's Encrypt)</div>
-            <div class="toggle-sub" data-i18n="label_ssl_sub">Add HTTPS server block</div>
+      <div class="two">
+        <div>
+          <div class="ans" id="answer">
+            <div aria-live="polite"><p class="big" id="big"></p><p class="nt" id="sub"></p></div>
+            <button type="button" class="btn btn-primary" id="copyTop" data-i18n="x_copy_cfg">Copy config</button>
           </div>
-          <label class="switch">
-            <input type="checkbox" id="chk-ssl" onchange="onToggleSSL()" />
-            <span class="switch-track"></span>
-          </label>
+          <ol class="road" id="road">
+            <li><label class="who" for="f-try" data-i18n="x_try">Browser</label><span class="txt"><input type="text" inputmode="url" id="f-try" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e-try" /></span></li>
+          </ol>
+          <p class="error-text" id="e-try" role="alert"></p>
+          <p class="nt" style="margin-top:8px" data-i18n="x_try_say">Change the address to see where any request goes.</p>
+        </div>
+        <div>
+          <pre class="code" id="code" tabindex="0" style="margin-top:0"></pre>
+          <div class="btns"><button type="button" class="btn btn-ghost" id="dl" data-i18n="x_dl">Download file</button></div>
         </div>
       </div>
-
-      <!-- PHP-FPM -->
-      <div>
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label" data-i18n="label_php">PHP-FPM</div>
-            <div class="toggle-sub" data-i18n="label_php_sub">fastcgi_pass via unix socket</div>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="chk-php" onchange="onToggleMutex('php')" />
-            <span class="switch-track"></span>
-          </label>
-        </div>
-      </div>
-
-      <!-- Proxy pass -->
-      <div>
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label" data-i18n="label_proxy">Proxy Pass</div>
-            <div class="toggle-sub" data-i18n="label_proxy_sub">Reverse proxy to upstream</div>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="chk-proxy" onchange="onToggleMutex('proxy')" />
-            <span class="switch-track"></span>
-          </label>
-        </div>
-        <div class="sub-field hidden" id="field-upstream">
-          <div class="field">
-            <label data-i18n="label_upstream">Upstream URL</label>
-            <input type="text" id="inp-upstream" value="http://127.0.0.1:3000" oninput="generate()" />
-          </div>
-        </div>
-      </div>
-
-      <div class="form-divider"></div>
-
-      <!-- Gzip -->
-      <div>
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label" data-i18n="label_gzip">Gzip Compression</div>
-            <div class="toggle-sub" data-i18n="label_gzip_sub">Compress text responses</div>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="chk-gzip" checked onchange="generate()" />
-            <span class="switch-track"></span>
-          </label>
-        </div>
-      </div>
-
-      <!-- Static cache -->
-      <div>
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-label" data-i18n="label_cache">Static File Caching</div>
-            <div class="toggle-sub" data-i18n="label_cache_sub">30-day expires for assets</div>
-          </div>
-          <label class="switch">
-            <input type="checkbox" id="chk-cache" checked onchange="generate()" />
-            <span class="switch-track"></span>
-          </label>
-        </div>
-      </div>
-
-      <!-- www redirect -->
-      <div class="field">
-        <label data-i18n="label_www">WWW Redirect</label>
-        <select id="sel-www" onchange="generate()">
-          <option value="none" data-i18n="x_none">None</option>
-          <option value="to-nonwww">www → non-www</option>
-          <option value="to-www">non-www → www</option>
-        </select>
-      </div>
-
     </div>
 
-    <!-- Right: Output -->
-    <div class="output-panel">
-
-      <div class="output-block">
-        <div class="output-header">
-          <span class="output-label" data-i18n="label_output">Generated Config</span>
-          <div class="btn-row">
-            <button class="btn btn-ghost" id="btn-copy" onclick="copyConfig()" data-i18n="btn_copy">Copy</button>
-            <button class="btn btn-ghost" onclick="downloadConfig()" data-i18n="btn_download">Download</button>
-          </div>
+    <div class="two">
+      <div class="card tool-section">
+        <h2 data-i18n="x_site">Your site</h2>
+        <div class="f"><label for="f-domain" data-i18n="x_domain">Domain</label><input type="text" inputmode="url" id="f-domain" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.com" aria-describedby="e-domain" /><p class="error-text" id="e-domain" role="alert"></p></div>
+        <div class="f"><label for="f-www" data-i18n="x_www">The www address</label><select id="f-www"><option value="to-plain" data-i18n="x_www1">Send www to the plain one</option><option value="to-www" data-i18n="x_www2">Send the plain one to www</option><option value="both" data-i18n="x_www3">Show the site on both</option><option value="none" data-i18n="x_www4">There is no www</option></select></div>
+        <p class="lb" data-i18n="x_kind">Who answers</p>
+        <div class="seg f" id="kind" role="group" aria-label="Who answers" data-i18n-aria="x_kind"><button type="button" data-k="app" data-i18n="x_k_app">An app</button><button type="button" data-k="files" data-i18n="x_k_files">Files</button><button type="button" data-k="php">PHP</button></div>
+        <div class="f" id="b-up"><label for="f-up" data-i18n="x_up">App address</label><input type="text" inputmode="url" id="f-up" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e-up" /><p class="error-text" id="e-up" role="alert"></p></div>
+        <div class="f" id="b-root"><label for="f-root" data-i18n="x_root">Folder with the files</label><input type="text" id="f-root" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e-root" /><p class="error-text" id="e-root" role="alert"></p></div>
+        <div class="f" id="b-sock"><label for="f-sock" data-i18n="x_sock">PHP-FPM socket or address</label><input type="text" id="f-sock" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e-sock n-sock" /><p class="nt" id="n-sock" data-i18n="x_sock_say">See yours on the server with: ls /run/php/</p><p class="error-text" id="e-sock" role="alert"></p></div>
+        <label class="chk" id="b-ws"><input type="checkbox" id="c-ws" /><span><span data-i18n="x_ws">WebSocket</span><small data-i18n="x_ws_say">For chat, live updates and Socket.IO</small></span></label>
+        <label class="chk" id="b-spa"><input type="checkbox" id="c-spa" /><span><span data-i18n="x_spa">Unknown addresses open the first page</span><small id="n-spa"></small></span></label>
+        <label class="chk"><input type="checkbox" id="c-tls" /><span><span data-i18n="x_tls">HTTPS with Let's Encrypt</span><small data-i18n="x_tls_say">Port 80 only sends visitors to HTTPS</small></span></label>
+        <label class="chk" id="b-hsts"><input type="checkbox" id="c-hsts" /><span><span data-i18n="x_hsts">Browsers remember HTTPS (HSTS)</span><small data-i18n="x_hsts_say">For 2 years. Turn it on after HTTPS works; it is hard to undo.</small></span></label>
+        <label class="chk"><input type="checkbox" id="c-head" /><span><span data-i18n="x_head">Security headers</span><small data-i18n="x_head_say">Other sites cannot put your pages in a frame</small></span></label>
+        <label class="chk"><input type="checkbox" id="c-gzip" /><span><span data-i18n="x_gzip">Compress text (gzip)</span><small>HTML, CSS, JS, JSON, SVG</small></span></label>
+        <div class="row">
+          <div class="f"><label for="f-cache" data-i18n="x_cache">Browsers keep images, CSS and JS</label><select id="f-cache"><option value="" data-i18n="x_c0">Do not set</option><option value="1d" data-i18n="x_c1">1 day</option><option value="7d" data-i18n="x_c7">7 days</option><option value="30d" data-i18n="x_c30">30 days</option></select></div>
+          <div class="f"><label for="f-mb" data-i18n="x_mb">Largest upload (MB)</label><input type="text" inputmode="numeric" id="f-mb" autocomplete="off" aria-describedby="e-mb" /></div>
         </div>
-        <pre class="output-code placeholder" id="output-config" data-i18n="x_enter_a_domain_name_to_generate_a_config">Enter a domain name to generate a config…</pre>
+        <p class="error-text" id="e-mb" role="alert" style="margin:-8px 0 12px"></p>
+        <div class="f"><label for="f-ver" data-i18n="x_ver">nginx version (nginx -v)</label><select id="f-ver"><option value="old" data-i18n="x_ver_old">Before 1.25.1 (Ubuntu 24.04)</option><option value="new" data-i18n="x_ver_new">1.25.1 or newer</option></select></div>
       </div>
 
+      <div class="card tool-section">
+        <h2 data-i18n="x_put">Put it on the server</h2>
+        <div class="seg" id="step" role="group" aria-label="Step" data-i18n-aria="x_put"></div>
+        <p class="nt" style="margin-top:10px" id="stepSay"></p>
+        <pre class="code" id="cmd" tabindex="0"></pre>
+        <button type="button" class="btn btn-primary" id="copyCmd" data-i18n="x_copy_cmd">Copy command</button>
+      </div>
     </div>
   </main>
 
@@ -298,23 +210,23 @@
   <!-- How to Use -->
   <section class="guide">
     <div class="lang-en">
-      <h2 class="guide-title">How to use this tool</h2>
+      <h2 class="guide-title">How to use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Enter your domain</h3>
-          <p>Type your domain name (e.g. <code>example.com</code>). The <code>www</code> alias is added automatically.</p>
+          <h3>1. Pick who answers</h3>
+          <p>An app such as Node.js or Python, a folder of files, or PHP. Type its address or folder.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Configure options</h3>
-          <p>Toggle SSL, PHP-FPM, proxy pass, gzip, and caching on or off. The config updates instantly.</p>
+          <h3>2. Type your domain</h3>
+          <p>The config changes as you type. Pick what the www address does.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Copy or download</h3>
-          <p>Click <strong>Copy</strong> to paste directly into your terminal, or <strong>Download</strong> to save as <code>nginx.conf</code>.</p>
+          <h3>3. Follow a request</h3>
+          <p>Change the address in the Browser box. The picture shows each stop, up to the app, the file or the error.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Deploy to your server</h3>
-          <p>Place the file at <code>/etc/nginx/sites-available/</code>, symlink it, then run <code>nginx -t &amp;&amp; systemctl reload nginx</code>.</p>
+          <h3>4. Certificate, Apply, Check</h3>
+          <p>Paste the steps in order on your server. Apply tests the config first and keeps a copy, and Undo puts it back.</p>
         </div>
       </div>
     </div>
@@ -322,22 +234,77 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 도메인 입력</h3>
-          <p>도메인 이름을 입력하세요 (예: <code>example.com</code>). <code>www</code> 별칭은 자동으로 추가됩니다.</p>
+          <h3>1. 누가 대답할지 고르기</h3>
+          <p>Node.js나 Python 같은 앱, 파일이 든 폴더, PHP 중에서 고르고 주소나 폴더를 적으세요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 옵션 설정</h3>
-          <p>SSL, PHP-FPM, 프록시 패스, gzip, 캐싱을 켜고 끄세요. 설정이 실시간으로 업데이트됩니다.</p>
+          <h3>2. 도메인 적기</h3>
+          <p>적는 대로 설정이 바뀌어요. www 주소를 어떻게 할지도 고르세요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 복사 또는 다운로드</h3>
-          <p><strong>복사</strong>를 눌러 터미널에 바로 붙여넣거나, <strong>다운로드</strong>를 눌러 <code>nginx.conf</code>로 저장하세요.</p>
+          <h3>3. 요청 따라가기</h3>
+          <p>브라우저 칸의 주소를 바꿔 보세요. 앱, 파일, 오류까지 거치는 곳을 차례로 그려 줘요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 서버에 배포</h3>
-          <p>파일을 <code>/etc/nginx/sites-available/</code>에 저장하고 심볼릭 링크를 만든 후 <code>nginx -t &amp;&amp; systemctl reload nginx</code>를 실행하세요.</p>
+          <h3>4. 인증서, 적용, 확인</h3>
+          <p>서버에서 차례대로 붙여 넣으세요. 적용은 먼저 검사하고 따로 저장해 둬요. 되돌리기로 돌아갈 수 있어요.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Where the lines come from</h2>
+      <p>The settings follow the nginx manual and Mozilla's TLS guide, read on 2026-12-23. We ran <code>nginx -t</code> on the results inside Ubuntu's own nginx 1.24.0 and 1.28.3 packages.</p>
+      <div class="tbl"><table>
+        <tr><th>Line</th><th>Why</th><th>From</th></tr>
+        <tr><td>TLS versions and ciphers</td><td>Mozilla "Intermediate", version 6.0: TLS 1.2 and 1.3</td><td><a href="https://ssl-config.mozilla.org/guidelines/6.0.json" target="_blank" rel="noopener">Mozilla list 6.0</a></td></tr>
+        <tr><td>HSTS, 63072000 seconds</td><td>2 years, the value in the same Mozilla list</td><td><a href="https://ssl-config.mozilla.org/guidelines/6.0.json" target="_blank" rel="noopener">Mozilla list 6.0</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security" target="_blank" rel="noopener">MDN</a></td></tr>
+        <tr><td><code>listen 443 ssl http2</code> or <code>http2 on</code></td><td><code>http2 on</code> came in 1.25.1. Older versions stop on it.</td><td><a href="https://nginx.org/en/docs/http/ngx_http_v2_module.html" target="_blank" rel="noopener">nginx: HTTP/2</a></td></tr>
+        <tr><td>WebSocket lines</td><td>nginx drops the Upgrade header unless you pass it. Idle connections close after 60 seconds, so the time is set to 1 hour.</td><td><a href="https://nginx.org/en/docs/http/websocket.html" target="_blank" rel="noopener">nginx: WebSocket</a>, <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html" target="_blank" rel="noopener">nginx: proxy</a></td></tr>
+        <tr><td><code>client_max_body_size</code></td><td>nginx refuses uploads over 1 MB unless you change it (error 413).</td><td><a href="https://nginx.org/en/docs/http/ngx_http_core_module.html" target="_blank" rel="noopener">nginx: core</a></td></tr>
+        <tr><td><code>expires</code> by file type</td><td>Set once for the site, so the security headers are not lost in a second block.</td><td><a href="https://nginx.org/en/docs/http/ngx_http_headers_module.html" target="_blank" rel="noopener">nginx: headers</a></td></tr>
+        <tr><td><code>certbot certonly --nginx</code></td><td>Gets the certificate and leaves your site files alone.</td><td><a href="https://eff-certbot.readthedocs.io/en/stable/using.html" target="_blank" rel="noopener">Certbot</a></td></tr>
+      </table></div>
+      <h3>Limits</h3>
+      <ul>
+        <li>One site per file. If two sites need to share a name, or one name needs an app and files, add a <code>location</code> block by hand.</li>
+        <li>The path picture follows this config only. Other files on your server can change the result, and the picture cannot see if a file exists.</li>
+        <li>For TLS versions, nginx can use the setting of the first site on port 443. Check that site too if you need TLS 1.0 and 1.1 off.</li>
+        <li>There is no Content-Security-Policy, because it depends on what your pages load.</li>
+        <li>If you keep files for 7 or 30 days, change the file name when the file changes. Otherwise visitors see the old one.</li>
+        <li>On a server with no IPv6 at all, remove the lines with <code>[::]</code>.</li>
+        <li>On Red Hat, Fedora and similar systems, SELinux may block nginx from reaching the app. The PHP socket is in another place too.</li>
+      </ul>
+      <h3>Check it yourself</h3>
+      <p><code>sudo nginx -T</code> prints every setting nginx really uses. After HTTPS works, test it from outside with <a href="https://www.ssllabs.com/ssltest/" target="_blank" rel="noopener">SSL Labs</a>.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>각 줄의 근거</h2>
+      <p>nginx 설명서와 Mozilla TLS 안내를 따랐어요(2026-12-23에 읽음). 만든 설정은 Ubuntu의 nginx 1.24.0과 1.28.3 패키지에서 <code>nginx -t</code>로 확인했어요.</p>
+      <div class="tbl"><table>
+        <tr><th>줄</th><th>이유</th><th>근거</th></tr>
+        <tr><td>TLS 버전과 암호</td><td>Mozilla "Intermediate" 6.0 버전: TLS 1.2와 1.3</td><td><a href="https://ssl-config.mozilla.org/guidelines/6.0.json" target="_blank" rel="noopener">Mozilla list 6.0</a></td></tr>
+        <tr><td>HSTS 63072000초</td><td>2년. 같은 Mozilla 목록에 있는 값</td><td><a href="https://ssl-config.mozilla.org/guidelines/6.0.json" target="_blank" rel="noopener">Mozilla list 6.0</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Strict-Transport-Security" target="_blank" rel="noopener">MDN</a></td></tr>
+        <tr><td><code>listen 443 ssl http2</code> 또는 <code>http2 on</code></td><td><code>http2 on</code>은 1.25.1부터 돼요. 옛 버전에서는 오류가 나요.</td><td><a href="https://nginx.org/en/docs/http/ngx_http_v2_module.html" target="_blank" rel="noopener">nginx: HTTP/2</a></td></tr>
+        <tr><td>웹소켓 줄</td><td>따로 넘기지 않으면 nginx가 Upgrade 헤더를 빼요. 60초 동안 조용하면 끊겨서 1시간으로 늘렸어요.</td><td><a href="https://nginx.org/en/docs/http/websocket.html" target="_blank" rel="noopener">nginx: WebSocket</a>, <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html" target="_blank" rel="noopener">nginx: proxy</a></td></tr>
+        <tr><td><code>client_max_body_size</code></td><td>바꾸지 않으면 1 MB가 넘는 업로드를 거절해요 (413 오류).</td><td><a href="https://nginx.org/en/docs/http/ngx_http_core_module.html" target="_blank" rel="noopener">nginx: core</a></td></tr>
+        <tr><td>파일 종류별 <code>expires</code></td><td>사이트 전체에 한 번만 정해요. 블록을 또 만들면 보안 헤더가 빠지거든요.</td><td><a href="https://nginx.org/en/docs/http/ngx_http_headers_module.html" target="_blank" rel="noopener">nginx: headers</a></td></tr>
+        <tr><td><code>certbot certonly --nginx</code></td><td>인증서만 받고 사이트 파일은 그대로 둬요.</td><td><a href="https://eff-certbot.readthedocs.io/en/stable/using.html" target="_blank" rel="noopener">Certbot</a></td></tr>
+      </table></div>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>파일 하나에 사이트 하나예요. 한 이름으로 앱과 파일을 같이 보여 주려면 <code>location</code> 블록을 직접 더하세요.</li>
+        <li>길 그림은 이 설정만 보고 그려요. 서버에 있는 다른 파일 때문에 달라질 수 있고, 파일이 진짜로 있는지는 몰라요.</li>
+        <li>TLS 버전은 443번 포트의 첫 사이트 값을 쓸 때가 있어요. TLS 1.0과 1.1을 꼭 꺼야 하면 그 사이트도 보세요.</li>
+        <li>Content-Security-Policy는 넣지 않았어요. 페이지가 무엇을 불러오는지에 따라 달라서예요.</li>
+        <li>파일을 7일이나 30일 간직하게 하면, 파일이 바뀔 때 이름도 바꾸세요. 안 그러면 방문자가 옛 파일을 봐요.</li>
+        <li>IPv6가 아예 없는 서버에서는 <code>[::]</code>가 있는 줄을 지우세요.</li>
+        <li>Red Hat, Fedora 같은 곳에서는 SELinux가 nginx와 앱 사이를 막을 수 있어요. PHP 소켓 위치도 달라요.</li>
+      </ul>
+      <h3>직접 확인하기</h3>
+      <p><code>sudo nginx -T</code>를 돌리면 nginx가 진짜로 쓰는 설정이 다 나와요. HTTPS가 되면 <a href="https://www.ssllabs.com/ssltest/" target="_blank" rel="noopener">SSL Labs</a>에서 밖에서 본 결과를 확인하세요.</p>
     </div>
   </section>
 
@@ -345,53 +312,48 @@
   <section class="faq">
     <div class="lang-en">
       <h2 class="faq-title">Frequently Asked Questions</h2>
-      <div class="faq-list">
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Why can't I use PHP-FPM and Proxy Pass at the same time?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">PHP-FPM and Proxy Pass both handle the <code>location /</code> block differently — PHP-FPM uses FastCGI to pass PHP files to a PHP process, while Proxy Pass forwards all requests to an upstream server (e.g. Node.js, Python). Combining them on the same <code>location /</code> would create a conflict. If you need both, configure them under separate location blocks and edit the output manually.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>How do I get an SSL certificate with Let's Encrypt?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Install <code>certbot</code> and the nginx plugin: <code>apt install certbot python3-certbot-nginx</code>. Then run <code>certbot --nginx -d example.com -d www.example.com</code>. Certbot will obtain the certificate and update your nginx config automatically. The generated config uses the expected Let's Encrypt paths at <code>/etc/letsencrypt/live/[domain]/</code>.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Where do I put the nginx config file on my server?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Save the file to <code>/etc/nginx/sites-available/example.com</code>. Then create a symlink: <code>ln -s /etc/nginx/sites-available/example.com /etc/nginx/sites-enabled/</code>. Test the config with <code>nginx -t</code>, then reload: <code>systemctl reload nginx</code>. On some setups (e.g. CentOS), configs go directly in <code>/etc/nginx/conf.d/</code> instead.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>What PHP-FPM socket path should I use?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">The default socket path for PHP 8.1 on Ubuntu/Debian is <code>/run/php/php8.1-fpm.sock</code> — that's what this tool generates. If you're running a different PHP version (e.g. 8.2, 7.4), change the version number in the config. You can verify the actual socket path with <code>ls /run/php/</code> on your server.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Does this tool send my config data to a server?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">No. All config generation happens entirely in your browser with JavaScript. Nothing you type is transmitted anywhere. Your domain names and server paths stay completely private.</div>
-        </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Why can't I use PHP-FPM and Proxy Pass at the same time?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">One address can have only one answer. PHP-FPM runs PHP files from a folder, and a proxy hands the whole request to an app such as Node.js. If you need both on one domain, make the config for one of them and add a second <code>location</code> block by hand, for example <code>location /api/</code> with its own <code>proxy_pass</code>.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>How do I get an SSL certificate with Let's Encrypt?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Point your domain to the server first. Then run the Certificate step: <code>sudo certbot certonly --nginx --cert-name example.com -d example.com -d www.example.com</code>. It saves the certificate in <code>/etc/letsencrypt/live/example.com/</code>, where the config looks for it. Do it before Apply, because nginx refuses a config whose certificate is missing.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Where do I put the nginx config file on my server?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">On Ubuntu and Debian: <code>/etc/nginx/sites-available/example.com</code>, with a link in <code>/etc/nginx/sites-enabled/</code>. On others: <code>/etc/nginx/conf.d/example.com.conf</code>. The Apply command picks the right one. It saves a copy of <code>/etc/nginx</code>, asks before it replaces a file, runs <code>nginx -t</code> and reloads nginx only if the test passes.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What PHP-FPM socket path should I use?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">It has your PHP version in it. Run <code>ls /run/php/</code> on the server and type what you see. Ubuntu 24.04 has PHP 8.3, so it is <code>/run/php/php8.3-fpm.sock</code>. If PHP listens on a port, type <code>127.0.0.1:9000</code>.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Does this tool send my config data to a server?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">No. The config is made in your browser. Your domain and paths are not sent anywhere.</div>
       </div>
     </div>
-
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
-      <div class="faq-list">
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>PHP-FPM과 프록시 패스를 동시에 사용할 수 없는 이유가 뭔가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">PHP-FPM과 프록시 패스는 모두 <code>location /</code> 블록을 다르게 처리합니다. PHP-FPM은 FastCGI를 사용해 PHP 파일을 PHP 프로세스에 전달하고, 프록시 패스는 모든 요청을 업스트림 서버(Node.js, Python 등)로 전달합니다. 동일한 <code>location /</code>에서 둘 다 사용하면 충돌이 발생합니다. 둘 다 필요하다면 별도의 location 블록을 사용하고 설정을 직접 수정하세요.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Let's Encrypt로 SSL 인증서를 발급받으려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a"><code>certbot</code>와 nginx 플러그인을 설치하세요: <code>apt install certbot python3-certbot-nginx</code>. 그 다음 <code>certbot --nginx -d example.com -d www.example.com</code>을 실행하세요. Certbot이 인증서를 발급받고 nginx 설정을 자동으로 업데이트합니다. 생성된 설정은 <code>/etc/letsencrypt/live/[domain]/</code>의 표준 Let's Encrypt 경로를 사용합니다.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>서버에서 nginx 설정 파일을 어디에 저장해야 하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">파일을 <code>/etc/nginx/sites-available/example.com</code>에 저장하세요. 그런 다음 심볼릭 링크를 만드세요: <code>ln -s /etc/nginx/sites-available/example.com /etc/nginx/sites-enabled/</code>. <code>nginx -t</code>로 설정을 테스트한 후 리로드하세요: <code>systemctl reload nginx</code>. CentOS 등 일부 환경에서는 <code>/etc/nginx/conf.d/</code>에 직접 저장합니다.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>PHP-FPM 소켓 경로는 어떻게 정해야 하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Ubuntu/Debian에서 PHP 8.1의 기본 소켓 경로는 <code>/run/php/php8.1-fpm.sock</code>입니다 — 이 도구가 생성하는 경로입니다. PHP 버전이 다른 경우(예: 8.2, 7.4) 설정에서 버전 번호를 변경하세요. 서버에서 <code>ls /run/php/</code>로 실제 소켓 경로를 확인할 수 있습니다.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>이 도구가 설정 데이터를 서버로 전송하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">아니요. 모든 설정 생성은 JavaScript를 사용하여 브라우저 내에서만 처리됩니다. 입력한 내용은 어디에도 전송되지 않습니다. 도메인 이름과 서버 경로는 완전히 비공개로 유지됩니다.</div>
-        </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>PHP-FPM과 프록시 패스를 동시에 사용할 수 없는 이유가 뭔가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">주소 하나에는 대답하는 곳이 하나여야 해요. PHP-FPM은 폴더에 있는 PHP 파일을 실행하고, 프록시는 요청을 통째로 Node.js 같은 앱에 넘겨요. 한 도메인에서 둘 다 쓰려면 하나로 설정을 만든 다음 <code>location /api/</code>처럼 블록을 하나 더 만들어 <code>proxy_pass</code>를 넣으세요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Let's Encrypt로 SSL 인증서를 발급받으려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">먼저 도메인이 서버를 가리키게 하세요. 그다음 인증서 단계를 돌리세요: <code>sudo certbot certonly --nginx --cert-name example.com -d example.com -d www.example.com</code>. 인증서는 <code>/etc/letsencrypt/live/example.com/</code>에 저장되고, 설정도 거기서 찾아요. 인증서가 없으면 nginx가 설정을 받지 않으니 적용보다 먼저 하세요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>서버에서 nginx 설정 파일을 어디에 저장해야 하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Ubuntu와 Debian은 <code>/etc/nginx/sites-available/example.com</code>에 두고 <code>/etc/nginx/sites-enabled/</code>에 링크를 만들어요. 다른 곳은 <code>/etc/nginx/conf.d/example.com.conf</code>예요. 적용 명령이 알아서 골라요. <code>/etc/nginx</code>를 따로 저장하고, 파일을 바꾸기 전에 물어보고, <code>nginx -t</code>를 통과할 때만 nginx를 다시 읽혀요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>PHP-FPM 소켓 경로는 어떻게 정해야 하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">경로에 PHP 버전이 들어 있어요. 서버에서 <code>ls /run/php/</code>를 돌려 나온 것을 적으세요. Ubuntu 24.04는 PHP 8.3이라 <code>/run/php/php8.3-fpm.sock</code>이에요. PHP가 포트로 기다리면 <code>127.0.0.1:9000</code>처럼 적으세요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>이 도구가 설정 데이터를 서버로 전송하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">아니요. 설정은 브라우저 안에서 만들어요. 도메인과 경로는 어디에도 보내지 않아요.</div>
       </div>
     </div>
   </section>
@@ -463,335 +425,196 @@
   <script>
     window.SF_PAGE_I18N = {
       en: {
-        cat_devops: "DevOps & Config Generators",
-        more_tools: "More DevOps tools",
-        all_in_cat: "All DevOps & Config Generators tools",
-        prev_tool: "Previous tool",
-        next_tool: "Next tool",
-        badge_free: "Free",
-        badge_signup: "No sign-up",
-        badge_browser: "Runs in your browser",
-        label_domain:    'Server Name (Domain)',
-        label_root:      'Root Directory',
-        label_ssl:       'SSL (Let\'s Encrypt)',
-        label_ssl_sub:   'Add HTTPS server block',
-        label_php:       'PHP-FPM',
-        label_php_sub:   'fastcgi_pass via unix socket',
-        label_proxy:     'Proxy Pass',
-        label_proxy_sub: 'Reverse proxy to upstream',
-        label_upstream:  'Upstream URL',
-        label_gzip:      'Gzip Compression',
-        label_gzip_sub:  'Compress text responses',
-        label_cache:     'Static File Caching',
-        label_cache_sub: '30-day expires for assets',
-        label_www:       'WWW Redirect',
-        label_output:    'Generated Config',
-        btn_copy:        'Copy',
-        btn_download:    'Download',
-        x_enter_a_domain_name_to_generate_a_config: "Enter a domain name to generate a config…"
+        cat_devops: "DevOps & Config Generators", more_tools: "More DevOps tools", all_in_cat: "All DevOps & Config Generators tools", prev_tool: "Previous tool", next_tool: "Next tool",
+        badge_free: "Free", badge_signup: "No sign-up", badge_browser: "Runs in your browser",
+        x_eg_app: "App", x_eg_files: "Files", x_eg_ws: "WebSocket", x_copy_cfg: "Copy config", x_copy_cmd: "Copy command", x_dl: "Download file",
+        x_try: "Browser", x_try_say: "Change the address to see where any request goes.", x_site: "Your site", x_domain: "Domain", x_www: "The www address", x_www1: "Send www to the plain one", x_www2: "Send the plain one to www", x_www3: "Show the site on both", x_www4: "There is no www",
+        x_kind: "Who answers", x_k_app: "An app", x_k_files: "Files", x_up: "App address", x_root: "Folder with the files", x_sock: "PHP-FPM socket or address", x_sock_say: "See yours on the server with: ls /run/php/",
+        x_ws: "WebSocket", x_ws_say: "For chat, live updates and Socket.IO", x_spa: "Unknown addresses open the first page", x_spa_files: "For React, Vue and other one-page apps", x_spa_php: "For WordPress and Laravel", x_tls: "HTTPS with Let's Encrypt", x_tls_say: "Port 80 only sends visitors to HTTPS", x_hsts: "Browsers remember HTTPS (HSTS)", x_hsts_say: "For 2 years. Turn it on after HTTPS works; it is hard to undo.", x_head: "Security headers", x_head_say: "Other sites cannot put your pages in a frame", x_gzip: "Compress text (gzip)",
+        x_cache: "Browsers keep images, CSS and JS", x_c0: "Do not set", x_c1: "1 day", x_c7: "7 days", x_c30: "30 days", x_mb: "Largest upload (MB)", x_ver: "nginx version (nginx -v)", x_ver_old: "Before 1.25.1 (Ubuntu 24.04)", x_ver_new: "1.25.1 or newer",
+        x_put: "Put it on the server", st_cert: "Certificate", st_apply: "Apply", st_check: "Check", st_undo: "Undo",
+        d_cert: "Do this first (Ubuntu and Debian). {n} must already point to this server. It gets the certificate and does not change your sites.", d_apply: "Paste it all. It saves a copy of /etc/nginx and runs nginx -t before and after. If the file is already there, it shows the difference and asks. If the test fails, it puts everything back.", d_check: "Run it on any computer. Compare the first line and Location with the # line above each command.", d_undo: "Puts back the files from before the last Apply. Run it again to go back one more.",
+        b_ready: "Ready to paste", b_fix: "Fix {n} first", s_lines: "{l} lines for {d}", s_fix: "The config comes back when the red fields are right.",
+        w_80: "Port 80", w_443: "Port 443", w_app: "App", w_files: "Files", w_php: "PHP", w_stop: "Stop", w_other: "Other site",
+        r_go: "Sends the browser to", r_take: "Opens HTTPS and takes the request", r_take80: "Takes the request", r_app: "nginx hands it to", r_file: "Looks for", r_then: "then", r_404: "then 404 Not Found", r_php: "PHP runs", r_403: "403 Forbidden. Hidden files and PHP source stay private.", r_no443: "Nothing answers here, because HTTPS is off.", r_other: "This name is not in the config. The server's default site answers.", r_first: "the first page of that folder",
+        e_try: "Type a full address, like https://example.com/page", e_dom: "Type a domain, like example.com", e_dom_url: "Only the name goes here.", e_dom_www: "Type it without www. Pick what www does below.", e_wild: "Leave out the *. This page makes a config for one name.", e_puny: "nginx needs the xn-- form of this name.", e_tls: "Let's Encrypt needs a public name. Use one, or turn HTTPS off.", e_use: "Use {u}",
+        e_up: "Type it like http://127.0.0.1:3000", e_up_path: "End the path with /, or nginx joins the two parts wrongly.", e_port: "A port is a number from 1 to 65535.", e_root: "Type a full path without spaces, like /var/www/example.com", e_rootall: "This is a system folder. Pick the folder that holds only your site.", e_sock: "Type it like /run/php/php8.3-fpm.sock or 127.0.0.1:9000", e_mb: "Type a whole number from 1 to 10000."
       },
       ko: {
-        cat_devops: "DevOps & 설정 생성기",
-        more_tools: "DevOps 툴 더 보기",
-        all_in_cat: "DevOps & 설정 생성기 전체",
-        prev_tool: "이전 툴",
-        next_tool: "다음 툴",
-        badge_free: "무료",
-        badge_signup: "가입 없음",
-        badge_browser: "브라우저에서 실행",
-        label_domain:    '서버 이름 (도메인)',
-        label_root:      '루트 디렉터리',
-        label_ssl:       'SSL (Let\'s Encrypt)',
-        label_ssl_sub:   'HTTPS 서버 블록 추가',
-        label_php:       'PHP-FPM',
-        label_php_sub:   '유닉스 소켓을 통한 fastcgi_pass',
-        label_proxy:     '프록시 패스',
-        label_proxy_sub: '업스트림으로 리버스 프록시',
-        label_upstream:  '업스트림 URL',
-        label_gzip:      'Gzip 압축',
-        label_gzip_sub:  '텍스트 응답 압축',
-        label_cache:     '정적 파일 캐싱',
-        label_cache_sub: '에셋 30일 만료 설정',
-        label_www:       'WWW 리다이렉트',
-        label_output:    '생성된 설정',
-        btn_copy:        '복사',
-        btn_download:    '다운로드',
-        x_enter_a_domain_name_to_generate_a_config: "도메인 이름을 입력하면 설정이 생성됩니다…"
+        cat_devops: "DevOps & 설정 생성기", more_tools: "DevOps 툴 더 보기", all_in_cat: "DevOps & 설정 생성기 전체", prev_tool: "이전 툴", next_tool: "다음 툴",
+        badge_free: "무료", badge_signup: "가입 없음", badge_browser: "브라우저에서 실행",
+        x_eg_app: "앱", x_eg_files: "파일", x_eg_ws: "웹소켓", x_copy_cfg: "설정 복사", x_copy_cmd: "명령 복사", x_dl: "파일 내려받기",
+        x_try: "브라우저", x_try_say: "주소를 바꾸면 그 요청이 어디로 가는지 보여 줘요.", x_site: "내 사이트", x_domain: "도메인", x_www: "www 주소", x_www1: "www를 www 없는 주소로 보내기", x_www2: "www 없는 주소를 www로 보내기", x_www3: "둘 다에서 사이트 보여 주기", x_www4: "www 주소는 없음",
+        x_kind: "누가 대답하나요", x_k_app: "앱", x_k_files: "파일", x_up: "앱 주소", x_root: "파일이 있는 폴더", x_sock: "PHP-FPM 소켓이나 주소", x_sock_say: "서버에서 이 명령으로 볼 수 있어요: ls /run/php/",
+        x_ws: "웹소켓", x_ws_say: "채팅, 실시간 화면, Socket.IO에 필요해요", x_spa: "없는 주소는 첫 페이지로 열기", x_spa_files: "React, Vue처럼 한 페이지로 된 앱에 필요해요", x_spa_php: "WordPress, Laravel에 필요해요", x_tls: "HTTPS (Let's Encrypt)", x_tls_say: "80번 포트는 HTTPS로 보내기만 해요", x_hsts: "브라우저가 HTTPS를 기억하기 (HSTS)", x_hsts_say: "2년 동안 기억해요. 되돌리기 어려우니 HTTPS가 되는 걸 보고 켜세요.", x_head: "보안 헤더", x_head_say: "다른 사이트가 내 페이지를 틀 안에 넣지 못해요", x_gzip: "글자 압축 (gzip)",
+        x_cache: "브라우저가 그림, CSS, JS를 간직할 기간", x_c0: "정하지 않음", x_c1: "1일", x_c7: "7일", x_c30: "30일", x_mb: "가장 큰 업로드 (MB)", x_ver: "nginx 버전 (nginx -v)", x_ver_old: "1.25.1 전 (Ubuntu 24.04)", x_ver_new: "1.25.1 이상",
+        x_put: "서버에 넣기", st_cert: "인증서", st_apply: "적용", st_check: "확인", st_undo: "되돌리기",
+        d_cert: "이것부터 하세요(Ubuntu, Debian). {n} 주소가 이미 이 서버를 가리켜야 해요. 인증서만 받고 사이트 설정은 바꾸지 않아요.", d_apply: "통째로 붙여 넣으세요. /etc/nginx를 따로 저장하고 앞뒤로 nginx -t를 돌려요. 같은 파일이 있으면 다른 곳을 보여 주고 물어봐요. 검사에 걸리면 모두 되돌려 놓아요.", d_check: "아무 컴퓨터에서나 돌리세요. 첫 줄과 Location이 명령 위의 # 줄과 같으면 돼요.", d_undo: "마지막 '적용' 앞의 파일로 되돌려요. 한 번 더 돌리면 그 앞으로 가요.",
+        b_ready: "바로 붙여 넣기", b_fix: "{n}곳을 고쳐 주세요", s_lines: "{d} 설정 {l}줄", s_fix: "빨간 칸을 고치면 설정이 다시 나와요.",
+        w_80: "80번 포트", w_443: "443번 포트", w_app: "앱", w_files: "파일", w_php: "PHP", w_stop: "막힘", w_other: "다른 사이트",
+        r_go: "브라우저를 여기로 보내요:", r_take: "HTTPS를 풀고 요청을 받아요", r_take80: "요청을 받아요", r_app: "nginx가 넘기는 곳:", r_file: "찾는 순서:", r_then: "→", r_404: "→ 404 없음", r_php: "PHP가 실행하는 파일:", r_403: "403 막힘. 숨김 파일과 PHP 코드는 보여 주지 않아요.", r_no443: "HTTPS를 꺼서 여기서는 대답하지 않아요.", r_other: "이 설정에 없는 이름이에요. 서버의 기본 사이트가 대답해요.", r_first: "그 폴더의 첫 페이지",
+        e_try: "https://example.com/page처럼 주소를 다 적어 주세요.", e_dom: "example.com처럼 도메인을 적어 주세요.", e_dom_url: "여기에는 이름만 적어요.", e_dom_www: "www를 빼고 적어 주세요. www는 아래에서 골라요.", e_wild: "*를 빼 주세요. 여기서는 이름 하나의 설정을 만들어요.", e_puny: "nginx에는 xn-- 모양으로 적어야 해요.", e_tls: "Let's Encrypt에는 공개된 도메인이 필요해요. 도메인을 넣거나 HTTPS를 꺼 주세요.", e_use: "{u} 쓰기",
+        e_up: "http://127.0.0.1:3000처럼 적어 주세요.", e_up_path: "경로 끝에 /를 붙여 주세요. 없으면 nginx가 두 주소를 잘못 이어 붙여요.", e_port: "포트는 1에서 65535까지예요.", e_root: "/var/www/example.com처럼 빈칸 없이 전체 경로를 적어 주세요.", e_rootall: "시스템 폴더예요. 내 사이트만 들어 있는 폴더를 적어 주세요.", e_sock: "/run/php/php8.3-fpm.sock이나 127.0.0.1:9000처럼 적어 주세요.", e_mb: "1에서 10000까지 정수로 적어 주세요."
       }
     };
+
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      var T = function (k, o) { return (window.sfT ? sfT(k) : SF_PAGE_I18N.en[k]).replace(/\{(\w+)\}/g, function (m, n) { return o && n in o ? o[n] : m; }); };
+      var F = ['domain', 'www', 'up', 'root', 'sock', 'cache', 'mb', 'ver', 'try'], C = ['ws', 'spa', 'tls', 'hsts', 'head', 'gzip'];
+      var BASE = { kind: 'app', domain: 'example.com', www: 'to-plain', up: 'http://127.0.0.1:3000', root: '/var/www/example.com', sock: '/run/php/php8.3-fpm.sock', cache: '7d', mb: '10', ver: 'old', try: 'http://www.example.com/blog', ws: false, spa: false, tls: true, hsts: false, head: true, gzip: true };
+      var EG = { app: {}, files: { kind: 'files', try: 'https://example.com/logo.png' }, ws: { ws: true, try: 'https://example.com/socket.io/' }, php: { kind: 'php', spa: true, try: 'https://example.com/hello' } };
+      var st = { eg: 'app', kind: 'app', step: 'cert' }, conf = '', cmds = {};
+      function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+      function say(id, bad) {
+        var e = $('e-' + id); e.textContent = bad ? bad.m : ''; $('f-' + id).setAttribute('aria-invalid', String(!!bad));
+        if (bad && bad.fix) { var b = document.createElement('button'); b.type = 'button'; b.textContent = T('e_use', { u: bad.fix }); b.onclick = function () { $('f-' + id).value = bad.fix; st.eg = ''; draw(); $('f-' + id).focus(); }; e.append(' ', b); }
+        return bad ? 1 : 0;
+      }
+      var NAME = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+      function badDomain(v, tls) {
+        if (!v) return { m: T('e_dom') };
+        if (v.indexOf('*') >= 0) return { m: T('e_wild') };
+        var n = v.toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[\/?#].*$/, '').replace(/:\d+$/, '').replace(/\.$/, '');
+        if (/[^\x00-\x7f]/.test(n)) { try { n = new URL('http://' + n).hostname; } catch (e) { return { m: T('e_dom') }; } }
+        if (!NAME.test(n)) return { m: T('e_dom') };
+        if (n !== v) return { m: T(/[^\x00-\x7f]/.test(v) ? 'e_puny' : 'e_dom_url'), fix: n.replace(/^www\.(?=.*\.)/, '') };
+        if (/^www\..*\./.test(v)) return { m: T('e_dom_www'), fix: v.slice(4) };
+        if (/^[\d.]+$/.test(v) && !/^((25[0-5]|2[0-4]\d|1?\d?\d)(\.(?!$)|$)){4}$/.test(v)) return { m: T('e_dom') };
+        if (tls && (!/\./.test(v) || /^[\d.]+$/.test(v) || /\.(local|localhost|internal|test|lan|home|invalid|arpa)$/.test(v))) return { m: T('e_tls') };
+        return null;
+      }
+      function badUp(v) {
+        var m = /^(https?):\/\/([a-z0-9._-]+|\[[0-9a-f:]+\])(:(\d+))?(\/[\w.~%\/@+-]*)?$/i.exec(v);
+        if (!m) return { m: T('e_up'), fix: /^\d{1,5}$/.test(v) && +v > 0 && +v < 65536 ? 'http://127.0.0.1:' + v : /^[a-z0-9.-]+:\d{1,5}\/?$/i.test(v) ? 'http://' + v : '' };
+        if (m[4] !== undefined && (+m[4] < 1 || +m[4] > 65535)) return { m: T('e_port') };
+        if (m[5] && !/\/$/.test(m[5])) return { m: T('e_up_path'), fix: v + '/' };
+        return null;
+      }
+      function badRoot(v) { return !/^(\/[\w.@+-]+)+\/?$/.test(v) || /\/\.\.?(\/|$)/.test(v) ? { m: T('e_root') } : /^\/(etc|root|home|usr|var|bin|lib|proc|sys|dev|boot|run|tmp|var\/www|var\/log|var\/lib)\/?$/.test(v) && v.replace(/\/$/, '') !== '/var/www' || /^\/(etc|root|proc|sys|dev|boot)\//.test(v) ? { m: T('e_rootall') } : null; }
+      function badSock(v) { var m = /^[a-z0-9.-]+:(\d+)$/i.exec(v); return m ? (+m[1] > 0 && +m[1] < 65536 ? null : { m: T('e_port') }) : /^(\/[\w.@+-]+)+$/.test(v) ? null : { m: T('e_sock'), fix: /^unix:\/[\w.\/@+-]+$/.test(v) ? v.slice(5) : '' }; }
+
+      function names(s) { return s.www === 'none' ? [s.domain] : [s.domain, 'www.' + s.domain]; }
+      function main(s) { return s.www === 'to-www' ? 'www.' + s.domain : s.domain; }
+      function sock(s) { return s.sock[0] === '/' ? 'unix:' + s.sock : s.sock; }
+
+      // The config. Rules and sources are listed under the tool.
+      function build(s) {
+        var L = [], p = function () { L.push.apply(L, arguments); }, id = s.domain.replace(/\W/g, '_'), cert = '/etc/letsencrypt/live/' + s.domain + '/', all = names(s), can = main(s), two = s.www === 'to-plain' || s.www === 'to-www', from = two && all.filter(function (n) { return n !== can; })[0];
+        var h2 = s.ver === 'old' ? ' http2' : '', root = s.root.replace(/\/$/, '');
+        var listen = function (tls) { return tls ? ['    listen 443 ssl' + h2 + ';', '    listen [::]:443 ssl' + h2 + ';'].concat(s.ver === 'new' ? ['    http2 on;'] : []) : ['    listen 80;', '    listen [::]:80;']; };
+        var tls = ['', '    ssl_certificate ' + cert + 'fullchain.pem;', '    ssl_certificate_key ' + cert + 'privkey.pem;', '    ssl_protocols TLSv1.2 TLSv1.3;', '    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;', '    ssl_prefer_server_ciphers off;', '    ssl_session_timeout 1d;', '    ssl_session_cache shared:MozSSL:10m;'];
+        var hsts = s.tls && s.hsts ? ['    add_header Strict-Transport-Security "max-age=63072000" always;'] : [];
+        p('# ' + s.domain + ', made with https://tools.stackfreeks.com/tools/nginx-config-generator/');
+        if (s.kind === 'app' && s.ws) p('', '# Keep WebSocket connections open', 'map $http_upgrade $upgrade_' + id + ' {', '    default upgrade;', "    ''      close;", '}');
+        if (s.cache) p('', '# How long browsers keep each kind of file', 'map $sent_http_content_type $expires_' + id + ' {', '    default off;', '    ~^(image/|font/|text/css|text/javascript|application/javascript) ' + s.cache + ';', '}');
+        if (s.tls) p('', '# Port 80: send everyone to HTTPS', 'server {', listen(false).join('\n'), '    server_name ' + all.join(' ') + ';', '    return 301 https://' + (s.www === 'both' ? '$host' : can) + '$request_uri;', '}');
+        if (two) p('', '# ' + from + ': send to ' + can, 'server {', listen(s.tls).join('\n'), '    server_name ' + from + ';'), s.tls && p.apply(null, tls), hsts.length && p('', hsts[0]), p('', '    return 301 http' + (s.tls ? 's' : '') + '://' + can + '$request_uri;', '}');
+        p('', '# The site', 'server {', listen(s.tls).join('\n'), '    server_name ' + (s.www === 'both' ? all.join(' ') : can) + ';');
+        if (s.tls) p.apply(null, tls);
+        p('', '    client_max_body_size ' + s.mb + 'm;', '    server_tokens off;');
+        if (s.kind !== 'app') p('    root ' + root + ';', '    index ' + (s.kind === 'php' ? 'index.php index.html' : 'index.html') + ';');
+        if (s.cache) p('    expires $expires_' + id + ';');
+        if (hsts.length || s.head) p('');
+        if (s.head) p('    add_header X-Content-Type-Options "nosniff" always;', '    add_header X-Frame-Options "SAMEORIGIN" always;', '    add_header Referrer-Policy "strict-origin-when-cross-origin" always;');
+        if (hsts.length) p(hsts[0]);
+        if (s.gzip) p('', '    gzip on;', '    gzip_vary on;', '    gzip_proxied any;', '    gzip_min_length 1024;', '    gzip_types text/plain text/css text/javascript application/javascript application/json application/xml image/svg+xml;');
+        p('', s.kind === 'files' ? '    # Hidden files and PHP source stay private' : '    # Hidden files such as .env and .git stay private', '    location ~ /\\.(?!well-known/)' + (s.kind === 'files' ? '|\\.php$' : '') + ' {', '        deny all;', '    }', '', '    location / {');
+        if (s.kind === 'app') {
+          p('        proxy_pass ' + s.up + ';', '        proxy_http_version 1.1;', '        proxy_set_header Host $host;', '        proxy_set_header X-Real-IP $remote_addr;', '        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;', '        proxy_set_header X-Forwarded-Proto $scheme;');
+          if (s.ws) p('        proxy_set_header Upgrade $http_upgrade;', '        proxy_set_header Connection $upgrade_' + id + ';', '        proxy_read_timeout 1h;');
+          if (/^https/i.test(s.up)) p('        proxy_ssl_server_name on;');
+        } else p('        try_files $uri $uri/ ' + (!s.spa ? '=404' : s.kind === 'php' ? '/index.php?$args' : '/index.html') + ';');
+        p('    }');
+        if (s.kind === 'php') p('', '    location ~ \\.php$ {', '        try_files $uri =404;', '        include fastcgi_params;', '        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;', '        fastcgi_pass ' + sock(s) + ';', '    }');
+        p('}');
+        return L.join('\n') + '\n';
+      }
+
+      function scripts(s) {
+        var d = s.domain, all = names(s), re = d.replace(/\./g, '\\.');
+        var o = { cert: 'sudo apt install -y certbot python3-certbot-nginx\nsudo certbot certonly --nginx --cert-name ' + d + ' ' + all.map(function (n) { return '-d ' + n; }).join(' ') };
+        o.apply = ["sudo bash <<'APPLY'", 'set -u', 'say() { echo; echo "== $*"; }', 'stop() { say "$*"; exit 1; }',
+          'command -v nginx >/dev/null || stop "nginx is not installed. Nothing was changed."',
+          'nginx -t </dev/null || stop "Your nginx config already has an error. Fix it first. Nothing was changed."',
+          'if [ -d /etc/nginx/sites-enabled ]; then', '  FILE=/etc/nginx/sites-available/' + d + '; LINK=/etc/nginx/sites-enabled/' + d, 'else', '  FILE=/etc/nginx/conf.d/' + d + '.conf; LINK=$FILE', 'fi'].concat(
+          s.tls ? ['[ -e /etc/letsencrypt/live/' + d + '/fullchain.pem ] || stop "There is no certificate for ' + d + ' yet. Do the Certificate step first. Nothing was changed."'] : [],
+          ['OTHER=$(grep -lsE "^[^#]*server_name[^;]*[[:space:]](' + all.join('|').replace(/\./g, '\\.') + ')[[:space:];]" /etc/nginx/nginx.conf /etc/nginx/conf.d/*.conf /etc/nginx/sites-enabled/* | grep -vxF "$LINK")',
+          '[ -z "$OTHER" ] || stop "Another file already answers for this name: $OTHER. Remove the name there first. Nothing was changed."',
+          'if [ -e "$LINK" ] && [ "$(readlink -f "$LINK")" != "$(readlink -f "$FILE")" ]; then stop "$LINK is a different file. Nothing was changed."; fi',
+          'NEW=$(mktemp); trap \'rm -f "$NEW"\' EXIT', "cat > \"$NEW\" <<'NGINX_CONF'", conf + 'NGINX_CONF',
+          'if [ -e "$FILE" ] && ! cmp -s "$FILE" "$NEW"; then', '  say "$FILE is already there. Lines with - go away, lines with + are new:"', '  diff -u "$FILE" "$NEW"', '  printf "\\nReplace it? Type yes: "; read -r A </dev/tty || A=no', '  [ "$A" = yes ] || stop "Nothing was changed."', 'fi',
+          'SAVE=/var/backups/nginx/' + d + '-$(date +%Y%m%d-%H%M%S)', 'mkdir -p /var/backups/nginx && chmod 700 /var/backups/nginx && cp -a /etc/nginx "$SAVE" || stop "Could not save a copy. Nothing was changed."',
+          'back() { for P in "$FILE" "$LINK"; do rm -f "$P"; O="$SAVE${P#/etc/nginx}"; if [ -e "$O" ] || [ -L "$O" ]; then cp -a "$O" "$P"; fi; done; mv "$SAVE" "$SAVE.undone"; }',
+          'if ! install -m 644 "$NEW" "$FILE" || { [ "$LINK" != "$FILE" ] && [ ! -e "$LINK" ] && ! ln -s "$FILE" "$LINK"; }; then back; stop "Could not write the file. Everything is back as it was."; fi',
+          'if nginx -t </dev/null && systemctl reload nginx </dev/null; then', '  say "Done. The copy from before is in $SAVE"', 'else', '  back; systemctl reload nginx </dev/null', '  stop "The test failed. Everything is back as it was."', 'fi', 'APPLY']).join('\n');
+        var h = 'http' + (s.tls ? 's' : '') + '://', can = main(s), c = [], see = function (u, n) { var to = h + (s.www === 'both' ? n : can) + '/'; c.push('# ' + (u === to ? '200, or what your site answers' : '301, Location: ' + to), 'curl -sI ' + u); };
+        see('http://' + d + '/', d); if (s.tls) see(h + d + '/', d); if (s.www !== 'none') see(h + 'www.' + d + '/', 'www.' + d); c.push('# 403', 'curl -sI ' + h + can + '/.env');
+        o.check = c.join('\n');
+        o.undo = ["sudo bash <<'UNDO'", 'set -u', 'SAVE=$(ls -1d /var/backups/nginx/' + d + '-[0-9]*[0-9] 2>/dev/null | tail -n 1)', '[ -n "$SAVE" ] || { echo "There is no saved copy for ' + d + '. Nothing was changed."; exit 1; }',
+          'for P in /etc/nginx/sites-available/' + d + ' /etc/nginx/sites-enabled/' + d + ' /etc/nginx/conf.d/' + d + '.conf; do', '  O="$SAVE${P#/etc/nginx}"', '  if [ -f "$P" ]; then mkdir -p "$SAVE/replaced" && cp -L "$P" "$SAVE/replaced/"; fi', '  rm -f "$P"', '  if [ -e "$O" ] || [ -L "$O" ]; then cp -a "$O" "$P"; fi', 'done',
+          'mv "$SAVE" "$SAVE.undone"', 'if nginx -t </dev/null && systemctl reload nginx </dev/null; then', '  echo "Done. The file you had until now is in $SAVE.undone/replaced"', 'else', '  echo "nginx did not reload. It keeps running as before. Fix the error above."', 'fi', 'UNDO'].join('\n');
+        return o;
+      }
+
+      // Follow one request through the config above
+      function route(s, u) {
+        var R = [], tls = u.protocol === 'https:', host = u.hostname, can = main(s), all = names(s), code = function (x) { return '<code>' + esc(x) + '</code>'; }, add = function (c, w, t) { R.push([c, w, t]); }, uri = u.pathname + u.search;
+        if (u.port && u.port !== (tls ? '443' : '80')) { add('stop', T('w_other'), T('r_other')); return R; }
+        if (tls && !s.tls) { add('stop', T('w_443'), T('r_no443')); return R; }
+        if (all.indexOf(host) < 0) { add('stop', T('w_other'), T('r_other')); return R; }
+        if (!tls && s.tls) { host = s.www === 'both' ? host : can; tls = true; add('turn', T('w_80'), T('r_go') + ' ' + code('https://' + host + uri)); }
+        if (s.www !== 'both' && host !== can) { host = can; add('turn', T(tls ? 'w_443' : 'w_80'), T('r_go') + ' ' + code('http' + (tls ? 's' : '') + '://' + host + uri)); }
+        var path = u.pathname; try { path = decodeURIComponent(path); } catch (e) {} path = path.replace(/\/{2,}/g, '/');
+        add('', T(tls ? 'w_443' : 'w_80'), T(tls ? 'r_take' : 'r_take80'));
+        if (/\/\.(?!well-known\/)/.test(path) || s.kind === 'files' && /\.php$/.test(path)) { add('stop', T('w_stop'), T('r_403')); return R; }
+        var root = s.root.replace(/\/$/, '');
+        if (s.kind === 'app') add('end', T('w_app'), T('r_app') + ' ' + code(/^https?:\/\/[^\/]+\//.test(s.up) ? s.up + u.pathname.replace(/\/{2,}/g, '/').slice(1) + u.search : s.up + uri));
+        else if (s.kind === 'php' && /\.php$/.test(path)) add('end', T('w_php'), T('r_php') + ' ' + code(root + path) + ' ' + T('r_404'));
+        else add('end', T('w_files'), T('r_file') + ' ' + code(root + path) + (/\/$/.test(path) ? ' (' + T('r_first') + ')' : '') + ' ' + (s.spa ? T('r_then') + ' ' + code(root + (s.kind === 'php' ? '/index.php' : '/index.html')) : T('r_404')));
+        return R;
+      }
+
+      function draw() {
+        var s = { kind: st.kind }; F.forEach(function (k) { s[k] = $('f-' + k).value.trim(); }); C.forEach(function (k) { s[k] = $('c-' + k).checked; });
+        [['egs', 'eg', st.eg], ['kind', 'k', st.kind]].forEach(function (g) { $(g[0]).querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset[g[1]] === g[2])); }); });
+        $('b-up').hidden = s.kind !== 'app'; $('b-ws').hidden = s.kind !== 'app'; $('b-root').hidden = s.kind === 'app'; $('b-spa').hidden = s.kind === 'app'; $('b-sock').hidden = s.kind !== 'php'; $('b-hsts').hidden = !s.tls;
+        ['up', 'ws', 'root', 'spa', 'sock', 'hsts'].forEach(function (k) { var e = $('b-' + k); e.style.display = e.hidden ? 'none' : ''; });
+        $('n-spa').textContent = T(s.kind === 'php' ? 'x_spa_php' : 'x_spa_files');
+        var bad = say('domain', badDomain(s.domain, s.tls)) + say('up', s.kind === 'app' ? badUp(s.up) : null) + say('root', s.kind === 'app' ? null : badRoot(s.root)) + say('sock', s.kind === 'php' ? badSock(s.sock) : null) + say('mb', /^\d{1,5}$/.test(s.mb) && +s.mb > 0 && +s.mb <= 10000 ? null : { m: T('e_mb') });
+        s.mb = String(+s.mb);
+        conf = bad ? '' : build(s); cmds = bad ? {} : scripts(s);
+        $('big').textContent = T(bad ? 'b_fix' : 'b_ready', { n: bad }); $('sub').textContent = bad ? T('s_fix') : T('s_lines', { l: conf.trim().split('\n').length, d: s.domain });
+        $('code').textContent = conf;
+        // the road
+        var u = null; try { u = /^https?:\/\/[^\s]+$/i.test(s.try) ? new URL(s.try) : null; } catch (e) {}
+        say('try', u ? null : { m: T('e_try') });
+        var road = $('road'); while (road.children.length > 1) road.lastElementChild.remove();
+        if (u && !bad) road.insertAdjacentHTML('beforeend', route(s, u).map(function (r) { return '<li class="' + r[0] + '"><span class="who">' + esc(r[1]) + '</span><span class="txt">' + r[2] + '</span></li>'; }).join(''));
+        // the commands
+        var steps = s.tls ? ['cert', 'apply', 'check', 'undo'] : ['apply', 'check', 'undo']; if (steps.indexOf(st.step) < 0) st.step = steps[0];
+        if ($('step').dataset.v !== steps.join() + T('st_apply')) { $('step').dataset.v = steps.join() + T('st_apply'); $('step').innerHTML = steps.map(function (k, i) { return '<button type="button" data-t="' + k + '">' + (i + 1) + '. ' + T('st_' + k) + '</button>'; }).join(''); }
+        $('step').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === st.step)); });
+        $('stepSay').textContent = bad ? '' : T('d_' + st.step, { n: names(s).join(', ') }); $('cmd').textContent = cmds[st.step] || '';
+        ['copyTop', 'dl', 'copyCmd'].forEach(function (id) { $(id).disabled = !!bad; });
+        SFTool.set(bad ? '–' : s.domain, $('big').textContent, !bad);
+      }
+
+      function example(k) { st.eg = k; var v = Object.assign({}, BASE, EG[k]); st.kind = v.kind; F.forEach(function (i) { $('f-' + i).value = v[i]; }); C.forEach(function (i) { $('c-' + i).checked = v[i]; }); draw(); }
+      function group(id, k, set) { $(id).addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) set(b.dataset[k]); }); }
+      group('egs', 'eg', example); group('kind', 'k', function (v) { st.kind = v; st.eg = ''; draw(); }); group('step', 't', function (v) { st.step = v; draw(); });
+      F.forEach(function (k) { $('f-' + k).addEventListener('input', function () { if (k !== 'try') st.eg = ''; draw(); }); }); C.forEach(function (k) { $('c-' + k).addEventListener('change', function () { st.eg = ''; draw(); }); });
+      $('copyTop').addEventListener('click', function () { SFTool.copy(this, conf); }); $('copyCmd').addEventListener('click', function () { SFTool.copy(this, cmds[st.step] + '\n'); });
+      $('dl').addEventListener('click', function () { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([conf], { type: 'text/plain' })); a.download = $('f-domain').value.trim() + '.conf'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000); });
+      document.addEventListener('DOMContentLoaded', function () { SFTool.bar({ watch: '#answer', text: T('x_copy_cfg'), copy: function () { return conf; } }); example('app'); });
+      document.addEventListener('sfLangChanged', function () { var b = document.querySelector('.ans-bar .btn'); if (b) { b.textContent = T('x_copy_cfg'); draw(); } });
+    })();
+
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script src="/shared/i18n.js?v=20261223b"></script>
-
-  <script>
-    // ─── Toggle handlers ──────────────────────────────────
-    function onToggleSSL() {
-      generate();
-    }
-
-    function onToggleMutex(which) {
-      // PHP and Proxy Pass are mutually exclusive
-      if (which === 'php' && document.getElementById('chk-php').checked) {
-        document.getElementById('chk-proxy').checked = false;
-        document.getElementById('field-upstream').classList.add('hidden');
-      }
-      if (which === 'proxy' && document.getElementById('chk-proxy').checked) {
-        document.getElementById('chk-php').checked = false;
-        document.getElementById('field-upstream').classList.remove('hidden');
-      }
-      if (which === 'proxy' && !document.getElementById('chk-proxy').checked) {
-        document.getElementById('field-upstream').classList.add('hidden');
-      }
-      generate();
-    }
-
-    // ─── Config generator ─────────────────────────────────
-    function generate() {
-      // Accept a pasted URL: drop scheme, path, port and a leading www.
-      const domain    = document.getElementById('inp-domain').value.trim().toLowerCase()
-        .replace(/^[a-z]+:\/\//, '').replace(/[\/?#].*$/, '').replace(/:\d+$/, '').replace(/^www\./, '');
-      const root      = document.getElementById('inp-root').value.trim() || '/var/www/html';
-      const ssl       = document.getElementById('chk-ssl').checked;
-      const php       = document.getElementById('chk-php').checked;
-      const proxy     = document.getElementById('chk-proxy').checked;
-      const upstream  = document.getElementById('inp-upstream').value.trim() || 'http://127.0.0.1:3000';
-      const gzip      = document.getElementById('chk-gzip').checked;
-      const cache     = document.getElementById('chk-cache').checked;
-      const www       = document.getElementById('sel-www').value;
-
-      const el = document.getElementById('output-config');
-
-      if (!domain) {
-        const lang = document.documentElement.lang;
-        el.textContent = lang === 'ko'
-          ? '도메인 이름을 입력하면 설정이 생성됩니다…'
-          : 'Enter a domain name to generate a config…';
-        el.className = 'output-code placeholder';
-        return;
-      }
-
-      if (!/^([a-z0-9-]+\.)*[a-z0-9-]+$/.test(domain) || (proxy && !/^https?:\/\/[^\s;{}]+$/.test(upstream))) {
-        const ko = document.documentElement.lang === 'ko';
-        el.textContent = proxy && !/^https?:\/\/[^\s;{}]+$/.test(upstream)
-          ? (ko ? '업스트림은 http://127.0.0.1:3000 처럼 http://를 붙여 적으세요.' : 'Write the upstream with its scheme, like http://127.0.0.1:3000.')
-          : (ko ? '도메인은 example.com 처럼 적으세요. 한글 도메인은 xn-- 형태로 바꿔 넣으세요.' : 'Write the domain like example.com. Use the xn-- form for non-Latin domains.');
-        el.className = 'output-code error';
-        return;
-      }
-
-      if (php && proxy) {
-        const lang = document.documentElement.lang;
-        el.textContent = lang === 'ko'
-          ? 'PHP-FPM과 프록시 패스를 동시에 사용할 수 없습니다. 하나만 선택하세요.'
-          : 'PHP-FPM and Proxy Pass cannot be used together. Please choose one.';
-        el.className = 'output-code error';
-        return;
-      }
-
-      el.className = 'output-code';
-      el.textContent = buildConfig(domain, root, ssl, php, proxy, upstream, gzip, cache, www);
-    }
-
-    function buildConfig(domain, root, ssl, php, proxy, upstream, gzip, cache, www) {
-      const lines = [];
-
-      const proxyLines = (target) => [
-        `        proxy_pass ${target};`,
-        '        proxy_http_version 1.1;',
-        '        proxy_set_header Upgrade $http_upgrade;',
-        '        proxy_set_header Connection \'upgrade\';',
-        '        proxy_set_header Host $host;',
-        '        proxy_set_header X-Real-IP $remote_addr;',
-        '        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;',
-        '        proxy_set_header X-Forwarded-Proto $scheme;',
-        '        proxy_cache_bypass $http_upgrade;',
-      ];
-      const gzipLines = [];
-      if (gzip) {
-        // Inside the server block: Ubuntu's nginx.conf already has "gzip on" at the http level.
-        gzipLines.push('');
-        gzipLines.push('    # Gzip compression');
-        gzipLines.push('    gzip on;');
-        gzipLines.push('    gzip_vary on;');
-        gzipLines.push('    gzip_proxied any;');
-        gzipLines.push('    gzip_comp_level 6;');
-        gzipLines.push('    gzip_types text/plain text/css text/xml application/json application/javascript application/rss+xml application/atom+xml image/svg+xml;');
-      }
-
-      // ── WWW redirect block ─────────────────────────────
-      if (www === 'to-nonwww') {
-        lines.push('# Redirect www → non-www');
-        lines.push('server {');
-        if (ssl) {
-          lines.push('    listen 443 ssl;');
-          lines.push('    listen [::]:443 ssl;');
-        } else {
-          lines.push('    listen 80;');
-          lines.push('    listen [::]:80;');
-        }
-        lines.push(`    server_name www.${domain};`);
-        if (ssl) {
-          lines.push(`    ssl_certificate /etc/letsencrypt/live/${domain}/fullchain.pem;`);
-          lines.push(`    ssl_certificate_key /etc/letsencrypt/live/${domain}/privkey.pem;`);
-        }
-        lines.push(`    return 301 ${ssl ? 'https' : 'http'}://${domain}$request_uri;`);
-        lines.push('}');
-        lines.push('');
-      } else if (www === 'to-www') {
-        lines.push('# Redirect non-www → www');
-        lines.push('server {');
-        if (ssl) {
-          lines.push('    listen 443 ssl;');
-          lines.push('    listen [::]:443 ssl;');
-        } else {
-          lines.push('    listen 80;');
-          lines.push('    listen [::]:80;');
-        }
-        lines.push(`    server_name ${domain};`);
-        if (ssl) {
-          lines.push(`    ssl_certificate /etc/letsencrypt/live/${domain}/fullchain.pem;`);
-          lines.push(`    ssl_certificate_key /etc/letsencrypt/live/${domain}/privkey.pem;`);
-        }
-        lines.push(`    return 301 ${ssl ? 'https' : 'http'}://www.${domain}$request_uri;`);
-        lines.push('}');
-        lines.push('');
-      }
-
-      // Determine canonical domain for the main server block
-      const canonical = www === 'to-www' ? `www.${domain}` : domain;
-      const alias     = www === 'to-www' ? '' : (www === 'none' ? `www.${domain}` : '');
-
-      // ── HTTP → HTTPS redirect (only when SSL on) ───────
-      if (ssl) {
-        lines.push('# HTTP → HTTPS redirect');
-        lines.push('server {');
-        lines.push('    listen 80;');
-        lines.push('    listen [::]:80;');
-        lines.push(`    server_name ${domain} www.${domain};`);
-        lines.push(`    return 301 https://${canonical}$request_uri;`);
-        lines.push('}');
-        lines.push('');
-      }
-
-      // ── Main server block ──────────────────────────────
-      lines.push('# Main server block');
-      lines.push('server {');
-
-      if (ssl) {
-        lines.push('    listen 443 ssl;');
-        lines.push('    listen [::]:443 ssl;');
-      } else {
-        lines.push('    listen 80;');
-        lines.push('    listen [::]:80;');
-      }
-
-      const sNames = (www === 'none' && alias) ? `${canonical} ${alias}` : canonical;
-      lines.push(`    server_name ${sNames};`);
-      lines.push('');
-      lines.push(`    root ${root};`);
-      lines.push('    index index.html index.htm index.php;');
-
-      // SSL cert paths
-      if (ssl) {
-        lines.push('');
-        lines.push('    # SSL');
-        lines.push(`    ssl_certificate /etc/letsencrypt/live/${domain}/fullchain.pem;`);
-        lines.push(`    ssl_certificate_key /etc/letsencrypt/live/${domain}/privkey.pem;`);
-        lines.push('    include /etc/letsencrypt/options-ssl-nginx.conf;');
-        lines.push('    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;');
-      }
-
-      lines.push(...gzipLines);
-
-      // Main location block
-      lines.push('');
-      lines.push('    location / {');
-      if (proxy) {
-        lines.push(...proxyLines(upstream));
-      } else {
-        lines.push('        try_files $uri $uri/ =404;');
-      }
-      lines.push('    }');
-
-      // PHP-FPM block
-      if (php) {
-        lines.push('');
-        lines.push('    location ~ \\.php$ {');
-        lines.push('        include snippets/fastcgi-php.conf;');
-        lines.push('        fastcgi_pass unix:/run/php/php8.1-fpm.sock;');
-        lines.push('        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;');
-        lines.push('        include fastcgi_params;');
-        lines.push('    }');
-      }
-
-      // Static file caching
-      // A regex location cannot take a proxy_pass with a path, so skip the block when the upstream has one.
-      const origin = upstream.replace(/\/$/, '');
-      if (cache && !(proxy && /^https?:\/\/[^\/]+\//.test(origin))) {
-        lines.push('');
-        lines.push('    # Static file caching');
-        lines.push('    location ~* \\.(jpg|jpeg|png|gif|ico|css|js|woff|woff2|ttf|svg|webp)$ {');
-        if (proxy) lines.push(...proxyLines(origin));
-        lines.push('        expires 30d;');
-        lines.push('        add_header Cache-Control "public, no-transform";');
-        lines.push('    }');
-      }
-
-      // Deny hidden files
-      lines.push('');
-      lines.push('    # Deny access to hidden files');
-      lines.push('    location ~ /\\.(?!well-known) {');
-      lines.push('        deny all;');
-      lines.push('    }');
-
-      lines.push('}');
-
-      return lines.join('\n');
-    }
-
-    // ─── Copy ─────────────────────────────────────────────
-    function copyConfig() {
-      const el = document.getElementById('output-config');
-      if (el.classList.contains('placeholder') || el.classList.contains('error')) return;
-      navigator.clipboard.writeText(el.textContent).then(() => {
-        const btn = document.getElementById('btn-copy');
-        const orig = btn.textContent;
-        btn.textContent = '✓ ' + sfT('x_copied');
-        btn.style.color = 'var(--success-fg)'; btn.style.background = 'var(--success)';
-        setTimeout(() => {
-          btn.textContent = orig;
-          btn.style.color = ''; btn.style.background = '';
-        }, 1500);
-      });
-    }
-
-    // ─── Download ─────────────────────────────────────────
-    function downloadConfig() {
-      const el = document.getElementById('output-config');
-      if (el.classList.contains('placeholder') || el.classList.contains('error')) return;
-      const blob = new Blob([el.textContent], { type: 'text/plain' });
-      const url  = URL.createObjectURL(blob);
-      const a    = document.createElement('a');
-      a.href     = url;
-      a.download = 'nginx.conf';
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    // ─── FAQ ──────────────────────────────────────────────
-    function toggleFaq(btn) {
-      const item = btn.parentElement;
-      item.classList.toggle('open');
-      btn.querySelector('.faq-icon').textContent = item.classList.contains('open') ? '−' : '+';
-    }
-
-    // ─── Language change hook ─────────────────────────────
-    document.addEventListener('sfLangChanged', () => { generate(); });
-
-    // ─── Init ─────────────────────────────────────────────
-    generate();
-  </script>
-
   <script src="/shared/card.js?v=20261209d" defer></script>
-
 </body>
 </html>
