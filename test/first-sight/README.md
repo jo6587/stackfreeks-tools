@@ -8,12 +8,16 @@ wide sky). Your picks add up to one of 4 first-sight types.
 
 ## Features
 
-- One picture per screen with a progress bar and a one-step back button
+- Opens on closed eyelids: "Open my eyes" lifts them, and every pick is a blink to the next picture
+- Pick by touching the thing in the picture, with the buttons, or with keys 1-4; one-step back button
+- Six small eyes show progress and keep what you saw
 - Every picture has one pick per type (1 point each); ties go to the type picked most recently, so the same picks always give the same result
-- Result poster: type picture, name, one-liner, description, small tip, best-match type
-- Share button (`navigator.share`, falls back to copying the text + Korean page link)
+- Result: the six picks as eyes, how close it was (n of 6, or a tie), and the single pick that would have changed the name
+- Save image (PNG made on the device) and share button that asks a friend what they see
+- Only the last type and its count stay on this device (`first-sight-log`)
+- A picture game for fun: it makes no claim about personality
 - Soft test sounds from `/shared/sfx.js` (silent until the first input, mute button)
-- Full EN / KO bilingual UI; picks never leave the browser
+- Full EN / KO bilingual UI
 
 ## Tech Stack
 

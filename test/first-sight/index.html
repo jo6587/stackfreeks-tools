@@ -40,23 +40,30 @@
 
   <style>
     /* What Did You See First — test-specific only; the shell lives in /shared/sf.css. Colors are tokens only. */
-    .tool { padding-bottom: 8px; }
-    .fs-card { max-width: 560px; margin: 0 auto; text-align: center; }
-    .fs-ren { display: block; margin: 0 auto 12px; width: 96px; height: auto; }
-    .fs-intro-title { font-size: var(--fs-xl); color: var(--text-1); line-height: 1.3; word-break: keep-all; }
-    .fs-meta { margin-top: 6px; font-size: var(--fs-s); color: var(--text-2); }
-    .fs-intro-sub { margin-top: 10px; font-size: var(--fs-m); color: var(--text-2); line-height: 1.6; word-break: keep-all; }
-    .fs-start { margin-top: 22px; min-width: 200px; }
-    /* 문항: 종이 한 장 위에 그림 한 장 + 보기 네 개 */
-    .fs-sheet { padding: 20px 18px 14px; background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shade); }
-    .fs-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--font-d); font-size: var(--fs-m); color: var(--text-2); font-variant-numeric: tabular-nums; margin-bottom: 8px; }
-    .fs-area { padding: 2px 10px; border: 2px solid var(--line); border-radius: 999px; background: var(--paper-2); color: var(--text-1); }
-    .fs-prog { height: 12px; border-radius: 999px; background: var(--surface-2); border: 2px solid var(--line); overflow: hidden; margin-bottom: 14px; }
-    .fs-prog span { display: block; height: 100%; width: 0; background: var(--orange); transition: width 0.25s ease; }
-    .fs-scene { border: 2px solid var(--camp-ink); border-radius: var(--radius-s); overflow: hidden; background: var(--camp-sand); }
+    .tool { padding-bottom: 8px; --g-gap: 14px; }
+    .fs { max-width: 560px; margin: 0 auto; }
+    .fs-title { font-size: var(--fs-xl); line-height: 1.2; text-align: center; color: var(--text-1); word-break: keep-all; text-wrap: balance; }
+    .fs-sub { margin: 6px 0 14px; font-size: var(--fs-s); line-height: 1.45; text-align: center; color: var(--text-2); word-break: keep-all; }
+    .fs:not(.first) .fs-head, .fs:not(.first) .fs-open, .fs.first .fs-ask { display: none; }
+    /* 그림 위에 눈꺼풀 두 장. 감고 있다가 뜨면 그림이 보인다 */
+    .fs-scene { position: relative; border: 3px solid var(--camp-ink); border-radius: var(--radius); overflow: hidden; background: var(--camp-sand); box-shadow: var(--shade); }
+    .first .fs-scene { cursor: pointer; }
     .fs-scene svg { display: block; width: 100%; height: auto; }
-    .fs-scene.in { animation: fs-in .35s ease-out; }
-    @keyframes fs-in { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+    .fs-scene .lid { position: absolute; inset: 0; pointer-events: none; transition: transform .42s cubic-bezier(.5, 0, .2, 1); }
+    .fs-scene .lid path { stroke: var(--camp-ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: var(--camp-sand); }
+    .fs-scene .lid .brow { stroke: var(--camp-kraft); stroke-width: 4; fill: none; }
+    .fs-scene .lid .lash { fill: none; }
+    .fs-scene .up { transform: translateY(-104%); }
+    .fs-scene .low { transform: translateY(70%); }
+    .fs-scene.shut .lid { transform: none; }
+    .first .fs-scene.shut .up { animation: fs-peek 3.2s ease-in-out infinite; }
+    @keyframes fs-peek { 0%, 52%, 100% { transform: none; } 62%, 74% { transform: translateY(-15%); } 80% { transform: none; } 86% { transform: translateY(-7%); } }
+    @media (max-width: 599px) {
+      #quiz.first { display: grid; align-content: center; min-height: calc(100svh - 130px); }
+      .first .fs-scene { height: min(100vw - 34px, 50svh); }
+      .first .fs-scene svg { height: 100%; }
+    }
+    .fs-open { display: flex; width: 100%; min-height: 56px; margin-top: 16px; font-size: var(--fs-l); }
     /* 그림 색: 포스터 잉크 토큰(낮밤 같은 값) */
     .fs-art path, .fs-art circle, .fs-art rect, .fs-art ellipse { stroke: var(--camp-ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
     .fs-art .ns { stroke: none; }
@@ -78,51 +85,86 @@
     .fs-art .ln-dash { fill: none; stroke: var(--camp-brick); stroke-dasharray: 4 6; }
     .fs-art .ln-aur1 { fill: none; stroke: #9cc28a; stroke-width: 9; opacity: .85; } /* content-color: aurora band */
     .fs-art .ln-aur2 { fill: none; stroke: var(--water); stroke-width: 7; opacity: .8; }
-    .fs-q { margin: 16px 0 12px; font-size: var(--fs-l); color: var(--text-1); line-height: 1.4; text-align: left; word-break: keep-all; }
-    .fs-opts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-    .fs-opt { display: flex; align-items: center; gap: 10px; min-height: 56px; width: 100%; padding: 8px 12px; text-align: left; font: inherit; font-size: var(--fs-m); line-height: 1.4; color: var(--text-1);
-      background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius-s); box-shadow: 0 3px 0 var(--line); cursor: pointer; transition: transform 80ms ease-out, box-shadow 80ms ease-out, background-color .15s; word-break: keep-all; }
-    .fs-opt::before { content: attr(data-n); position: static; transform: none; flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid var(--line); border-radius: 50%;
-      font-family: var(--font-d); font-size: var(--fs-s); background: var(--paper-2); }
-    .fs-opt:hover { background: var(--paper-2); }
-    .fs-opt:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+    .fs-art .hit { fill: transparent; stroke: none; cursor: pointer; }
+    .fs-art .spot { fill: none; stroke: var(--orange); stroke-width: 6; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: fs-spot .4s cubic-bezier(.3, 1.5, .6, 1) both; }
+    .fs-art .spot-b { fill: none; stroke: var(--camp-ink); stroke-width: 11; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: fs-spot .4s cubic-bezier(.3, 1.5, .6, 1) both; }
+    @keyframes fs-spot { from { transform: scale(2.6); opacity: 0; } }
+    /* 눈 여섯 개: 고를 때마다 하나씩 떠지고, 그 안에 내가 본 것이 남는다 */
+    .fs-eyes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
+    .fs-eyes svg { display: block; width: 100%; height: auto; }
+    .fs-eye { fill: var(--camp-sand); stroke: var(--camp-ink); stroke-width: 4; stroke-linejoin: round; }
+    .fs-eyes .shut-eye { fill: none; stroke: var(--text-3); stroke-width: 4; stroke-linecap: round; }
+    .fs-eyes .now .shut-eye { stroke: var(--accent-text); stroke-width: 6; }
+    .fs-bar { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; font-family: var(--font-d); font-size: var(--fs-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .fs-q { margin: 2px 0 10px; font-size: var(--fs-l); line-height: 1.3; color: var(--text-1); text-align: left; word-break: keep-all; outline: none; }
+    .fs-opts { display: grid; gap: 8px; }
+    .fs-opts.in { animation: fs-late .3s ease-out .45s backwards; }
+    .fs-opts.nudge { animation: fs-nudge .3s ease-out; }
+    @keyframes fs-nudge { 30% { transform: translateX(-5px); } 70% { transform: translateX(5px); } }
+    @keyframes fs-late { from { opacity: 0; transform: translateY(8px); } }
+    .fs-opt { display: flex; align-items: center; gap: 10px; min-height: 50px; width: 100%; padding: 6px 14px 6px 8px; text-align: left; font: inherit; font-size: var(--fs-m); line-height: 1.3; color: var(--text-1);
+      background: var(--surface); border: 2px solid var(--line); border-radius: 25px; cursor: pointer; touch-action: manipulation; transition: transform 80ms ease-out, background-color .12s; word-break: keep-all; }
+    /* position/transform reset: sf.css sf-touch-40 turns button::before into a centered hit area on touch screens */
+    .fs-opt::before { content: attr(data-n); position: static; transform: none; flex: none; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--line); border-radius: 50%; font-family: var(--font-d); font-size: var(--fs-s); background: var(--paper-2); }
+    @media (hover: hover) { .fs-opt:hover { background: var(--paper-2); } }
+    .fs-opt:active { transform: scale(.98); }
+    .fs-opt.on { background: var(--camp-mustard); color: var(--camp-ink); border-color: var(--camp-ink); }
+    .fs-opt.on::before { background: var(--camp-ticket); border-color: var(--camp-ink); }
+    .fs-opts.busy .fs-opt:not(.on) { opacity: .45; }
     .fs-opt:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
-    .fs-back { margin-top: 10px; min-height: 44px; padding: 8px 12px; font: inherit; font-size: var(--fs-s); color: var(--text-2); background: none; border: 0; cursor: pointer; }
+    .fs-back { min-height: 44px; padding: 8px 4px; font: inherit; font-size: var(--fs-s); color: var(--text-2); background: none; border: 0; cursor: pointer; }
     .fs-back:disabled { visibility: hidden; }
-    /* 결과: 캠핑 포스터 한 장(test/year-end와 같은 틀). 종이색은 낮밤 고정 */
-    .fs-poster { position: relative; isolation: isolate; padding: 14px 14px 22px; color: var(--camp-ink-2); }
-    .fs-poster::before, .fs-poster::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--line); border-radius: 8px; }
-    .fs-poster::before { z-index: -2; background: var(--camp-kraft); transform: rotate(-1.6deg) translate(-3px, 8px); }
-    .fs-poster::after { z-index: -1; background: var(--camp-sand); box-shadow: var(--shade); }
-    .fs-res-art { position: relative; aspect-ratio: 4 / 3; border: 2px solid var(--camp-ink); border-radius: 4px; overflow: hidden; background: var(--camp-ticket); }
-    .fs-res-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .fs-stamp { position: absolute; top: 12px; left: 12px; padding: 4px 10px; font-family: var(--font-d); font-size: var(--fs-s); color: var(--camp-ink);
-      background: var(--camp-mustard); border: 2px solid var(--camp-ink); border-radius: 4px; transform: rotate(-4deg); }
-    .fs-tag { margin: -26px 12px 0; position: relative; padding: 16px 16px 16px; background: var(--camp-ticket); border: 2px solid var(--camp-ink); border-radius: 4px; }
-    .fs-name { font-family: var(--font-d); font-size: var(--fs-2xl); color: var(--camp-brick); line-height: 1.2; word-break: keep-all; }
-    .fs-line { margin-top: 8px; font-family: var(--font-d); font-size: var(--fs-l); color: var(--camp-ink); line-height: 1.45; word-break: keep-all; }
-    .fs-desc { margin: 14px 4px 0; font-size: var(--fs-m); color: var(--camp-ink-2); line-height: 1.7; text-align: left; word-break: keep-all; }
-    .fs-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 14px; }
-    .fs-box { padding: 12px 14px; text-align: left; background: var(--camp-ticket); border: 2px dashed var(--camp-ink-2); border-radius: 6px; }
-    .fs-box h3 { font-size: var(--fs-s); color: var(--camp-brick); margin-bottom: 4px; }
-    .fs-box p { font-size: var(--fs-s); color: var(--camp-ink); line-height: 1.55; word-break: keep-all; }
-    .fs-match { display: flex; align-items: center; gap: 10px; }
-    .fs-match img { flex: none; width: 52px; height: 52px; border: 2px solid var(--camp-ink); border-radius: 50%; object-fit: cover; }
-    .fs-picks { margin-top: 12px; font-size: var(--fs-s); color: var(--camp-ink-2); text-align: left; word-break: keep-all; }
-    .fs-actions { margin-top: 30px; display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
-    .fs-actions .btn { min-width: 150px; min-height: 44px; }
-    .fs-note { margin-top: 16px; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); }
-    .fs-fun { margin-top: 10px; font-size: var(--fs-xs); color: var(--text-3); }
-    @media (max-width: 480px) {
-      .fs-sheet { padding: 14px 12px 10px; }
-      .fs-q { font-size: var(--fs-m); }
-      .fs-opts { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-      .fs-opt { min-height: 48px; }
-      .fs-row { grid-template-columns: minmax(0, 1fr); }
-      .fs-actions .btn { flex: 1 1 100%; }
-      .fs-name { font-size: var(--fs-xl); }
+    /* 결과 카드. 종이색은 낮밤 고정 */
+    .fs-card { padding: 12px 14px 14px; background: var(--camp-ticket); color: var(--camp-ink); border: 2px solid var(--camp-ink); border-radius: var(--radius); box-shadow: var(--shade); }
+    .fs-who { display: flex; align-items: center; gap: 14px; }
+    .fs-who img { flex: none; width: 104px; height: 104px; border: 2px solid var(--camp-ink); border-radius: 50%; object-fit: cover; }
+    .fs-kick { font-size: var(--fs-s); line-height: 1.3; color: var(--camp-ink-2); word-break: keep-all; }
+    .fs-name { font-family: var(--font-d); font-size: var(--fs-xl); line-height: 1.15; color: var(--camp-brick); word-break: keep-all; outline: none; }
+    .fs-line { margin-top: 3px; font-size: var(--fs-s); line-height: 1.4; color: var(--camp-ink-2); word-break: keep-all; }
+    .fs-h { margin: 12px 0 6px; font-size: var(--fs-m); color: var(--camp-ink); }
+    .fs-album { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; margin: 0; padding: 0; list-style: none; }
+    .fs-album li { text-align: center; }
+    .fs-album svg { display: block; width: 100%; height: auto; }
+    .fs-album .on .fs-eye { stroke: var(--camp-brick); stroke-width: 7; }
+    .fs-album span { display: block; margin-top: 1px; font-size: var(--fs-xs); line-height: 1.25; color: var(--camp-ink-2); word-break: keep-all; }
+    .fs-album .on span { color: var(--camp-brick); }
+    .fs-how { margin-top: 12px; font-size: var(--fs-s); line-height: 1.45; color: var(--camp-ink); word-break: keep-all; }
+    .fs-swap { margin-top: 4px; font-size: var(--fs-s); line-height: 1.45; color: var(--camp-ink-2); word-break: keep-all; }
+    .fs-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .fs-btns .btn { padding: 6px 8px; }
+    .fs-btns .btn-primary { grid-column: 1 / -1; min-height: 50px; }
+    .fs-note { margin-top: 8px; font-size: var(--fs-s); color: var(--accent-text); text-align: center; overflow-wrap: anywhere; }
+    .fs-note:empty, .fs-log:empty { display: none; }
+    .fs-fun { margin-top: 10px; font-size: var(--fs-xs); line-height: 1.5; color: var(--text-3); text-align: center; word-break: keep-all; }
+    .fs-more { margin-top: 16px; padding: 16px; background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); }
+    .fs-more h3 { margin: 18px 0 8px; font-size: var(--fs-m); color: var(--accent-text); }
+    .fs-more h3:first-child { margin-top: 0; }
+    .fs-more p { font-size: var(--fs-m); line-height: 1.6; color: var(--text-1); word-break: keep-all; }
+    .fs-count { display: grid; gap: 6px; margin-bottom: 12px; }
+    .fs-count div { display: grid; grid-template-columns: minmax(0, 6.4em) repeat(6, minmax(0, 1fr)); align-items: center; gap: 4px; font-size: var(--fs-s); color: var(--text-1); }
+    .fs-count i { height: 16px; border: 2px solid var(--border-2); border-radius: 8px / 50%; }
+    .fs-count i.f { border-color: var(--line); background: var(--camp-mustard); }
+    .fs-count .on i.f { background: var(--camp-brick); }
+    .fs-match { display: flex; align-items: center; gap: 12px; }
+    .fs-match img { flex: none; width: 64px; height: 64px; border: 2px solid var(--line); border-radius: 50%; object-fit: cover; }
+    .fs-match b { display: block; font-family: var(--font-d); font-weight: 400; }
+    .fs-match span { display: block; font-size: var(--fs-s); line-height: 1.45; color: var(--text-2); }
+    .fs-more .fs-log { margin-top: 14px; font-size: var(--fs-s); color: var(--text-2); }
+    @media (min-width: 900px) {
+      .fs { max-width: 1040px; }
+      #quiz:not(.first) { display: grid; grid-template-columns: 1.35fr 1fr; gap: 0 32px; align-content: center; align-items: center; min-height: calc(100dvh - 120px); }
+      #quiz.first { max-width: 640px; }
+      .fs-opt { min-height: 60px; border-radius: 30px; }
+      .fs-opts { gap: 10px; }
+      #result:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; align-items: start; }
+      .fs-more { margin-top: 0; }
     }
-    @media (prefers-reduced-motion: reduce) { .fs-scene.in { animation: none; } .fs-prog span { transition: none; } }
+    @media (max-width: 340px) { .fs-title, .fs-name { font-size: var(--fs-l); } .fs-who img { width: 84px; height: 84px; } }
+    @media (prefers-reduced-motion: reduce) {
+      .fs-scene .lid { transition: none; }
+      .first .fs-scene.shut .up { animation: none; transform: translateY(-15%); }
+      .fs-art .spot, .fs-art .spot-b, .fs-opts.in, .fs-opts.nudge { animation: none; }
+    }
     .about p { color: var(--text-2); font-size: var(--fs-m); line-height: 1.7; max-width: 72ch; }
     .about p + p { margin-top: 12px; }
   </style>
@@ -131,7 +173,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"What Did You See First? Test","description":"A free picture quiz with six winter camp scenes. In each picture, pick the thing your eye landed on first. Your picks add up to one of 4 first-sight types, with a short description, a small tip and the type you match best.","url":"https://tools.stackfreeks.com/test/first-sight/","applicationCategory":"EntertainmentApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How is my type decided?","acceptedAnswer":{"@type":"Answer","text":"Each picture has four things to notice: a warm light, a path or track, a small detail, and the wide sky or view. Each pick adds one point to one of the 4 types. After six pictures the type with the most points is your result. If types tie, the one you picked most recently wins, so the same picks always give the same result."}},{"@type":"Question","name":"Is this a psychological assessment?","acceptedAnswer":{"@type":"Answer","text":"No. It is a light picture game, not a psychological or medical test. Take the result as a conversation starter, not a judgment about you."}},{"@type":"Question","name":"Do you save my answers?","acceptedAnswer":{"@type":"Answer","text":"No. Your picks stay in your browser. The page only counts, without any personal information, that a test was started, finished or shared."}},{"@type":"Question","name":"Is there a right answer?","acceptedAnswer":{"@type":"Answer","text":"No. Everyone notices different things first. Do not search the picture for long; pick what you saw at first glance."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How is my type decided?","acceptedAnswer":{"@type":"Answer","text":"Each picture has four things to notice: a warm light, a path or track, a small detail, and the wide sky or view. Each pick adds one point to one of the 4 types. After six pictures the type with the most points is your result. If types tie, the one you picked most recently wins, so the same picks always give the same result."}},{"@type":"Question","name":"Is this a psychological assessment?","acceptedAnswer":{"@type":"Answer","text":"No. It is a light picture game, not a psychological or medical test. Take the result as a conversation starter, not a judgment about you."}},{"@type":"Question","name":"Do you save my answers?","acceptedAnswer":{"@type":"Answer","text":"No. It keeps only your last type and how many pictures it had, on this device, so you can compare next time. The page also counts, without any personal information, that a test was started, finished or shared."}},{"@type":"Question","name":"Is there a right answer?","acceptedAnswer":{"@type":"Answer","text":"No. Everyone notices different things first. Do not search the picture for long; pick what you saw at first glance."}}]}
   </script>
 
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
@@ -169,44 +211,59 @@
   </header>
 
   <main id="main" tabindex="-1" class="tool wrap-tool">
-    <div class="fs-card" id="intro">
-      <img class="fs-ren" src="/shared/scene/ren.webp" alt="" width="96" height="133">
-      <h2 class="fs-intro-title" data-i18n="x_intro_title">What did you see first?</h2>
-      <p class="fs-meta" data-i18n="x_intro_meta">6 pictures · about 1 minute</p>
-      <p class="fs-intro-sub" data-i18n="x_intro_sub">Don't search the picture. Pick the first thing your eye landed on.</p>
-      <button class="btn btn-primary fs-start" id="startBtn" type="button" data-i18n="x_start">Start</button>
-    </div>
-
-    <div class="fs-card fs-sheet" id="quiz" hidden>
-      <div class="fs-bar"><span class="fs-area" id="qArea"></span><span id="qProgress">1 / 6</span></div>
-      <div class="fs-prog" role="progressbar" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" id="qProg"><span id="qProgFill"></span></div>
-      <div class="fs-scene" id="qScene"></div>
-      <h2 class="fs-q" data-i18n="x_question">What caught your eye first?</h2>
-      <div class="fs-opts" id="qOpts"></div>
-      <button class="fs-back" id="backBtn" type="button" data-i18n="x_back">← Previous picture</button>
-    </div>
-
-    <div class="fs-card" id="result" hidden>
-      <div class="fs-poster">
-        <div class="fs-res-art"><img id="resArt" src="/test/first-sight/types/t0.webp" alt="" width="768" height="768"><span class="fs-stamp" data-i18n="x_res_stamp">First sight</span></div>
-        <div class="fs-tag">
-          <p class="fs-name" id="resName"></p>
-          <p class="fs-line" id="resLine"></p>
+    <section class="fs first" id="quiz">
+      <div class="fs-look">
+        <div class="fs-head">
+          <h2 class="fs-title" data-i18n="x_intro_title">Open your eyes. What do you see first?</h2>
+          <p class="fs-sub" data-i18n="x_intro_sub">6 pictures, about 1 minute. Touch the first thing you notice.</p>
         </div>
-        <p class="fs-desc" id="resDesc"></p>
-        <div class="fs-row">
-          <div class="fs-box"><h3 data-i18n="x_res_tip">Small tip</h3><p id="resTip"></p></div>
-          <div class="fs-box"><h3 data-i18n="x_res_match">Gets along best with</h3><div class="fs-match"><img id="resMatchArt" src="/test/first-sight/types/t1.webp" alt="" width="52" height="52"><p id="resMatch"></p></div></div>
+        <div class="fs-scene shut" id="qScene"></div>
+        <button class="btn btn-primary fs-open" id="startBtn" type="button" data-i18n="x_start">Open my eyes</button>
+        <ol class="fs-eyes" id="eyes"></ol>
+      </div>
+      <div class="fs-ask" id="ask">
+        <div class="fs-bar"><span id="qArea"></span><span id="qProgress">1 / 6</span></div>
+        <h2 class="fs-q" id="qText" tabindex="-1" data-i18n="x_question">What caught your eye first?</h2>
+        <div class="fs-opts" id="qOpts"></div>
+        <button class="fs-back" id="backBtn" type="button" data-i18n="x_back">← Previous picture</button>
+      </div>
+    </section>
+
+    <section class="fs" id="result" hidden>
+      <div class="fs-left">
+        <div class="fs-card">
+          <div class="fs-who">
+            <img id="resArt" src="/test/first-sight/types/t0.webp" alt="" width="104" height="104">
+            <div>
+              <p class="fs-kick" id="resKick"></p>
+              <h2 class="fs-name" id="resName" tabindex="-1"></h2>
+              <p class="fs-line" id="resLine"></p>
+            </div>
+          </div>
+          <h3 class="fs-h" data-i18n="x_album">What I saw first, six times</h3>
+          <ul class="fs-album" id="album"></ul>
+          <p class="fs-how" id="resHow"></p>
+          <p class="fs-swap" id="resSwap"></p>
         </div>
-        <p class="fs-picks" id="resPicks"></p>
+        <div class="fs-btns">
+          <button class="btn btn-primary" id="shareBtn" type="button" data-share data-i18n="x_share">Ask a friend what they see</button>
+          <button class="btn btn-ghost" id="againBtn" type="button" data-i18n="x_again">Try again</button>
+          <button class="btn btn-ghost" id="saveBtn" type="button" data-i18n="x_save">Save image</button>
+        </div>
+        <p class="fs-note" id="shareNote" aria-live="polite"></p>
+        <p class="fs-fun" data-i18n="x_fun">A picture game for fun. It does not measure your personality.</p>
       </div>
-      <div class="fs-actions">
-        <button class="btn btn-primary" id="shareBtn" type="button" data-share data-i18n="x_share">Share result</button>
-        <button class="btn btn-ghost" id="againBtn" type="button" data-i18n="x_again">Try again</button>
+      <div class="fs-more">
+        <h3 data-i18n="x_about">Where my eye went</h3>
+        <div class="fs-count" id="resCount"></div>
+        <p id="resDesc"></p>
+        <h3 data-i18n="x_res_match">Good camp partner</h3>
+        <div class="fs-match"><img id="resMatchArt" src="/test/first-sight/types/t1.webp" alt="" width="64" height="64"><p><b id="resMatch"></b><span id="resPair"></span></p></div>
+        <h3 data-i18n="x_res_tip">Small thing to try this week</h3>
+        <p id="resTip"></p>
+        <p class="fs-log" id="resLog"></p>
       </div>
-      <p class="fs-note" id="shareNote" aria-live="polite"></p>
-      <p class="fs-fun" data-i18n="x_fun">This test is just for fun.</p>
-    </div>
+    </section>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -229,7 +286,7 @@
     <div class="lang-en">
       <h2 class="guide-title">About this first-sight test</h2>
       <p>The What Did You See First? Test is a short picture game. It shows six winter camp scenes, such as a campsite at night, a cabin at dusk and a frozen lake. Every picture hides four kinds of things side by side: a warm light, a path or track, a small detail, and the wide sky or view. You pick the one your eye landed on first.</p>
-      <p>Your six picks add up to one of 4 first-sight types: Campfire Keeper, Trail Finder, Snowflake Noticer or Stargazer. You also get a short description, a small tip for this week and the type you get along with best. All the pictures are drawn for this page, and nothing you pick leaves your browser.</p>
+      <p>Your six picks add up to one of 4 first-sight types: Campfire Keeper, Trail Finder, Snowflake Noticer or Stargazer. You also get your six picks side by side, a small thing to try this week and a good camp partner. It is a game, so the name says where your picks went, not who you are. All the pictures are drawn for this page, and nothing you pick leaves your browser.</p>
     </div>
     <div class="lang-ko">
       <h2 class="guide-title">첫눈에 보인 것 테스트 소개</h2>
@@ -244,20 +301,20 @@
       <h2 class="guide-title">How to take this test</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Press Start</h3>
-          <p>Six pictures appear one at a time. The bar at the top shows how far you are.</p>
+          <h3>1. Open your eyes</h3>
+          <p>The eyelids open on a picture. There are six, one at a time, and the row of eyes shows how far you are.</p>
         </div>
         <div class="guide-card">
           <h3>2. Pick your first glance</h3>
-          <p>Don't search the picture for long. Pick the thing your eye landed on first. You can go back one picture.</p>
+          <p>Don't search the picture for long. Touch the first thing you noticed right in the picture, or use the buttons. You can go back one picture.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Read your type</h3>
-          <p>Your type, a short description, a small tip and your best match appear on one poster.</p>
+          <h3>3. See your six eyes</h3>
+          <p>One card shows the six things you saw first, your type, how close it was and which single pick would have changed it.</p>
         </div>
         <div class="guide-card">
           <h3>4. Share or retry</h3>
-          <p>Share your type with friends and compare what they saw first, or press Try again.</p>
+          <p>Ask a friend what they see first, save the card as an image, or press Try again.</p>
         </div>
       </div>
     </div>
@@ -298,7 +355,7 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Do you save my answers?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">No. Your picks stay in your browser. The page only counts, without any personal information, that a test was started, finished or shared.</div>
+        <div class="faq-a">No. It keeps only your last type and how many pictures it had, on this device, so you can compare next time. The page also counts, without any personal information, that a test was started, finished or shared.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Is there a right answer?</span><span class="faq-icon">+</span></button>
@@ -376,19 +433,38 @@ window.SF_PAGE_I18N = {
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
     test_name: "What Did You See First? Test",
-    x_intro_title: "What did you see first?",
-    x_intro_meta: "6 pictures · about 1 minute",
-    x_intro_sub: "Don't search the picture. Pick the first thing your eye landed on.",
-    x_start: "Start",
+    x_intro_title: "Open your eyes. What do you see first?",
+    x_intro_sub: "6 pictures, about 1 minute. Touch the first thing you notice.",
+    x_start: "Open my eyes",
     x_question: "What caught your eye first?",
+    x_miss: "Of these four, which came first?",
     x_back: "← Previous picture",
-    x_res_stamp: "First sight",
-    x_res_tip: "Small tip for this week",
-    x_res_match: "Gets along best with",
-    x_res_picks: "You picked {n} of 6 for this type.",
-    x_share: "Share result",
+    x_album: "What I saw first, six times",
+    x_about: "Where my eye went",
+    x_res_tip: "Small thing to try this week",
+    x_res_match: "Good camp partner",
+    x_share: "Ask a friend what they see",
     x_again: "Try again",
-    x_fun: "This test is just for fun."
+    x_save: "Save image",
+    x_fun: "A picture game for fun. It does not measure your personality.",
+    kick_tie: "{n} of 6, won on a tie",
+    kick_low: "{n} of 6, by a little",
+    kick_mid: "{n} of 6, clearly",
+    kick_high: "{n} of 6, almost every time",
+    kick_all: "6 of 6, every single time",
+    how_all: "In all 6 pictures, {what} came first.",
+    how: "In {n} of 6 pictures, {what} came first. The rest: {rest}.",
+    how_tie: "A tie: {tied}, {n} times each. You picked {what} last, so it wins.",
+    and: " and ",
+    comma: ", ",
+    rest: "{what} {n}",
+    swap: "One pick away: “{opt}” in “{pic}” would make me {name}.",
+    swap_none: "No single other pick would change this name.",
+    log: "Last time: {name}, {n} of 6.",
+    count: "{what}: {n} of 6",
+    share_line: "I opened my eyes and saw {what} first in {n} of 6 pictures: “{name}”. In “{pic}” it was “{opt}”. What do you see first?",
+    save_done: "Saved the image to this device.",
+    save_fail: "Could not make the image. Take a screenshot instead."
   },
   ko: {
     more_tools: "재미 & 테스트 더 보기",
@@ -399,19 +475,38 @@ window.SF_PAGE_I18N = {
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
     test_name: "첫눈에 보인 것 테스트",
-    x_intro_title: "첫눈에 무엇이 보였나요?",
-    x_intro_meta: "그림 6장 · 1분쯤",
-    x_intro_sub: "그림을 오래 찾지 마세요. 가장 먼저 눈이 간 것을 골라요.",
-    x_start: "시작하기",
+    x_intro_title: "눈을 뜨면 무엇이 먼저 보일까요?",
+    x_intro_sub: "그림 6장, 1분쯤. 가장 먼저 눈이 간 것을 눌러요.",
+    x_start: "눈 뜨기",
     x_question: "가장 먼저 눈에 들어온 건?",
+    x_miss: "이 넷 중에서는 무엇이 먼저였나요?",
     x_back: "← 이전 그림",
-    x_res_stamp: "첫눈에 본 것",
-    x_res_tip: "이번 주 작은 처방",
-    x_res_match: "잘 맞는 유형",
-    x_res_picks: "여섯 장 중 {n}장에서 이 유형을 골랐어요.",
-    x_share: "결과 공유",
+    x_album: "내가 첫눈에 본 것 여섯 장",
+    x_about: "내 눈이 간 곳",
+    x_res_tip: "이번 주에 해 볼 작은 일",
+    x_res_match: "캠프 짝꿍으로 좋은 유형",
+    x_share: "친구는 뭐가 보이는지 묻기",
     x_again: "다시 하기",
-    x_fun: "재미로 보는 테스트예요."
+    x_save: "그림 저장",
+    x_fun: "재미로 보는 그림 놀이예요. 성격이나 심리를 재지 않아요.",
+    kick_tie: "6장 중 {n}장, 동점 끝에",
+    kick_low: "6장 중 {n}장, 조금 앞서서",
+    kick_mid: "6장 중 {n}장, 뚜렷하게",
+    kick_high: "6장 중 {n}장, 거의 매번",
+    kick_all: "6장 중 6장, 한 번도 안 빼고",
+    how_all: "여섯 장 모두 {what}부터 봤어요.",
+    how: "여섯 장 중 {n}장에서 {what}부터 봤어요. 나머지는 {rest}.",
+    how_tie: "{tied} 모두 {n}장씩 동점이에요. 가장 나중에 고른 게 {what}이라 이 이름이 나왔어요.",
+    and: ", ",
+    comma: ", ",
+    rest: "{what} {n}장",
+    swap: "「{pic}」에서 '{opt}' 쪽을 골랐다면 「{name}」 이름이 나왔어요.",
+    swap_none: "어느 한 장을 바꿔 골라도 이 이름은 그대로예요.",
+    log: "지난번에는 「{name}」, 6장 중 {n}장이었어요.",
+    count: "{what} 6장 중 {n}장",
+    share_line: "눈을 뜨자마자 6장 중 {n}장에서 {what}부터 봤어. 나는 「{name}」. 「{pic}」에서는 '{opt}'부터. 너는 뭐가 먼저 보여?",
+    save_done: "이 기기에 그림을 저장했어요.",
+    save_fail: "그림을 만들지 못했어요. 화면을 캡처해 주세요."
   }
 };
 </script>
@@ -424,16 +519,22 @@ window.SF_PAGE_I18N = {
 // type, so all 4 types can come out.
 (function () {
   // type index: 0 warm light, 1 path/track, 2 small detail, 3 wide sky/view
+  // The words describe where the picks went and a playful camp role. They make no claim about personality.
   var TYPES = [
-    { en: { name: "Campfire Keeper", line: "I see the warm spot first, then the people around it.", desc: "Your eye goes to where light and warmth gather. You are the one who makes a place feel comfortable, so people tend to stay a little longer wherever you are.", tip: "This week, be the first to send someone a message." },
-      ko: { name: "모닥불 지기", line: "따뜻한 자리부터 눈에 들어와요.", desc: "빛과 온기가 모이는 곳에 먼저 눈이 가요. 모인 자리를 편하게 데우는 쪽이라, 내가 있는 곳에는 사람들이 조금 더 오래 머물러요.", tip: "이번 주는 내가 먼저 연락 한 통." }, match: 1 },
-    { en: { name: "Trail Finder", line: "Where does this path go? That is my first question.", desc: "Your eye follows lines: footprints, roads and tracks. You think about the next step before this one is over, and a new direction gives you energy.", tip: "Take one walk through a neighborhood you have never been to." },
-      ko: { name: "발자국 탐험가", line: "이 길 끝에 뭐가 있을지가 먼저 궁금해요.", desc: "발자국, 길, 썰매 자국처럼 이어지는 선을 따라가요. 지금 걸음이 끝나기 전에 다음 걸음을 떠올리는 쪽이고, 새 방향이 생기면 힘이 나요.", tip: "안 가 본 동네 산책 한 번." }, match: 0 },
-    { en: { name: "Snowflake Noticer", line: "The small thing everyone walked past, I saw it.", desc: "Your eye stops on tiny things: a pinecone, a little bird, one snowflake. You often notice small changes in a place or a person before anyone else does.", tip: "Write down three small good things from today." },
-      ko: { name: "눈송이 관찰자", line: "다들 지나친 작은 것, 나는 봤어요.", desc: "솔방울, 작은 새, 눈송이 하나처럼 작은 것에 눈이 멈춰요. 장소나 사람의 작은 변화를 남보다 먼저 알아챌 때가 많아요.", tip: "오늘 좋았던 작은 것 세 개 적어 보기." }, match: 3 },
-    { en: { name: "Stargazer", line: "I look up first, and the whole sky comes in.", desc: "Your eye goes wide: the sky, the mountains, the whole view. You like to see the big shape before the details, and you often picture what is far ahead.", tip: "Put your phone away and look at the night sky for ten minutes." },
-      ko: { name: "별자리 몽상가", line: "고개를 들면 하늘 전체가 먼저 보여요.", desc: "하늘, 산, 펼쳐진 풍경처럼 넓은 쪽으로 눈이 가요. 작은 것보다 전체 모양을 먼저 보는 쪽이고, 먼 앞날을 자주 그려 봐요.", tip: "휴대폰 내려놓고 밤하늘 10분 보기." }, match: 2 }
+    { en: { name: "Campfire Keeper", line: "Warm spots reach my eye first.", desc: "At camp this name gets the seat by the fire and the job of feeding it one more log.", tip: "Be the first to send someone a message." },
+      ko: { name: "모닥불 지기", line: "따뜻한 자리부터 눈에 들어와요.", desc: "캠프라면 불 옆 자리를 맡아 장작을 하나씩 더 넣는 이름이에요.", tip: "내가 먼저 연락 한 통." }, match: 1,
+      pair: { en: "One keeps the fire, one comes back with a story from the trail.", ko: "한 명은 불을 지키고, 한 명은 길에서 이야기를 들고 돌아와요." } },
+    { en: { name: "Trail Finder", line: "Where does this path go?", desc: "At camp this name walks in front with the map and says “just one more bend”.", tip: "Take one walk through a street you have never been on." },
+      ko: { name: "발자국 탐험가", line: "이 길 끝에 뭐가 있을지 궁금해요.", desc: "캠프라면 지도를 들고 앞장서서 \"저 모퉁이까지만\"을 외치는 이름이에요.", tip: "안 가 본 동네 산책 한 번." }, match: 0,
+      pair: { en: "One finds the way out, one keeps a light on for the way back.", ko: "한 명은 길을 찾고, 한 명은 돌아올 불빛을 켜 둬요." } },
+    { en: { name: "Snowflake Noticer", line: "I saw the small thing by the edge.", desc: "At camp this name finds the lost glove, the bird on the branch and the first snowflake.", tip: "Write down three small good things from today." },
+      ko: { name: "눈송이 관찰자", line: "구석의 작은 것, 나는 봤어요.", desc: "캠프라면 잃어버린 장갑 한 짝과 가지 위 새, 첫 눈송이를 찾아내는 이름이에요.", tip: "오늘 좋았던 작은 것 세 개 적어 보기." }, match: 3,
+      pair: { en: "One looks at the ground, one looks at the sky. Nothing gets missed.", ko: "한 명은 발밑을, 한 명은 하늘을 봐요. 둘이면 놓치는 게 없어요." } },
+    { en: { name: "Stargazer", line: "I look up and the whole view comes in.", desc: "At camp this name lies on the snow and points at stars until everyone else looks up too.", tip: "Put your phone away and look at the night sky for ten minutes." },
+      ko: { name: "별자리 몽상가", line: "고개를 들면 풍경 전체가 보여요.", desc: "캠프라면 눈밭에 누워 별을 가리키다가 모두를 올려다보게 만드는 이름이에요.", tip: "휴대폰 내려놓고 밤하늘 10분 보기." }, match: 2,
+      pair: { en: "One points far away, one points at the thing by your foot.", ko: "한 명은 먼 곳을, 한 명은 발 옆의 작은 것을 가리켜요." } }
   ];
+  var WHAT = [{ en: "a warm light", ko: "따뜻한 불빛" }, { en: "a path", ko: "이어진 길" }, { en: "a small thing", ko: "작은 물건" }, { en: "the wide view", ko: "넓은 풍경" }];
 
   // ── picture helpers (all colors are classes -> poster ink tokens) ──
   function tree(x, base, h) {
@@ -569,38 +670,82 @@ window.SF_PAGE_I18N = {
   ];
   var TOTAL = SCENES.length;
 
+  // Where each pick sits in its picture: c = [x, y, r] for the ring and the round crop on the result,
+  // h = tap zones [x, y, w, h] (a later zone lies on top of an earlier one)
+  var Z = [
+    [ { c: [121, 144, 34], h: [[88, 112, 66, 66]] }, { c: [79, 180, 26], h: [[40, 164, 80, 34], [138, 146, 94, 32]] }, { c: [284, 176, 24], h: [[256, 154, 64, 44]] }, { c: [262, 44, 30], h: [[0, 0, 320, 84]] } ],
+    [ { c: [160, 66, 36], h: [[0, 30, 320, 84]] }, { c: [75, 136, 32], h: [[34, 112, 84, 52]] }, { c: [276, 148, 25], h: [[248, 130, 56, 32]] }, { c: [196, 168, 32], h: [[126, 156, 104, 44], [222, 136, 28, 32]] } ],
+    [ { c: [274, 130, 28], h: [[242, 102, 56, 56]] }, { c: [160, 82, 34], h: [[120, 34, 80, 112]] }, { c: [50, 122, 32], h: [[24, 88, 52, 66]] }, { c: [170, 175, 32], h: [[114, 152, 114, 48]] } ],
+    [ { c: [160, 56, 40], h: [[0, 14, 320, 80]] }, { c: [78, 86, 26], h: [[46, 72, 64, 28]] }, { c: [160, 160, 36], h: [[52, 138, 236, 40]] }, { c: [252, 180, 22], h: [[230, 168, 46, 30]] } ],
+    [ { c: [160, 128, 38], h: [[116, 106, 86, 58]] }, { c: [216, 100, 36], h: [[182, 70, 64, 38], [202, 100, 46, 36]] }, { c: [80, 110, 24], h: [[60, 86, 42, 46]] }, { c: [282, 48, 34], h: [[240, 24, 80, 48]] } ],
+    [ { c: [152, 160, 36], h: [[90, 140, 124, 40]] }, { c: [267, 138, 30], h: [[240, 98, 56, 74]] }, { c: [226, 54, 36], h: [[190, 18, 72, 72]] }, { c: [43, 176, 25], h: [[14, 158, 54, 44]] } ]
+  ];
+
   var $ = function (id) { return document.getElementById(id); };
-  var introEl = $('intro'), quizEl = $('quiz'), resultEl = $('result');
-  var idx = 0, answers = [], resultType = -1, resultPts = 0, mode = 'intro';
+  var quizEl = $('quiz'), resultEl = $('result');
+  var idx = 0, answers = [], resultType = -1, resultPts = 0, mode = 'intro', busy = false, before = null, run = 0;
+  var LOG_KEY = 'first-sight-log';  // {type, n}: this browser only
+  function readLog() {
+    try { var v = JSON.parse(localStorage.getItem(LOG_KEY)); return v && TYPES[v.type] && v.n >= 2 && v.n <= 6 ? v : null; } catch (e) { return null; }
+  }
 
   function lang() {
     return document.documentElement.getAttribute('data-force-lang') ||
       (window.sfLang && window.sfLang.current) || 'en';
   }
-  function t(key) {
+  function t(key, v) {
     var dict = window.SF_PAGE_I18N[lang()] || window.SF_PAGE_I18N.en;
-    return dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    var s = dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    for (var k in v) s = s.split('{' + k + '}').join(v[k]);
+    return s;
   }
   function pick(obj) { return obj[lang()] || obj.en; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function calm() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
   function show(which) {
     mode = which;
-    introEl.hidden = which !== 'intro';
-    quizEl.hidden = which !== 'quiz';
+    quizEl.hidden = which === 'result';
     resultEl.hidden = which !== 'result';
+    quizEl.classList.toggle('first', which === 'intro');
   }
 
-  function renderQuestion(animate) {
+  // ── eyes ──
+  var EYE = 'M4 40Q60 -22 116 40Q60 102 4 40Z';
+  var LIDS = '<svg class="lid low" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-10 92Q160 196 330 92V212H-10Z"/></svg>' +
+    '<svg class="lid up" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-10 -12H330V92Q160 196 -10 92Z"/><path class="brow" d="M60 34Q160 4 260 34"/>' +
+    '<path class="lash" d="M36 116L24 138M84 134L76 160M134 143L130 170M186 143L190 170M236 134L244 160M284 116L296 138"/></svg>';
+  // an open eye with a round crop of what was picked in picture q
+  function eyeOf(q, a, attrs) {
+    var c = Z[q][a].c, k = 40 / c[2], id = 'fe' + (++run);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80" ' + (attrs || 'aria-hidden="true"') + '><defs><clipPath id="' + id + '"><path d="' + EYE + '"/></clipPath></defs>' +
+      '<path class="fs-eye" d="' + EYE + '"/><g clip-path="url(#' + id + ')"><g class="fs-art" transform="translate(60 40) scale(' + k.toFixed(3) + ') translate(' + -c[0] + ' ' + -c[1] + ')">' + SCENES[q].svg + '</g></g>' +
+      '<path class="fs-eye" d="' + EYE + '" style="fill:none"/></svg>';
+  }
+  function eyes() {
+    $('eyes').innerHTML = SCENES.map(function (s, i) {
+      return '<li' + (i === idx ? ' class="now"' : '') + '>' + (i < idx ? eyeOf(i, answers[i]) :
+        '<svg viewBox="0 0 120 80" aria-hidden="true"><path class="shut-eye" d="M14 36Q60 74 106 36M28 50L20 62M60 56V70M92 50L100 62"/></svg>') + '</li>';
+    }).join('');
+  }
+
+  function renderPicture() {
+    var s = SCENES[idx], z = Z[idx], order = [0, 1, 2, 3];
+    // biggest zone first, so small things lie on top
+    order.sort(function (a, b) { return z[b].h[0][2] * z[b].h[0][3] - z[a].h[0][2] * z[a].h[0][3]; });
+    var hits = order.map(function (i) {
+      return z[i].h.map(function (r) { return '<rect class="hit" data-i="' + i + '" x="' + r[0] + '" y="' + r[1] + '" width="' + r[2] + '" height="' + r[3] + '"/>'; }).join('');
+    }).join('');
+    $('qScene').innerHTML = '<svg class="fs-art" viewBox="0 0 320 200" ' + (mode === 'intro' ? 'aria-hidden="true"' : 'role="img" aria-label="' + esc(pick(s.alt)) + '"') + ' preserveAspectRatio="xMidYMid slice">' + s.svg + (mode === 'intro' ? '' : hits) + '<g id="ring"></g></svg>' + LIDS;
+  }
+  function renderAsk() {
     var s = SCENES[idx];
     $('qArea').textContent = pick(s.name);
     $('qProgress').textContent = (idx + 1) + ' / ' + TOTAL;
-    $('qProgFill').style.width = (idx / TOTAL * 100) + '%';
-    $('qProg').setAttribute('aria-valuenow', String(idx));
-    var box = $('qScene');
-    box.innerHTML = '<svg class="fs-art" viewBox="0 0 320 200" role="img" aria-label="' + pick(s.alt).replace(/"/g, '&quot;') + '">' + s.svg + '</svg>';
-    if (animate) { box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); }
     var opts = $('qOpts');
     opts.innerHTML = '';
+    opts.classList.remove('busy', 'in', 'nudge');
+    $('qText').textContent = t('x_question');
     s.opts.forEach(function (o, i) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -611,77 +756,218 @@ window.SF_PAGE_I18N = {
       opts.appendChild(b);
     });
     $('backBtn').disabled = idx === 0;
+    eyes();
+  }
+  // closed lids, new picture behind them, then the lids open
+  function openPicture() {
+    var box = $('qScene');
+    box.classList.add('shut');
+    renderPicture(); renderAsk();
+    void box.offsetWidth;
+    box.classList.remove('shut');
+    $('qOpts').classList.add('in');
+    $('qText').focus({ preventScroll: true });
   }
 
   function choose(i) {
+    if (busy || mode !== 'quiz') return;
+    busy = true;
     if (window.SFX) SFX.play('pick');
     answers[idx] = i;
-    idx++;
-    if (idx >= TOTAL) { showResult(); return; }
-    renderQuestion(true);
-    setTimeout(function () { if (window.SFX && mode === 'quiz') SFX.play('next'); }, 120);
+    var c = Z[idx][i].c, ring = '" cx="' + c[0] + '" cy="' + c[1] + '" r="' + (c[2] * .92) + '"/>', me = run = run + 1;
+    $('ring').innerHTML = '<circle class="spot-b' + ring + '<circle class="spot' + ring;
+    $('qOpts').children[i].classList.add('on'); $('qOpts').classList.add('busy');
+    setTimeout(function () {
+      $('qScene').classList.add('shut');  // blink
+      setTimeout(function () {
+        busy = false;
+        if (mode !== 'quiz' || run !== me) return;
+        idx++;
+        if (idx >= TOTAL) { showResult(); return; }
+        if (window.SFX) SFX.play('next');
+        openPicture();
+      }, calm() ? 40 : 300);
+    }, calm() ? 160 : 420);
   }
+  $('qScene').addEventListener('click', function (e) {
+    if (mode === 'intro') { start(); return; }
+    var i = e.target.getAttribute && e.target.getAttribute('data-i');
+    if (i) choose(+i);
+    else if (!busy) { $('qText').textContent = t('x_miss'); $('qOpts').classList.remove('in', 'nudge'); void $('qOpts').offsetWidth; $('qOpts').classList.add('nudge'); }
+  });
 
   // returns [type, points]
-  function score() {
-    var pts = [0, 0, 0, 0];
-    answers.forEach(function (a, qi) { pts[SCENES[qi].opts[a].t] += 1; });
-    var top = Math.max.apply(null, pts);
-    for (var qi = answers.length - 1; qi >= 0; qi--) {   // tie rule: latest pick among the tied types wins
-      var ty = SCENES[qi].opts[answers[qi]].t;
+  function score(list) {
+    var pts = tally(list), top = Math.max.apply(null, pts);
+    for (var qi = list.length - 1; qi >= 0; qi--) {   // tie rule: latest pick among the tied types wins
+      var ty = typeAt(qi, list[qi]);
       if (pts[ty] === top) return [ty, top];
     }
     return [0, top];
   }
+  function typeAt(q, a) { return SCENES[q].opts[a].t; }
+  function tally(list) { var p = [0, 0, 0, 0]; list.forEach(function (a, q) { p[typeAt(q, a)]++; }); return p; }
+
+  // ── sentences: the screen, the shared text and the saved image all use these ──
+  function tiedTypes() { var p = tally(answers); return [0, 1, 2, 3].filter(function (k) { return p[k] === resultPts; }); }
+  function kickText() {
+    var n = resultPts;
+    return t(n === 6 ? 'kick_all' : tiedTypes().length > 1 ? 'kick_tie' : n === 5 ? 'kick_high' : n === 4 ? 'kick_mid' : 'kick_low', { n: n });
+  }
+  function howText() {
+    var p = tally(answers), ties = tiedTypes(), what = pick(WHAT[resultType]);
+    if (resultPts === 6) return t('how_all', { what: what });
+    if (ties.length > 1) return t('how_tie', { what: what, n: resultPts, tied: ties.map(function (k) { return pick(WHAT[k]); }).join(t('comma')).replace(/, ([^,]*)$/, t('and') + '$1') });
+    return t('how', { what: what, n: resultPts, rest: [0, 1, 2, 3].filter(function (k) { return k !== resultType && p[k]; }).sort(function (a, b) { return p[b] - p[a]; }).map(function (k) { return t('rest', { what: pick(WHAT[k]), n: p[k] }); }).join(t('comma')) });
+  }
+  // the latest single pick that would have given another name
+  function swapText() {
+    for (var q = TOTAL - 1; q >= 0; q--) for (var a = 0; a < 4; a++) {
+      if (a === answers[q]) continue;
+      var alt = answers.slice(); alt[q] = a;
+      var ty = score(alt)[0];
+      if (ty !== resultType) return t('swap', { pic: pick(SCENES[q].name), opt: pick(SCENES[q].opts[a]), name: pick(TYPES[ty]).name });
+    }
+    return t('swap_none');
+  }
 
   function showResult() {
     if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
-    var r = score();
+    var r = score(answers);
     resultType = r[0]; resultPts = r[1];
-    $('qProgFill').style.width = '100%';
+    before = readLog();
+    try { localStorage.setItem(LOG_KEY, JSON.stringify({ type: resultType, n: resultPts })); } catch (e) { /* the result still shows */ }
     show('result');
     renderResult();
-    resultEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    scrollTo(0, 0);
+    $('resName').focus({ preventScroll: true });
   }
 
   function renderResult() {
-    var r = pick(TYPES[resultType]);
-    var m = TYPES[resultType].match;
+    var T = TYPES[resultType], r = pick(T), p = tally(answers);
+    $('resArt').src = '/test/first-sight/types/t' + resultType + '.webp';
+    $('resKick').textContent = kickText();
     $('resName').textContent = r.name;
     $('resLine').textContent = r.line;
+    $('album').innerHTML = answers.map(function (a, q) {
+      return '<li' + (typeAt(q, a) === resultType ? ' class="on"' : '') + '>' + eyeOf(q, a) + '<span>' + esc(pick(SCENES[q].opts[a])) + '</span></li>';
+    }).join('');
+    $('resHow').textContent = howText();
+    $('resSwap').textContent = swapText();
+    $('resCount').innerHTML = WHAT.map(function (w, k) {
+      var s = '';
+      for (var i = 0; i < 6; i++) s += '<i' + (i < p[k] ? ' class="f"' : '') + '></i>';
+      return '<div role="img" aria-label="' + esc(t('count', { what: pick(w), n: p[k] })) + '"' + (k === resultType ? ' class="on"' : '') + '><span>' + esc(pick(w)) + '</span>' + s + '</div>';
+    }).join('');
     $('resDesc').textContent = r.desc;
     $('resTip').textContent = r.tip;
-    $('resMatch').textContent = pick(TYPES[m]).name;
-    $('resPicks').textContent = t('x_res_picks').replace('{n}', String(resultPts));
-    $('resArt').src = '/test/first-sight/types/t' + resultType + '.webp';
-    $('resArt').alt = r.name;
-    $('resMatchArt').src = '/test/first-sight/types/t' + m + '.webp';
+    $('resMatch').textContent = pick(TYPES[T.match]).name;
+    $('resPair').textContent = pick(T.pair);
+    $('resMatchArt').src = '/test/first-sight/types/t' + T.match + '.webp';
+    $('resLog').textContent = before ? t('log', { name: pick(TYPES[before.type]).name, n: before.n }) : '';
     $('shareNote').textContent = '';
   }
 
   function start() {
-    idx = 0; answers = []; resultType = -1;
+    idx = 0; answers = []; resultType = -1; busy = false; run++;
     show('quiz');
-    renderQuestion(true);
-    quizEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    scrollTo(0, 0);
+    openPicture();
   }
 
-  $('startBtn').addEventListener('click', start);
+  $('startBtn').addEventListener('click', function () { if (window.SFX) SFX.play('pick'); start(); });
   $('againBtn').addEventListener('click', start);
   $('backBtn').addEventListener('click', function () {
-    if (idx > 0) { idx--; renderQuestion(true); }
+    if (idx > 0 && !busy) { idx--; answers.length = idx; openPicture(); }
+  });
+  document.addEventListener('keydown', function (e) {  // keys 1-4 pick too
+    if (mode !== 'quiz' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || !/^[1-4]$/.test(e.key)) return;
+    choose(+e.key - 1);
   });
 
-  // "<type name> — <test name>" + Korean page URL (SFShare in game-page.js); data-share counts the share
+  // SFShare (game-page.js) adds " — <test name>" and the page address in the language on screen; data-share counts the share
   $('shareBtn').addEventListener('click', function () {
     if (resultType < 0) return;
-    SFShare(pick(TYPES[resultType]).name, t('test_name'), $('shareNote'));
+    var q = 0;
+    while (typeAt(q, answers[q]) !== resultType) q++;
+    SFShare(t('share_line', { n: resultPts, what: pick(WHAT[resultType]), name: pick(TYPES[resultType]).name, pic: pick(SCENES[q].name), opt: pick(SCENES[q].opts[answers[q]]) }), t('test_name'), $('shareNote'));
+  });
+
+  // ── save image: 1080x1350 PNG made on this device ──
+  // The eyes use CSS classes, so a copy that stands alone needs the same rules with real colour values
+  function artCss() {
+    var css = '';
+    Array.prototype.forEach.call(document.styleSheets, function (s) {
+      if (s.href) return;
+      Array.prototype.forEach.call(s.cssRules, function (r) { if (r.selectorText && /^\.fs-(art|eye\b)/.test(r.selectorText) && !/animation/.test(r.cssText)) css += r.cssText; });
+    });
+    return css;
+  }
+  // the drawings also carry var() inside style attributes, so this runs over the whole SVG
+  function plain(svg) {
+    var root = getComputedStyle(document.documentElement);
+    return svg.replace(/var\((--[\w-]+)\)/g, function (m, v) { return root.getPropertyValue(v).trim(); });
+  }
+  function load(src) {
+    return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = src; });
+  }
+  $('saveBtn').addEventListener('click', function () {
+    var css = artCss(), r = pick(TYPES[resultType]), note = $('shareNote'), type = resultType;
+    var tok = getComputedStyle(document.documentElement), col = function (v) { return tok.getPropertyValue(v).trim(); };
+    var INK = col('--camp-ink'), INK2 = col('--camp-ink-2'), RED = col('--camp-brick');
+    var names = answers.map(function (a, q) { return pick(SCENES[q].opts[a]); }), mine = answers.map(function (a, q) { return typeAt(q, a) === type; });
+    var words = [kickText(), r.name, r.line, t('x_album'), howText(), t('x_fun'), t('test_name') + ' · tools.stackfreeks.com/test/first-sight'];
+    var all = words.concat(names).join('');
+    var jobs = answers.map(function (a, q) {
+      return load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(plain(eyeOf(q, a, 'width="360" height="240"').replace('>', '><style>' + css + (mine[q] ? '.fs-eye{stroke:' + RED + ';stroke-width:7}' : '') + '</style>'))));
+    });
+    // ask for the Korean font pieces with the very letters that will be drawn
+    Promise.all([load('/test/first-sight/types/t' + type + '.webp'), document.fonts.load('20px Jua', all), document.fonts.load('20px "Gowun Dodum"', all)].concat(jobs)).then(function (got) {
+      var cv = document.createElement('canvas'), c = cv.getContext('2d'), W = 360, H = 450;
+      cv.width = W * 3; cv.height = H * 3; c.scale(3, 3); c.lineJoin = 'round';
+      c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, H);
+      c.strokeStyle = INK; c.lineWidth = 3; c.strokeRect(9, 9, W - 18, H - 18);
+      function text(s, size, x, y, w, o) {  // folds to o.rows lines, then shrinks
+        var rows;
+        c.fillStyle = o.fill || INK; c.textAlign = o.align || 'left';
+        for (; size > 9; size--) {
+          c.font = size + 'px ' + (o.body ? '"Gowun Dodum"' : 'Jua') + ', sans-serif'; rows = [''];
+          s.split(' ').forEach(function (word) {
+            var last = rows[rows.length - 1], nx = last ? last + ' ' + word : word;
+            if (last && c.measureText(nx).width > w) rows.push(word); else rows[rows.length - 1] = nx;
+          });
+          if (rows.length <= (o.rows || 1) && rows.every(function (q) { return c.measureText(q).width <= w; })) break;
+        }
+        rows.forEach(function (q, i) { c.fillText(q, x, y + i * size * 1.25); });
+      }
+      c.save(); c.beginPath(); c.arc(76, 76, 50, 0, 7); c.clip(); c.drawImage(got[0], 26, 26, 100, 100); c.restore();
+      c.lineWidth = 2; c.beginPath(); c.arc(76, 76, 50, 0, 7); c.stroke();
+      text(words[0], 13, 140, 50, 196, { body: 1, fill: INK2 });
+      text(r.name, 28, 140, 80, 196, { fill: RED });
+      text(r.line, 13, 140, 101, 196, { body: 1, rows: 2, fill: INK2 });
+      text(words[3], 16, W / 2, 152, 310, { align: 'center' });
+      names.forEach(function (s, q) {
+        var x = 26 + (q % 3) * 104, y = 164 + Math.floor(q / 3) * 104;
+        c.drawImage(got[3 + q], x, y, 100, 66.7);
+        text(s, 11, x + 50, y + 78, 98, { body: 1, rows: 2, align: 'center', fill: mine[q] ? RED : INK2 });
+      });
+      text(words[4], 13, W / 2, 384, 312, { body: 1, rows: 2, align: 'center' });
+      text(words[5], 10, W / 2, 418, 312, { body: 1, align: 'center', fill: INK2 });
+      text(words[6], 11, W / 2, 433, 312, { body: 1, align: 'center', fill: INK2 });
+      cv.toBlob(function (bl) {
+        if (!bl) { note.textContent = t('save_fail'); return; }
+        var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'first-sight-' + type + '.png'; a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+        note.textContent = t('save_done');
+      });
+    }).catch(function () { note.textContent = t('save_fail'); });
   });
 
   document.addEventListener('sfLangChanged', function () {
-    if (mode === 'quiz') renderQuestion(false);
-    else if (mode === 'result') renderResult();
+    if (mode === 'result') renderResult();
+    else if (mode === 'quiz' && !busy) { renderPicture(); renderAsk(); }
   });
+  show('intro'); renderPicture(); eyes();
 })();
 
 // FAQ accordion
