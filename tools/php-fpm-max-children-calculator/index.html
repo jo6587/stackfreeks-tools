@@ -28,83 +28,78 @@
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
 
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
   <style>
-    /* PHP-FPM pm.max_children Calculator — tool-specific only; the shell lives in /shared/sf.css */
+    /* PHP-FPM max_children: tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .tool code { color: var(--text-1); }
-    .tool-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-    .tool-grid > *, .reverse-grid > * { min-width: 0; }
-    .card-wide { margin-top: 12px; }
-    .card-label { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
-    .form-group { margin-bottom: 14px; }
-    .form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-    .tool label { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
-    .tool input { width: 100%; font-variant-numeric: tabular-nums; }
-    .hint { font-size: 13px; color: var(--text-3); margin-top: 4px; line-height: 1.5; }
-    .sub-label { font-size: 13px; font-weight: 600; color: var(--text-1); margin: 18px 0 10px; }
-
-    /* result */
-    .result-main { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
-    .result-number { font-size: 40px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text-1); }
-    .result-unit { font-size: 13px; color: var(--text-3); font-family: var(--font-mono); }
-    .result-note { font-size: 13px; color: var(--text-2); margin-bottom: 12px; line-height: 1.5; }
-    .divider { height: 1px; background: var(--border); margin: 14px 0; }
-    .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 3px 10px; margin-bottom: 12px; border: 1px solid transparent; }
-    .badge:empty { display: none; }
-    .badge-success { color: var(--success-fg); background: var(--success); }
-    .badge-warn { color: var(--warning); background: var(--warning-bg); border-color: var(--warning); }
-    .badge-danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
-    .info-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
-    .info-row:last-child { border-bottom: none; }
-    .info-key { color: var(--text-2); font-family: var(--font-mono); font-size: 13px; }
-    .info-key.plain { font-family: var(--font); font-size: 14px; }
-    .info-val { color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
-    .info-val.accent { color: var(--accent-text); }
-    .formula { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 12px; font-family: var(--font-mono); font-size: 12.5px; color: var(--text-1); line-height: 1.7; margin-top: 4px; overflow-x: auto; }
-    .formula .muted { color: var(--text-2); }
-    .basis { font-size: 13px; color: var(--text-3); margin-top: 12px; line-height: 1.6; }
-    .basis a { color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; }
-    .basis a:hover { color: var(--text-1); }
-
-    /* commands */
-    .cmd-label { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
-    .cmd-wrap { position: relative; }
-    .cmd-block { margin: 0; padding: 12px 72px 12px 14px; font-size: 13px; color: var(--text-1); line-height: 1.8; white-space: pre; overflow-x: auto; }
-    .cmd-block.small { font-size: 12px; line-height: 1.6; padding-top: 10px; padding-bottom: 10px; white-space: pre-wrap; word-break: break-all; }
-    .copy-btn { position: absolute; top: 7px; right: 7px; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font: 600 13px var(--font); padding: 3px 10px; cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .copy-btn:hover { color: var(--text-1); border-color: var(--text-3); }
-
-    /* pm mode */
-    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
-    .seg-btn { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font-family: var(--font-mono); font-size: 13px; padding: 9px 8px; cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .seg-btn:hover { border-color: var(--text-3); color: var(--text-1); }
-    .seg-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
-    .mode-advice { font-size: 14px; color: var(--text-2); margin-bottom: 14px; line-height: 1.6; }
-
-    /* reverse */
-    .reverse-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
-    .reverse-out { font-size: 14px; color: var(--text-2); line-height: 1.6; }
-    .reverse-big { font-size: 26px; font-weight: 650; color: var(--text-1); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    .vultr-inline { margin-top: 14px; border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius-s); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .tool > .card { display: block; padding: 18px; }
+    .tool > .card:hover { transform: none; }
+    .tool > .card + .card { margin-top: 16px; }
+    .tool h2 { margin-bottom: 8px; font-size: var(--fs-l); }
+    .calc { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 12px 28px; align-items: start; }
+    .calc > * { min-width: 0; }
+    .out { grid-column: 2; grid-row: 1 / 3; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+    .two:has(.error-text:not(:empty)) { align-items: start; }
+    .f { min-width: 0; }
+    .f label { display: block; margin-bottom: 4px; font-size: var(--fs-s); }
+    .f input { width: 100%; font-variant-numeric: tabular-nums; }
+    .f input[aria-invalid="true"] { border-color: var(--danger); }
+    .f .error-text { margin-top: 4px; font-size: var(--fs-s); }
+    .f .error-text:empty, #note:empty { display: none; }
+    .hint { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .hint a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; margin-bottom: 10px; border: 2px solid var(--line); border-radius: 8px; }
+    .seg button { padding: 4px; border: 0; border-right: 1px solid var(--line); background: var(--surface); color: var(--text-1); font: inherit; font-size: 16px; cursor: pointer; }
+    .seg button:last-child { border-right: 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    .grp { margin: 0 0 8px; font-size: var(--fs-m); font-weight: 700; }
+    .more .two { margin-bottom: 10px; }
+    .ans-l { color: var(--text-2); font-size: var(--fs-s); }
+    .ans-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #ans { font-family: var(--font-d); font-size: 46px; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    #ans.none { color: var(--danger); font-size: 30px; }
+    #sub { margin-top: 2px; font-size: var(--fs-s); line-height: 1.5; }
+    #pic { display: block; width: 100%; margin: 8px 0 4px; }
+    #pic text { fill: var(--text-1); font-family: var(--font); font-size: 13px; }
+    .busy { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: center; font-size: var(--fs-s); }
+    .busy input { width: 100%; margin: 0; }
+    #now { min-height: 42px; font-size: var(--fs-s); line-height: 1.5; }
+    #now.bad { color: var(--danger); }
+    .key { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key span { display: inline-flex; align-items: center; gap: 5px; }
+    .key i { width: 12px; height: 12px; border: 1px solid var(--camp-ink); border-radius: 3px; background: var(--c); }
+    #note { margin: 8px 0 0; padding-left: 18px; font-size: var(--fs-s); line-height: 1.55; list-style: disc; }
+    pre { margin: 6px 0 0; padding: 12px 14px; overflow-x: auto; border-radius: 8px; background: var(--surface-2); color: var(--text-1); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre; }
+    .step { margin-top: 18px; }
+    .step-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .step-h h3 { font-size: var(--fs-m); }
+    .step-h .btn { flex: none; }
+    .step p { margin-top: 4px; }
+    #script { max-height: 300px; }
+    .rev { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 8px 28px; align-items: start; }
+    #rev { font-size: var(--fs-s); line-height: 1.6; }
+    #rev b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 28px; line-height: 1.2; }
+    .vultr-inline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 12px 14px; border: 2px solid var(--line-2); border-radius: 8px; }
     .vultr-inline[hidden] { display: none; }
-    .vultr-inline p { font-size: 14px; color: var(--text-1); }
-
-    @media (max-width: 768px) {
-      .result-number { font-size: 32px; }
-      .tool-grid { grid-template-columns: minmax(0, 1fr); }
-      .reverse-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-      .card-box { padding: 16px; }
-    }
-    @media (max-width: 420px) {
-      .form-row { grid-template-columns: minmax(0, 1fr); }
-      .cmd-block { font-size: 12px; }
+    @media (max-width: 760px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 8px; padding-bottom: 10px; }
+      .tool-head .tool-head-text :is(h1, .h1) { font-size: 25px; line-height: 1.15; }
+      .tool > .card { padding: 12px; }
+      .calc { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 8px; }
+      .out { grid-column: 1; grid-row: auto; }
+      .eg-row { flex-wrap: nowrap; margin-bottom: 8px; overflow-x: auto; }
+      .eg-row button { flex: none; }
+      .seg { margin-bottom: 8px; }
+      .rev { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"PHP-FPM pm.max_children Calculator","description":"Calculate PHP-FPM pm.max_children from RAM, MySQL/Redis reservations and worker size. Get spare server values and a www.conf block.","url":"https://tools.stackfreeks.com/tools/php-fpm-max-children-calculator/","applicationCategory":"DeveloperApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I calculate pm.max_children for PHP-FPM?","acceptedAnswer":{"@type":"Answer","text":"Subtract the RAM that everything else needs (OS, MySQL or MariaDB, Redis, Nginx) from total RAM, keep a 10–20% safety buffer, then divide by the average memory of one PHP-FPM worker and round down. Example for 4 GB with MySQL 1 GB and OS 512 MB: floor((4096 − 1536) × 0.9 ÷ 60) = 38 children."}},{"@type":"Question","name":"What pm.max_children should I use for 2 GB or 4 GB RAM?","acceptedAnswer":{"@type":"Answer","text":"It depends on worker size, not RAM alone. A 2 GB VPS with MySQL (512 MB), OS (384 MB) and 60 MB workers gives floor((2048 − 896) × 0.9 ÷ 60) = 17. A 4 GB VPS with MySQL 1 GB and OS 512 MB gives 38. Worker size varies widely by app and plugins, so measure yours with the ps command above; larger workers lower both numbers."}},{"@type":"Question","name":"How do I measure the average PHP-FPM process size?","acceptedAnswer":{"@type":"Answer","text":"Run the ps and awk one-liner shown next to the worker-size field while the site is under normal traffic. It averages the resident memory (RSS) of all php-fpm processes. On Debian and Ubuntu the process is versioned, so replace php-fpm with php-fpm8.3 (or your version). Measure after workers have served requests for a while, because a fresh worker is smaller than a warm one."}},{"@type":"Question","name":"Should I use pm static, dynamic or ondemand?","acceptedAnswer":{"@type":"Answer","text":"static keeps all max_children workers alive: lowest latency, highest steady memory use, best for a dedicated busy server. dynamic keeps between min and max spare idle workers and is the safe default for most VPS. ondemand starts workers only when requests arrive and kills them after pm.process_idle_timeout (10s by default), which suits low-traffic sites or servers with many pools."}},{"@type":"Question","name":"What happens if pm.max_children is too high or too low?","acceptedAnswer":{"@type":"Answer","text":"Too high: under a traffic spike every worker grows to full size, RAM runs out, the server swaps and the Linux OOM killer may kill MySQL. Too low: the PHP-FPM log shows \"server reached pm.max_children setting\" and requests queue up, which appears as slow pages or 502/504 errors. Start from the calculated value and adjust while watching memory and that log line."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I calculate pm.max_children for PHP-FPM?","acceptedAnswer":{"@type":"Answer","text":"Take the RAM of the server, subtract what the system, MySQL, Redis and Nginx need, keep 10 to 20% free, and divide by the memory of one PHP worker. Round down. Example: 4 GB with 1,536 MB for other programs, 10% free and 60 MB per worker is (4,096 − 1,536) × 0.9 ÷ 60 = 38.4, so 38."}},{"@type":"Question","name":"What pm.max_children should I use for 2 GB or 4 GB RAM?","acceptedAnswer":{"@type":"Answer","text":"The size of a worker matters as much as the RAM. With 60 MB workers and 10% free, 2 GB with 896 MB for other programs gives 17, and 4 GB with 1,536 MB for other programs gives 38. With 120 MB workers it is 8 and 19. So measure your workers first."}},{"@type":"Question","name":"How do I measure the average PHP-FPM process size?","acceptedAnswer":{"@type":"Answer","text":"Run the command in “Measure one worker first” while the site is busy. It reads PSS for each worker and prints the average and the largest. It leaves out the main process, which is small and would pull the average down. Use the largest number: then the server still copes when every worker is busy with a big page."}},{"@type":"Question","name":"Should I use pm static, dynamic or ondemand?","acceptedAnswer":{"@type":"Answer","text":"dynamic fits most servers: it keeps some workers ready and starts more when needed. static keeps all of them running, which suits a busy server that only runs PHP. ondemand starts a worker only when a request comes and stops it after 10 seconds without work, which suits quiet sites and servers with many pools. The memory ceiling is the same for all three, so max_children does not change."}},{"@type":"Question","name":"What happens if pm.max_children is too high or too low?","acceptedAnswer":{"@type":"Answer","text":"Too high: in a rush the workers take more RAM than there is, the server starts to swap and gets very slow, and Linux may stop MySQL to free memory. Too low: requests wait in line, pages get slow or end in 502 or 504 errors, and the log says “server reached pm.max_children setting”. In dynamic mode that line can appear a little before all workers are busy."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -149,124 +144,93 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-    <div class="tool-grid">
-
-      <!-- Inputs -->
-      <div class="card-box">
-        <p class="card-label" data-i18n="lbl_input">Server memory</p>
-
-        <div class="form-group">
-          <label for="ramGb" data-i18n="lbl_ram">Total RAM (GB)</label>
-          <input type="number" id="ramGb" value="4" min="0.5" step="0.5" inputmode="decimal" />
-        </div>
-
-        <p class="sub-label" data-i18n="lbl_reserved">Reserved for other services (MB)</p>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="resOs" data-i18n="lbl_os">OS &amp; system</label>
-            <input type="number" id="resOs" value="512" min="0" step="64" inputmode="numeric" />
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card" id="calc">
+      <div class="eg-row" id="eg" role="group" aria-label="Examples" data-i18n-aria="x_eg">
+        <button type="button" data-e="s4" aria-pressed="true" data-i18n="eg_s4">4 GB + MySQL</button>
+        <button type="button" data-e="s2" aria-pressed="false" data-i18n="eg_s2">2 GB WordPress</button>
+        <button type="button" data-e="s8" aria-pressed="false" data-i18n="eg_s8">8 GB, PHP only</button>
+        <button type="button" data-e="s16" aria-pressed="false" data-i18n="eg_s16">16 GB + big MySQL</button>
+      </div>
+      <div class="calc">
+        <div>
+          <div class="seg" id="pm" role="group" aria-label="pm mode" data-i18n-aria="x_pm">
+            <button type="button" data-m="dynamic" aria-pressed="true">dynamic</button>
+            <button type="button" data-m="static" aria-pressed="false">static</button>
+            <button type="button" data-m="ondemand" aria-pressed="false">ondemand</button>
           </div>
-          <div class="form-group">
-            <label for="resDb" data-i18n="lbl_db">MySQL / MariaDB</label>
-            <input type="number" id="resDb" value="1024" min="0" step="128" inputmode="numeric" />
-          </div>
-          <div class="form-group">
-            <label for="resRedis" data-i18n="lbl_redis">Redis / Memcached</label>
-            <input type="number" id="resRedis" value="0" min="0" step="64" inputmode="numeric" />
-          </div>
-          <div class="form-group">
-            <label for="resOther" data-i18n="lbl_other">Other (Nginx, cron…)</label>
-            <input type="number" id="resOther" value="0" min="0" step="64" inputmode="numeric" />
+          <div class="two">
+            <div class="f"><label for="ramGb" data-i18n="f_ram">Server RAM (GB)</label><input id="ramGb" inputmode="decimal" autocomplete="off" value="4" aria-describedby="e-ramGb"><p class="error-text" id="e-ramGb" role="alert"></p></div>
+            <div class="f"><label for="workerMb" data-i18n="f_w">One worker (MB)</label><input id="workerMb" inputmode="decimal" autocomplete="off" value="60" aria-describedby="e-workerMb"><p class="error-text" id="e-workerMb" role="alert"></p></div>
           </div>
         </div>
-
-        <div class="form-group">
-          <label for="bufferPct" data-i18n="lbl_buffer">Safety buffer (%)</label>
-          <input type="number" id="bufferPct" value="10" min="0" max="90" step="5" inputmode="numeric" />
-          <p class="hint" data-i18n="hint_buffer">Headroom for traffic spikes and memory growth. 10–20% is typical; max 90% (higher values are reset to 90).</p>
-        </div>
-
-        <div class="form-group" style="margin-bottom:0;">
-          <label for="procMb" data-i18n="lbl_proc">Average PHP-FPM worker size (MB)</label>
-          <input type="number" id="procMb" value="60" min="1" step="1" inputmode="numeric" />
-          <p class="hint" data-i18n="hint_proc">Measure it on your server (average RSS of all php-fpm processes):</p>
-          <div class="cmd-wrap" style="margin-top:6px;">
-            <pre class="cmd-block small" id="psCmd">ps --no-headers -o "rss,cmd" -C php-fpm | awk '{ sum+=$1 } END { printf ("%d%s\n", sum/NR/1024,"M") }'</pre>
-            <button class="copy-btn" id="btnCopyPs" onclick="copyText('psCmd', this)" data-i18n="btn_copy">Copy</button>
+        <div class="out">
+          <p class="ans-l">pm.max_children</p>
+          <div class="ans-r"><p id="ans" role="status">38</p><button class="btn btn-primary" type="button" id="copyConf" data-i18n="b_conf">Copy config</button></div>
+          <p id="sub"></p>
+          <svg id="pic" role="img"></svg>
+          <div id="live">
+            <div class="busy"><label for="busy" data-i18n="f_busy">Busy requests</label><input type="range" id="busy" min="0" max="48" value="19" aria-describedby="now"></div>
+            <p id="now"></p>
+            <p class="key" id="key"></p>
           </div>
-          <p class="hint" data-i18n="hint_proc2">Debian/Ubuntu: use -C php-fpm8.3 (your PHP version). Run it under real traffic.</p>
+          <pre id="conf" translate="no" tabindex="0"></pre>
+          <ul id="note"></ul>
+          <p class="hint" style="margin-top:8px"><a href="#apply" data-i18n="where">Where these lines go, and how to undo them</a></p>
+        </div>
+        <div class="more">
+          <p class="grp" data-i18n="g_other">RAM other programs need (MB)</p>
+          <div class="two">
+            <div class="f"><label for="resOs" data-i18n="f_os">System</label><input id="resOs" inputmode="decimal" autocomplete="off" value="512" aria-describedby="e-resOs"><p class="error-text" id="e-resOs" role="alert"></p></div>
+            <div class="f"><label for="resDb">MySQL / MariaDB</label><input id="resDb" inputmode="decimal" autocomplete="off" value="1024" aria-describedby="e-resDb"><p class="error-text" id="e-resDb" role="alert"></p></div>
+          </div>
+          <div class="two">
+            <div class="f"><label for="resRedis">Redis / Memcached</label><input id="resRedis" inputmode="decimal" autocomplete="off" value="0" aria-describedby="e-resRedis"><p class="error-text" id="e-resRedis" role="alert"></p></div>
+            <div class="f"><label for="resOther" data-i18n="f_oth">Nginx and others</label><input id="resOther" inputmode="decimal" autocomplete="off" value="0" aria-describedby="e-resOther"><p class="error-text" id="e-resOther" role="alert"></p></div>
+          </div>
+          <div class="two">
+            <div class="f"><label for="bufferPct" data-i18n="f_buf">Keep free (%)</label><input id="bufferPct" inputmode="decimal" autocomplete="off" value="10" aria-describedby="e-bufferPct h-buf"><p class="error-text" id="e-bufferPct" role="alert"></p></div>
+            <p class="hint" id="h-buf" data-i18n="h_buf">Room for busy moments. 10 to 20% is our starting point.</p>
+          </div>
         </div>
       </div>
-
-      <!-- Result -->
-      <div class="card-box">
-        <p class="card-label" data-i18n="lbl_result">Recommended pool size</p>
-
-        <div class="result-main">
-          <span class="result-number" id="resMax">38</span>
-          <span class="result-unit">pm.max_children</span>
-        </div>
-        <div id="resBadge" class="badge badge-success"></div>
-        <p class="result-note" id="resNote"></p>
-
-        <div>
-          <div class="info-row"><span class="info-key">pm.start_servers</span><span class="info-val accent" id="resStart">9</span></div>
-          <div class="info-row"><span class="info-key">pm.min_spare_servers</span><span class="info-val" id="resMin">9</span></div>
-          <div class="info-row"><span class="info-key">pm.max_spare_servers</span><span class="info-val" id="resMaxSpare">28</span></div>
-        </div>
-
-        <div class="divider"></div>
-
-        <div>
-          <div class="info-row"><span class="info-key plain" data-i18n="row_total">Total RAM</span><span class="info-val" id="rowTotal"></span></div>
-          <div class="info-row"><span class="info-key plain" data-i18n="row_reserved">Reserved (OS + DB + Redis + other)</span><span class="info-val" id="rowReserved"></span></div>
-          <div class="info-row"><span class="info-key plain" data-i18n="row_php">Usable for PHP-FPM (after buffer)</span><span class="info-val" id="rowPhp"></span></div>
-          <div class="info-row"><span class="info-key plain" data-i18n="row_peak">Peak PHP memory at max_children</span><span class="info-val" id="rowPeak"></span></div>
-        </div>
-
-        <div class="divider"></div>
-
-        <p class="cmd-label" data-i18n="lbl_formula">Formula</p>
-        <div class="formula">
-          <div>pm.max_children = floor((RAM − reserved) × (1 − buffer) ÷ worker_size)</div>
-          <div class="muted" id="formulaLive"></div>
-          <div class="muted" id="formulaSpare"></div>
-        </div>
-
-        <p class="basis" id="basisNote"></p>
-      </div>
-
     </div>
 
-    <!-- pm mode + config -->
-    <div class="card-box card-wide">
-      <p class="card-label" data-i18n="lbl_mode">Process manager mode &amp; www.conf</p>
-      <div class="seg" role="radiogroup" aria-label="pm mode" data-i18n-aria="x_pm_mode">
-        <button type="button" class="seg-btn" data-mode="static" role="radio" aria-checked="false" onclick="setMode('static')">static</button>
-        <button type="button" class="seg-btn active" data-mode="dynamic" role="radio" aria-checked="true" onclick="setMode('dynamic')">dynamic</button>
-        <button type="button" class="seg-btn" data-mode="ondemand" role="radio" aria-checked="false" onclick="setMode('ondemand')">ondemand</button>
+    <div class="card">
+      <h2 data-i18n="t_measure">Measure one worker first</h2>
+      <p class="hint" data-i18n="h_measure">This number decides the answer. Run it while the site is busy, and type the largest size into “One worker (MB)”.</p>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_pss">Memory of one worker (PSS)</h3><button class="btn btn-secondary" type="button" data-copy="cPss" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_pss">Counts only the workers, not the small main process. PSS splits shared memory such as OPcache fairly. The RSS in ps and top counts it again for every worker and comes out too high.</p>
+        <pre id="cPss" translate="no" tabindex="0"></pre>
       </div>
-      <p class="mode-advice" id="modeAdvice"></p>
-
-      <p class="cmd-label" data-i18n="lbl_config">Pool config (www.conf)</p>
-      <div class="cmd-wrap">
-        <pre class="cmd-block" id="confBlock"></pre>
-        <button class="copy-btn" id="btnCopyConf" onclick="copyText('confBlock', this)" data-i18n="btn_copy">Copy</button>
-      </div>
-      <p class="hint" style="margin-top:8px;" id="reloadHint"></p>
     </div>
 
-    <!-- Reverse mode -->
-    <div class="card-box card-wide">
-      <p class="card-label" data-i18n="lbl_reverse">Reverse: RAM needed for a target max_children</p>
-      <div class="reverse-grid">
-        <div class="form-group" style="margin-bottom:0;">
-          <label for="targetChildren" data-i18n="lbl_target">Target pm.max_children</label>
-          <input type="number" id="targetChildren" value="50" min="1" step="1" inputmode="numeric" />
-          <p class="hint" data-i18n="hint_target">Uses the same reservations, buffer and worker size as above.</p>
-        </div>
-        <div class="reverse-out" id="reverseOut"></div>
+    <div class="card" id="apply">
+      <h2 data-i18n="t_apply">Put it on the server</h2>
+      <p class="hint" data-i18n="h_apply">For Debian, Ubuntu, RHEL, AlmaLinux and Rocky Linux with systemd, and the pool called www. If you paste the lines yourself, change the ones that are already in www.conf.</p>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_write">1. Write and test</h3><button class="btn btn-secondary" type="button" id="copyScript" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_write">Adds one new file that is read after www.conf. If it is already there, it is backed up. If the test fails, everything goes back. PHP keeps running as it was.</p>
+        <pre id="script" translate="no" tabindex="0"></pre>
+      </div>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_reload">2. Switch it on</h3><button class="btn btn-secondary" type="button" data-copy="cRe" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_reload">A reload is enough. It tests once more first.</p>
+        <pre id="cRe" translate="no" tabindex="0"></pre>
+      </div>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_undo">To undo</h3><button class="btn btn-secondary" type="button" data-copy="cUndo" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_undo">Puts the last backup back, or removes the new file if there was none, then tests and reloads.</p>
+        <pre id="cUndo" translate="no" tabindex="0"></pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="t_rev">How much RAM for more workers?</h2>
+      <div class="rev">
+        <div class="f"><label for="targetChildren" data-i18n="f_target">pm.max_children you want</label><input id="targetChildren" inputmode="decimal" autocomplete="off" value="50" aria-describedby="e-targetChildren"><p class="error-text" id="e-targetChildren" role="alert"></p></div>
+        <div id="rev" role="status"></div>
       </div>
       <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
       <div class="vultr-inline" id="reverseCta" hidden>
@@ -293,164 +257,155 @@
 
   <!-- How to use -->
   <section class="guide">
-  <div class="lang-en">
-    <h2 class="guide-title">How to Use</h2>
-    <div class="guide-grid">
-      <div class="guide-card">
-        <h3>1. Enter total RAM and reservations</h3>
-        <p>Put in your server RAM, then what the OS, MySQL/MariaDB (roughly <a href="/tools/innodb-buffer-pool-size-calculator/">innodb_buffer_pool_size</a> plus overhead), Redis and anything else need. Check real usage with free -m and htop.</p>
-      </div>
-      <div class="guide-card">
-        <h3>2. Measure your worker size</h3>
-        <p>Copy the ps one-liner and run it on the server during normal traffic. Worker size varies widely by app, plugins and PHP settings, so measure yours instead of guessing.</p>
-      </div>
-      <div class="guide-card">
-        <h3>3. Pick a pm mode and copy the config</h3>
-        <p>Choose static, dynamic or ondemand, copy the block into your pool file (for example /etc/php/8.3/fpm/pool.d/www.conf) and reload PHP-FPM.</p>
-      </div>
-      <div class="guide-card">
-        <h3>4. Verify under load</h3>
-        <p>Watch free -m and the PHP-FPM log. If you see "server reached pm.max_children", use the reverse calculator to see how much RAM a higher limit needs.</p>
-      </div>
-    </div>
-  </div>
-  <div class="lang-ko">
-    <h2 class="guide-title">사용 방법</h2>
-    <div class="guide-grid">
-      <div class="guide-card">
-        <h3>1. 총 RAM과 예약 메모리 입력</h3>
-        <p>서버 RAM을 넣고 OS, MySQL/MariaDB(대략 <a href="/tools/innodb-buffer-pool-size-calculator/">innodb_buffer_pool_size</a> + 오버헤드), Redis 등 다른 서비스가 쓰는 메모리를 입력하세요. 실제 사용량은 free -m, htop으로 확인합니다.</p>
-      </div>
-      <div class="guide-card">
-        <h3>2. 워커 크기 실측</h3>
-        <p>ps 한 줄 명령을 복사해 평소 트래픽이 있을 때 서버에서 실행하세요. 워커 크기는 앱·플러그인·PHP 설정에 따라 크게 달라지므로 추측하지 말고 직접 측정하세요.</p>
-      </div>
-      <div class="guide-card">
-        <h3>3. pm 모드 선택 후 설정 복사</h3>
-        <p>static, dynamic, ondemand 중 하나를 고르고 생성된 블록을 풀 설정 파일(예: /etc/php/8.3/fpm/pool.d/www.conf)에 붙여넣은 뒤 PHP-FPM을 reload 하세요.</p>
-      </div>
-      <div class="guide-card">
-        <h3>4. 부하 상태에서 검증</h3>
-        <p>free -m과 PHP-FPM 로그를 지켜보세요. "server reached pm.max_children" 경고가 보이면 역계산기로 더 높은 값에 필요한 RAM을 확인하세요.</p>
+    <div class="lang-en">
+      <h2 class="guide-title">How to use</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. Start from the closest example</h3>
+          <p>Pick an example, then change the RAM and what the other programs need. For MySQL, take <a href="/tools/innodb-buffer-pool-size-calculator/">innodb_buffer_pool_size</a> plus some extra. <code>free -m</code> shows what is really used.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. Measure one worker</h3>
+          <p>Run the command in the second card while the site is busy. Every site is different, so 60 MB is only an example.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. Move the slider</h3>
+          <p>See how many workers run and how much RAM they take when more visitors come, and compare dynamic, static and ondemand.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. Copy, test, reload</h3>
+          <p>Copy the lines, or use the script that tests them first. Then watch <code>free -m</code> and the PHP-FPM log at a busy hour.</p>
+        </div>
       </div>
     </div>
-  </div>
+    <div class="lang-ko">
+      <h2 class="guide-title">사용 방법</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. 가까운 예시에서 시작해요</h3>
+          <p>예시를 고른 뒤 RAM과 다른 프로그램 몫을 고쳐요. MySQL은 <a href="/tools/innodb-buffer-pool-size-calculator/">innodb_buffer_pool_size</a>에 여유를 조금 더한 값이에요. 실제로 쓰는 양은 <code>free -m</code>으로 봐요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. 워커 하나를 재요</h3>
+          <p>사이트가 바쁠 때 두 번째 칸의 명령을 실행해요. 사이트마다 달라서 60 MB는 예시일 뿐이에요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. 막대를 움직여요</h3>
+          <p>손님이 늘 때 워커가 몇 개 돌고 RAM을 얼마나 쓰는지 보고, dynamic·static·ondemand를 견줘 보세요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. 복사, 검사, reload</h3>
+          <p>설정을 복사하거나, 먼저 검사해 주는 스크립트를 쓰세요. 그다음 바쁜 시간에 <code>free -m</code>과 PHP-FPM 로그를 보세요.</p>
+        </div>
+      </div>
+    </div>
   </section>
 
-  <!-- Formula, worked examples, mistakes -->
-  <section class="guide">
-  <div class="lang-en">
-    <h2 class="guide-title">How the Calculation Works</h2>
-    <div class="guide-grid">
-      <div class="guide-card">
-        <h3>The formula this tool uses</h3>
-        <p>Reserved = OS + MySQL/MariaDB + Redis + other, in MB. Then <code>pm.max_children = floor((RAM × 1024 − reserved) × (1 − buffer) ÷ worker_size)</code>. The buffer is capped at 90%; zero or negative usable memory gives 0.</p>
-        <p>For <code>pm = dynamic</code>: <code>min_spare = max(1, floor(max_children × 0.25))</code>, <code>start_servers = min_spare</code>, <code>max_spare = min(max_children, max(min_spare, floor(max_children × 0.75)))</code>. The <a href="https://www.php.net/manual/en/install.fpm.configuration.php" target="_blank" rel="noopener">PHP manual</a> defines max_children as the limit on simultaneous requests and gives (min_spare + max_spare) / 2 as the default start_servers; this tool uses the lower value. pm.max_requests (default 0, no respawn) is not part of the sizing.</p>
-      </div>
-      <div class="guide-card">
-        <h3>Worked examples</h3>
-        <ul>
-          <li>2 GB VPS, WordPress + MySQL: OS 384, MySQL 512, Nginx 64 MB, buffer 15%, worker 70 MB. (2048 − 960) × 0.85 = 924.8; 924.8 ÷ 70 = 13.2 → <strong>13</strong>. Spare: start 3, min 3, max 9.</li>
-          <li>8 GB PHP-only app server: OS 512, other 256 MB, buffer 10%, worker 90 MB. (8192 − 768) × 0.9 = 6681.6 → <strong>74</strong>. Spare: 18 / 18 / 55.</li>
-          <li>4 GB with MySQL 1024 and Redis 256, OS 512, buffer 20%, worker 50 MB. (4096 − 1792) × 0.8 = 1843.2 → <strong>36</strong>. Spare: 9 / 9 / 27.</li>
-        </ul>
-      </div>
-      <div class="guide-card">
-        <h3>Measuring worker size</h3>
-        <p>The ps one-liner averages RSS, which <a href="https://man7.org/linux/man-pages/man1/ps.1.html" target="_blank" rel="noopener">man ps</a> defines as non-swapped physical memory in KiB. RSS counts shared pages (such as OPcache) in full for every worker. The <a href="https://docs.kernel.org/filesystems/proc.html" target="_blank" rel="noopener">kernel proc docs</a> describe PSS, which divides each shared page by the number of processes sharing it; read the Pss line in /proc/PID/smaps_rollup for a lower, closer figure. Sizing from RSS errs on the safe side.</p>
-      </div>
-      <div class="guide-card">
-        <h3>Common mistakes</h3>
-        <ul>
-          <li>Dividing total RAM by worker size without subtracting MySQL, Redis and the OS. Those services keep their memory when PHP is busy.</li>
-          <li>Running several pools and giving each the full result. The manual says these settings apply per pool, so the sum of all pools' max_children must fit.</li>
-          <li>Using <code>pm = static</code> on a small shared box. Static keeps all max_children workers alive at all times, so that memory is never returned to MySQL.</li>
-          <li>Editing www.conf without reloading. Changes apply after a reload; per the <a href="https://github.com/php/php-src/blob/master/sapi/fpm/php-fpm.8.in" target="_blank" rel="noopener">php-fpm man page</a>, SIGUSR2 does a graceful reload of workers and config (systemctl reload php8.2-fpm on Debian/Ubuntu).</li>
-        </ul>
-      </div>
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">What this is based on</h2>
+      <p><code>max_children = floor((RAM × 1024 − other programs) × (100 − keep free) ÷ 100 ÷ one worker)</code>. We calculate with whole numbers, so 126 stays 126 and does not become 125.99.</p>
+      <div class="tbl"><table>
+        <tr><th>Server</th><th>Calculation</th><th>max_children</th><th>start / min / max spare</th></tr>
+        <tr><td>2 GB, 960 MB for others, 15% free, 70 MB</td><td>(2,048 − 960) × 0.85 ÷ 70 = 13.21</td><td>13</td><td>3 / 3 / 9</td></tr>
+        <tr><td>8 GB, 768 MB for others, 10% free, 90 MB</td><td>(8,192 − 768) × 0.9 ÷ 90 = 74.24</td><td>74</td><td>18 / 18 / 55</td></tr>
+        <tr><td>16 GB, 4,864 MB for others, 30% free, 64 MB</td><td>(16,384 − 4,864) × 0.7 ÷ 64 = 126</td><td>126</td><td>31 / 31 / 94</td></tr>
+      </table></div>
+      <h3>Spare workers (dynamic)</h3>
+      <p><code>min_spare = start = a quarter of max_children, at least 1</code> and <code>max_spare = three quarters, at least min_spare</code>. The quarters are our starting values. PHP’s own default for start_servers lies halfway between min and max. PHP-FPM does not start unless min and max spare are above 0, neither is above max_children, max is not below min, and start lies between them. Our values pass for every max_children from 1 up.</p>
+      <p>The slider shows a load that is going up. After a rush up to max_spare workers may stay idle, and they end one by one, about one per second.</p>
+      <h3>Sources, read on 2026-12-24</h3>
+      <ul>
+        <li><a href="https://www.php.net/manual/en/install.fpm.configuration.php" target="_blank" rel="noopener">PHP manual, FPM settings</a>: what each line means, per pool.</li>
+        <li><a href="https://github.com/php/php-src/blob/master/sapi/fpm/fpm/fpm_conf.c" target="_blank" rel="noopener">php-src fpm_conf.c</a>: the checks at start, and how a second [www] section is added to the first.</li>
+        <li><a href="https://github.com/php/php-src/blob/master/sapi/fpm/fpm/fpm_process_ctl.c" target="_blank" rel="noopener">php-src fpm_process_ctl.c</a>: when workers start and stop, and when the log line appears.</li>
+        <li><a href="https://docs.kernel.org/filesystems/proc.html" target="_blank" rel="noopener">Linux kernel, /proc</a>: PSS and smaps_rollup.</li>
+      </ul>
+      <h3>When it does not fit</h3>
+      <ul>
+        <li>This is a ceiling set by memory. If pages mostly calculate instead of waiting for the database, the CPU is full long before it.</li>
+        <li>The settings count per pool. With two pools, share the number between them.</li>
+        <li>A “4 GB” server often has a little less. Use the total of <code>free -m</code> divided by 1,024. In a container, use the memory limit of the container.</li>
+        <li>Workers can grow with time. Measure again after a busy day. <code>pm.max_requests</code> restarts them after so many requests; its default 0 means never.</li>
+      </ul>
     </div>
-  </div>
-  <div class="lang-ko">
-    <h2 class="guide-title">계산 방식</h2>
-    <div class="guide-grid">
-      <div class="guide-card">
-        <h3>이 도구가 쓰는 공식</h3>
-        <p>예약 메모리 = OS + MySQL/MariaDB + Redis + 기타(MB). 그다음 <code>pm.max_children = floor((RAM × 1024 − 예약) × (1 − 버퍼) ÷ 워커 크기)</code>입니다. 버퍼는 최대 90%이고, 쓸 수 있는 메모리가 0 이하이면 결과는 0입니다.</p>
-        <p><code>pm = dynamic</code>일 때: <code>min_spare = max(1, floor(max_children × 0.25))</code>, <code>start_servers = min_spare</code>, <code>max_spare = min(max_children, max(min_spare, floor(max_children × 0.75)))</code>. <a href="https://www.php.net/manual/en/install.fpm.configuration.php" target="_blank" rel="noopener">PHP 매뉴얼</a>은 max_children을 동시에 처리할 요청 수의 상한으로 정의하고, start_servers 기본값을 (min_spare + max_spare) / 2로 둡니다. 이 도구는 그보다 낮은 값을 씁니다. pm.max_requests(기본 0, 재시작 안 함)는 크기 계산에 들어가지 않습니다.</p>
-      </div>
-      <div class="guide-card">
-        <h3>계산 예시</h3>
-        <ul>
-          <li>2GB VPS, WordPress + MySQL: OS 384, MySQL 512, Nginx 64MB, 버퍼 15%, 워커 70MB. (2048 − 960) × 0.85 = 924.8, 924.8 ÷ 70 = 13.2 → <strong>13</strong>. spare: start 3, min 3, max 9.</li>
-          <li>8GB PHP 전용 앱 서버: OS 512, 기타 256MB, 버퍼 10%, 워커 90MB. (8192 − 768) × 0.9 = 6681.6 → <strong>74</strong>. spare: 18 / 18 / 55.</li>
-          <li>4GB, MySQL 1024, Redis 256, OS 512, 버퍼 20%, 워커 50MB. (4096 − 1792) × 0.8 = 1843.2 → <strong>36</strong>. spare: 9 / 9 / 27.</li>
-        </ul>
-      </div>
-      <div class="guide-card">
-        <h3>워커 크기 측정</h3>
-        <p>ps 한 줄 명령은 RSS 평균을 냅니다. <a href="https://man7.org/linux/man-pages/man1/ps.1.html" target="_blank" rel="noopener">man ps</a>는 RSS를 스왑되지 않은 물리 메모리(KiB)로 정의합니다. RSS는 OPcache 같은 공유 페이지를 워커마다 통째로 셉니다. <a href="https://docs.kernel.org/filesystems/proc.html" target="_blank" rel="noopener">커널 proc 문서</a>의 PSS는 공유 페이지를 공유하는 프로세스 수로 나눠 셉니다. /proc/PID/smaps_rollup의 Pss 줄을 보면 더 낮고 실제에 가까운 값이 나옵니다. RSS로 계산하면 안전한 쪽으로 틀립니다.</p>
-      </div>
-      <div class="guide-card">
-        <h3>자주 하는 실수</h3>
-        <ul>
-          <li>MySQL, Redis, OS 몫을 빼지 않고 총 RAM을 워커 크기로 나누기. 이 서비스들은 PHP가 바쁠 때도 메모리를 그대로 씁니다.</li>
-          <li>풀을 여러 개 두고 각각에 계산 결과를 그대로 넣기. 매뉴얼에 따르면 이 설정은 풀마다 따로 적용되므로, 모든 풀의 max_children 합이 메모리에 맞아야 합니다.</li>
-          <li>작은 공용 서버에서 <code>pm = static</code> 쓰기. static은 max_children 개 워커를 항상 띄워 두므로 그 메모리가 MySQL로 돌아가지 않습니다.</li>
-          <li>www.conf를 고치고 reload 하지 않기. 바뀐 설정은 reload 뒤에 적용됩니다. <a href="https://github.com/php/php-src/blob/master/sapi/fpm/php-fpm.8.in" target="_blank" rel="noopener">php-fpm man 페이지</a>에 따르면 SIGUSR2는 워커와 설정을 graceful reload 합니다(Debian/Ubuntu는 systemctl reload php8.2-fpm).</li>
-        </ul>
-      </div>
+    <div class="lang-ko">
+      <h2>무엇을 기준으로 하나요</h2>
+      <p><code>max_children = 내림((RAM × 1024 − 다른 프로그램) × (100 − 비워 둘 몫) ÷ 100 ÷ 워커 하나)</code>. 정수로 계산해서 126이 125.99가 되는 일이 없어요.</p>
+      <div class="tbl"><table>
+        <tr><th>서버</th><th>계산</th><th>max_children</th><th>start / min / max spare</th></tr>
+        <tr><td>2 GB, 다른 것 960 MB, 15% 비움, 70 MB</td><td>(2,048 − 960) × 0.85 ÷ 70 = 13.21</td><td>13</td><td>3 / 3 / 9</td></tr>
+        <tr><td>8 GB, 다른 것 768 MB, 10% 비움, 90 MB</td><td>(8,192 − 768) × 0.9 ÷ 90 = 74.24</td><td>74</td><td>18 / 18 / 55</td></tr>
+        <tr><td>16 GB, 다른 것 4,864 MB, 30% 비움, 64 MB</td><td>(16,384 − 4,864) × 0.7 ÷ 64 = 126</td><td>126</td><td>31 / 31 / 94</td></tr>
+      </table></div>
+      <h3>기다리는 워커(dynamic)</h3>
+      <p><code>min_spare = start = max_children의 4분의 1, 1 이상</code>, <code>max_spare = 4분의 3, min_spare 이상</code>이에요. 4분의 1과 4분의 3은 저희가 정한 시작 값이에요. PHP의 start_servers 기본값은 min과 max의 한가운데예요. PHP-FPM은 min·max spare가 0보다 크고, 둘 다 max_children 이하이고, max가 min 이상이고, start가 그 사이일 때만 켜져요. 여기서 나온 값은 max_children이 1 이상이면 늘 통과해요.</p>
+      <p>막대는 손님이 늘어나는 때를 보여 줘요. 몰린 뒤에는 max_spare까지 쉬는 워커가 남을 수 있고, 1초에 하나쯤 끝나요.</p>
+      <h3>자료, 2026-12-24에 읽음</h3>
+      <ul>
+        <li><a href="https://www.php.net/manual/en/install.fpm.configuration.php" target="_blank" rel="noopener">PHP manual, FPM settings</a>: 줄마다의 뜻, 풀마다 따로 적용.</li>
+        <li><a href="https://github.com/php/php-src/blob/master/sapi/fpm/fpm/fpm_conf.c" target="_blank" rel="noopener">php-src fpm_conf.c</a>: 시작할 때의 검사, 두 번째 [www]가 첫 번째에 더해지는 방식.</li>
+        <li><a href="https://github.com/php/php-src/blob/master/sapi/fpm/fpm/fpm_process_ctl.c" target="_blank" rel="noopener">php-src fpm_process_ctl.c</a>: 워커가 뜨고 끝나는 때, 로그가 나오는 때.</li>
+        <li><a href="https://docs.kernel.org/filesystems/proc.html" target="_blank" rel="noopener">Linux kernel, /proc</a>: PSS와 smaps_rollup.</li>
+      </ul>
+      <h3>맞지 않는 때</h3>
+      <ul>
+        <li>이 답은 메모리가 정하는 천장이에요. 페이지가 DB를 기다리기보다 계산을 많이 하면 CPU가 훨씬 먼저 차요.</li>
+        <li>설정은 풀마다 따로 세요. 풀이 둘이면 숫자를 나눠 쓰세요.</li>
+        <li>“4 GB” 서버는 실제로 조금 적은 때가 많아요. <code>free -m</code>의 total을 1,024로 나눠 쓰세요. 컨테이너에서는 컨테이너의 메모리 한도를 쓰세요.</li>
+        <li>워커는 시간이 지나면 커질 수 있어요. 바쁜 날 뒤에 다시 재세요. <code>pm.max_requests</code>는 정한 요청 수 뒤에 워커를 새로 띄워요. 기본값 0은 그렇게 하지 않는다는 뜻이에요.</li>
+      </ul>
     </div>
-  </div>
   </section>
 
   <!-- FAQ -->
   <section class="faq">
-  <div class="lang-en">
-    <h2 class="faq-title">Frequently Asked Questions</h2>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>How do I calculate pm.max_children for PHP-FPM?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Subtract the RAM that everything else needs (OS, MySQL or MariaDB, Redis, Nginx) from total RAM, keep a 10–20% safety buffer, then divide by the average memory of one PHP-FPM worker and round down. Example for 4 GB with MySQL 1 GB and OS 512 MB: floor((4096 − 1536) × 0.9 ÷ 60) = 38 children.</div>
+    <div class="lang-en">
+      <h2 class="faq-title">Frequently Asked Questions</h2>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>How do I calculate pm.max_children for PHP-FPM?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Take the RAM of the server, subtract what the system, MySQL, Redis and Nginx need, keep 10 to 20% free, and divide by the memory of one PHP worker. Round down. Example: 4 GB with 1,536 MB for other programs, 10% free and 60 MB per worker is (4,096 − 1,536) × 0.9 ÷ 60 = 38.4, so 38.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What pm.max_children should I use for 2 GB or 4 GB RAM?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">The size of a worker matters as much as the RAM. With 60 MB workers and 10% free, 2 GB with 896 MB for other programs gives 17, and 4 GB with 1,536 MB for other programs gives 38. With 120 MB workers it is 8 and 19. So measure your workers first.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>How do I measure the average PHP-FPM process size?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Run the command in “Measure one worker first” while the site is busy. It reads PSS for each worker and prints the average and the largest. It leaves out the main process, which is small and would pull the average down. Use the largest number: then the server still copes when every worker is busy with a big page.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Should I use pm static, dynamic or ondemand?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">dynamic fits most servers: it keeps some workers ready and starts more when needed. static keeps all of them running, which suits a busy server that only runs PHP. ondemand starts a worker only when a request comes and stops it after 10 seconds without work, which suits quiet sites and servers with many pools. The memory ceiling is the same for all three, so max_children does not change.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What happens if pm.max_children is too high or too low?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Too high: in a rush the workers take more RAM than there is, the server starts to swap and gets very slow, and Linux may stop MySQL to free memory. Too low: requests wait in line, pages get slow or end in 502 or 504 errors, and the log says “server reached pm.max_children setting”. In dynamic mode that line can appear a little before all workers are busy.</div>
+      </div>
     </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>What pm.max_children should I use for 2 GB or 4 GB RAM?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">It depends on worker size, not RAM alone. A 2 GB VPS with MySQL (512 MB), OS (384 MB) and 60 MB workers gives floor((2048 − 896) × 0.9 ÷ 60) = 17. A 4 GB VPS with MySQL 1 GB and OS 512 MB gives 38. Worker size varies widely by app and plugins, so measure yours with the ps command above; larger workers lower both numbers.</div>
+    <div class="lang-ko">
+      <h2 class="faq-title">자주 묻는 질문</h2>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>PHP-FPM pm.max_children은 어떻게 계산하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">서버 RAM에서 시스템, MySQL, Redis, Nginx 몫을 빼고, 10~20%를 비워 두고, PHP 워커 하나의 메모리로 나눈 뒤 내림해요. 예: 4 GB, 다른 프로그램 1,536 MB, 10% 비움, 워커 60 MB면 (4,096 − 1,536) × 0.9 ÷ 60 = 38.4라서 38이에요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>RAM 2GB·4GB 서버에는 pm.max_children을 얼마로 하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">RAM만큼 워커 크기도 중요해요. 워커가 60 MB이고 10%를 비우면, 다른 프로그램이 896 MB 쓰는 2 GB 서버는 17, 1,536 MB 쓰는 4 GB 서버는 38이에요. 워커가 120 MB면 8과 19예요. 그래서 워커부터 재야 해요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>PHP-FPM 프로세스 평균 크기는 어떻게 측정하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">사이트가 바쁠 때 “워커 하나의 크기부터 재기”의 명령을 실행하세요. 워커마다 PSS를 읽어서 평균과 가장 큰 값을 보여 줘요. 작은 메인 프로세스는 평균을 낮추기 때문에 빼요. 가장 큰 값을 쓰세요. 그래야 모든 워커가 큰 페이지를 처리할 때도 버텨요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>pm은 static, dynamic, ondemand 중 무엇을 써야 하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">대부분은 dynamic이 맞아요. 워커 몇 개를 미리 띄워 두고 필요하면 더 띄워요. static은 모두 늘 띄워 두어서 PHP만 돌리는 바쁜 서버에 맞아요. ondemand는 요청이 올 때만 띄우고 10초 동안 일이 없으면 끝내서, 조용한 사이트나 풀이 많은 서버에 맞아요. 메모리 천장은 셋이 같아서 max_children은 바뀌지 않아요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>pm.max_children이 너무 크거나 작으면 어떻게 되나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">너무 크면 손님이 몰릴 때 워커가 있는 RAM보다 많이 써서 서버가 스왑을 쓰며 아주 느려지고, 리눅스가 메모리를 비우려고 MySQL을 끌 수도 있어요. 너무 작으면 요청이 줄을 서서 페이지가 느려지거나 502·504 오류가 나고, 로그에 “server reached pm.max_children setting”이 나와요. dynamic에서는 모든 워커가 바빠지기 조금 전에 이 줄이 나올 수도 있어요.</div>
+      </div>
     </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>How do I measure the average PHP-FPM process size?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Run the ps and awk one-liner shown next to the worker-size field while the site is under normal traffic. It averages the resident memory (RSS) of all php-fpm processes. On Debian and Ubuntu the process is versioned, so replace php-fpm with php-fpm8.3 (or your version). Measure after workers have served requests for a while, because a fresh worker is smaller than a warm one.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>Should I use pm static, dynamic or ondemand?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">static keeps all max_children workers alive: lowest latency, highest steady memory use, best for a dedicated busy server. dynamic keeps between min and max spare idle workers and is the safe default for most VPS. ondemand starts workers only when requests arrive and kills them after pm.process_idle_timeout (10s by default), which suits low-traffic sites or servers with many pools.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>What happens if pm.max_children is too high or too low?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Too high: under a traffic spike every worker grows to full size, RAM runs out, the server swaps and the Linux OOM killer may kill MySQL. Too low: the PHP-FPM log shows "server reached pm.max_children setting" and requests queue up, which appears as slow pages or 502/504 errors. Start from the calculated value and adjust while watching memory and that log line.</div>
-    </div>
-  </div>
-  <div class="lang-ko">
-    <h2 class="faq-title">자주 묻는 질문</h2>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>PHP-FPM pm.max_children은 어떻게 계산하나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">총 RAM에서 다른 서비스(OS, MySQL·MariaDB, Redis, Nginx)가 쓰는 메모리를 빼고, 10–20% 안전 버퍼를 남긴 뒤 PHP-FPM 워커 1개의 평균 메모리로 나누고 내림합니다. 예: 4GB, MySQL 1GB, OS 512MB → floor((4096 − 1536) × 0.9 ÷ 60) = 38개.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>RAM 2GB·4GB 서버에는 pm.max_children을 얼마로 하나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">RAM만이 아니라 워커 크기에 따라 달라집니다. 2GB VPS에 MySQL 512MB, OS 384MB, 워커 60MB면 floor((2048 − 896) × 0.9 ÷ 60) = 17입니다. 4GB VPS에 MySQL 1GB, OS 512MB면 38입니다. 워커 크기는 앱과 플러그인에 따라 크게 달라지므로 위의 ps 명령으로 직접 측정하세요. 워커가 클수록 두 값 모두 낮아집니다.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>PHP-FPM 프로세스 평균 크기는 어떻게 측정하나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">워커 크기 입력란 옆의 ps + awk 한 줄 명령을 평소 트래픽이 있을 때 실행하세요. 모든 php-fpm 프로세스의 상주 메모리(RSS) 평균을 MB로 보여줍니다. Debian·Ubuntu는 프로세스 이름에 버전이 붙으므로 php-fpm 대신 php-fpm8.3(사용 버전)으로 바꾸세요. 새로 뜬 워커는 작게 나오므로 요청을 어느 정도 처리한 뒤 측정합니다.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>pm static, dynamic, ondemand 중 무엇을 써야 하나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">static은 max_children 개 워커를 항상 띄워 두어 지연이 가장 적지만 메모리를 계속 차지하므로 트래픽이 많은 전용 서버에 맞습니다. dynamic은 min~max spare 사이의 유휴 워커를 유지하며 대부분의 VPS에 무난한 기본값입니다. ondemand는 요청이 올 때만 워커를 만들고 pm.process_idle_timeout(기본 10초) 뒤 종료하므로 트래픽이 적거나 풀이 많은 서버에 적합합니다.</div>
-    </div>
-    <div class="faq-item">
-      <button class="faq-q" onclick="toggleFaq(this)"><span>pm.max_children이 너무 크거나 작으면 어떻게 되나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">너무 크면: 트래픽이 몰릴 때 모든 워커가 최대 크기로 커져 RAM이 부족해지고, 스왑이 발생하며 리눅스 OOM killer가 MySQL을 종료시킬 수 있습니다. 너무 작으면: PHP-FPM 로그에 "server reached pm.max_children setting"이 찍히고 요청이 대기열에 쌓여 페이지가 느려지거나 502/504 오류가 납니다. 계산값에서 시작해 메모리와 로그를 보며 조정하세요.</div>
-    </div>
-  </div>
   </section>
 
   <!-- Related tools -->
@@ -501,340 +456,363 @@
     </div>
   </footer>
 
-
 <script>
 window.SF_PAGE_I18N = {
   en: {
-        cat_vps_server: 'VPS & Server',
-        more_tools: 'More server tools',
-        all_in_cat: 'All VPS & Server tools',
-        prev_tool: 'Previous tool',
-        next_tool: 'Next tool',
-        badge_free: 'Free',
-        badge_signup: 'No sign-up',
-        badge_browser: 'Runs in your browser',
-    lbl_input: 'Server memory',
-    lbl_ram: 'Total RAM (GB)',
-    lbl_reserved: 'Reserved for other services (MB)',
-    lbl_os: 'OS & system',
-    lbl_db: 'MySQL / MariaDB',
-    lbl_redis: 'Redis / Memcached',
-    lbl_other: 'Other (Nginx, cron…)',
-    lbl_buffer: 'Safety buffer (%)',
-    hint_buffer: 'Headroom for traffic spikes and memory growth. 10–20% is typical; max 90% (higher values are reset to 90).',
-    lbl_proc: 'Average PHP-FPM worker size (MB)',
-    hint_proc: 'Measure it on your server (average RSS of all php-fpm processes):',
-    hint_proc2: 'Debian/Ubuntu: use -C php-fpm8.3 (your PHP version). Run it under real traffic.',
-    btn_copy: 'Copy',
-    lbl_result: 'Recommended pool size',
-    row_total: 'Total RAM',
-    row_reserved: 'Reserved (OS + DB + Redis + other)',
-    row_php: 'Usable for PHP-FPM (after buffer)',
-    row_peak: 'Peak PHP memory at max_children',
-    lbl_formula: 'Formula',
-    lbl_mode: 'Process manager mode & www.conf',
-    lbl_config: 'Pool config (www.conf)',
-    lbl_reverse: 'Reverse: RAM needed for a target max_children',
-    lbl_target: 'Target pm.max_children',
-    hint_target: 'Uses the same reservations, buffer and worker size as above.',
-        x_pm_mode: "pm mode"
-      },
+    x_eg: "Examples",
+    x_pm: "pm mode",
+    eg_s4: "4 GB + MySQL",
+    eg_s2: "2 GB WordPress",
+    eg_s8: "8 GB, PHP only",
+    eg_s16: "16 GB + big MySQL",
+    f_ram: "Server RAM (GB)",
+    f_w: "One worker (MB)",
+    g_other: "RAM other programs need (MB)",
+    f_os: "System",
+    f_oth: "Nginx and others",
+    f_buf: "Keep free (%)",
+    h_buf: "Room for busy moments. 10 to 20% is our starting point.",
+    b_conf: "Copy config",
+    b_copy: "Copy",
+    f_busy: "Busy requests",
+    where: "Where these lines go, and how to undo them",
+    t_measure: "Measure one worker first",
+    h_measure: "This number decides the answer. Run it while the site is busy, and type the largest size into “One worker (MB)”.",
+    s_pss: "Memory of one worker (PSS)",
+    h_pss: "Counts only the workers, not the small main process. PSS splits shared memory such as OPcache fairly. The RSS in ps and top counts it again for every worker and comes out too high.",
+    t_apply: "Put it on the server",
+    h_apply: "For Debian, Ubuntu, RHEL, AlmaLinux and Rocky Linux with systemd, and the pool called www. If you paste the lines yourself, change the ones that are already in www.conf.",
+    s_write: "1. Write and test",
+    h_write: "Adds one new file that is read after www.conf. If it is already there, it is backed up. If the test fails, everything goes back. PHP keeps running as it was.",
+    s_reload: "2. Switch it on",
+    h_reload: "A reload is enough. It tests once more first.",
+    s_undo: "To undo",
+    h_undo: "Puts the last backup back, or removes the new file if there was none, then tests and reloads.",
+    t_rev: "How much RAM for more workers?",
+    f_target: "pm.max_children you want",
+    sub: "({ram} − {res}) MB × {b}% ÷ {w} MB = {q}, rounded down",
+    none: "None fit",
+    fix: "Fix the field with the red message.",
+    no_conf: "No config while nothing fits.",
+    s_over: "The other programs need {used}, and the server has {ram}.",
+    s_small: "{left} is left for PHP, less than one worker of {w} MB.",
+    p_ram: "RAM {ram}, {used} in use",
+    p_aria: "{n} workers fit. With {b} busy requests {a} workers run and {used} of {ram} is used.",
+    k_os: "System",
+    k_busy: "busy",
+    k_idle: "waiting for work",
+    k_off: "not started",
+    k_one: "one square = {n} workers",
+    w_dyn: "{b} busy requests: {a} workers run, {i} of them wait for the next visitor. {used} in use.",
+    w_stat: "{b} busy requests: all {a} workers run all the time, {i} of them wait. {used} in use.",
+    w_ond: "{b} busy requests: only {a} workers run. {used} in use.",
+    w_full: "{b} requests at once: {n} are served, {q} wait in line.",
+    n_log: "From {x} busy requests on, the log can already say “server reached pm.max_children”, because PHP-FPM wants {m} waiting workers and cannot start more.",
+    n_ond: "The first visitor after a quiet time waits a little, because a worker has to start.",
+    n_stat: "Memory stays taken day and night. Good for a server that only runs PHP.",
+    n_pools: "Several pools? The numbers of all pools together must stay at or below {n}.",
+    n_few: "Fewer than 5 workers: one slow page can hold up everyone. More RAM or smaller workers help.",
+    n_buf: "Nothing is kept free. One large page can push the server into swap.",
+    c_head: "{ram} GB RAM, {w} MB per worker",
+    c_idle: "Worker stops after this long without work",
+    e_empty: "Type a number.",
+    e_num: "Numbers only, for example 64 or 1.5.",
+    e_comma: "Leave out the commas.",
+    e_dec: "At most 3 digits after the point.",
+    e_min: "Type {n} or more.",
+    e_max: "Type {n} or less.",
+    e_int: "Type a whole number.",
+    r_how: "{used} for other programs + {n} workers × {w} MB, with {b}% kept free.",
+    r_more: "You have {ram} GB, so this needs a larger server.",
+    r_ok: "Your {ram} GB is enough.",
+    r_big: "That is above {n} GB, the largest plan we list. Think about two servers.",
+    cta_t: "{g} GB fits on a {n} GB server.",
+    cta_b: "See {n} GB servers at Vultr",
+    cat_vps_server: "VPS & Server",
+    more_tools: "More server tools",
+    all_in_cat: "All VPS & Server tools",
+    prev_tool: "Previous tool",
+    next_tool: "Next tool",
+    badge_free: "Free",
+    badge_signup: "No sign-up",
+    badge_browser: "Runs in your browser"
+  },
   ko: {
-        cat_vps_server: 'VPS & 서버',
-        more_tools: '서버 툴 더 보기',
-        all_in_cat: 'VPS & 서버 전체',
-        prev_tool: '이전 툴',
-        next_tool: '다음 툴',
-        badge_free: '무료',
-        badge_signup: '가입 없음',
-        badge_browser: '브라우저에서 실행',
-    lbl_input: '서버 메모리',
-    lbl_ram: '총 RAM (GB)',
-    lbl_reserved: '다른 서비스용 예약 메모리 (MB)',
-    lbl_os: 'OS·시스템',
-    lbl_db: 'MySQL / MariaDB',
-    lbl_redis: 'Redis / Memcached',
-    lbl_other: '기타 (Nginx, cron…)',
-    lbl_buffer: '안전 버퍼 (%)',
-    hint_buffer: '트래픽 급증·메모리 증가 대비 여유분. 보통 10–20%, 최대 90% (초과 값은 90으로 맞춰짐).',
-    lbl_proc: 'PHP-FPM 워커 평균 크기 (MB)',
-    hint_proc: '서버에서 직접 측정하세요 (모든 php-fpm 프로세스 RSS 평균):',
-    hint_proc2: 'Debian/Ubuntu는 -C php-fpm8.3 (사용 중인 PHP 버전)으로 바꾸세요. 실제 트래픽이 있을 때 실행하세요.',
-    btn_copy: '복사',
-    lbl_result: '권장 풀 크기',
-    row_total: '총 RAM',
-    row_reserved: '예약 (OS + DB + Redis + 기타)',
-    row_php: 'PHP-FPM 사용 가능 (버퍼 제외)',
-    row_peak: 'max_children 도달 시 PHP 최대 메모리',
-    lbl_formula: '계산식',
-    lbl_mode: '프로세스 매니저 모드 & www.conf',
-    lbl_config: '풀 설정 (www.conf)',
-    lbl_reverse: '역계산: 목표 max_children에 필요한 RAM',
-    lbl_target: '목표 pm.max_children',
-    hint_target: '위와 같은 예약 메모리·버퍼·워커 크기를 사용합니다.',
-        x_pm_mode: "pm 모드"
-      }
+    x_eg: "예시",
+    x_pm: "pm 방식",
+    eg_s4: "4 GB + MySQL",
+    eg_s2: "2 GB 워드프레스",
+    eg_s8: "8 GB, PHP만",
+    eg_s16: "16 GB + 큰 MySQL",
+    f_ram: "서버 RAM (GB)",
+    f_w: "워커 하나 (MB)",
+    g_other: "다른 프로그램이 쓰는 RAM (MB)",
+    f_os: "시스템",
+    f_oth: "Nginx 등 나머지",
+    f_buf: "비워 둘 몫 (%)",
+    h_buf: "바쁜 순간을 위한 여유예요. 10~20%는 저희가 정한 시작 값이에요.",
+    b_conf: "설정 복사",
+    b_copy: "복사",
+    f_busy: "바쁜 요청 수",
+    where: "어디에 넣고 어떻게 되돌리나요",
+    t_measure: "워커 하나의 크기부터 재기",
+    h_measure: "이 숫자가 답을 정해요. 사이트가 바쁠 때 실행하고, 가장 큰 값을 “워커 하나 (MB)”에 적으세요.",
+    s_pss: "워커 하나의 메모리(PSS)",
+    h_pss: "작은 메인 프로세스는 빼고 워커만 재요. PSS는 OPcache 같은 공유 메모리를 공평하게 나눠 세요. ps와 top의 RSS는 워커마다 다시 세어서 너무 크게 나와요.",
+    t_apply: "서버에 넣기",
+    h_apply: "systemd를 쓰는 Debian, Ubuntu, RHEL, AlmaLinux, Rocky Linux와 이름이 www인 풀에 맞아요. 직접 붙여 넣는다면 www.conf에 이미 있는 줄을 고치세요.",
+    s_write: "1. 쓰고 검사하기",
+    h_write: "www.conf 다음에 읽히는 새 파일 하나를 더해요. 이미 있으면 백업해요. 검사에서 틀리면 모두 되돌려요. PHP는 원래대로 계속 돌아요.",
+    s_reload: "2. 켜기",
+    h_reload: "reload면 충분해요. 먼저 한 번 더 검사해요.",
+    s_undo: "되돌리기",
+    h_undo: "마지막 백업을 되돌리고, 백업이 없으면 새 파일을 지운 뒤 검사하고 reload해요.",
+    t_rev: "워커를 늘리려면 RAM이 얼마나 필요할까요?",
+    f_target: "원하는 pm.max_children",
+    sub: "({ram} − {res}) MB × {b}% ÷ {w} MB = {q}, 내림",
+    none: "하나도 안 들어가요",
+    fix: "빨간 글씨가 나온 칸을 고쳐 주세요.",
+    no_conf: "들어가는 워커가 없어서 설정을 만들지 않았어요.",
+    s_over: "다른 프로그램이 {used} 필요한데 서버에는 {ram}뿐이에요.",
+    s_small: "PHP에 남는 것은 {left}라서 {w} MB 워커 하나보다 적어요.",
+    p_ram: "RAM {ram} 중 {used} 사용",
+    p_aria: "워커 {n}개가 들어가요. 바쁜 요청이 {b}개일 때 워커 {a}개가 돌고 {ram} 중 {used} 쓰고 있어요.",
+    k_os: "시스템",
+    k_busy: "일하는 중",
+    k_idle: "일을 기다림",
+    k_off: "아직 안 뜸",
+    k_one: "네모 하나 = 워커 {n}개",
+    w_dyn: "바쁜 요청 {b}개: 워커 {a}개가 돌고, 그중 {i}개는 다음 손님을 기다려요. RAM은 {used} 쓰고 있어요.",
+    w_stat: "바쁜 요청 {b}개: 워커 {a}개가 늘 떠 있고, 그중 {i}개는 기다려요. RAM은 {used} 쓰고 있어요.",
+    w_ond: "바쁜 요청 {b}개: 워커 {a}개만 돌아요. RAM은 {used} 쓰고 있어요.",
+    w_full: "한꺼번에 {b}개: {n}개는 처리하고 {q}개는 줄을 서요.",
+    n_log: "바쁜 요청이 {x}개가 되면 로그에 벌써 “server reached pm.max_children”이 나올 수 있어요. PHP-FPM은 기다리는 워커 {m}개를 두고 싶은데 더 띄울 수 없어서예요.",
+    n_ond: "조용하던 뒤의 첫 손님은 워커가 뜨는 동안 조금 기다려요.",
+    n_stat: "메모리를 밤낮으로 계속 차지해요. PHP만 돌리는 서버에 맞아요.",
+    n_pools: "풀이 여러 개인가요? 모든 풀의 숫자를 더해서 {n} 이하여야 해요.",
+    n_few: "워커가 5개보다 적으면 느린 페이지 하나가 모두를 기다리게 해요. RAM을 늘리거나 워커를 줄여 보세요.",
+    n_buf: "비워 둔 몫이 없어요. 큰 페이지 하나로 서버가 스왑을 쓰게 될 수 있어요.",
+    c_head: "RAM {ram} GB, 워커 하나 {w} MB",
+    c_idle: "이만큼 일이 없으면 워커를 끝내요",
+    e_empty: "숫자를 적어 주세요.",
+    e_num: "숫자만 적어 주세요. 예: 64, 1.5",
+    e_comma: "쉼표는 빼 주세요.",
+    e_dec: "소수점 아래는 3자리까지예요.",
+    e_min: "{n} 이상으로 적어 주세요.",
+    e_max: "{n} 이하로 적어 주세요.",
+    e_int: "정수로 적어 주세요.",
+    r_how: "다른 프로그램 {used} + 워커 {n}개 × {w} MB, {b}% 비워 두기.",
+    r_more: "지금은 {ram} GB라서 더 큰 서버가 필요해요.",
+    r_ok: "지금 {ram} GB로 충분해요.",
+    r_big: "저희 목록에서 가장 큰 {n} GB보다 커요. 서버 두 대로 나누는 것도 생각해 보세요.",
+    cta_t: "{g} GB는 {n} GB 서버에 들어가요.",
+    cta_b: "Vultr에서 {n} GB 서버 보기",
+    cat_vps_server: "VPS & 서버",
+    more_tools: "서버 툴 더 보기",
+    all_in_cat: "VPS & 서버 전체",
+    prev_tool: "이전 툴",
+    next_tool: "다음 툴",
+    badge_free: "무료",
+    badge_signup: "가입 없음",
+    badge_browser: "브라우저에서 실행"
+  }
 };
 </script>
 <script src="/shared/i18n.js?v=20261223b"></script>
-
+<script src="/shared/tool-ui.js?v=20261223a"></script>
 <script>
-var VULTR_REF = 'https://www.vultr.com/?ref=9907834-9J';
-var PHP_DOCS = 'https://www.php.net/manual/en/install.fpm.configuration.php';
-// RAM sizes (GB) of Vultr Cloud Compute ("vc2") plans, from the public plans API
-// https://api.vultr.com/v2/plans (type "vc2": 512 MB … 96 GB), checked 2026-10-03. No prices on purpose.
-// Above the largest size we do not suggest an instance at all.
+// RAM sizes (GB) of Vultr Cloud Compute ("vc2") plans (public plans API, checked 2026-10-03).
+// No prices on purpose. Above the largest size we suggest nothing.
 var PLAN_SIZES_GB = [0.5, 1, 2, 4, 8, 16, 32, 64, 96];
-var mode = 'dynamic';
-
-// Dynamic (JS-rendered) strings. Re-rendered on sfLangChanged.
-var DYN = {
-  en: {
-    ok: 'Fits in RAM with your buffer',
-    tight: 'Very few workers — consider more RAM or smaller workers',
-    none: 'Not enough RAM left for PHP-FPM',
-    note: function (n, size) { return 'At most ' + n + ' PHP workers of ~' + size + ' MB can run at once without touching swap.'; },
-    noteNone: 'Reservations plus buffer use all RAM. Lower the reservations, shrink workers or add RAM.',
-    spare: function (n, s, mx) { return 'start = min_spare = 25% → ' + s + ' · max_spare = 75% → ' + mx; },
-    basis: 'Basis: <a href="' + PHP_DOCS + '" target="_blank" rel="noopener">php.net FPM pool directives</a>. The formula and 25% / 75% spare-server split are rules of thumb, verify under load.',
-    adv_static: 'static: all max_children workers stay in memory. Lowest latency and predictable RAM, best for a dedicated, busy server. Only pm.max_children is used.',
-    adv_dynamic: 'dynamic: keeps between min and max spare idle workers and forks more up to max_children. The safe default for most VPS.',
-    adv_ondemand: 'ondemand: no workers at idle; they start per request and exit after pm.process_idle_timeout. Saves RAM on low-traffic sites or servers with many pools.',
-    confHead: function (ram, size) { return '; Generated by tools.stackfreeks.com — ' + ram + ' GB RAM, ~' + size + ' MB per worker'; },
-    confPath: '; File: /etc/php/<version>/fpm/pool.d/www.conf (path varies by distro)',
-    confNone: '; Not enough free RAM for any PHP-FPM worker.\n; Reduce reservations or worker size, or add RAM.',
-    confIdle: '; default 10s — idle workers exit after this',
-    reload: 'Apply: sudo systemctl reload php8.3-fpm (match your version), then watch free -m.',
-    revNeed: function (gb) { return 'Minimum total RAM'; },
-    revDetail: function (t, mb) { return t + ' workers × worker size ÷ (1 − buffer) + reservations = ' + mb + ' MB'; },
-    revFits: function (cur, max) { return 'Your current ' + cur + ' GB is enough (it fits up to ' + max + ' children).'; },
-    revShort: function (cur) { return 'More than your current ' + cur + ' GB.'; },
-    ctaText: function (need, plan) { return 'You need ≥ ' + need + ' GB — deploy ' + (plan === 8 ? 'an ' : 'a ') + plan + ' GB Vultr instance.'; },
-    ctaBtn: function (plan) { return 'Deploy ' + plan + ' GB on Vultr →'; },
-    copied: '✓ Copied',
-    revInvalid: 'Enter a target of 1 or more.',
-    needProc: 'Enter your average worker size (MB)',
-    noteProc: 'Enter your average PHP-FPM worker size (MB) to calculate. Measure it with the ps command under the field.',
-    confProc: '; Enter your average worker size (MB) to generate the pool config.',
-    formulaProc: '= waiting for worker size (MB)',
-    revTooBig: function (max) { return 'That is more than the largest single Vultr Cloud Compute instance (' + max + ' GB). Reduce worker size, lower the target or split pools across servers.'; }
-  },
-  ko: {
-    ok: '버퍼를 포함해 RAM 안에 들어갑니다',
-    tight: '워커 수가 매우 적음 — RAM 증설 또는 워커 크기 축소 권장',
-    none: 'PHP-FPM에 남는 RAM이 없습니다',
-    note: function (n, size) { return '약 ' + size + 'MB 워커를 스왑 없이 최대 ' + n + '개까지 동시에 실행할 수 있습니다.'; },
-    noteNone: '예약 메모리와 버퍼가 RAM 전체를 차지합니다. 예약을 줄이거나 워커를 줄이거나 RAM을 늘리세요.',
-    spare: function (n, s, mx) { return 'start = min_spare = 25% → ' + s + ' · max_spare = 75% → ' + mx; },
-    basis: '근거: <a href="' + PHP_DOCS + '" target="_blank" rel="noopener">php.net FPM 풀 지시어 문서</a>. 계산식과 25% / 75% spare 비율은 경험칙이므로 부하 상태에서 검증하세요 (rules of thumb, verify under load).',
-    adv_static: 'static: max_children 개 워커가 항상 메모리에 상주합니다. 지연이 가장 적고 RAM 사용량이 예측 가능해 트래픽이 많은 전용 서버에 적합합니다. pm.max_children만 사용합니다.',
-    adv_dynamic: 'dynamic: min~max spare 사이의 유휴 워커를 유지하고 필요하면 max_children까지 늘립니다. 대부분의 VPS에 무난한 기본값입니다.',
-    adv_ondemand: 'ondemand: 유휴 시 워커가 0개이며 요청마다 생성되고 pm.process_idle_timeout 후 종료됩니다. 트래픽이 적거나 풀이 많은 서버에서 RAM을 아낍니다.',
-    confHead: function (ram, size) { return '; tools.stackfreeks.com 생성 — RAM ' + ram + 'GB, 워커당 약 ' + size + 'MB'; },
-    confPath: '; 파일: /etc/php/<버전>/fpm/pool.d/www.conf (배포판마다 경로 다름)',
-    confNone: '; PHP-FPM 워커를 띄울 여유 RAM이 없습니다.\n; 예약 메모리나 워커 크기를 줄이거나 RAM을 늘리세요.',
-    confIdle: '; 기본값 10s — 유휴 워커가 이 시간 후 종료',
-    reload: '적용: sudo systemctl reload php8.3-fpm (버전에 맞게) 후 free -m으로 확인하세요.',
-    revNeed: function () { return '필요한 최소 총 RAM'; },
-    revDetail: function (t, mb) { return '워커 ' + t + '개 × 워커 크기 ÷ (1 − 버퍼) + 예약 메모리 = ' + mb + ' MB'; },
-    revFits: function (cur, max) { return '현재 ' + cur + 'GB로 충분합니다 (최대 ' + max + '개까지 가능).'; },
-    revShort: function (cur) { return '현재 ' + cur + 'GB보다 더 필요합니다.'; },
-    ctaText: function (need, plan) { return '최소 ' + need + 'GB 이상 필요 — ' + plan + 'GB Vultr 인스턴스를 배포하세요.'; },
-    ctaBtn: function (plan) { return 'Vultr ' + plan + 'GB 배포 →'; },
-    copied: '✓ 복사됨',
-    revInvalid: '1 이상의 목표값을 입력하세요.',
-    needProc: '워커 평균 크기(MB)를 입력하세요',
-    noteProc: '계산하려면 PHP-FPM 워커 평균 크기(MB)를 입력하세요. 입력란 아래 ps 명령으로 측정할 수 있습니다.',
-    confProc: '; 풀 설정을 만들려면 워커 평균 크기(MB)를 입력하세요.',
-    formulaProc: '= 워커 크기(MB) 입력 대기 중',
-    revTooBig: function (max) { return 'Vultr Cloud Compute 단일 인스턴스 최대 크기(' + max + 'GB)보다 큽니다. 워커 크기나 목표값을 줄이거나 풀을 여러 서버로 나누세요.'; }
-  }
+// [min, max, whole number]
+var FIELDS = { ramGb: [0.25, 4096], workerMb: [1, 65536], resOs: [0, 4194304], resDb: [0, 4194304], resRedis: [0, 4194304], resOther: [0, 4194304], bufferPct: [0, 90], targetChildren: [1, 1000000, 1] };
+var EG = {
+  s4: [4, 60, 512, 1024, 0, 0, 10, 50], s2: [2, 70, 384, 512, 0, 64, 15, 25],
+  s8: [8, 90, 512, 0, 0, 256, 10, 120], s16: [16, 64, 512, 4352, 0, 0, 30, 200]
 };
+var pm = 'dynamic', conf = '', load = 0.5, cur = null;
+var $ = function (id) { return document.getElementById(id); };
+function T(key, o) { return sfT(key).replace(/\{(\w+)\}/g, function (m, k) { return o && k in o ? o[k] : m; }); }
+function fmt(n, d) { return n.toLocaleString('en-US', { maximumFractionDigits: d === undefined ? 0 : d }); }
+function gb(mb) { return mb >= 1024 ? fmt(mb / 1024, 1) + ' GB' : fmt(mb) + ' MB'; }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+// Thousandths as a whole number: "1.5" -> 1500n. Everything below stays exact.
+function milli(n) { return BigInt(Math.round(n * 1000)); }
 
-function L() { return (window.sfLang && window.sfLang.current === 'ko') ? DYN.ko : DYN.en; }
-function num(id, fallback) {
-  var v = parseFloat(document.getElementById(id).value);
-  return isFinite(v) && v >= 0 ? v : fallback;
-}
-var CHECK_ICO = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg>';
-var CROSS_ICO = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-circle-x"/></svg>';
-function fmt(n) { return (Math.round(n * 10) / 10).toLocaleString('en-US'); }
-function gb(mb) { return fmt(mb / 1024) + ' GB'; }
-function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-
-function readInputs() {
-  var ramGb = num('ramGb', 0);
-  var reserved = num('resOs', 0) + num('resDb', 0) + num('resRedis', 0) + num('resOther', 0);
-  // Buffer is limited to 0–90%. Out-of-range values are written back into the field,
-  // so the input and the printed formula always show the same number.
-  var bufEl = document.getElementById('bufferPct');
-  var bufRaw = parseFloat(bufEl.value);
-  if (isFinite(bufRaw) && (bufRaw > 90 || bufRaw < 0) && document.activeElement !== bufEl) bufEl.value = bufRaw > 90 ? 90 : 0;
-  var buffer = Math.min(num('bufferPct', 0), 90) / 100;
-  var proc = num('procMb', 0);
-  return { ramGb: ramGb, ramMb: ramGb * 1024, reserved: reserved, buffer: buffer, proc: proc };
-}
-
-// Core formula: max_children = floor((RAM − reserved) × (1 − buffer) / worker size)
-function maxChildren(p) {
-  if (p.proc <= 0) return 0;
-  var usable = (p.ramMb - p.reserved) * (1 - p.buffer);
-  return usable > 0 ? Math.floor(usable / p.proc + 1e-9) : 0;
-}
-
-// Spare-server rule of thumb: start = min_spare = 25% of max_children, max_spare = 75%.
-// PHP-FPM requires 1 <= min_spare <= start <= max_spare <= max_children.
-function spare(n) {
-  var minS = Math.max(1, Math.floor(n * 0.25));
-  var maxS = Math.min(n, Math.max(minS, Math.floor(n * 0.75)));
-  return { start: minS, min: minS, max: maxS };
-}
-
-function buildConfig(p, n, s) {
-  var t = L();
-  if (p.proc <= 0) return t.confProc;
-  if (n < 1) return t.confNone;
-  var lines = [t.confHead(fmt(p.ramGb), fmt(p.proc)), t.confPath, '', 'pm = ' + mode, 'pm.max_children = ' + n];
-  if (mode === 'dynamic') {
-    lines.push('pm.start_servers = ' + s.start);
-    lines.push('pm.min_spare_servers = ' + s.min);
-    lines.push('pm.max_spare_servers = ' + s.max);
-  } else if (mode === 'ondemand') {
-    lines.push(t.confIdle);
-    lines.push('pm.process_idle_timeout = 10s');
-  }
-  return lines.join('\n');
-}
-
-function nextPlan(needGb) {
-  for (var i = 0; i < PLAN_SIZES_GB.length; i++) if (PLAN_SIZES_GB[i] >= needGb) return PLAN_SIZES_GB[i];
-  return null; // bigger than any single instance: never invent a size
-}
-
-function renderReverse(p, n) {
-  var t = L();
-  var out = document.getElementById('reverseOut');
-  var cta = document.getElementById('reverseCta');
-  var target = Math.floor(num('targetChildren', 0));
-  if (p.proc <= 0) {
-    out.textContent = t.noteProc;
-    cta.hidden = true;
-    return;
-  }
-  if (target < 1) {
-    out.textContent = t.revInvalid;
-    cta.hidden = true;
-    return;
-  }
-  // Reverse formula: RAM = reserved + target × worker size ÷ (1 − buffer)
-  var needMb = p.reserved + target * p.proc / (1 - p.buffer);
-  var needGb = Math.ceil(needMb / 1024 * 10) / 10; // round up to 0.1 GB
-  var html = '<div class="cmd-label" style="margin-bottom:2px;">' + esc(t.revNeed()) + '</div>' +
-             '<div class="reverse-big">' + fmt(needGb) + ' GB</div>' +
-             '<div class="hint" style="margin-bottom:8px;">' + esc(t.revDetail(target, fmt(needMb))) + '</div>';
-  var short = needMb > p.ramMb;
-  html += '<div class="badge ' + (short ? 'badge-danger' : 'badge-success') + '" style="margin-bottom:0;">' +
-          (short ? CROSS_ICO : CHECK_ICO) +
-          esc(short ? t.revShort(fmt(p.ramGb)) : t.revFits(fmt(p.ramGb), n)) + '</div>';
-  var plan = short ? nextPlan(needGb) : null;
-  if (short && plan === null) {
-    html += '<p class="hint" style="margin-top:8px;">' + esc(t.revTooBig(PLAN_SIZES_GB[PLAN_SIZES_GB.length - 1])) + '</p>';
-  }
-  out.innerHTML = html;
-  if (short && plan !== null) {
-    document.getElementById('reverseCtaText').textContent = t.ctaText(fmt(needGb), plan);
-    var btn = document.getElementById('reverseCtaBtn');
-    btn.textContent = t.ctaBtn(plan);
-    btn.href = VULTR_REF;
-    cta.hidden = false;
-  } else {
-    cta.hidden = true;
-  }
-}
-
-function calculate() {
-  var t = L();
-  var p = readInputs();
-  var n = maxChildren(p);
-  var s = spare(n);
-  var ok = n >= 1;
-
-  document.getElementById('resMax').textContent = n;
-  document.getElementById('resStart').textContent = ok ? s.start : '—';
-  document.getElementById('resMin').textContent = ok ? s.min : '—';
-  document.getElementById('resMaxSpare').textContent = ok ? s.max : '—';
-
-  var badge = document.getElementById('resBadge');
-  var noProc = p.proc <= 0;
-  var setBadge = function (cls, icon, text) {
-    badge.className = 'badge ' + cls;
-    badge.innerHTML = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-' + icon + '"/></svg>';
-    badge.appendChild(document.createTextNode(text));
-  };
-  if (noProc) setBadge('badge-warn', 'triangle-alert', t.needProc);
-  else if (!ok) setBadge('badge-danger', 'circle-x', t.none);
-  else if (n < 5) setBadge('badge-warn', 'triangle-alert', t.tight);
-  else setBadge('badge-success', 'check', t.ok);
-  document.getElementById('resNote').textContent = noProc ? t.noteProc : (ok ? t.note(n, fmt(p.proc)) : t.noteNone);
-
-  var usable = Math.max(0, (p.ramMb - p.reserved) * (1 - p.buffer));
-  document.getElementById('rowTotal').textContent = fmt(p.ramMb) + ' MB';
-  document.getElementById('rowReserved').textContent = fmt(p.reserved) + ' MB';
-  document.getElementById('rowPhp').textContent = fmt(usable) + ' MB';
-  document.getElementById('rowPeak').textContent = fmt(n * p.proc) + ' MB';
-
-  var raw = p.proc > 0 ? (p.ramMb - p.reserved) * (1 - p.buffer) / p.proc : 0;
-  document.getElementById('formulaLive').textContent = noProc ? t.formulaProc :
-    '= floor((' + fmt(p.ramMb) + ' − ' + fmt(p.reserved) + ') × ' + (1 - p.buffer).toFixed(2) +
-    ' ÷ ' + fmt(p.proc) + ') = floor(' + (Math.round(raw * 100) / 100) + ') = ' + n;
-  document.getElementById('formulaSpare').textContent = ok ? t.spare(n, s.start, s.max) : '';
-  document.getElementById('basisNote').innerHTML = t.basis;
-
-  document.getElementById('modeAdvice').textContent = t['adv_' + mode];
-  document.getElementById('confBlock').textContent = buildConfig(p, n, s);
-  document.getElementById('reloadHint').textContent = t.reload;
-
-  renderReverse(p, n);
-}
-
-function setMode(m) {
-  mode = m;
-  document.querySelectorAll('.seg-btn').forEach(function (b) {
-    var on = b.getAttribute('data-mode') === m;
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-checked', on ? 'true' : 'false');
+function read() {
+  var v = {}, ok = true;
+  Object.keys(FIELDS).forEach(function (id) {
+    var f = FIELDS[id], el = $(id), s = el.value.trim(), msg = '', n = Number(s);
+    if (s === '') msg = T('e_empty');
+    else if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) msg = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) ? T('e_comma') : T('e_num');
+    else if (n < f[0]) msg = T('e_min', { n: fmt(f[0], 2) });
+    else if (n > f[1]) msg = T('e_max', { n: fmt(f[1]) });
+    else if (f[2] && n % 1) msg = T('e_int');
+    else if (/\.\d{4,}$/.test(s)) msg = T('e_dec');
+    $('e-' + id).textContent = msg;
+    el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    v[id] = msg ? NaN : n;
+    if (msg && id !== 'targetChildren') ok = false; // the target only feeds the last card
   });
-  calculate();
+  if (!ok) return null;
+  v.ram = v.ramGb * 1024;
+  v.used = v.resOs + v.resDb + v.resRedis + v.resOther;
+  return v;
+}
+// max_children = floor((RAM - other programs) * (100 - keep free) / 100 / one worker), in thousandths of a MB
+function compute(v) {
+  var left = milli(v.ramGb) * 1024n - milli(v.resOs) - milli(v.resDb) - milli(v.resRedis) - milli(v.resOther);
+  if (left <= 0n) return { n: 0, q: '0', left: Number(left) / 1000 };
+  var top = left * (100000n - milli(v.bufferPct)), bot = 100000n * milli(v.workerMb), h = top * 100n / bot;
+  return { n: Number(top / bot), q: fmt(Number(h) / 100, 2) + (h * bot === top * 100n ? '' : '…'), left: Number(left) / 1000 };
+}
+// PHP-FPM refuses to start unless 0 < min <= start <= max <= max_children
+function spare(n) {
+  var min = Math.max(1, Math.floor(n / 4));
+  return { min: min, start: min, max: Math.max(min, Math.floor(n * 3 / 4)) };
+}
+// Workers running when `busy` requests are being served and the load is going up
+function alive(n, busy) {
+  var s = spare(n), b = Math.min(n, busy);
+  return pm === 'static' ? n : pm === 'ondemand' ? b : Math.min(n, Math.max(s.start, b + s.min));
 }
 
-function copyText(id, btn) {
-  var text = document.getElementById(id).textContent;
-  var done = function () {
-    btn.textContent = L().copied;
-    setTimeout(function () { btn.textContent = (window.sfLang && sfLang.current === 'ko') ? '복사' : 'Copy'; }, 1500);
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
-  } else { fallbackCopy(text); done(); }
-}
-function fallbackCopy(text) {
-  var ta = document.createElement('textarea');
-  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-  document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); } catch (e) {}
-  document.body.removeChild(ta);
+function buildConf(v, n) {
+  var s = spare(n), L = ['; ' + T('c_head', { ram: fmt(v.ramGb, 3), w: fmt(v.workerMb, 3) }), 'pm = ' + pm, 'pm.max_children = ' + n];
+  if (pm === 'dynamic') L.push('pm.start_servers = ' + s.start, 'pm.min_spare_servers = ' + s.min, 'pm.max_spare_servers = ' + s.max);
+  if (pm === 'ondemand') L.push('; ' + T('c_idle'), 'pm.process_idle_timeout = 10s');
+  return L.join('\n');
 }
 
-function toggleFaq(btn) {
-  btn.closest('.faq-item').classList.toggle('open');
+var FIND = 'V=""   # only if several PHP versions are installed, for example V="8.3"\n' +
+  'if [ -z "$V" ]; then\n' +
+  '  set -- /etc/php/*/fpm/pool.d\n' +
+  '  if [ $# -gt 1 ]; then echo "Several PHP versions: $*. Fill in V= and run it again. Nothing changed."; exit 1; fi\n' +
+  '  if [ -d "$1" ]; then V=$(echo "$1" | cut -d/ -f4); fi\n' +
+  'fi\n' +
+  'if [ -n "$V" ]; then d=/etc/php/$V/fpm/pool.d; bin=php-fpm$V; svc=php$V-fpm\n' +
+  'else d=/etc/php-fpm.d; bin=php-fpm; svc=php-fpm; fi\n' +
+  '[ -d "$d" ] && command -v "$bin" >/dev/null || { echo "PHP-FPM was not found in $d. Nothing changed."; exit 1; }\n' +
+  'f=$d/zz-pm-size.conf\n';
+var OPEN = "sudo bash <<'EOF'\nset -eu\n";
+function buildScript() {
+  return OPEN + FIND +
+    '"$bin" -t || { echo "The config already has an error. Nothing changed."; exit 1; }\n' +
+    'grep -qs "^\\[www\\]" "$d"/*.conf || { echo "There is no pool called www in $d. Nothing changed."; exit 1; }\n' +
+    'b=""; if [ -e "$f" ]; then b="$f.bak-$(date +%Y%m%d-%H%M%S)"; cp -p "$f" "$b"; fi\n' +
+    "cat > \"$f\" <<'CONF'\n[www]\n" + conf + '\nCONF\n' +
+    'if "$bin" -t; then\n' +
+    '  echo "OK: $f written. Backup: ${b:-none, the file is new}. PHP-FPM will use:"\n' +
+    '  "$bin" -tt 2>&1 | grep -E "\\[[^]]+\\]$|pm = |pm\\.(max_children|start_servers|m[a-z]+_spare_servers) = " || true\n' +
+    'else\n' +
+    '  if [ -n "$b" ]; then mv "$b" "$f"; else rm -f "$f"; fi\n' +
+    '  echo "The test failed, so the old state is back."; exit 1\n' +
+    'fi\nEOF';
+}
+var RELOAD = OPEN + FIND + '"$bin" -t && systemctl reload "$svc" && sleep 1 && systemctl is-active "$svc"\nEOF';
+var UNDO = OPEN + FIND +
+  'b=$(ls -1 "$f".bak-* 2>/dev/null | tail -n 1 || true)\n' +
+  'if [ -n "$b" ]; then mv "$b" "$f"; echo "Put back $b"\n' +
+  'elif [ -e "$f" ]; then rm -f "$f"; echo "Removed $f"\n' +
+  'else echo "Nothing to undo."; exit 0; fi\n' +
+  '"$bin" -t && systemctl reload "$svc" && systemctl is-active "$svc"\nEOF';
+// Workers are named "php-fpm: pool www". The main process has another name, is small and would pull the average down.
+var PSS = "sudo bash <<'EOF'\n" +
+  "for p in $(ps -eo pid=,args= | awk '/php-fpm: pool / && !/awk/ { print $1 }'); do\n" +
+  "  awk '/^Pss:/ { print $2 / 1024 }' /proc/$p/smaps_rollup 2>/dev/null\n" +
+  "done | sort -n | awk '{ s += $1; m = $1 } END { if (NR) printf \"%d workers, average %.1f MB, largest %.1f MB\\n\", NR, s / NR, m; else print \"No PHP-FPM worker is running right now\" }'\nEOF";
+
+var PARTS = [['resOs', 'k_os', 'steel'], ['resDb', 'MySQL', 'water'], ['resRedis', 'Redis', 'camp-kraft'], ['resOther', 'f_oth', 'border-2']];
+function dot(col, t) { return '<span><i style="--c:var(--' + col + ')"></i>' + esc(t) + '</span>'; }
+// RAM as one bar, and below it every worker as a square: busy, waiting, not started
+function draw(v, n, busy) {
+  var W = Math.max(260, Math.round($('pic').clientWidth || 340)), run = alive(n, busy), b = Math.min(busy, n), used = v.used + run * v.workerMb, x = 0, o = '';
+  var X = function (mb) { return Math.min(W, mb / v.ram * W); };
+  var box = function (a, w, col) { if (w > 0.3) o += '<rect x="' + a.toFixed(1) + '" y="18" width="' + w.toFixed(1) + '" height="22" fill="var(--' + col + ')"/>'; };
+  o += '<text x="0" y="12">' + esc(T('p_ram', { ram: gb(v.ram), used: gb(used) })) + '</text><rect x="0" y="18" width="' + W + '" height="22" fill="var(--surface-2)"/>';
+  PARTS.forEach(function (p) { box(X(x), X(x + v[p[0]]) - X(x), p[2]); x += v[p[0]]; });
+  box(X(x), X(x + b * v.workerMb) - X(x), 'orange'); box(X(x + b * v.workerMb), X(used) - X(x + b * v.workerMb), 'butter');
+  o += '<rect x="1" y="18" width="' + (W - 2) + '" height="22" fill="none" stroke="var(--line)" stroke-width="2"/>';
+  // largest square that keeps the block under 72 px, then group workers if there are too many
+  var g = 1, s = 26, fits = function () { return Math.ceil(Math.ceil(n / g) / Math.floor(W / s)) * s <= 72; };
+  while (s > 14 && !fits()) s--;
+  for (var k = 0; !fits(); k++) g = [2, 5, 10][k % 3] * Math.pow(10, Math.floor(k / 3));
+  var cols = Math.floor(W / s), m = Math.ceil(n / g), H = 50 + Math.ceil(m / cols) * s;
+  for (var i = 0; i < m; i++) {
+    var c = i * g < b ? 'orange' : i * g < run ? 'butter' : 'surface';
+    o += '<rect x="' + (i % cols * s + 1.5) + '" y="' + (Math.floor(i / cols) * s + 50.5) + '" width="' + (s - 4) + '" height="' + (s - 4) + '" rx="3" fill="var(--' + c + ')" stroke="var(--' + (c === 'surface' ? 'border-2' : 'camp-ink') + ')"/>';
+  }
+  var p = $('pic'); p.setAttribute('viewBox', '0 0 ' + W + ' ' + H); p.setAttribute('height', H); p.innerHTML = o;
+  p.setAttribute('aria-label', T('p_aria', { n: fmt(n), b: fmt(busy), a: fmt(run), used: gb(used), ram: gb(v.ram) }));
+  $('key').innerHTML = dot('orange', T('k_busy')) + (pm === 'ondemand' ? '' : dot('butter', T('k_idle'))) + (pm === 'static' ? '' : dot('surface', T('k_off'))) + (g > 1 ? '<span>' + esc(T('k_one', { n: fmt(g) })) + '</span>' : '') +
+    PARTS.filter(function (q) { return v[q[0]] > 0; }).map(function (q) { return dot(q[2], /_/.test(q[1]) ? T(q[1]) : q[1]); }).join('');
+  $('now').className = busy > n ? 'bad' : '';
+  $('now').textContent = busy > n ? T('w_full', { b: fmt(busy), n: fmt(n), q: fmt(busy - n) }) : T(pm === 'static' ? 'w_stat' : pm === 'ondemand' ? 'w_ond' : 'w_dyn', { b: fmt(busy), a: fmt(run), i: fmt(run - b), used: gb(used) });
 }
 
-['ramGb', 'resOs', 'resDb', 'resRedis', 'resOther', 'bufferPct', 'procMb', 'targetChildren'].forEach(function (id) {
-  document.getElementById(id).addEventListener('input', calculate);
-  document.getElementById(id).addEventListener('blur', calculate);
+function render() {
+  $('cPss').textContent = PSS; $('cRe').textContent = RELOAD; $('cUndo').textContent = UNDO;
+  var v = read(), r = v && compute(v), ok = !!r && r.n > 0, N = [];
+  cur = ok ? { v: v, n: r.n } : null;
+  conf = ok ? buildConf(v, r.n) : '';
+  $('ans').textContent = !v ? '—' : ok ? fmt(r.n) : T('none'); $('ans').className = v && !ok ? 'none' : '';
+  $('copyConf').disabled = $('copyScript').disabled = !ok;
+  $('conf').textContent = conf; $('script').textContent = ok ? buildScript() : T('no_conf');
+  $('pic').style.display = $('live').style.display = $('conf').style.display = ok ? '' : 'none';
+  if (!v) $('sub').textContent = T('fix');
+  else if (!ok) $('sub').textContent = r.left <= 0 ? T('s_over', { used: gb(v.used), ram: gb(v.ram) }) : T('s_small', { left: gb(r.left * (100 - v.bufferPct) / 100), w: fmt(v.workerMb, 3) });
+  else {
+    $('sub').textContent = T('sub', { ram: fmt(v.ram, 3), res: fmt(v.used, 3), b: fmt(100 - v.bufferPct, 3), w: fmt(v.workerMb, 3), q: r.q });
+    var s = spare(r.n);
+    $('busy').max = r.n + Math.max(2, Math.ceil(r.n / 4)); $('busy').value = Math.round(load * r.n);
+    draw(v, r.n, +$('busy').value);
+    if (pm === 'dynamic') N.push(T('n_log', { x: fmt(r.n - s.min + 1), m: fmt(s.min) }));
+    if (pm === 'ondemand') N.push(T('n_ond'));
+    if (pm === 'static') N.push(T('n_stat'));
+    if (r.n < 5) N.push(T('n_few'));
+    if (v.bufferPct === 0) N.push(T('n_buf'));
+    N.push(T('n_pools', { n: fmt(r.n) }));
+  }
+  $('note').innerHTML = N.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
+  reverse(v);
+  SFTool.set('pm.max_children', ok ? fmt(r.n) + ' · ' + pm : v ? T('none') : '—', ok);
+}
+
+// Smallest RAM (in 0.1 GB steps, rounded up) that gives the wanted number
+function reverse(v) {
+  var out = $('rev'), cta = $('reverseCta'); cta.hidden = true;
+  if (!v || !(v.targetChildren > 0)) { out.textContent = v ? '' : T('fix'); return; }
+  var up = function (a, b) { return (a + b - 1n) / b; }, t = v.targetChildren;
+  var need = milli(v.used) + up(BigInt(t) * milli(v.workerMb) * 100000n, 100000n - milli(v.bufferPct)), g = Number(up(need, 102400n)) / 10, more = need > milli(v.ramGb) * 1024n;
+  out.innerHTML = '<b>' + fmt(g, 1) + ' GB</b>' + esc(T('r_how', { used: gb(v.used), n: fmt(t), w: fmt(v.workerMb, 3), b: fmt(v.bufferPct, 3) }) + ' ' + T(more ? 'r_more' : 'r_ok', { ram: fmt(v.ramGb, 3) }));
+  if (!more) return;
+  var plan = PLAN_SIZES_GB.filter(function (q) { return q >= g; })[0];
+  if (!plan) { out.innerHTML += ' ' + esc(T('r_big', { n: PLAN_SIZES_GB[PLAN_SIZES_GB.length - 1] })); return; }
+  $('reverseCtaText').textContent = T('cta_t', { g: fmt(g, 1), n: plan });
+  $('reverseCtaBtn').textContent = T('cta_b', { n: plan });
+  cta.hidden = false;
+}
+
+function press(sel, on) { document.querySelectorAll(sel).forEach(function (b) { b.setAttribute('aria-pressed', on(b) ? 'true' : 'false'); }); }
+function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
+$('eg').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  Object.keys(FIELDS).forEach(function (id, i) { $(id).value = EG[b.dataset.e][i]; });
+  load = 0.5; press('#eg button', function (q) { return q === b; }); render();
 });
-document.addEventListener('sfLangChanged', calculate);
-calculate();
+$('pm').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  pm = b.dataset.m; press('#pm button', function (q) { return q === b; }); render();
+});
+Object.keys(FIELDS).forEach(function (id) { $(id).addEventListener('input', function () { press('#eg button', function () { return false; }); render(); }); });
+$('busy').addEventListener('input', function () { if (!cur) return; load = +this.value / cur.n; draw(cur.v, cur.n, +this.value); });
+$('copyConf').addEventListener('click', function () { SFTool.copy(this, conf); });
+$('copyScript').addEventListener('click', function () { if (conf) SFTool.copy(this, buildScript()); });
+document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { SFTool.copy(b, $(b.dataset.copy).textContent); }); });
+window.addEventListener('resize', function () { if (cur) draw(cur.v, cur.n, +$('busy').value); });
+document.addEventListener('sfLangChanged', render);
+function start() { SFTool.bar({ watch: '#ans', text: T('b_conf'), copy: function () { return conf; } }); render(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
