@@ -6,19 +6,17 @@ A free, browser-based lorem ipsum placeholder text generator built for [StackFre
 
 ## Features
 
-- Generate placeholder text as **words**, **sentences**, or **paragraphs**
-- Configurable count (up to 100 paragraphs, 500 sentences, or 2,000 words)
-- Optional classic "Lorem ipsum dolor sit amet…" opening
-- Live **word count** and **character count** stats
-- One-click **copy to clipboard**
-- Bilingual UI — **English / Korean** toggle
-- Fully static — no server, no dependencies, no data sent anywhere
+- Type a number and pick **paragraphs** (up to 100), **sentences** (500), **words** (2,000) or an **exact number of characters** (10 to 20,000)
+- Three small pages show how many lines the text fills at 240px, 343px and 680px (16px Arial, measured in the browser)
+- Plain text, HTML paragraphs, HTML list or JSON array: copy or download
+- A wrong number is explained next to the box, and the result stays empty until it is fixed
+- Optional "Lorem ipsum dolor sit amet…" opening
+- Fully static: nothing is sent anywhere
 
 ## Tech
 
 - Pure HTML / CSS / JavaScript (no build step)
-- Shared i18n system via `/shared/i18n.js`
-- Classic lorem ipsum corpus (200+ words)
+- Shared parts: `/shared/i18n.js`, `/shared/tool-ui.js`, `/shared/tool-ui.css`
 
 ## Word bank
 
