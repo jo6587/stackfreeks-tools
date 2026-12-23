@@ -30,303 +30,96 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* JWT Decoder — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    /* Input area */
-    .input-section { margin-bottom: 24px; }
-    .input-label-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
+    .tool .card { display: block; height: auto; margin-bottom: 16px; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
+    .card h2 { margin-bottom: 8px; font-size: var(--fs-m); }
+    .nt { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .nt:empty, .error-text:empty { display: none; }
+    .nt code { font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; }
+    .lb { display: block; margin-bottom: 4px; color: var(--text-2); font-size: var(--fs-s); font-weight: 400; }
+    .c0 { --c: #f79a86; } .c1 { --c: #96d08b; } .c2 { --c: var(--water); } /* content-color */
+    /* the token, with a colored copy behind the text box */
+    .lbrow { display: flex; align-items: end; justify-content: space-between; gap: 10px; }
+    .lbrow button { min-width: 64px; padding: 4px 8px; border: 0; background: none; color: var(--accent-text); font: inherit; font-size: var(--fs-s); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .ed { position: relative; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); overflow: hidden; }
+    .ed:focus-within { border-color: var(--accent); }
+    .ed.bad { border-color: var(--danger); }
+    .ed :is(pre, textarea), .tool.ui44 .ed textarea { display: block; width: 100%; min-height: 48px; margin: 0; padding: 8px 10px; border: 0; border-radius: 0; background: none; box-shadow: none; font: 16px/21px var(--font-mono); letter-spacing: 0; white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; tab-size: 4; }
+    .ed pre { position: absolute; inset: 0; overflow: hidden; color: var(--text-1); pointer-events: none; }
+    .ed pre span { border-radius: 3px; background: var(--c); color: var(--camp-ink); }
+    .tool.ui44 .ed textarea { position: relative; height: 134px; color: transparent; caret-color: var(--text-1); resize: none; overflow: hidden auto; scrollbar-width: none; }
+    .ed textarea::placeholder { color: var(--text-3); }
+    .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; color: var(--text-2); font-size: var(--fs-xs); }
+    .legend span::before, h2.tag::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; background: var(--c); vertical-align: -1px; }
+    /* the answer: how long it lasts */
+    .ans { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; margin-top: 12px; }
+    .big { font-family: var(--font-d); font-size: 36px; line-height: 1.15; }
+    .ok { color: var(--good-fg); } .no { color: var(--danger); } .mid { color: var(--warning); }
+    .tl { grid-column: 1 / -1; margin: 22px 0 4px; }
+    .tl[hidden] { display: none; }
+    .track { position: relative; height: 22px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface-2); }
+    .zone { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--c); }
+    .used { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px 0 0 999px; background: var(--border-2); opacity: .55; }
+    .nowm { position: absolute; top: -8px; bottom: -8px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--accent); }
+    .nowm b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); color: var(--accent-text); font-size: var(--fs-xs); font-weight: 400; white-space: nowrap; }
+    .ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; color: var(--text-2); font-size: var(--fs-xs); line-height: 1.35; }
+    .ends span:last-child { text-align: right; }
+    .pill { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: var(--radius-s); background: var(--warning-bg); color: var(--text-1); font-size: var(--fs-s); line-height: 1.45; }
+    .pill .ico { flex: none; width: 20px; height: 20px; color: var(--warning); }
+    .pill.good { background: var(--success); color: var(--good-fg); } .pill.bad { background: var(--danger-bg); color: var(--bad-fg); }
+    .pill:is(.good, .bad) .ico { color: inherit; }
+    /* signature check */
+    .tool.ui44 #key { display: block; width: 100%; min-height: 70px; padding: 9px 12px; font: 16px/23px var(--font-mono); resize: vertical; }
+    .verdict { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--danger-bg); color: var(--bad-fg); }
+    .verdict.good { background: var(--success); color: var(--good-fg); }
+    .verdict[hidden] { display: none; }
+    .verdict .ico { flex: none; width: 34px; height: 34px; }
+    .verdict b { display: block; font-family: var(--font-d); font-size: 24px; font-weight: 400; line-height: 1.2; }
+    .verdict span { font-size: var(--fs-s); line-height: 1.45; }
+    .keyrow { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 14px; margin-bottom: 6px; }
+    .seg { display: inline-flex; max-width: 100%; }
+    .seg button { padding: 4px 14px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .seg button + button { border-left: 0; }
+    .seg button:first-child { border-radius: var(--radius-s) 0 0 var(--radius-s); }
+    .seg button:last-child { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    /* warnings and claims */
+    .risks { display: grid; gap: 8px; padding: 0; list-style: none; }
+    .risks b { display: block; font-size: var(--fs-m); }
+    .two { display: grid; grid-template-columns: 5fr 8fr; gap: 16px; }
+    .two .card { min-width: 0; }
+    .hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .hrow h2 { margin: 0; }
+    .hrow .btn { padding: 4px 14px; }
+    .code { margin: 0; padding: 12px 14px; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); font: 14px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .claims { width: 100%; border-collapse: collapse; font-size: var(--fs-s); }
+    .claims td { padding: 9px 12px 9px 0; border-top: 1px solid var(--border); line-height: 1.45; vertical-align: top; overflow-wrap: anywhere; }
+    .claims td:first-child { width: 110px; font-family: var(--font-mono); font-weight: 600; }
+    .claims td:last-child { width: 44%; color: var(--text-2); }
+    .claims small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
+    @media (max-width: 700px) {
+      .tool .card { padding: 14px; }
+      .tool .eg-row { gap: 5px; margin-bottom: 4px; }
+      .tool .eg-row > span { display: none; }
+      .tool .eg-row button { padding: 4px 8px; }
+      .tool.ui44 .ed textarea { height: 100px; }
+      .ans { margin-top: 8px; } .big { grid-column: 1 / -1; font-size: 27px; } .tl { order: 1; margin-top: 20px; } .ends { margin-top: 8px; }
+      .ans .btn { order: 2; grid-column: 1 / -1; margin-bottom: 6px; padding: 4px 10px; } .pill { order: 3; }
+      .two { grid-template-columns: minmax(0, 1fr); gap: 0; }
+      .claims tr { display: block; padding: 8px 0; border-top: 1px solid var(--border); }
+      .claims td, .claims td:is(:first-child, :last-child) { display: block; width: auto; padding: 0; border: 0; }
     }
-    .input-label {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-2);
-      letter-spacing: 0.02em;
-    }
-    .input-actions { display: flex; gap: 8px; align-items: center; }
-
-    #jwt-input {
-      width: 100%;
-      min-height: 120px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text-1);
-      padding: 14px 16px;
-      font-size: 13px;
-      font-family: var(--font-mono);
-      outline: none;
-      resize: vertical;
-      transition: border-color 0.15s;
-      line-height: 1.6;
-    }
-    #jwt-input:focus { border-color: var(--border-2); }
-    #jwt-input::placeholder { color: var(--text-3); }
-
-    /* Buttons */
-
-    .btn-sm {
-      font-size: 12px;
-      padding: 4px 10px;
-    }
-    .btn-copy {
-      background: transparent;
-      color: var(--text-3);
-      border: 1px solid var(--border);
-      padding: 4px 10px;
-      font-size: 12px;
-    }
-    .btn-copy:hover { border-color: var(--border-2); color: var(--text-2); }
-    .btn-copy.copied { color: var(--success-fg); border-color: var(--success); }
-
-    /* Error banner */
-    .error-banner {
-      display: none;
-      background: var(--danger-bg);
-      border: 1px solid var(--danger);
-      border-radius: var(--radius);
-      padding: 10px 14px;
-      color: var(--danger);
-      font-size: 13px;
-      margin-bottom: 20px;
-    }
-    .error-banner.visible { display: flex; align-items: center; gap: 8px; }
-
-    /* Security note */
-    .security-note {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 18px;
-      margin-bottom: 24px;
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-    }
-    .security-note-icon {
-      flex-shrink: 0;
-      margin-top: 1px;
-      color: var(--accent-text);
-    }
-    .security-note-icon .ico { width: 16px; height: 16px; }
-    .security-note-text { font-size: 12px; color: var(--text-3); line-height: 1.6; }
-    .security-note-text strong { color: var(--text-2); font-weight: 500; }
-
-    /* Output grid */
-    .output-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    /* Output card */
-    .output-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-    .output-card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-    }
-    .output-card-title {
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-3);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    /* the body IS the well — no bordered, rounded box nested inside the card */
-    .output-card-body {
-      padding: 16px;
-      min-height: 100px;
-      background: var(--surface-2);
-    }
-    .output-placeholder {
-      font-size: 12px;
-      color: var(--text-3);
-      font-style: italic;
-    }
-
-    /* Signature warning badge */
-    .badge-warning {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--warning);
-      background: var(--warning-bg);
-      border-radius: 20px;
-      padding: 3px 10px;
-      letter-spacing: 0.03em;
-    }
-    .badge-success {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--success-fg);
-      background: var(--success);
-      border-radius: 20px;
-      padding: 3px 10px;
-    }
-    .badge-error {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--danger);
-      background: var(--danger-bg);
-      border-radius: 20px;
-      padding: 3px 10px;
-    }
-
-    /* JSON syntax highlight */
-    pre.json-output {
-      background: none;
-      border: 0;
-      border-radius: 0;
-      padding: 0;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      line-height: 1.7;
-      white-space: pre-wrap;
-      word-break: break-all;
-      color: var(--text-2);
-      overflow: auto;
-      max-height: 260px;
-    }
-    .json-key   { color: var(--accent-text); }
-    .json-str   { color: var(--success-fg); }
-    .json-num   { color: var(--warning); }
-    .json-bool  { color: var(--danger); }
-    .json-null  { color: var(--text-3); }
-    .json-punct { color: var(--text-3); }
-
-    /* Signature raw */
-    .sig-value {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text-3);
-      word-break: break-all;
-      line-height: 1.7;
-    }
-
-    /* Expiry status card */
-    .expiry-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px 24px;
-      margin-bottom: 20px;
-      display: none;
-    }
-    .expiry-card.visible { display: block; }
-    .expiry-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .expiry-label {
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-3);
-    }
-    .expiry-datetime {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-1);
-      margin-bottom: 4px;
-    }
-    .expiry-relative {
-      font-size: 12px;
-      color: var(--text-3);
-    }
-
-    /* Claims table */
-    .claims-section {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      margin-bottom: 24px;
-      display: none;
-    }
-    .claims-section.visible { display: block; }
-    .claims-header {
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--text-3);
-    }
-    .claims-table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-    .claims-table tr { border-bottom: 1px solid var(--border); }
-    .claims-table tr:last-child { border-bottom: none; }
-    .claims-table td {
-      padding: 10px 16px;
-      font-size: 13px;
-      vertical-align: top;
-    }
-    .claim-key {
-      width: 120px;
-      color: var(--text-3);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      white-space: nowrap;
-    }
-    .claim-label { color: var(--text-2); font-size: 12px; width: 110px; }
-    .claim-value {
-      color: var(--text-1);
-      word-break: break-all;
-      font-size: 12px;
-    }
-
-    /* Divider */
-    .divider { height: 1px; background: var(--border); margin: 24px 0; }
-
-    /* Responsive */
-    @media (max-width: 640px) {
-
-      .output-grid { grid-template-columns: 1fr; }
-
-      .expiry-header { flex-direction: column; align-items: flex-start; }
-      .claims-table td { padding: 8px 12px; }
-    }
-  
-    
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"JWT Decoder","description":"JWT decoder to inspect token header, payload and expiry instantly. Free, no account needed. Decoding runs in your browser.","url":"https://tools.stackfreeks.com/tools/jwt-decoder/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a JWT token?","acceptedAnswer":{"@type":"Answer","text":"A JSON Web Token (JWT) is a compact, URL-safe token format defined in RFC 7519 . It consists of three base64url-encoded parts separated by dots: header.payload.signature . The header describes the signing algorithm, the payload carries claims (user data, expiry, etc.), and the signature ensures the token hasn't been tampered with."}},{"@type":"Question","name":"Is my JWT token safe to paste here?","acceptedAnswer":{"@type":"Answer","text":"Yes. All decoding happens entirely in your browser using JavaScript — nothing is transmitted to any server. You can verify this by checking the browser's Network tab while using the tool. That said, avoid sharing production tokens with sensitive data in untrusted environments as a general security practice."}},{"@type":"Question","name":"Why isn't the signature verified?","acceptedAnswer":{"@type":"Answer","text":"JWT signature verification requires the secret key (for HMAC algorithms like HS256) or the public key (for asymmetric algorithms like RS256). These keys are never included in the token itself, and your browser has no way to obtain them. Verification must happen server-side where the key is securely stored."}},{"@type":"Question","name":"What is the exp claim?","acceptedAnswer":{"@type":"Answer","text":"The exp (Expiration Time) claim specifies when the token expires, as a Unix timestamp (seconds since January 1, 1970 UTC). Servers should reject tokens with an exp in the past. This tool converts the value to a human-readable date and shows whether the token is currently valid or expired."}},{"@type":"Question","name":"How do I decode a JWT in code?","acceptedAnswer":{"@type":"Answer","text":"In JavaScript: JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))) . In Node.js use the jsonwebtoken library. In Python use PyJWT . In Go use golang-jwt/jwt . Remember that decoding is not the same as verification — always verify tokens server-side before trusting their contents."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a JWT token?","acceptedAnswer":{"@type":"Answer","text":"A JSON Web Token (JWT) is a short text that carries facts about a user or an app. RFC 7519 defines it. It has three parts with dots between them: header.payload.signature. The header names the signing method, the payload holds the claims, and the signature shows whether someone changed it."}},{"@type":"Question","name":"Is my JWT token safe to paste here?","acceptedAnswer":{"@type":"Answer","text":"The token and the key are read inside your browser. They are not sent, saved or put in the address. Still, a token that works is like a password. Use a test token or one that has expired when you can."}},{"@type":"Question","name":"Is decoding the same as verifying?","acceptedAnswer":{"@type":"Answer","text":"No. Decoding only turns Base64URL back into text, and anyone can do it or write a new token. Verifying uses the key to show that the token is real and unchanged. This page can do both, but your server must verify every token by itself."}},{"@type":"Question","name":"What is the exp claim?","acceptedAnswer":{"@type":"Answer","text":"exp is the time the token ends, in seconds since January 1, 1970 UTC. From that time on, servers must reject it. RFC 7519 allows a few minutes of slack for clocks that differ."}},{"@type":"Question","name":"How does the page know that my secret is weak?","acceptedAnswer":{"@type":"Answer","text":"For HS256, HS384 and HS512 it signs the token again with 20 secrets that are common in tutorials, such as \"secret\". If one gives the same signature, that is your secret. No warning does not mean the secret is strong."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -371,110 +164,62 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-      <div class="tool-wrap">
-        <div class="container">
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <!-- The answer first: the token in three colors, and how long it still works -->
+    <div class="card tool-section">
+      <div class="eg-row" id="egs"><span data-i18n="x_try">Try:</span>
+        <button type="button" data-eg="good" data-i18n="x_eg_good">Good</button>
+        <button type="button" data-eg="old" data-i18n="x_eg_old">Expired</button>
+        <button type="button" data-eg="none">none</button>
+        <button type="button" data-eg="risky" data-i18n="x_eg_risky">Risky</button>
+        <button type="button" data-eg="rsa">RS256</button>
+      </div>
+      <div class="lbrow"><label class="lb" for="jwt-input" data-i18n="x_paste">Your token (stays in this browser)</label><button type="button" id="clear" data-i18n="x_clear">Clear</button></div>
+      <div class="ed" id="ed"><pre id="paint" aria-hidden="true"></pre><textarea id="jwt-input" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" data-i18n-placeholder="x_ph" placeholder="eyJhbGciOi…" aria-describedby="err"></textarea></div>
+      <p class="error-text" id="err" role="alert"></p>
+      <p class="legend"><span class="c0" data-i18n="x_header">Header</span><span class="c1" data-i18n="x_payload">Payload</span><span class="c2" data-i18n="x_signature">Signature</span></p>
+      <div class="ans">
+        <p class="big" id="big">—</p>
+        <button type="button" class="btn btn-primary" id="copyTop" data-i18n="x_copy_payload">Copy payload</button>
+        <div class="tl" id="tl" hidden><div class="track"><div class="zone" id="zone"></div><div class="used" id="used"></div><div class="nowm" id="nowm"><b data-i18n="x_now">now</b></div></div>
+          <div class="ends"><span id="from"></span><span id="to"></span></div></div>
+        <p class="pill" id="pill"><svg class="ico" aria-hidden="true"><use id="pillIco" href="/shared/icons.svg#i-triangle-alert"/></svg><span id="pillSay"></span></p>
+      </div>
+      <p class="nt" id="note" style="margin-top:8px"></p>
+    </div>
 
-          <!-- Security note -->
-          <div class="security-note">
-            <span class="security-note-icon"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-lock-keyhole"/></svg></span>
-            <div class="security-note-text">
-              <strong data-i18n="x_your_token_stays_in_your_browser">Your token stays in your browser.</strong>
-              <span data-i18n="x_note_local">Nothing is sent to any server. All decoding happens locally in JavaScript.</span>
-              <br>
-              <strong data-i18n="x_signature_is_not_verified">Signature is not verified</strong> <span data-i18n="x_note_decode_only">— this tool only decodes the header and payload. Checking the signature needs the key.</span>
-            </div>
-          </div>
+    <div class="card tool-section">
+      <h2 id="riskHead"></h2>
+      <ul class="risks" id="risks"></ul>
+    </div>
 
-          <!-- Input -->
-          <div class="input-section">
-            <div class="input-label-row">
-              <span class="input-label" data-i18n="x_paste_your_jwt_token">Paste your JWT token</span>
-              <div class="input-actions">
-                <button class="btn btn-ghost btn-sm" id="btn-sample" data-i18n="x_load_sample">Load sample</button>
-                <button class="btn btn-ghost btn-sm" id="btn-clear" data-i18n="x_clear">Clear</button>
-              </div>
-            </div>
-            <textarea
-              id="jwt-input"
-              placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
-              spellcheck="false"
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="off"
-            ></textarea>
-          </div>
+    <div class="card tool-section">
+      <h2 data-i18n="x_check">Check the signature</h2>
+      <div class="keyrow"><label class="lb" for="key" id="keyLabel"></label>
+        <div class="seg" id="enc" role="group" data-i18n-aria="x_enc" aria-label="Secret is written as"><button type="button" data-v="text" data-i18n="x_text">Text</button><button type="button" data-v="b64">Base64</button></div></div>
+      <textarea id="key" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="keyErr"></textarea>
+      <p class="error-text" id="keyErr" role="alert"></p>
+      <div class="verdict" id="verdict" role="status" hidden><svg class="ico" aria-hidden="true"><use id="vIco" href="/shared/icons.svg#i-circle-check"/></svg><div><b id="vBig"></b><span id="vSay"></span></div></div>
+      <p class="nt" style="margin-top:8px" data-i18n="x_key_local">The key is used only inside this browser and is not saved or sent. Do not paste a live production secret into any web page. Use a test key.</p>
+    </div>
 
-          <!-- Error banner -->
-          <div class="error-banner" id="error-banner">
-            <span><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg></span>
-            <span id="error-text" data-i18n="x_invalid_jwt_format">Invalid JWT format.</span>
-          </div>
+    <div class="two">
+      <div class="card tool-section"><div class="hrow"><h2 class="tag c0" data-i18n="x_header">Header</h2><button type="button" class="btn btn-ghost" id="copyH" data-i18n="x_copy">Copy</button></div><pre class="code" id="header-output"></pre></div>
+      <div class="card tool-section"><div class="hrow"><h2 class="tag c1" data-i18n="x_payload">Payload</h2><button type="button" class="btn btn-ghost" id="copyP" data-i18n="x_copy">Copy</button></div><pre class="code" id="payload-output"></pre></div>
+    </div>
 
-          <!-- Expiry status -->
-          <div class="expiry-card" id="expiry-card">
-            <div class="expiry-header">
-              <span class="expiry-label" data-i18n="x_expiry_status">Expiry Status</span>
-              <span id="expiry-badge"></span>
-            </div>
-            <div class="expiry-datetime" id="expiry-datetime"></div>
-            <div class="expiry-relative" id="expiry-relative"></div>
-          </div>
+    <div class="card tool-section">
+      <h2 data-i18n="x_claims">What each field means</h2>
+      <table class="claims"><tbody id="claims"></tbody></table>
+    </div>
 
-          <!-- Output cards -->
-          <div class="output-grid">
-
-            <!-- Header card -->
-            <div class="output-card">
-              <div class="output-card-header">
-                <span class="output-card-title" data-i18n="x_header">Header</span>
-                <button class="btn btn-copy" data-target="header-output" data-i18n="x_copy">Copy</button>
-              </div>
-              <div class="output-card-body">
-                <pre class="json-output" id="header-output"><span class="output-placeholder">—</span></pre>
-              </div>
-            </div>
-
-            <!-- Payload card -->
-            <div class="output-card">
-              <div class="output-card-header">
-                <span class="output-card-title" data-i18n="x_payload">Payload</span>
-                <button class="btn btn-copy" data-target="payload-output" data-i18n="x_copy">Copy</button>
-              </div>
-              <div class="output-card-body">
-                <pre class="json-output" id="payload-output"><span class="output-placeholder">—</span></pre>
-              </div>
-            </div>
-
-            <!-- Signature card -->
-            <div class="output-card">
-              <div class="output-card-header">
-                <span class="output-card-title">
-                  <span data-i18n="x_signature">Signature</span>
-                  <span class="badge-warning"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg> <span data-i18n="x_not_verified">Not verified</span></span>
-                </span>
-                <button class="btn btn-copy" data-target="sig-output" data-i18n="x_copy">Copy</button>
-              </div>
-              <div class="output-card-body">
-                <div class="sig-value" id="sig-output">—</div>
-                <p style="font-size:12px;color:var(--text-3);margin-top:10px;" data-i18n="x_signature_verification_requires_the_secret_k">
-                  This page does not check the signature. Checking needs the secret (HS256) or the public key (RS256, ES256).
-                </p>
-              </div>
-            </div>
-
-          </div><!-- /output-grid -->
-
-          <!-- Claims table -->
-          <div class="claims-section" id="claims-section">
-            <div class="claims-header" data-i18n="x_well_known_claims">Well-Known Claims</div>
-            <table class="claims-table" id="claims-table">
-              <tbody></tbody>
-            </table>
-          </div>
-
-        </div><!-- /container -->
-      </div><!-- /tool-wrap -->
+    <div class="card tool-section">
+      <h2 data-i18n="x_code">Check it on your server</h2>
+      <div class="hrow"><div class="seg" id="lang" role="group" data-i18n-aria="x_lang" aria-label="Programming language"><button type="button" data-v="node">Node.js</button><button type="button" data-v="py">Python</button></div></div>
+      <pre class="code" id="code"></pre>
+      <p class="nt" id="codeSay" style="margin:8px 0 12px"></p>
+      <button type="button" class="btn btn-primary" id="copyCode" data-i18n="x_copy_code">Copy this code</button>
+    </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -495,108 +240,132 @@
   <!-- How to use -->
   <section class="guide">
     <div class="lang-en">
-        <h2 class="guide-title">How to use</h2>
-        <div class="guide-grid">
-          <div class="guide-card">
-            <h3>1. Paste your token</h3>
-            <p>Copy a JWT from your app, API response, or browser devtools and paste it into the textarea above.</p>
-          </div>
-          <div class="guide-card">
-            <h3>2. Inspect header &amp; payload</h3>
-            <p>The algorithm, token type, and all payload claims are decoded and displayed instantly.</p>
-          </div>
-          <div class="guide-card">
-            <h3>3. Check expiry</h3>
-            <p>If the token has an <code style="font-family:var(--font-mono);font-size:12px;">exp</code> claim, the expiry time and current validity status are shown prominently.</p>
-          </div>
-          <div class="guide-card">
-            <h3>4. Copy decoded parts</h3>
-            <p>Use the Copy button on each panel to grab the decoded JSON for use in your debugging or testing workflow.</p>
-          </div>
+      <h2 class="guide-title">How to use</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. Paste a token</h3>
+          <p>A whole <code>Authorization: Bearer</code> line, a JSON reply or a link is fine too. The token part is found for you.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. See how long it lasts</h3>
+          <p>The bar runs from the start to the end of the token, with a mark for now.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. Read the warnings</h3>
+          <p>No end time, no signature, a weak secret or private data inside are listed with a fix.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. Check the signature</h3>
+          <p>Enter the secret or public key. Then copy the code that does the same check on your server.</p>
         </div>
       </div>
-      <div class="lang-ko">
-        <h2 class="guide-title">사용 방법</h2>
-        <div class="guide-grid">
-          <div class="guide-card">
-            <h3>1. 토큰 붙여넣기</h3>
-            <p>앱, API 응답, 또는 브라우저 개발자 도구에서 JWT를 복사해 위의 입력창에 붙여넣으세요.</p>
-          </div>
-          <div class="guide-card">
-            <h3>2. 헤더 &amp; 페이로드 확인</h3>
-            <p>알고리즘, 토큰 타입, 모든 페이로드 클레임이 즉시 디코딩되어 표시됩니다.</p>
-          </div>
-          <div class="guide-card">
-            <h3>3. 만료 시간 확인</h3>
-            <p>토큰에 <code style="font-family:var(--font-mono);font-size:12px;">exp</code> 클레임이 있으면 만료 시각과 현재 유효 여부가 강조 표시됩니다.</p>
-          </div>
-          <div class="guide-card">
-            <h3>4. 디코딩 결과 복사</h3>
-            <p>각 패널의 복사 버튼을 눌러 디코딩된 JSON을 디버깅 또는 테스트 워크플로우에 바로 사용하세요.</p>
-          </div>
+    </div>
+    <div class="lang-ko">
+      <h2 class="guide-title">사용 방법</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. 토큰 붙여 넣기</h3>
+          <p><code>Authorization: Bearer</code> 줄, JSON 응답, 주소를 통째로 넣어도 돼요. 토큰 부분만 찾아 읽어요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. 얼마나 남았는지 보기</h3>
+          <p>막대가 토큰의 시작부터 끝까지예요. 지금이 어디인지 표시해요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. 위험 신호 읽기</h3>
+          <p>만료 없음, 서명 없음, 약한 비밀 키, 안에 든 비밀 정보를 고치는 법과 함께 알려 줘요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. 서명 확인하기</h3>
+          <p>비밀 키나 공개 키를 넣으세요. 서버에서 똑같이 확인하는 코드도 복사할 수 있어요.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Where the rules come from</h2>
+      <ul>
+        <li><b>Times:</b> <a href="https://www.rfc-editor.org/rfc/rfc7519" target="_blank" rel="noopener nofollow">RFC 7519</a>. A token works when nbf ≤ now &lt; exp, all in seconds.</li>
+        <li><b>Signatures:</b> <a href="https://www.rfc-editor.org/rfc/rfc7518" target="_blank" rel="noopener nofollow">RFC 7518</a>. The key signs the first two parts with the dot between them. HS256 needs a secret of 32 bytes or more, and RS256 a key of 2048 bits or more. The check runs in your browser's <a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/verify" target="_blank" rel="noopener nofollow">Web Crypto</a>.</li>
+        <li><b>Warnings:</b> <a href="https://www.rfc-editor.org/rfc/rfc8725" target="_blank" rel="noopener nofollow">RFC 8725</a>, the best practices for JWT: alg none, weak secrets, keys and links inside the token.</li>
+        <li><b>Code:</b> <a href="https://github.com/panva/jose/blob/main/docs/jwt/verify/functions/jwtVerify.md" target="_blank" rel="noopener nofollow">jose</a> for Node.js and <a href="https://pyjwt.readthedocs.io/en/stable/usage.html" target="_blank" rel="noopener nofollow">PyJWT</a> for Python.</li>
+      </ul>
+      <h3>When this does not fit</h3>
+      <ul>
+        <li>"Expires in" uses the clock of your device. A server with another clock can decide a little differently.</li>
+        <li>A token can be cancelled early, for example at sign-out. Only the server that made it knows that.</li>
+        <li>Encrypted tokens (JWE, 5 parts) cannot be opened here.</li>
+        <li>More than 30 days gets a "long life" warning. That line is our own choice, not a standard.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>기준과 출처</h2>
+      <ul>
+        <li><b>시각:</b> <a href="https://www.rfc-editor.org/rfc/rfc7519" target="_blank" rel="noopener nofollow">RFC 7519</a>. nbf ≤ 지금 &lt; exp일 때 쓸 수 있고, 모두 초 단위예요.</li>
+        <li><b>서명:</b> <a href="https://www.rfc-editor.org/rfc/rfc7518" target="_blank" rel="noopener nofollow">RFC 7518</a>. 앞의 두 조각을 점까지 이어서 키로 서명해요. HS256은 32바이트 이상의 비밀 키, RS256은 2048비트 이상의 키가 필요해요. 확인은 브라우저의 <a href="https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/verify" target="_blank" rel="noopener nofollow">Web Crypto</a>로 해요.</li>
+        <li><b>위험 신호:</b> JWT 모범 사례인 <a href="https://www.rfc-editor.org/rfc/rfc8725" target="_blank" rel="noopener nofollow">RFC 8725</a>. alg none, 약한 비밀 키, 토큰 속 키와 주소를 다뤄요.</li>
+        <li><b>코드:</b> Node.js는 <a href="https://github.com/panva/jose/blob/main/docs/jwt/verify/functions/jwtVerify.md" target="_blank" rel="noopener nofollow">jose</a>, Python은 <a href="https://pyjwt.readthedocs.io/en/stable/usage.html" target="_blank" rel="noopener nofollow">PyJWT</a>를 써요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>남은 시간은 이 기기의 시계로 계산해요. 시계가 다른 서버는 조금 다르게 볼 수 있어요.</li>
+        <li>로그아웃처럼 토큰을 일찍 취소했는지는 만든 서버만 알아요.</li>
+        <li>암호화된 토큰(JWE, 5조각)은 여기서 열 수 없어요.</li>
+        <li>30일이 넘으면 수명이 길다고 알려요. 이 기준은 표준이 아니라 저희가 정했어요.</li>
+      </ul>
+    </div>
   </section>
 
   <!-- FAQ -->
   <section class="faq">
     <div class="lang-en">
-        <h2 class="faq-title">FAQ</h2>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>What is a JWT token?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">A JSON Web Token (JWT) is a compact, URL-safe token format defined in <a href="https://tools.ietf.org/html/rfc7519" target="_blank" rel="noopener">RFC 7519</a>. It consists of three base64url-encoded parts separated by dots: <code>header.payload.signature</code>. The header describes the signing algorithm, the payload carries claims (user data, expiry, etc.), and the signature ensures the token hasn't been tampered with.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Is my JWT token safe to paste here?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Yes. All decoding happens entirely in your browser using JavaScript — nothing is transmitted to any server. You can verify this by checking the browser's Network tab while using the tool. That said, avoid sharing production tokens with sensitive data in untrusted environments as a general security practice.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Why isn't the signature verified?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">JWT signature verification requires the secret key (for HMAC algorithms like HS256) or the public key (for asymmetric algorithms like RS256). These keys are never included in the token itself, and your browser has no way to obtain them. Verification must happen server-side where the key is securely stored.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>What is the <code>exp</code> claim?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">The <code>exp</code> (Expiration Time) claim specifies when the token expires, as a Unix timestamp (seconds since January 1, 1970 UTC). Servers should reject tokens with an <code>exp</code> in the past. This tool converts the value to a human-readable date and shows whether the token is currently valid or expired.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>How do I decode a JWT in code?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">In JavaScript: <code>JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))</code>. In Node.js use the <code>jsonwebtoken</code> library. In Python use <code>PyJWT</code>. In Go use <code>golang-jwt/jwt</code>. Remember that decoding is not the same as verification — always verify tokens server-side before trusting their contents.</div>
-        </div>
+      <h2 class="faq-title">Frequently Asked Questions</h2>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What is a JWT token?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">A JSON Web Token (JWT) is a short text that carries facts about a user or an app. <a href="https://www.rfc-editor.org/rfc/rfc7519" target="_blank" rel="noopener">RFC 7519</a> defines it. It has three parts with dots between them: <code>header.payload.signature</code>. The header names the signing method, the payload holds the claims, and the signature shows whether someone changed it.</div>
       </div>
-
-      <div class="lang-ko">
-        <h2 class="faq-title">자주 묻는 질문</h2>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>JWT 토큰이란 무엇인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">JSON Web Token(JWT)은 <a href="https://tools.ietf.org/html/rfc7519" target="_blank" rel="noopener">RFC 7519</a>에 정의된 컴팩트하고 URL-safe한 토큰 형식입니다. 점(.)으로 구분된 세 개의 base64url 인코딩 부분(<code>header.payload.signature</code>)으로 구성됩니다. 헤더는 서명 알고리즘을, 페이로드는 클레임(사용자 데이터, 만료 시간 등)을, 시그니처는 토큰 무결성을 보장합니다.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>JWT 토큰을 여기에 붙여넣어도 안전한가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">네. 모든 디코딩은 브라우저 내 JavaScript로만 처리되며 어떤 서버에도 전송되지 않습니다. 브라우저 네트워크 탭에서 직접 확인하실 수 있습니다. 다만 일반적인 보안 원칙으로, 민감한 정보가 담긴 프로덕션 토큰은 신뢰할 수 없는 환경에서 공유하지 않는 것이 좋습니다.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>왜 서명을 검증하지 않나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">JWT 서명 검증에는 비밀 키(HS256 등 HMAC 알고리즘) 또는 공개 키(RS256 등 비대칭 알고리즘)가 필요합니다. 이 키는 토큰 자체에 포함되지 않으며 브라우저에서는 접근할 수 없습니다. 검증은 키가 안전하게 보관된 서버 측에서 수행해야 합니다.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span><code>exp</code> 클레임이란 무엇인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a"><code>exp</code>(Expiration Time) 클레임은 토큰의 만료 시각을 Unix 타임스탬프(1970년 1월 1일 UTC 기준 초)로 나타냅니다. 서버는 <code>exp</code>가 과거인 토큰을 거부해야 합니다. 이 도구는 값을 사람이 읽기 쉬운 날짜로 변환하고 현재 유효 여부를 표시합니다.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>코드에서 JWT를 어떻게 디코딩하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">JavaScript: <code>JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))</code>. Node.js는 <code>jsonwebtoken</code> 라이브러리를, Python은 <code>PyJWT</code>를, Go는 <code>golang-jwt/jwt</code>를 사용하세요. 디코딩은 검증과 다릅니다 — 토큰의 내용을 신뢰하기 전에 반드시 서버 측에서 검증하세요.</div>
-        </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Is my JWT token safe to paste here?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">The token and the key are read inside your browser. They are not sent, saved or put in the address. Still, a token that works is like a password. Use a test token or one that has expired when you can.</div>
       </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Is decoding the same as verifying?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">No. Decoding only turns Base64URL back into text, and anyone can do it or write a new token. Verifying uses the key to show that the token is real and unchanged. This page can do both, but your server must verify every token by itself.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What is the <code>exp</code> claim?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a"><code>exp</code> is the time the token ends, in seconds since January 1, 1970 UTC. From that time on, servers must reject it. RFC 7519 allows a few minutes of slack for clocks that differ.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>How does the page know that my secret is weak?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">For HS256, HS384 and HS512 it signs the token again with 20 secrets that are common in tutorials, such as "secret". If one gives the same signature, that is your secret. No warning does not mean the secret is strong.</div>
+      </div>
+    </div>
+    <div class="lang-ko">
+      <h2 class="faq-title">자주 묻는 질문</h2>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>JWT 토큰이란 무엇인가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">JSON Web Token(JWT)은 사용자나 앱에 대한 정보를 담은 짧은 글이에요. <a href="https://www.rfc-editor.org/rfc/rfc7519" target="_blank" rel="noopener">RFC 7519</a>이 정한 형식이에요. 점으로 나뉜 세 조각(<code>header.payload.signature</code>)이에요. 헤더는 서명 방식, 페이로드는 내용, 서명은 누가 바꿨는지 알려 주는 값이에요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>JWT 토큰을 여기에 붙여넣어도 안전한가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">토큰과 키는 브라우저 안에서만 읽어요. 보내거나 저장하지 않고 주소에도 넣지 않아요. 그래도 쓸 수 있는 토큰은 비밀번호와 같아요. 되도록 시험용이나 만료된 토큰을 쓰세요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>디코딩과 검증은 같은 건가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">아니요. 디코딩은 Base64URL을 글로 되돌리는 것뿐이라 누구나 할 수 있고, 새 토큰을 쓸 수도 있어요. 검증은 키로 토큰이 진짜이고 바뀌지 않았는지 확인하는 일이에요. 이 페이지에서 둘 다 할 수 있지만, 서버는 토큰을 받을 때마다 직접 검증해야 해요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span><code>exp</code> 클레임이란 무엇인가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a"><code>exp</code>는 토큰이 끝나는 시각이에요. 1970년 1월 1일 UTC부터 센 초예요. 서버는 그 시각부터 토큰을 거절해야 해요. RFC 7519는 시계 차이를 위해 몇 분 정도의 여유를 허용해요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>비밀 키가 약한지 어떻게 아나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">HS256, HS384, HS512 토큰이면 "secret"처럼 예제에 흔한 비밀 키 20개로 다시 서명해 봐요. 같은 서명이 나오면 그것이 비밀 키예요. 경고가 없다고 해서 비밀 키가 강하다는 뜻은 아니에요.</div>
+      </div>
+    </div>
   </section>
 
   <!-- Related tools -->
@@ -651,402 +420,657 @@
     </div>
   </footer>
 
-  <!-- Tool JS -->
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
-    (function () {
-      var SAMPLE_JWT =
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9' +
-        '.eyJzdWIiOiJ1c2VyXzEyMzQ1NiIsIm5hbWUiOiJKYW5lIERvZSIsImVtYWlsIjoiamFuZUBleGFtcGxlLmNvbSIsImlzcyI6ImF1dGgubXlhcHAuY29tIiwiYXVkIjoibXlhcHAuY29tIiwiaWF0IjoxNzE5MDAwMDAwLCJuYmYiOjE3MTkwMDAwMDAsImV4cCI6MTc4MjA3MjAwMCwianRpIjoiYWJjZGVmMTIzNDU2In0' +
-        '.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+    const $ = id => document.getElementById(id);
+    const st = { eg: '', enc: 'text', lang: 'node', tok: null, sig: { k: 'todo' }, weak: null, note: '' };
+    const DEMO = 'made-up-demo-secret-keep-yours-private';
+    // Secrets that ship in tutorials and default settings. A token signed with one of these can be forged by anyone.
+    const COMMON = ['secret', 'password', 'changeme', 'your-256-bit-secret', 'your-secret-key', 'your_jwt_secret', 'a-string-secret-at-least-256-bits-long', 'secretkey', 'secret-key', 'mysecret', 'my-secret', 'supersecret', 'jwtsecret', 'jwt-secret', 'jwt_secret', 'key', 'test', 'admin', 'default', '123456'];
+    let run = 0;
 
-      var KNOWN_CLAIMS = [
-        { key: 'iss', i18n: 'x_claim_iss' },
-        { key: 'sub', i18n: 'x_claim_sub' },
-        { key: 'aud', i18n: 'x_claim_aud' },
-        { key: 'exp', i18n: 'x_claim_exp' },
-        { key: 'iat', i18n: 'x_claim_iat' },
-        { key: 'nbf', i18n: 'x_claim_nbf' },
-        { key: 'jti', i18n: 'x_claim_jti' },
-      ];
+    const T = (k, v) => sfT(k).replace(/\{(\w+)\}/g, (m, n) => v && n in v ? v[n] : m);
+    const enc = s => new TextEncoder().encode(s);
+    const ko = () => document.documentElement.lang === 'ko';
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const press = (box, v) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v || b.dataset.eg) === v));
 
-      var input    = document.getElementById('jwt-input');
-      var errorBanner = document.getElementById('error-banner');
-      var errorText   = document.getElementById('error-text');
-      var headerEl = document.getElementById('header-output');
-      var payloadEl = document.getElementById('payload-output');
-      var sigEl    = document.getElementById('sig-output');
-      var expiryCard = document.getElementById('expiry-card');
-      var expiryBadge = document.getElementById('expiry-badge');
-      var expiryDatetime = document.getElementById('expiry-datetime');
-      var expiryRelative = document.getElementById('expiry-relative');
-      var claimsSection = document.getElementById('claims-section');
-      var claimsTbody = document.querySelector('#claims-table tbody');
-
-      // base64url → binary string → utf-8
-      function b64urlDecode(str) {
-        var b64 = str.replace(/-/g, '+').replace(/_/g, '/');
-        while (b64.length % 4 !== 0) b64 += '=';
-        var binary = atob(b64);
-        // Handle unicode via TextDecoder if available
-        try {
-          var bytes = new Uint8Array(binary.length);
-          for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-          return new TextDecoder('utf-8').decode(bytes);
-        } catch (e) {
-          return decodeURIComponent(escape(binary));
-        }
-      }
-
-      // Syntax-highlight a JSON string
-      function highlightJson(json) {
-        return json
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(
-            /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
-            function (match) {
-              var cls = 'json-num';
-              if (/^"/.test(match)) {
-                cls = /:$/.test(match) ? 'json-key' : 'json-str';
-              } else if (/true|false/.test(match)) {
-                cls = 'json-bool';
-              } else if (/null/.test(match) ) {
-                cls = 'json-null';
-              }
-              return '<span class="' + cls + '">' + match + '</span>';
-            }
-          );
-      }
-
-      // Split JSON into tokens so long numbers can be shown exactly as they were sent
-      function jsonTokens(src) { return src.match(/"(?:\\.|[^"\\])*"|[{}\[\],:]|[^\s{}\[\],:"]+/g) || []; }
-
-      function prettyJson(src) {
-        var out = '', depth = 0, toks = jsonTokens(src);
-        var nl = function () { return '\n' + '  '.repeat(depth); };
-        toks.forEach(function (t, i) {
-          if (t === '{' || t === '[') { depth++; out += t + (/[}\]]/.test(toks[i + 1]) && toks[i + 1].length === 1 ? '' : nl()); }
-          else if (t === '}' || t === ']') { depth--; out += (toks[i - 1] === '{' || toks[i - 1] === '[' ? '' : nl()) + t; }
-          else if (t === ',') out += ',' + nl();
-          else if (t === ':') out += ': ';
-          else out += t[0] === '"' ? JSON.stringify(JSON.parse(t)) : t;
-        });
-        return out;
-      }
-
-      // Same data, but integers too long for JavaScript stay as text
-      function parseExact(src) {
-        return JSON.parse(jsonTokens(src).map(function (t) { return /^-?\d{16,}$/.test(t) ? '"' + t + '"' : t; }).join(''));
-      }
-
-      function readPart(part) {
-        var src;
-        try { src = b64urlDecode(part); } catch (e) { throw new Error(sfT('x_err_b64')); }
-        var data;
-        try { data = JSON.parse(src); } catch (e) { throw new Error(sfT('x_err_json')); }
-        if (data === null || typeof data !== 'object' || Array.isArray(data)) throw new Error(sfT('x_err_object'));
-        return { src: src, data: parseExact(src) };
-      }
-
-      function formatTimestamp(ts) {
-        if (!isFinite(new Date(ts * 1000).getTime())) return String(ts);
-        try {
-          return new Intl.DateTimeFormat(undefined, {
-            dateStyle: 'medium',
-            timeStyle: 'long'
-          }).format(new Date(ts * 1000));
-        } catch (e) {
-          return new Date(ts * 1000).toISOString();
-        }
-      }
-
-      function relativeTime(ts) {
-        var now = Math.floor(Date.now() / 1000);
-        var diff = ts - now;
-        var abs = Math.abs(diff);
-        var past = diff < 0;
-
-        var unit, val;
-        if (abs < 120) { unit = sfT('x_unit_seconds'); val = abs; }
-        else if (abs < 7200) { unit = sfT('x_unit_minutes'); val = Math.round(abs / 60); }
-        else if (abs < 172800) { unit = sfT('x_unit_hours'); val = Math.round(abs / 3600); }
-        else { unit = sfT('x_unit_days'); val = Math.round(abs / 86400); }
-
-        var amount = val + sfT('x_unit_sep') + unit;
-        if (past) return sfT('x_expired_pre') + amount + sfT('x_expired_post');
-        return sfT('x_expires_in_pre') + amount + sfT('x_expires_in_post');
-      }
-
-      function showError(msg) {
-        errorBanner.classList.add('visible');
-        errorText.textContent = msg;
-      }
-      function hideError() {
-        errorBanner.classList.remove('visible');
-      }
-
-      function resetOutputs() {
-        headerEl.innerHTML = '<span class="output-placeholder">—</span>';
-        payloadEl.innerHTML = '<span class="output-placeholder">—</span>';
-        sigEl.textContent = '—';
-        expiryCard.classList.remove('visible');
-        claimsSection.classList.remove('visible');
-        claimsTbody.innerHTML = '';
-      }
-
-      function decode(token) {
-        token = token.trim().replace(/^authorization\s*:\s*/i, '').replace(/^bearer\s+/i, '').replace(/^["']|["',;]+$/g, '').replace(/\s+/g, '');
-        if (!token) { resetOutputs(); hideError(); return; }
-
-        var parts = token.split('.');
-        if (parts.length !== 3) {
-          resetOutputs();
-          showError(sfT('x_err_parts_pre') + parts.length + sfT('x_err_parts_post'));
-          return;
-        }
-
-        var header, payload;
-        try {
-          header = readPart(parts[0]);
-        } catch (e) {
-          resetOutputs();
-          showError(sfT('x_err_header') + e.message);
-          return;
-        }
-        try {
-          payload = readPart(parts[1]);
-        } catch (e) {
-          resetOutputs();
-          showError(sfT('x_err_payload') + e.message);
-          return;
-        }
-
-        hideError();
-
-        // Header
-        headerEl.innerHTML = highlightJson(prettyJson(header.src));
-
-        // Payload
-        payloadEl.innerHTML = highlightJson(prettyJson(payload.src));
-        payload = payload.data;
-
-        // Signature (raw base64url)
-        sigEl.textContent = parts[2];
-
-        // Expiry
-        var now = Date.now() / 1000;
-        var early = typeof payload.nbf === 'number' && payload.nbf > now;
-        var hasExp = typeof payload.exp === 'number';
-        if (hasExp || early) {
-          // 13-digit times are milliseconds; the standard asks for seconds
-          var ms = hasExp && payload.exp > 1e11;
-          var expired = hasExp && payload.exp <= now;
-          var ok = !expired && !early && !ms;
-          var label = ms ? 'x_badge_ms' : expired ? 'x_badge_expired' : early ? 'x_badge_early' : 'x_badge_valid';
-          expiryCard.classList.add('visible');
-          expiryBadge.innerHTML = '<span class="' + (ok ? 'badge-success' : 'badge-error') + '"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#' +
-            (ok ? 'i-circle-check' : 'i-circle-x') + '"/></svg> ' + sfT(label) + '</span>';
-          if (ms) {
-            expiryDatetime.textContent = formatTimestamp(payload.exp / 1000);
-            expiryRelative.textContent = sfT('x_ms_note');
-          } else if (early && !expired) {
-            expiryDatetime.textContent = formatTimestamp(payload.nbf);
-            expiryRelative.textContent = sfT('x_early_note');
-          } else {
-            expiryDatetime.textContent = formatTimestamp(payload.exp);
-            expiryRelative.textContent = relativeTime(payload.exp);
-          }
-        } else {
-          expiryCard.classList.remove('visible');
-        }
-
-        // Claims table
-        var rows = KNOWN_CLAIMS.filter(function (c) { return payload[c.key] !== undefined; });
-        if (rows.length > 0) {
-          claimsSection.classList.add('visible');
-          claimsTbody.innerHTML = rows.map(function (c) {
-            var raw = payload[c.key];
-            var display = raw;
-            if ((c.key === 'exp' || c.key === 'iat' || c.key === 'nbf') && typeof raw === 'number') {
-              display = formatTimestamp(raw) + ' (' + raw + ')';
-            } else if (Array.isArray(raw)) {
-              display = raw.join(', ');
-            } else {
-              display = raw && typeof raw === 'object' ? JSON.stringify(raw) : String(raw);
-            }
-            // Escape HTML
-            display = display.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-            return '<tr>' +
-              '<td class="claim-key">' + c.key + '</td>' +
-              '<td class="claim-label">' + sfT(c.i18n) + '</td>' +
-              '<td class="claim-value">' + display + '</td>' +
-              '</tr>';
-          }).join('');
-        } else {
-          claimsSection.classList.remove('visible');
-        }
-      }
-
-      // Live decode on input
-      input.addEventListener('input', function () { decode(input.value); });
-
-      // Paste event
-      input.addEventListener('paste', function (e) {
-        setTimeout(function () { decode(input.value); }, 0);
-      });
-
-      // Sample
-      document.getElementById('btn-sample').addEventListener('click', function () {
-        input.value = SAMPLE_JWT;
-        decode(SAMPLE_JWT);
-      });
-
-      // Clear
-      document.getElementById('btn-clear').addEventListener('click', function () {
-        input.value = '';
-        resetOutputs();
-        hideError();
-      });
-
-      // Copy buttons
-      document.querySelectorAll('.btn-copy').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var targetId = btn.dataset.target;
-          var el = document.getElementById(targetId);
-          var text = el.textContent || el.innerText;
-          text = text.trim();
-          if (!text || text === '—') return;
-          navigator.clipboard.writeText(text).then(function () {
-            btn.textContent = sfT('x_copied');
-            btn.classList.add('copied');
-            setTimeout(function () {
-              btn.textContent = sfT('x_copy');
-              btn.classList.remove('copied');
-            }, 1500);
-          }).catch(function () {
-            // Fallback
-            var ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand('copy');
-            document.body.removeChild(ta);
-            btn.textContent = sfT('x_copied');
-            btn.classList.add('copied');
-            setTimeout(function () {
-              btn.textContent = sfT('x_copy');
-              btn.classList.remove('copied');
-            }, 1500);
-          });
-        });
-      });
-
-      // Outputs are built in JS, so re-decode when the language changes.
-      document.addEventListener('sfLangChanged', function () { decode(input.value); });
-
-    })();
-  </script>
-
-  <!-- i18n -->
-  <script>window.SF_PAGE_I18N = { en: { cat_converters: "Converters & Encoders", more_tools: "More converters", all_in_cat: "All Converters & Encoders tools", prev_tool: "Previous tool", next_tool: "Next tool", badge_free: "Free", badge_signup: "No sign-up", badge_browser: "Runs in your browser", nav_back: "← All Tools", vultr_label: "Sponsor", vultr_title: "Get started on Vultr", vultr_sub: "Get $300 free credit — valid for 30 days", vultr_cta: "Claim your credit →", footer_copy: "© 2026 StackFreeks" ,
-        x_expiry_status: "Expiry Status",
-        x_header: "Header",
-        x_invalid_jwt_format: "Invalid JWT format.",
-        x_load_sample: "Load sample",
-        x_paste_your_jwt_token: "Paste your JWT token",
-        x_payload: "Payload",
-        x_signature_is_not_verified: "Signature is not verified",
-        x_signature_verification_requires_the_secret_k: "This page does not check the signature. Checking needs the secret (HS256) or the public key (RS256, ES256).",
-        x_well_known_claims: "Well-Known Claims",
-        x_your_token_stays_in_your_browser: "Your token stays in your browser.",
-        x_note_local: "Nothing is sent to any server. All decoding happens locally in JavaScript.",
-        x_note_decode_only: "— this tool only decodes the header and payload. Checking the signature needs the key.",
-        x_signature: "Signature",
-        x_not_verified: "Not verified",
-        x_claim_iss: "Issuer",
-        x_claim_sub: "Subject",
-        x_claim_aud: "Audience",
-        x_claim_exp: "Expires",
-        x_claim_iat: "Issued At",
-        x_claim_nbf: "Not Before",
-        x_claim_jti: "JWT ID",
-        x_unit_sep: " ",
-        x_unit_seconds: "seconds",
-        x_unit_minutes: "minutes",
-        x_unit_hours: "hours",
-        x_unit_days: "days",
-        x_expired_pre: "Expired ",
-        x_expired_post: " ago",
-        x_expires_in_pre: "Expires in ",
-        x_expires_in_post: "",
-        x_err_parts_pre: "Invalid JWT: expected 3 dot-separated parts, got ",
-        x_err_parts_post: ".",
-        x_err_header: "Could not decode header: ",
-        x_err_payload: "Could not decode payload: ",
-        x_badge_expired: "Expired",
-        x_badge_valid: "Not expired",
-        x_badge_early: "Not valid yet",
-        x_badge_ms: "Time is in milliseconds",
-        x_early_note: "The token starts to work at this time (nbf).",
-        x_ms_note: "exp must be in seconds. Read as seconds, this token would last for thousands of years.",
-        x_err_b64: "this part is not Base64URL text. Check that the whole token was copied.",
-        x_err_json: "this part is not JSON. Check that the whole token was copied.",
-        x_err_object: "this part must be a JSON object."
-      }, ko: { cat_converters: "변환 & 인코딩", more_tools: "변환 툴 더 보기", all_in_cat: "변환 & 인코딩 전체", prev_tool: "이전 툴", next_tool: "다음 툴", badge_free: "무료", badge_signup: "가입 없음", badge_browser: "브라우저에서 실행", nav_back: "← 전체 툴", vultr_label: "스폰서", vultr_title: "Vultr로 시작하세요", vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)", vultr_cta: "크레딧 받기 →", footer_copy: "© 2026 StackFreeks" ,
-        x_expiry_status: "만료 상태",
-        x_header: "헤더",
-        x_invalid_jwt_format: "올바르지 않은 JWT 형식입니다.",
-        x_load_sample: "샘플 불러오기",
-        x_paste_your_jwt_token: "JWT 토큰 붙여넣기",
-        x_payload: "페이로드",
-        x_signature_is_not_verified: "서명은 검증하지 않습니다",
-        x_signature_verification_requires_the_secret_k: "이 페이지는 서명을 확인하지 않습니다. 확인하려면 비밀 키(HS256)나 공개 키(RS256, ES256)가 필요합니다.",
-        x_well_known_claims: "표준 클레임",
-        x_your_token_stays_in_your_browser: "토큰은 브라우저 안에만 남습니다.",
-        x_note_local: "어떤 서버로도 전송되지 않으며, 모든 디코딩은 브라우저의 JavaScript에서 처리됩니다.",
-        x_note_decode_only: "— 이 툴은 헤더와 페이로드를 디코딩만 합니다. 서명을 확인하려면 키가 필요합니다.",
-        x_signature: "서명",
-        x_not_verified: "검증 안 함",
-        x_claim_iss: "발급자",
-        x_claim_sub: "주체",
-        x_claim_aud: "대상",
-        x_claim_exp: "만료",
-        x_claim_iat: "발급 시각",
-        x_claim_nbf: "유효 시작",
-        x_claim_jti: "JWT ID",
-        x_unit_sep: "",
-        x_unit_seconds: "초",
-        x_unit_minutes: "분",
-        x_unit_hours: "시간",
-        x_unit_days: "일",
-        x_expired_pre: "",
-        x_expired_post: " 전에 만료됨",
-        x_expires_in_pre: "",
-        x_expires_in_post: " 후 만료",
-        x_err_parts_pre: "올바르지 않은 JWT입니다. 점으로 구분된 3개 부분이 필요하지만 ",
-        x_err_parts_post: "개입니다.",
-        x_err_header: "헤더를 디코딩할 수 없습니다: ",
-        x_err_payload: "페이로드를 디코딩할 수 없습니다: ",
-        x_badge_expired: "만료됨",
-        x_badge_valid: "만료 전",
-        x_badge_early: "아직 유효하지 않음",
-        x_badge_ms: "시간이 밀리초로 적힘",
-        x_early_note: "이 시각부터 쓸 수 있는 토큰입니다 (nbf).",
-        x_ms_note: "exp는 초 단위여야 합니다. 초로 읽으면 수천 년 동안 유효한 토큰이 됩니다.",
-        x_err_b64: "이 부분은 Base64URL이 아닙니다. 토큰을 끝까지 복사했는지 확인하세요.",
-        x_err_json: "이 부분은 JSON이 아닙니다. 토큰을 끝까지 복사했는지 확인하세요.",
-        x_err_object: "이 부분은 JSON 객체여야 합니다."
-      } }</script>
-  <script src="/shared/i18n.js?v=20261223b"></script>
-  <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
+    // ── Base64URL and JSON ───────────────────────────────────────────────
+    function unb64(str) {
+      const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/').replace(/=+$/, ''));
+      return Uint8Array.from(bin, c => c.charCodeAt(0));
     }
+    const b64url = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+    // Split JSON into tokens so long numbers can be shown exactly as they were sent
+    function jsonTokens(src) { return src.match(/"(?:\\.|[^"\\])*"|[{}\[\],:]|[^\s{}\[\],:"]+/g) || []; }
+
+    function prettyJson(src) {
+      let out = '', depth = 0; const toks = jsonTokens(src);
+      const nl = () => '\n' + '  '.repeat(depth);
+      toks.forEach((t, i) => {
+        if (t === '{' || t === '[') { depth++; out += t + (/^[}\]]$/.test(toks[i + 1]) ? '' : nl()); }
+        else if (t === '}' || t === ']') { depth--; out += (toks[i - 1] === '{' || toks[i - 1] === '[' ? '' : nl()) + t; }
+        else if (t === ',') out += ',' + nl();
+        else if (t === ':') out += ': ';
+        else out += t[0] === '"' ? JSON.stringify(JSON.parse(t)) : t;
+      });
+      return out;
+    }
+
+    // Same data, but integers too long for JavaScript stay as text
+    const parseExact = src => JSON.parse(jsonTokens(src).map(t => /^-?\d{16,}$/.test(t) ? '"' + t + '"' : t).join(''));
+
+    function readPart(part) {
+      let src, data;
+      const bad = part.match(/[^A-Za-z0-9_\-+/=]/);
+      if (bad) throw T('x_err_char', { c: bad[0] });
+      try { src = new TextDecoder('utf-8', { fatal: true }).decode(unb64(part)); } catch (e) { throw sfT('x_err_b64'); }
+      try { data = JSON.parse(src); } catch (e) { throw sfT('x_err_json'); }
+      if (data === null || typeof data !== 'object' || Array.isArray(data)) throw sfT('x_err_object');
+      return { src, data: parseExact(src) };
+    }
+
+    // ── Time ─────────────────────────────────────────────────────────────
+    const isTime = v => typeof v === 'number' && isFinite(new Date(v * 1000).getTime());
+    const isMs = v => typeof v === 'number' && v > 1e11;   // 13 digits: milliseconds, not seconds
+    const now = () => Date.now() / 1000;
+    function date(ts) { return new Intl.DateTimeFormat(ko() ? 'ko-KR' : 'en-US', { dateStyle: 'medium', timeStyle: 'medium' }).format(new Date(ts * 1000)); }
+    function span(sec) {
+      sec = Math.floor(Math.abs(sec));
+      const u = [[Math.floor(sec / 86400), 'x_d'], [Math.floor(sec % 86400 / 3600), 'x_h'], [Math.floor(sec % 3600 / 60), 'x_m'], [sec % 60, 'x_s']];
+      const i = Math.max(0, u.findIndex(x => x[0] > 0) < 0 ? 3 : u.findIndex(x => x[0] > 0));
+      return u.slice(i, i + 2).filter((x, j) => !j || x[0]).map(x => T(x[1], { n: x[0].toLocaleString('en-US') })).join(' ');
+    }
+
+    function status(p) {
+      const n = now(), e = p.exp, b = p.nbf;
+      if (e !== undefined && typeof e !== 'number') return ['no', sfT('x_s_type')];
+      if (isMs(e)) return ['no', sfT('x_s_ms')];
+      if (e !== undefined && e <= n) return ['no', T('x_s_old', { t: span(n - e) })];
+      if (typeof b === 'number' && b > n) return ['mid', isMs(b) ? sfT('x_s_nbfms') : T('x_s_early', { t: span(b - n) })];
+      if (e === undefined) return ['mid', sfT('x_s_never')];
+      return ['ok', T('x_s_ok', { t: span(e - n) })];
+    }
+
+    // Runs every second: only the clock parts
+    function tick() {
+      const k = st.tok, big = $('big'), tl = $('tl');
+      if (!k) { big.textContent = '—'; big.className = 'big'; tl.hidden = true; SFTool.set(sfT('x_title'), '—', false); return; }
+      const p = k.p.data, [cls, say] = status(p), n = now();
+      big.textContent = say; big.className = 'big ' + (cls === 'ok' && ['bad', 'none', 'empty', 'alg'].includes(st.sig.k) ? 'mid' : cls);   // no green next to a bad signature
+      SFTool.set(sfT('x_title') + ' · ' + k.alg, say, true);
+      const good = v => isTime(v) && !isMs(v);
+      const start = [p.nbf, p.iat].find(good), end = good(p.exp) ? p.exp : null;
+      tl.hidden = (p.exp !== undefined && end === null) || (end === null && start === undefined);
+      if (tl.hidden) return;
+      const a = Math.min(start ?? n, end ?? n, n), z = Math.max(end ?? 0, n, a + 1) + (end === null ? (n - a) * .25 + 1 : 0);
+      const at = v => (v - a) / (z - a) * 100, s = at(start ?? a), e = end === null ? 100 : at(end), m = at(n);
+      $('zone').style.cssText = `left:${s}%;width:${Math.max(0, e - s)}%`;
+      $('zone').className = 'zone c1';
+      $('used').style.cssText = `left:${s}%;width:${Math.max(0, Math.min(m, e) - s)}%`;
+      $('nowm').style.left = Math.min(96, Math.max(4, m)) + '%';
+      $('from').textContent = start === undefined ? sfT('x_nostart') : sfT(p.nbf === start ? 'x_starts' : 'x_issued') + ' ' + date(start);
+      $('to').textContent = end === null ? sfT('x_noend') : sfT(end <= n ? 'x_ended' : 'x_ends') + ' ' + date(end);
+    }
+
+    // ── Read the box ─────────────────────────────────────────────────────
+    function clean(raw) {
+      const t = raw.trim().replace(/^authorization\s*:\s*/i, '').replace(/^bearer\s+/i, '').replace(/^["']|["',;]+$/g, '').replace(/\s+/g, '');
+      const n = t.split('.').length;
+      if ((n === 3 || n === 5) && !/[{}:"&?]/.test(t)) return { t };
+      const m = raw.match(/eyJ[\w-]+\.[\w-]+(?:\.[\w-]*){1,3}/);   // a token inside JSON, a URL or a log line
+      return m ? { t: m[0].replace(/\s/g, ''), cut: true } : { t };
+    }
+
+    function paint(raw, tok) {
+      const box = $('paint'), i = tok ? raw.indexOf(tok.split('.')[0]) : -1;
+      if (i < 0) { box.textContent = raw; return; }
+      let left = tok.length, c = 0, h = esc(raw.slice(0, i)) + '<span class="c0">', j = i;
+      for (; j < raw.length && left > 0; j++) {
+        const x = raw[j];
+        if (!/\s/.test(x)) left--;
+        h += x === '.' ? `</span>.<span class="c${Math.min(2, ++c)}">` : esc(x);
+      }
+      box.innerHTML = h + '</span>' + esc(raw.slice(j));
+    }
+
+    function read() {
+      const raw = $('jwt-input').value, id = ++run, { t, cut } = clean(raw);
+      st.tok = null; st.sig = { k: 'todo' }; st.weak = null;
+      let err = '';
+      if (t) {
+        const parts = t.split('.');
+        try {
+          if (parts.length === 5) { const h = readPart(parts[0]).data; throw T('x_err_jwe', { a: h.enc || h.alg || '?' }); }
+          if (parts.length !== 3) throw T(parts.length < 3 ? 'x_err_few' : 'x_err_many', { n: parts.length });
+          let h, p;
+          try { h = readPart(parts[0]); } catch (e) { throw sfT('x_header') + ': ' + e; }
+          try { p = readPart(parts[1]); } catch (e) { throw sfT('x_payload') + ': ' + e; }
+          st.tok = { t, parts, h, p, alg: typeof h.data.alg === 'string' ? h.data.alg : '?' };
+        } catch (e) { err = String(e); }
+      }
+      $('err').textContent = err; $('ed').classList.toggle('bad', !!err);
+      paint(raw, t);
+      st.cut = cut && st.tok; render();
+      if (st.tok) verify(id);
+    }
+
+    // ── Signature ────────────────────────────────────────────────────────
+    const fam = alg => /^(HS|RS|PS|ES)(256|384|512)$/.test(alg) ? alg.slice(0, 2) : /^(EdDSA|Ed25519)$/.test(alg) ? 'Ed' : '';
+    const HASH = alg => 'SHA-' + alg.slice(2), CURVE = { ES256: 'P-256', ES384: 'P-384', ES512: 'P-521' };
+    function params(alg) {   // [import, verify]
+      const f = fam(alg), hash = HASH(alg);
+      return f === 'HS' ? [{ name: 'HMAC', hash }, 'HMAC'] : f === 'RS' ? [{ name: 'RSASSA-PKCS1-v1_5', hash }, 'RSASSA-PKCS1-v1_5']
+        : f === 'PS' ? [{ name: 'RSA-PSS', hash }, { name: 'RSA-PSS', saltLength: +alg.slice(2) / 8 }]
+        : f === 'ES' ? [{ name: 'ECDSA', namedCurve: CURVE[alg] }, { name: 'ECDSA', hash }] : [{ name: 'Ed25519' }, 'Ed25519'];
+    }
+
+    async function publicKey(raw, k) {
+      const [imp] = params(k.alg), text = raw.trim().replace(/\\n/g, '\n'), pem = text.match(/-----BEGIN ([A-Z0-9 ]+)-----([\s\S]+?)-----END/);
+      const fit = () => T('x_k_fit', { a: k.alg, t: { RS: 'RSA', PS: 'RSA', ES: 'EC ' + CURVE[k.alg], Ed: 'Ed25519' }[fam(k.alg)] });
+      if (pem) {
+        if (/PRIVATE/.test(pem[1])) throw sfT('x_k_private');
+        if (/CERTIFICATE/.test(pem[1])) throw sfT('x_k_cert');
+        if (pem[1] === 'RSA PUBLIC KEY') throw sfT('x_k_pkcs1');
+        try { return await crypto.subtle.importKey('spki', unb64(pem[2].replace(/\s/g, '')), imp, true, ['verify']); } catch (e) { throw fit(); }
+      }
+      let j; try { j = JSON.parse(text); } catch (e) { throw sfT('x_k_form'); }
+      if (j && Array.isArray(j.keys)) {
+        const kid = k.h.data.kid; j = j.keys.find(x => x.kid === kid) || (j.keys.length === 1 && j.keys[0]);
+        if (!j) throw T('x_k_kid', { k: String(kid) });
+      }
+      if (j && j.d) throw sfT('x_k_private');
+      try { const { kty, n, e, crv, x, y } = j; return await crypto.subtle.importKey('jwk', JSON.parse(JSON.stringify({ kty, n, e, crv, x, y })), imp, true, ['verify']); } catch (e) { throw fit(); }
+    }
+
+    async function hmacOk(k, secret) {
+      if (!secret.length) return false;
+      const key = await crypto.subtle.importKey('raw', secret, params(k.alg)[0], false, ['verify']);
+      return crypto.subtle.verify('HMAC', key, unb64(k.parts[2]), enc(k.parts[0] + '.' + k.parts[1]));
+    }
+
+    async function verify(id) {
+      const k = st.tok, raw = $('key').value, f = fam(k.alg);
+      const set = s => { if (id === run) { st.sig = s; render(); } };
+      if (/^none$/i.test(k.alg)) return set({ k: 'none' });
+      if (!k.parts[2]) return set({ k: 'empty' });
+      if (!f) return set({ k: 'alg' });
+      if (!window.crypto || !crypto.subtle) return set({ k: 'err', say: sfT('x_k_nocrypto') });
+      try { unb64(k.parts[2]); } catch (e) { return set({ k: 'bad' }); }
+      if (f === 'HS') for (const w of COMMON) if (await hmacOk(k, enc(w))) { if (id === run) st.weak = w; break; }
+      if (id !== run) return;
+      if (!raw.trim()) return set({ k: 'todo' });
+      try {
+        let ok, short = 0;
+        if (f === 'HS') {
+          let s; if (st.enc === 'text') s = enc(raw); else try { s = unb64(raw.replace(/\s/g, '')); } catch (e) { throw sfT('x_k_b64'); }
+          if (s.length * 8 < +k.alg.slice(2)) short = s.length;
+          ok = await hmacOk(k, s);
+          if (!ok && /-----BEGIN .*PUBLIC KEY/.test(raw)) throw T('x_k_pubhs', { a: k.alg });
+          if (!ok && st.enc === 'text' && /\s$/.test(raw) && await hmacOk(k, enc(raw.trim()))) throw sfT('x_k_space');
+        } else {
+          const key = await publicKey(raw, k), [, how] = params(k.alg);
+          ok = await crypto.subtle.verify(how, key, unb64(k.parts[2]), enc(k.parts[0] + '.' + k.parts[1]));
+          if (key.algorithm.modulusLength < 2048) short = -key.algorithm.modulusLength;
+        }
+        set({ k: ok ? 'ok' : 'bad', short });
+      } catch (e) { set({ k: 'err', say: typeof e === 'string' ? e : T('x_k_browser', { a: k.alg }) }); }
+    }
+
+    // ── Warnings ─────────────────────────────────────────────────────────
+    function risks(k) {
+      const h = k.h.data, p = k.p.data, n = now(), out = [], add = (lv, key, v) => out.push([lv, T('x_r_' + key, v), T('x_r_' + key + '_s', v)]);
+      if (/^none$/i.test(k.alg)) add(2, 'none');
+      else if (!k.parts[2]) add(2, 'nosig');
+      else if (!fam(k.alg)) add(2, 'alg', { a: k.alg });
+      if (st.weak) add(2, 'weak', { w: st.weak });
+      if (st.sig.short > 0) add(2, 'short', { n: st.sig.short, a: k.alg, m: +k.alg.slice(2) / 8 });
+      if (st.sig.short < 0) add(2, 'rsa', { n: -st.sig.short });
+      const names = o => Object.entries(o).flatMap(([a, v]) => v && typeof v === 'object' && !Array.isArray(v) ? [a, ...names(v)] : [a]), all = names(p);
+      const hot = all.filter(a => /passw|passphrase|secret|private_?key|api_?key|credit|card_?num|cvv|cvc|(^|_)ssn$|(^|_)pin$/i.test(a));
+      const own = all.filter(a => /^(e?mail|phone(_number)?|address|birth(date|day)?|(given_|family_|full_?)?name)$/i.test(a));
+      if (hot.length) add(2, 'hot', { c: hot.join(', ') });
+      if (p.exp === undefined) add(2, 'noexp');
+      ['exp', 'nbf', 'iat'].forEach(c => { if (p[c] === undefined) return; if (typeof p[c] !== 'number') add(2, 'type', { c }); else if (isMs(p[c])) add(2, 'ms', { c, d: isTime(p[c] / 1000) ? date(p[c] / 1000) : '?' }); });
+      const t = c => typeof p[c] === 'number' && !isMs(p[c]) ? p[c] : null;
+      if (t('exp') !== null && t('nbf') !== null && t('nbf') >= t('exp')) add(2, 'never');
+      if (t('iat') !== null && t('iat') > n + 60) add(1, 'future', { t: span(t('iat') - n) });
+      if (t('exp') !== null && t('iat') !== null && t('exp') - t('iat') > 30 * 86400) add(1, 'long', { t: span(t('exp') - t('iat')) });
+      const link = ['jku', 'x5u', 'jwk', 'x5c'].filter(c => h[c] !== undefined);
+      if (link.length) add(1, 'jku', { c: link.join(', ') });
+      if (/[+/=]/.test(k.t)) add(1, 'plain');
+      if (own.length) add(1, 'own', { c: own.join(', ') });
+      if (p.aud === undefined || p.iss === undefined) add(0, 'aud', { c: ['iss', 'aud'].filter(c => p[c] === undefined).join(', ') });
+      return out.sort((a, b) => b[0] - a[0]);
+    }
+
+    // ── Drawing ──────────────────────────────────────────────────────────
+    const KNOWN = ['alg', 'typ', 'kid', 'cty', 'jku', 'x5u', 'iss', 'sub', 'aud', 'exp', 'nbf', 'iat', 'jti', 'azp', 'nonce', 'scope', 'scp', 'role', 'roles', 'sid', 'auth_time', 'client_id', 'email', 'email_verified', 'name'];
+    const TIMES = ['exp', 'nbf', 'iat', 'auth_time', 'updated_at'];
+
+    function render() {
+      const k = st.tok, s = st.sig, f = k && fam(k.alg);
+      press($('egs'), st.eg); press($('enc'), st.enc); press($('lang'), st.lang);
+      tick();
+      $('note').innerHTML = !k ? '' : st.eg ? esc(T(st.eg === 'rsa' ? 'x_n_rsa' : st.eg === 'none' ? 'x_n_none' : 'x_n_eg')) : st.cut ? esc(sfT('x_n_cut')) : '';
+      // signature line in the top card
+      const pill = $('pill'); pill.hidden = !k;
+      if (k) {
+        const cls = s.k === 'ok' ? 'good' : ['bad', 'none', 'empty', 'alg'].includes(s.k) ? 'bad' : '';
+        pill.className = 'pill ' + cls; $('pillIco').setAttribute('href', '/shared/icons.svg#' + (cls === 'good' ? 'i-circle-check' : cls ? 'i-circle-x' : 'i-triangle-alert'));
+        $('pillSay').textContent = sfT('x_p_' + s.k);
+      }
+      // key box
+      $('enc').hidden = !!f && f !== 'HS'; $('key').disabled = !!k && !f;
+      $('keyLabel').textContent = !k ? sfT('x_l_any') : f === 'HS' ? T('x_l_hs', { a: k.alg }) : f ? T('x_l_pub', { a: k.alg }) : T('x_l_none', { a: k.alg });
+      $('keyErr').textContent = s.k === 'err' ? s.say : '';
+      const v = $('verdict'); v.hidden = !k || !(s.k === 'ok' || (s.k === 'bad' && $('key').value.trim()));
+      v.classList.toggle('good', s.k === 'ok'); $('vIco').setAttribute('href', '/shared/icons.svg#' + (s.k === 'ok' ? 'i-circle-check' : 'i-circle-x'));
+      $('vBig').textContent = sfT(s.k === 'ok' ? 'x_v_ok' : 'x_v_bad'); $('vSay').textContent = sfT(s.k === 'ok' ? 'x_v_ok_s' : 'x_v_bad_s');
+      // warnings
+      const r = k ? risks(k) : [], n = r.filter(x => x[0]).length;
+      $('riskHead').textContent = !k ? sfT('x_risk0') : n ? T('x_risk', { n }) : sfT('x_risknone');
+      $('risks').innerHTML = r.map(x => `<li class="pill ${x[0] === 2 ? 'bad' : x[0] ? '' : 'mild'}"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#${x[0] === 2 ? 'i-circle-x' : x[0] ? 'i-triangle-alert' : 'i-info'}"/></svg><div><b>${esc(x[1])}</b>${esc(x[2])}</div></li>`).join('');
+      // both parts, as sent
+      $('header-output').textContent = k ? prettyJson(k.h.src) : '—'; $('payload-output').textContent = k ? prettyJson(k.p.src) : '—';
+      ['copyTop', 'copyH', 'copyP'].forEach(id => { $(id).disabled = !k; });
+      // claims
+      const row = (c, val, hd) => {
+        let show = val !== null && typeof val === 'object' ? JSON.stringify(val) : String(val), sub = '';
+        if (!hd && TIMES.includes(c) && typeof val === 'number') { const x = isMs(val) ? val / 1000 : val; if (isTime(x)) { sub = show; show = date(x) + ' (' + T(x > now() ? 'x_in' : 'x_ago', { t: span(x - now()) }) + ')'; } }
+        return `<tr><td>${esc(c)}</td><td>${esc(show)}${sub ? '<small>' + esc(sub) + '</small>' : ''}</td><td>${esc(sfT(KNOWN.includes(c) ? 'x_c_' + c : hd ? 'x_c_otherh' : 'x_c_other'))}</td></tr>`;
+      };
+      $('claims').innerHTML = !k ? '<tr><td>—</td></tr>' : Object.entries(k.h.data).map(([c, x]) => row(c, x, true)).concat(Object.entries(k.p.data).map(([c, x]) => row(c, x))).join('');
+      code(k, f);
+    }
+
+    function code(k, f) {
+      const js = st.lang === 'node', q = JSON.stringify; let c = '';
+      if (k && f) {
+        const p = k.p.data, a = k.alg === 'Ed25519' && !js ? 'EdDSA' : k.alg, str = v => typeof v === 'string' || (Array.isArray(v) && v.length && v.every(x => typeof x === 'string')), iss = typeof p.iss === 'string' && p.iss, aud = str(p.aud) && p.aud;
+        if (js) {
+          c = '// npm install jose\n' + (f === 'HS' ? "import { jwtVerify } from 'jose'\n\nconst key = new TextEncoder().encode(process.env.JWT_SECRET)" : `import { importSPKI, jwtVerify } from 'jose'\n\nconst key = await importSPKI(process.env.JWT_PUBLIC_KEY, ${q(a)})`)
+            + `\n\nexport async function readToken(token) {\n  const { payload } = await jwtVerify(token, key, {\n    algorithms: [${q(a)}],` + (iss ? `\n    issuer: ${q(iss)},` : '') + (aud ? `\n    audience: ${q(aud)},` : '') + (p.exp !== undefined ? "\n    requiredClaims: ['exp']," : '') + '\n  })\n  return payload // throws before this line if anything is wrong\n}';
+        } else {
+          c = `# pip install ${f === 'HS' ? 'pyjwt' : '"pyjwt[crypto]"'}\nimport os\nimport jwt\n\nKEY = os.environ["${f === 'HS' ? 'JWT_SECRET' : 'JWT_PUBLIC_KEY'}"]\n\ndef read_token(token):\n    # raises jwt.InvalidTokenError if anything is wrong\n    return jwt.decode(\n        token,\n        KEY,\n        algorithms=[${q(a)}],` + (iss ? `\n        issuer=${q(iss)},` : '') + (aud ? `\n        audience=${q(aud)},` : '') + (p.exp !== undefined ? '\n        options={"require": ["exp"]},' : '') + '\n    )';
+        }
+      }
+      $('code').textContent = c || '—';
+      $('codeSay').textContent = !k ? '' : !f ? sfT('x_code_none') : T(f === 'HS' ? 'x_code_hs' : 'x_code_pub', { a: k.alg });
+      $('copyCode').disabled = !c;
+    }
+
+    // ── Samples: made and signed in the page, so the times are always fresh ──
+    async function sign(alg, payload, key) {
+      const body = b64url(enc(JSON.stringify({ alg, ...(alg === 'none' ? {} : { typ: 'JWT' }) }))) + '.' + b64url(enc(JSON.stringify(payload)));
+      if (alg === 'none') return body + '.';
+      const k = key || await crypto.subtle.importKey('raw', enc(payload.password ? 'secret' : DEMO), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      return body + '.' + b64url(new Uint8Array(await crypto.subtle.sign(k.algorithm.name, k, enc(body))));
+    }
+    async function example(id) {
+      const n = Math.floor(now()), base = { iss: 'demo.example', aud: 'api', sub: 'user_42' };
+      let key = id === 'good' || id === 'old' ? DEMO : '', t;
+      if (id === 'good') t = await sign('HS256', { ...base, iat: n - 1200, exp: n + 2400 });
+      if (id === 'old') t = await sign('HS256', { ...base, iat: n - 97200, exp: n - 93600 });
+      if (id === 'none') t = await sign('none', { sub: 'user_42', role: 'admin', iat: n - 1200, exp: n + 2400 });
+      if (id === 'risky') t = await sign('HS256', { sub: 'user_42', email: 'demo@example.com', password: 'hunter2', iat: n - 86400 });
+      if (id === 'rsa') {
+        const g = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+        t = await sign('RS256', { ...base, iat: n - 60, exp: n + 840 }, g.privateKey);
+        key = '-----BEGIN PUBLIC KEY-----\n' + btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('spki', g.publicKey)))).replace(/.{64}/g, '$&\n').trim() + '\n-----END PUBLIC KEY-----';
+      }
+      st.eg = id; st.enc = 'text'; $('jwt-input').value = t; $('jwt-input').scrollTop = 0; $('key').value = key; read();
+    }
+
+    // ── Events ───────────────────────────────────────────────────────────
+    function start() {
+      const inp = $('jwt-input'), copyJson = (b, w) => () => SFTool.copy($(b), st.tok && prettyJson(st.tok[w].src));
+      SFTool.bar({ watch: '#big', text: sfT('x_copy_payload'), copy: () => st.tok && prettyJson(st.tok.p.src) });
+      inp.addEventListener('input', () => { if (st.eg) $('key').value = ''; st.eg = ''; read(); });
+      inp.addEventListener('scroll', () => { $('paint').scrollTop = inp.scrollTop; });
+      $('key').addEventListener('input', () => { st.eg = ''; read(); });
+      $('enc').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.enc = b.dataset.v; read(); } });
+      $('lang').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.lang = b.dataset.v; render(); } });
+      $('egs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) example(b.dataset.eg); });
+      $('clear').addEventListener('click', () => { inp.value = $('key').value = ''; st.eg = ''; read(); inp.focus(); });
+      $('copyTop').addEventListener('click', copyJson('copyTop', 'p')); $('copyP').addEventListener('click', copyJson('copyP', 'p')); $('copyH').addEventListener('click', copyJson('copyH', 'h'));
+      $('copyCode').addEventListener('click', () => SFTool.copy($('copyCode'), $('code').textContent));
+      document.addEventListener('sfLangChanged', () => { if (st.tok || inp.value) read(); else render(); });
+      let was = '';
+      setInterval(() => { if (!st.tok) return; const c = status(st.tok.p.data)[0]; if (c !== was) { was = c; render(); } else tick(); }, 1000);
+      if (window.crypto && crypto.subtle) example('good'); else render();
+    }
+    document.addEventListener('DOMContentLoaded', start);
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
+  <script>
+    window.SF_PAGE_I18N = {
+      en: {
+        cat_converters: "Converters & Encoders",
+        more_tools: "More converters",
+        all_in_cat: "All Converters & Encoders tools",
+        prev_tool: "Previous tool",
+        next_tool: "Next tool",
+        badge_free: "Free",
+        badge_signup: "No sign-up",
+        badge_browser: "Runs in your browser",
+        nav_back: "← All Tools",
+        vultr_label: "Sponsor",
+        vultr_title: "Get started on Vultr",
+        vultr_sub: "Get $300 free credit — valid for 30 days",
+        vultr_cta: "Claim your credit →",
+        footer_copy: "© 2026 StackFreeks",
+        x_title: "Token",
+        x_try: "Try:",
+        x_eg_good: "Good",
+        x_eg_old: "Expired",
+        x_eg_risky: "Risky",
+        x_paste: "Your token (stays in this browser)",
+        x_clear: "Clear",
+        x_ph: "eyJhbGciOi…",
+        x_header: "Header",
+        x_payload: "Payload",
+        x_signature: "Signature",
+        x_copy: "Copy",
+        x_copy_payload: "Copy payload",
+        x_now: "now",
+        x_d: "{n} d",
+        x_h: "{n} h",
+        x_m: "{n} min",
+        x_s: "{n} s",
+        x_in: "in {t}",
+        x_ago: "{t} ago",
+        x_s_ok: "Expires in {t}",
+        x_s_old: "Expired {t} ago",
+        x_s_early: "Not valid yet, starts in {t}",
+        x_s_never: "Never expires",
+        x_s_ms: "exp is in milliseconds",
+        x_s_nbfms: "nbf is in milliseconds",
+        x_s_type: "exp is not a number",
+        x_starts: "Starts (nbf)",
+        x_issued: "Issued (iat)",
+        x_ends: "Ends (exp)",
+        x_ended: "Ended (exp)",
+        x_nostart: "No start time",
+        x_noend: "No end time",
+        x_n_eg: "This token is made up. The page signed it just now with a demo secret, so nothing here is real.",
+        x_n_rsa: "This token and its key pair are made up. The page just created them on your device.",
+        x_n_none: "This token is made up. It has no signature on purpose.",
+        x_n_cut: "You pasted more than a token, so only the token part was read.",
+        x_p_todo: "Signature not checked yet. Reading a token does not prove it is real. Anyone can write one.",
+        x_p_ok: "Signature is correct for the key below.",
+        x_p_bad: "Signature is wrong for the key below. Do not trust this token.",
+        x_p_err: "Signature not checked: see the note at the key box.",
+        x_p_none: "No signature (alg: none). Anyone can change this token.",
+        x_p_empty: "The signature part is empty. Do not trust this token.",
+        x_p_alg: "This page does not know this alg, so the signature cannot be checked here.",
+        x_check: "Check the signature",
+        x_enc: "Secret is written as",
+        x_text: "Text",
+        x_l_any: "Secret or public key",
+        x_l_hs: "Secret for {a}",
+        x_l_pub: "Public key for {a} (PEM, JWK or JWKS)",
+        x_l_none: "{a}: nothing to check with a key",
+        x_key_local: "The key is used only inside this browser and is not saved or sent. Do not paste a live production secret into any web page. Use a test key.",
+        x_v_ok: "Signature is correct",
+        x_v_ok_s: "The token was signed with this key and was not changed. Your server must still check exp, iss and aud.",
+        x_v_bad: "Signature is wrong",
+        x_v_bad_s: "Either the token was changed or this is not the right key. If the secret is stored as Base64, try the Base64 button.",
+        x_k_private: "This is a private key. Remove it: only the public key is needed here, and a private key should never be pasted into a web page.",
+        x_k_cert: "This is a certificate. Take the public key out first: openssl x509 -in cert.pem -pubkey -noout",
+        x_k_pkcs1: "This is the older RSA format. Convert it first: openssl rsa -RSAPublicKey_in -in key.pem -pubout",
+        x_k_fit: "This key does not fit {a}. It needs an {t} public key. Check that the whole key was copied.",
+        x_k_form: "Paste a public key that starts with -----BEGIN PUBLIC KEY-----, or a JWK that starts with a curly bracket.",
+        x_k_kid: "No key in this set has the kid {k}.",
+        x_k_b64: "This is not Base64. Copy the whole secret or press Text.",
+        x_k_pubhs: "{a} uses a shared secret, not a public key. If your server expects RS256, reject this token: changing the alg to HS256 is a known attack.",
+        x_k_space: "The secret has a space or line break at the end. Without it, the signature is correct.",
+        x_k_browser: "This browser cannot check {a}. Use the code at the bottom instead.",
+        x_k_nocrypto: "This browser blocks its crypto functions here. Open the page over https.",
+        x_err_few: "A token has 3 parts with dots between them, but this has {n}. Copy it again from start to end.",
+        x_err_many: "A token has 3 parts with dots between them, but this has {n}. Paste one token only.",
+        x_err_jwe: "This is an encrypted token (JWE, {a}) with 5 parts. Its content cannot be read without the private key.",
+        x_err_char: "\"{c}\" cannot be in a token. Remove it or copy the token again.",
+        x_err_b64: "this part is cut off or damaged. Copy the whole token again.",
+        x_err_json: "this part is not JSON. Copy the whole token again.",
+        x_err_object: "this part must be a JSON object.",
+        x_risk0: "Warnings",
+        x_risk: "Warnings: {n}",
+        x_risknone: "No warnings found",
+        x_r_none: "alg is none",
+        x_r_none_s: "There is no signature. A server that accepts this token lets anyone be any user. Allow only the alg you use.",
+        x_r_nosig: "The signature is missing",
+        x_r_nosig_s: "The header names an alg, but the last part is empty. Servers must reject this token.",
+        x_r_alg: "Unknown alg: {a}",
+        x_r_alg_s: "It is not one of HS, RS, PS or ES with 256, 384 or 512, or EdDSA. Names are case-sensitive.",
+        x_r_weak: "The secret is a common word: {w}",
+        x_r_weak_s: "This page found it by trying 20 secrets from tutorials. An attacker can do the same and sign any token. Change it now.",
+        x_r_short: "The secret is only {n} bytes",
+        x_r_short_s: "RFC 7518 asks for at least {m} bytes with {a}. Make one with: openssl rand -base64 {m}",
+        x_r_rsa: "The RSA key is only {n} bits",
+        x_r_rsa_s: "RFC 7518 asks for 2048 bits or more.",
+        x_r_hot: "Secret data inside: {c}",
+        x_r_hot_s: "The payload is not encrypted. Anyone who sees the token can read this. Take it out and change the leaked value.",
+        x_r_noexp: "There is no exp",
+        x_r_noexp_s: "A stolen token would work forever. Add exp when you sign it.",
+        x_r_type: "{c} is not a number",
+        x_r_type_s: "The standard asks for a number of seconds, without quotes. Libraries may reject it.",
+        x_r_ms: "{c} is in milliseconds",
+        x_r_ms_s: "It must be in seconds. The intended time is probably {d}. In JavaScript use Math.floor(Date.now() / 1000).",
+        x_r_never: "It can never be used",
+        x_r_never_s: "It starts (nbf) at or after the time it ends (exp).",
+        x_r_future: "It was issued {t} in the future",
+        x_r_future_s: "The clock of the server or of this device may be wrong.",
+        x_r_long: "It lives for {t}",
+        x_r_long_s: "A stolen token works until then. Use a short life with a refresh token.",
+        x_r_jku: "The token brings its own key: {c}",
+        x_r_jku_s: "Do not use a key or a link from the token unless it is on your own list. An attacker can put theirs there.",
+        x_r_plain: "It uses plain Base64 characters (+ / =)",
+        x_r_plain_s: "Tokens use - and _ and no = at the end. Strict libraries reject this one.",
+        x_r_own: "Personal data inside: {c}",
+        x_r_own_s: "Anyone who sees the token can read it. Keep only what the server needs.",
+        x_r_aud: "Not in this token: {c}",
+        x_r_aud_s: "They are optional. With them, a server can refuse a token made by or for someone else.",
+        x_claims: "What each field means",
+        x_c_alg: "How it was signed",
+        x_c_typ: "Kind of token",
+        x_c_kid: "Which key signed it",
+        x_c_cty: "Kind of content",
+        x_c_jku: "Link to a set of keys",
+        x_c_x5u: "Link to a certificate",
+        x_c_iss: "Issuer: who made it",
+        x_c_sub: "Subject: who it is about, often the user ID",
+        x_c_aud: "Audience: which service should accept it",
+        x_c_exp: "Expires: rejected from this time on",
+        x_c_nbf: "Not before: rejected until this time",
+        x_c_iat: "Issued at: when it was made",
+        x_c_jti: "Unique ID, used to block replays",
+        x_c_azp: "The app it was issued to",
+        x_c_nonce: "Ties it to one sign-in request",
+        x_c_scope: "What it allows",
+        x_c_scp: "What it allows",
+        x_c_role: "Role in the app",
+        x_c_roles: "Roles in the app",
+        x_c_sid: "Session ID",
+        x_c_auth_time: "When the user signed in",
+        x_c_client_id: "The app that asked for it",
+        x_c_email: "Email address",
+        x_c_email_verified: "Whether the email was confirmed",
+        x_c_name: "Full name",
+        x_c_other: "Added by the app that made the token",
+        x_c_otherh: "Extra header field",
+        x_code: "Check it on your server",
+        x_lang: "Programming language",
+        x_copy_code: "Copy this code",
+        x_code_hs: "Put it in your server code and set the JWT_SECRET environment variable. It accepts only {a}.",
+        x_code_pub: "Put it in your server code and set the JWT_PUBLIC_KEY environment variable to the PEM key. It accepts only {a}.",
+        x_code_none: "No code here: your server should reject this token."
+      },
+      ko: {
+        cat_converters: "변환 & 인코딩",
+        more_tools: "변환 툴 더 보기",
+        all_in_cat: "변환 & 인코딩 전체",
+        prev_tool: "이전 툴",
+        next_tool: "다음 툴",
+        badge_free: "무료",
+        badge_signup: "가입 없음",
+        badge_browser: "브라우저에서 실행",
+        nav_back: "← 전체 툴",
+        vultr_label: "스폰서",
+        vultr_title: "Vultr로 시작하세요",
+        vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)",
+        vultr_cta: "크레딧 받기 →",
+        footer_copy: "© 2026 StackFreeks",
+        x_title: "토큰",
+        x_try: "예시:",
+        x_eg_good: "정상",
+        x_eg_old: "만료",
+        x_eg_risky: "위험",
+        x_paste: "내 토큰 (브라우저 안에서만 읽어요)",
+        x_clear: "지우기",
+        x_ph: "eyJhbGciOi…",
+        x_header: "헤더",
+        x_payload: "페이로드",
+        x_signature: "서명",
+        x_copy: "복사",
+        x_copy_payload: "페이로드 복사",
+        x_now: "지금",
+        x_d: "{n}일",
+        x_h: "{n}시간",
+        x_m: "{n}분",
+        x_s: "{n}초",
+        x_in: "{t} 뒤",
+        x_ago: "{t} 전",
+        x_s_ok: "{t} 뒤 만료",
+        x_s_old: "{t} 전에 만료됨",
+        x_s_early: "아직 못 써요, {t} 뒤부터",
+        x_s_never: "만료가 없어요",
+        x_s_ms: "exp가 밀리초예요",
+        x_s_nbfms: "nbf가 밀리초예요",
+        x_s_type: "exp가 숫자가 아니에요",
+        x_starts: "시작 (nbf)",
+        x_issued: "발급 (iat)",
+        x_ends: "끝 (exp)",
+        x_ended: "끝남 (exp)",
+        x_nostart: "시작 시각 없음",
+        x_noend: "끝나는 시각 없음",
+        x_n_eg: "지어낸 토큰이에요. 이 페이지가 방금 예시용 비밀 키로 서명했고, 진짜 정보는 없어요.",
+        x_n_rsa: "지어낸 토큰과 키예요. 이 페이지가 방금 기기 안에서 만들었어요.",
+        x_n_none: "지어낸 토큰이에요. 일부러 서명을 넣지 않았어요.",
+        x_n_cut: "토큰 말고 다른 글도 있어서 토큰 부분만 읽었어요.",
+        x_p_todo: "서명은 아직 확인 안 했어요. 읽힌다고 진짜는 아니에요. 누구나 만들 수 있어요.",
+        x_p_ok: "아래 키로 확인한 서명이 맞아요.",
+        x_p_bad: "아래 키와 서명이 안 맞아요. 이 토큰을 믿지 마세요.",
+        x_p_err: "서명을 확인하지 못했어요. 키 칸의 안내를 보세요.",
+        x_p_none: "서명이 없어요 (alg: none). 누구나 이 토큰을 고칠 수 있어요.",
+        x_p_empty: "서명 자리가 비어 있어요. 이 토큰을 믿지 마세요.",
+        x_p_alg: "모르는 alg라서 여기서는 서명을 확인할 수 없어요.",
+        x_check: "서명 확인하기",
+        x_enc: "비밀 키 표기",
+        x_text: "글",
+        x_l_any: "비밀 키나 공개 키",
+        x_l_hs: "{a} 비밀 키",
+        x_l_pub: "{a} 공개 키 (PEM, JWK, JWKS)",
+        x_l_none: "{a}: 키로 확인할 것이 없어요",
+        x_key_local: "키는 이 브라우저 안에서만 쓰고 저장하거나 보내지 않아요. 그래도 실제 서비스의 비밀 키는 어떤 웹 페이지에도 넣지 말고 시험용 키를 쓰세요.",
+        x_v_ok: "서명이 맞아요",
+        x_v_ok_s: "이 키로 서명했고 그 뒤로 바뀌지 않았어요. exp, iss, aud는 서버에서 따로 확인해야 해요.",
+        x_v_bad: "서명이 틀려요",
+        x_v_bad_s: "토큰이 바뀌었거나 키가 달라요. 비밀 키를 Base64로 보관했다면 Base64를 눌러 보세요.",
+        x_k_private: "개인 키예요. 지워 주세요. 여기에는 공개 키만 있으면 되고, 개인 키는 웹 페이지에 넣으면 안 돼요.",
+        x_k_cert: "인증서예요. 공개 키를 먼저 꺼내세요: openssl x509 -in cert.pem -pubkey -noout",
+        x_k_pkcs1: "옛 RSA 형식이에요. 먼저 바꾸세요: openssl rsa -RSAPublicKey_in -in key.pem -pubout",
+        x_k_fit: "{a}에 맞지 않는 키예요. {t} 공개 키가 필요해요. 끝까지 복사했는지 확인하세요.",
+        x_k_form: "-----BEGIN PUBLIC KEY-----로 시작하는 공개 키나 중괄호로 시작하는 JWK를 넣으세요.",
+        x_k_kid: "이 목록에 kid가 {k}인 키가 없어요.",
+        x_k_b64: "Base64가 아니에요. 끝까지 복사했는지 보거나 '글'을 누르세요.",
+        x_k_pubhs: "{a}: 공개 키가 아니라 공유 비밀 키를 써요. 서버가 RS256을 쓴다면 이 토큰을 거절하세요. alg를 HS256으로 바꾸는 것은 알려진 공격이에요.",
+        x_k_space: "비밀 키 끝에 빈칸이나 줄바꿈이 있어요. 그것을 빼면 서명이 맞아요.",
+        x_k_browser: "이 브라우저는 {a} 확인을 못 해요. 아래 코드를 쓰세요.",
+        x_k_nocrypto: "이 브라우저가 암호 기능을 막았어요. https 주소로 여세요.",
+        x_err_few: "토큰은 점으로 나뉜 3조각인데 {n}조각이에요. 처음부터 끝까지 다시 복사하세요.",
+        x_err_many: "토큰은 점으로 나뉜 3조각인데 {n}조각이에요. 토큰 하나만 붙여 넣으세요.",
+        x_err_jwe: "5조각으로 된 암호화 토큰(JWE, {a})이에요. 개인 키가 없으면 내용을 볼 수 없어요.",
+        x_err_char: "\"{c}\" 글자는 토큰에 들어갈 수 없어요. 지우거나 다시 복사하세요.",
+        x_err_b64: "잘렸거나 깨졌어요. 토큰을 끝까지 다시 복사하세요.",
+        x_err_json: "JSON이 아니에요. 토큰을 끝까지 다시 복사하세요.",
+        x_err_object: "JSON 객체여야 해요.",
+        x_risk0: "위험 신호",
+        x_risk: "위험 신호 {n}개",
+        x_risknone: "위험 신호를 찾지 못했어요",
+        x_r_none: "alg가 none이에요",
+        x_r_none_s: "서명이 없어요. 이 토큰을 받아 주는 서버에서는 누구나 다른 사용자가 될 수 있어요. 서버에서 쓰는 alg만 허용하세요.",
+        x_r_nosig: "서명이 빠졌어요",
+        x_r_nosig_s: "헤더에는 alg가 있는데 마지막 조각이 비어 있어요. 서버는 이 토큰을 거절해야 해요.",
+        x_r_alg: "모르는 alg: {a}",
+        x_r_alg_s: "HS·RS·PS·ES의 256·384·512나 EdDSA가 아니에요. 대문자와 소문자도 구별해요.",
+        x_r_weak: "비밀 키가 흔한 말이에요: {w}",
+        x_r_weak_s: "예제에 흔히 나오는 비밀 키 20개를 넣어 봐서 찾았어요. 공격자도 똑같이 해서 아무 토큰이나 만들 수 있어요. 지금 바꾸세요.",
+        x_r_short: "비밀 키가 {n}바이트뿐이에요",
+        x_r_short_s: "RFC 7518은 {a}에 적어도 {m}바이트를 쓰라고 해요. 만드는 명령: openssl rand -base64 {m}",
+        x_r_rsa: "RSA 키가 {n}비트뿐이에요",
+        x_r_rsa_s: "RFC 7518은 2048비트 이상을 쓰라고 해요.",
+        x_r_hot: "비밀 정보가 들어 있어요: {c}",
+        x_r_hot_s: "페이로드는 암호화된 것이 아니에요. 토큰을 본 사람은 누구나 읽을 수 있어요. 빼고, 드러난 값은 바꾸세요.",
+        x_r_noexp: "exp가 없어요",
+        x_r_noexp_s: "훔친 토큰이 영원히 통해요. 서명할 때 exp를 넣으세요.",
+        x_r_type: "{c} 값이 숫자가 아니에요",
+        x_r_type_s: "표준은 따옴표 없는 초 단위 숫자를 쓰라고 해요. 라이브러리가 거절할 수 있어요.",
+        x_r_ms: "{c} 값이 밀리초예요",
+        x_r_ms_s: "초 단위여야 해요. 원래 뜻한 시각은 {d}일 거예요. JavaScript에서는 Math.floor(Date.now() / 1000)을 쓰세요.",
+        x_r_never: "한 번도 쓸 수 없는 토큰이에요",
+        x_r_never_s: "시작(nbf)이 끝(exp)과 같거나 더 늦어요.",
+        x_r_future: "발급 시각이 {t} 뒤예요",
+        x_r_future_s: "서버나 이 기기의 시계가 틀렸을 수 있어요.",
+        x_r_long: "수명이 {t}이에요",
+        x_r_long_s: "훔친 토큰이 그때까지 통해요. 수명을 짧게 하고 갱신 토큰을 쓰세요.",
+        x_r_jku: "토큰이 키를 직접 들고 왔어요: {c}",
+        x_r_jku_s: "내 목록에 있는 것이 아니면 토큰 속 키나 주소를 쓰지 마세요. 공격자가 자기 것을 넣을 수 있어요.",
+        x_r_plain: "보통 Base64 글자(+ / =)가 있어요",
+        x_r_plain_s: "토큰은 - 와 _ 를 쓰고 끝에 = 를 붙이지 않아요. 엄격한 라이브러리는 거절해요.",
+        x_r_own: "개인정보가 들어 있어요: {c}",
+        x_r_own_s: "토큰을 본 사람은 누구나 읽을 수 있어요. 서버에 꼭 필요한 것만 남기세요.",
+        x_r_aud: "이 토큰에 없는 것: {c}",
+        x_r_aud_s: "꼭 넣을 필요는 없어요. 있으면 다른 곳에서 만들었거나 다른 곳에 쓸 토큰을 서버가 거절할 수 있어요.",
+        x_claims: "항목마다 무슨 뜻인가",
+        x_c_alg: "서명 방식",
+        x_c_typ: "토큰 종류",
+        x_c_kid: "서명한 키의 이름",
+        x_c_cty: "내용 종류",
+        x_c_jku: "키 목록 주소",
+        x_c_x5u: "인증서 주소",
+        x_c_iss: "발급자: 만든 곳",
+        x_c_sub: "주체: 누구의 토큰인지. 보통 사용자 ID",
+        x_c_aud: "대상: 이 토큰을 받을 서비스",
+        x_c_exp: "만료: 이 시각부터 거절",
+        x_c_nbf: "시작: 이 시각 전에는 거절",
+        x_c_iat: "발급 시각",
+        x_c_jti: "고유 번호. 재사용을 막을 때 써요",
+        x_c_azp: "이 토큰을 받은 앱",
+        x_c_nonce: "로그인 요청 하나와 묶는 값",
+        x_c_scope: "허용한 일",
+        x_c_scp: "허용한 일",
+        x_c_role: "앱에서의 역할",
+        x_c_roles: "앱에서의 역할",
+        x_c_sid: "세션 번호",
+        x_c_auth_time: "사용자가 로그인한 시각",
+        x_c_client_id: "토큰을 요청한 앱",
+        x_c_email: "이메일 주소",
+        x_c_email_verified: "이메일을 확인했는지",
+        x_c_name: "이름",
+        x_c_other: "토큰을 만든 앱이 넣은 값",
+        x_c_otherh: "그 밖의 헤더 항목",
+        x_code: "서버에서 확인하는 코드",
+        x_lang: "프로그래밍 언어",
+        x_copy_code: "코드 복사",
+        x_code_hs: "서버 코드에 넣고 환경 변수 JWT_SECRET을 정하세요. {a}만 받아요.",
+        x_code_pub: "서버 코드에 넣고 환경 변수 JWT_PUBLIC_KEY에 PEM 키를 넣으세요. {a}만 받아요.",
+        x_code_none: "코드가 없어요. 서버가 이 토큰을 거절해야 해요."
+      }
+    };
+  </script>
+  <script src="/shared/i18n.js?v=20261223b"></script>
   <script src="/shared/card.js?v=20261209d" defer></script>
 </body>
 </html>
