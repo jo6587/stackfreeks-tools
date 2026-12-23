@@ -225,7 +225,7 @@
       <ul>
         <li data-i18n="m_safe_backup">Make a backup of the old server. Restore it once and see that your files and database are there.</li>
         <li data-i18n="m_safe_tested">What we tested: on 2026-12-23 we ran these commands between two Ubuntu 24.04 containers, from the first copy to the last. Three setups: Nginx + PHP + MySQL, Nginx + Node.js + PostgreSQL + Redis, and Apache + PHP + MariaDB + Docker volumes. The new server already had data in it. We also ran the way back, and tried every block on a third server.</li>
-        <li data-i18n="m_safe_not">What we did not test: two real rented servers, Debian, HTTPS certificates, real DNS, a real cloud NAT, a different PHP or database version on each side, and a move over the internet.</li>
+        <li data-i18n="m_safe_not">What we did not test: two real rented servers, Debian, HTTPS certificates, real DNS, a real cloud NAT, a different PHP or database version on each side, and a move over the internet. Going back and then moving again is not independently confirmed yet.</li>
         <li data-i18n="m_safe_keep">Do not delete the old server until everything works on the new one and you have made a last backup.</li>
       </ul>
     </div>
@@ -382,6 +382,7 @@
         <li>In three setups (Docker only, PHP without a database, and Nginx + PHP + MariaDB + Docker) we moved the server with nothing but the "Copy command" button, one step at a time. The services were on and the site answered. We went back and did stage 4 again, then once more with every step run twice. Last, we kept one service from starting: the step that starts everything stopped, and it worked when we fixed that and ran it again.</li>
         <li>In the Node.js setup neither server could see its own address from the form, as behind NAT.</li>
         <li>A dump that was cut off, or a full disk on the old server, also stopped it before the database was loaded.</li>
+        <li><strong>Going back and then moving again is not independently confirmed yet.</strong> It worked in our own runs above. In a later separate check the new server did not answer after the second move, and we do not know yet if the commands or the test setup caused it. We will test it again.</li>
         <li>Not tested: two real rented servers, Debian, Certbot, real DNS, provider snapshots, internet speed, large data, a real cloud NAT, network storage for Docker, and different PHP or database versions on the two servers. Read each block before you run it.</li>
       </ul>
     </div>
@@ -422,6 +423,7 @@
         <li>세 구성(Docker만, 데이터베이스 없는 PHP, Nginx + PHP + MariaDB + Docker)에서는 "명령 복사" 버튼만 써서 한 단계씩 옮겼어요. 서비스가 켜졌고 사이트가 답했어요. 되돌린 뒤 4단계를 다시 했고, 모든 단계를 두 번씩 하면서도 한 번 더 했어요. 마지막으로 서비스 하나를 못 켜지게 막았더니 모두 켜는 단계가 멈췄고, 고친 뒤 그 단계만 다시 하니 켜졌어요.</li>
         <li>Node.js 구성에서는 NAT 뒤처럼, 두 서버 모두 적은 주소를 자기 주소로 모르게 해 뒀어요.</li>
         <li>덤프가 중간에 끊기거나 옛 서버의 디스크가 가득 찼을 때도 데이터베이스를 넣기 전에 멈췄어요.</li>
+        <li><strong>되돌린 뒤 다시 옮기는 길은 아직 독립 확인 전이에요.</strong> 위에 적은 저희 시험에서는 됐어요. 그런데 나중에 따로 한 확인에서는 두 번째로 옮긴 뒤 새 서버가 답하지 않았고, 명령 때문인지 시험 환경 때문인지 아직 몰라요. 다시 시험할게요.</li>
         <li>시험하지 않은 것: 실제로 빌린 서버 두 대, Debian, Certbot, 실제 DNS, 호스팅 회사 스냅샷, 인터넷 속도, 큰 데이터, 실제 클라우드의 NAT, Docker의 네트워크 저장소, 두 서버의 PHP나 DB 버전이 다른 경우. 실행하기 전에 블록마다 읽어 보세요.</li>
       </ul>
     </div>
@@ -852,7 +854,7 @@
       const only = L('Only if it goes wrong: ', '잘못됐을 때만: '), lost = L('What was saved on the new server after the switch is not on the old one.', '바꾼 뒤 새 서버에 쌓인 자료는 옛 서버에 없어요.');
       if (stopOld.length) add('stopold', 'old', L('Only if the old server restarts later: stop its services again', '옛 서버가 나중에 다시 켜졌을 때만: 서비스 다시 멈추기'), stopOld, L('It only stops them. Nothing is copied. In the script this part is called stopold.', '멈추기만 하고 아무것도 복사하지 않아요. 스크립트에서는 stopold라고 불러요.'), '', true);
       const quiet = [...(o.cron ? ['systemctl disable --now cron'] : []), ...(o.node ? [pmStop, 'systemctl disable pm2-root'] : []), ...(o.docker ? [`cd ${app}`, 'docker compose stop', 'docker compose ps -aq | xargs -r docker update --restart=no'] : []), ...(o.web && o.live ? [`systemctl disable --now ${webd}`] : [])];
-      add('backnew', 'new', only + (quiet.length ? L('stop the new server first', '새 서버부터 멈추기') : L('allow copies to the new server again', '새 서버로 다시 복사할 수 있게 하기')), [...quiet, `if [ -e ${ST}/opened ]; then touch ${ST}/undone; fi`, `rm -f ${ST}/live ${ST}/last ${ST}/cron`], L('Then no cron job or app runs on both servers. New orders and posts since the switch stay here. Copy them to the old server by hand, and do not delete this server before that. To try the move again, start from stage 4. That replaces what is here with the data of the old server.', '그래야 cron 작업과 앱이 두 서버에서 함께 돌지 않아요. 바꾼 뒤 들어온 주문과 글은 여기에 남아요. 옛 서버에 손으로 옮기기 전에는 이 서버를 지우지 마세요. 다시 옮길 때는 4단계부터 하세요. 그러면 여기 있는 자료가 옛 서버 것으로 바뀌어요.'), '', true, [lost, L('Go back early or not at all.', '되돌릴 거면 빨리 되돌리세요.')]);
+      add('backnew', 'new', only + (quiet.length ? L('stop the new server first', '새 서버부터 멈추기') : L('allow copies to the new server again', '새 서버로 다시 복사할 수 있게 하기')), [...quiet, `if [ -e ${ST}/opened ]; then touch ${ST}/undone; fi`, `rm -f ${ST}/live ${ST}/last ${ST}/cron`], L('Then no cron job or app runs on both servers. New orders and posts since the switch stay here. Copy them to the old server by hand, and do not delete this server before that. Going back and then moving again is not independently confirmed yet. Take a backup or snapshot of both servers before you try the move again, then start from stage 4. That replaces what is here with the data of the old server.', '그래야 cron 작업과 앱이 두 서버에서 함께 돌지 않아요. 바꾼 뒤 들어온 주문과 글은 여기에 남아요. 옛 서버에 손으로 옮기기 전에는 이 서버를 지우지 마세요. 되돌린 뒤 다시 옮기는 길은 아직 독립 확인 전이에요. 다시 옮기기 전에 두 서버의 백업이나 스냅샷을 만들고, 4단계부터 하세요. 그러면 여기 있는 자료가 옛 서버 것으로 바뀌어요.'), '', true, [lost, L('Go back early or not at all.', '되돌릴 거면 빨리 되돌리세요.')]);
       if (restart.length) add('back', 'old', only + L('start the old server', '옛 서버 다시 켜기'), restart, L('Run this only after the new server has stopped.', '새 서버를 멈춘 뒤에만 하세요.'), '', true, [lost, '']);
       add('backdns', 'dns', only + L(`set the A record back to ${o.oldip}`, `A 레코드를 옛 주소(${o.oldip})로 되돌리기`), '', L('Visitors return within the TTL.', 'TTL 안에 방문자가 돌아와요.'), '', true);
       const F1 = 'first() { ls -d /root/before-move/*/$1 2>/dev/null | head -n 1 || true; }', none = (what) => `echo "${what} was not here before the move. Left as it is."`;
@@ -1027,7 +1029,7 @@
         m_warn: "Careful.",
         m_safe_backup: "Make a backup of the old server. Restore it once and see that your files and database are there.",
         m_safe_tested: "What we tested: on 2026-12-23 we ran these commands between two Ubuntu 24.04 containers, from the first copy to the last. Three setups: Nginx + PHP + MySQL, Nginx + Node.js + PostgreSQL + Redis, and Apache + PHP + MariaDB + Docker volumes. The new server already had data in it. We also ran the way back, and tried every block on a third server.",
-        m_safe_not: "What we did not test: two real rented servers, Debian, HTTPS certificates, real DNS, a real cloud NAT, a different PHP or database version on each side, and a move over the internet.",
+        m_safe_not: "What we did not test: two real rented servers, Debian, HTTPS certificates, real DNS, a real cloud NAT, a different PHP or database version on each side, and a move over the internet. Going back and then moving again is not independently confirmed yet.",
         m_safe_keep: "Do not delete the old server until everything works on the new one and you have made a last backup.",
         cat_vps_server: "VPS & Server",
         more_tools: "More server tools",
@@ -1096,7 +1098,7 @@
         m_warn: "조심하세요.",
         m_safe_backup: "옛 서버의 백업을 만드세요. 한 번 복원해서 파일과 데이터베이스가 들어 있는지 보세요.",
         m_safe_tested: "시험한 것: 2026-12-23에 Ubuntu 24.04 컨테이너 두 대 사이에서 이 명령을 첫 복사부터 마지막 복사까지 돌렸어요. 구성은 세 가지예요. Nginx + PHP + MySQL, Nginx + Node.js + PostgreSQL + Redis, Apache + PHP + MariaDB + Docker 볼륨. 새 서버에 이미 자료가 있는 상태로 했어요. 되돌리기도 돌렸고, 세 번째 서버에서 블록을 모두 실행해 보기도 했어요.",
-        m_safe_not: "시험하지 않은 것: 실제로 빌린 서버 두 대, Debian, HTTPS 인증서, 실제 DNS, 실제 클라우드의 NAT, 두 서버의 PHP나 DB 버전이 다른 경우, 인터넷을 거친 이동.",
+        m_safe_not: "시험하지 않은 것: 실제로 빌린 서버 두 대, Debian, HTTPS 인증서, 실제 DNS, 실제 클라우드의 NAT, 두 서버의 PHP나 DB 버전이 다른 경우, 인터넷을 거친 이동. 되돌린 뒤 다시 옮기는 길은 아직 독립 확인 전이에요.",
         m_safe_keep: "새 서버에서 모두 잘 되는지 확인하고 마지막 백업을 만들기 전에는 옛 서버를 지우지 마세요.",
         cat_vps_server: "VPS & 서버",
         more_tools: "서버 툴 더 보기",
