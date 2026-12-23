@@ -30,84 +30,85 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Regex Tester — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
-    .tool-body { display: flex; flex-direction: column; gap: 16px; }
-    .field-label { font-size: 13px; font-weight: 600; color: var(--text-1); margin-bottom: 8px; }
-
-    /* Pattern row */
-    .pattern-row { display: flex; gap: 12px; align-items: flex-start; }
-    .pattern-wrap { flex: 1; min-width: 0; }
-    .pattern-input-group { display: flex; align-items: center; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); overflow: hidden; transition: border-color var(--t), box-shadow var(--t); }
-    .pattern-input-group:hover { border-color: var(--text-3); }
-    .pattern-input-group:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft-2); }
-    .pattern-slash { padding: 0 10px; color: var(--text-3); font-family: var(--font-mono); font-size: 18px; line-height: 1; user-select: none; flex-shrink: 0; }
-    #patternInput { flex: 1; background: transparent; border: none; box-shadow: none; border-radius: 0; color: var(--text-1); font-family: var(--font-mono); font-size: 15px; padding: 10px 0; min-width: 0; }
-    .copy-btn { flex-shrink: 0; height: 44px; }
-    .copy-btn.copied { background: var(--success); color: var(--success-fg); border-color: transparent; }
-
-    /* Flags */
-    .flags-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
-    .flag-btn { background: var(--surface); border: 1px solid var(--border-2); color: var(--text-2); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-family: var(--font-mono); cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); display: flex; align-items: center; gap: 6px; }
-    .flag-btn:hover { color: var(--text-1); border-color: var(--text-3); }
-    .flag-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
-    .flag-desc { font-family: var(--font); font-size: 13px; color: var(--text-3); }
-    .flag-btn.active .flag-desc { color: var(--accent-text); }
-
-    /* Test string */
-    #testInput { width: 100%; min-height: 200px; font-family: var(--font-mono); font-size: 14px; padding: 12px 14px; resize: vertical; line-height: 1.7; display: block; }
-
-    .error-msg { font-size: 13px; color: var(--danger); margin-top: 6px; display: none; }
-    .error-msg.visible { display: block; }
-
-    /* Highlighted output */
-    .output-section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-    .output-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
-    .output-header-label { font-size: 13px; font-weight: 600; color: var(--text-1); }
-    .match-count-badge { font-size: 13px; font-weight: 600; color: var(--accent-text); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; font-variant-numeric: tabular-nums; }
-    .match-count-badge.no-match { color: var(--text-3); background: transparent; }
-    .highlighted-output { padding: 14px; font-family: var(--font-mono); font-size: 14px; line-height: 1.8; color: var(--text-2); white-space: pre-wrap; word-break: break-all; min-height: 60px; }
-    mark.match-highlight { background: var(--accent-soft-2); color: var(--text-1); border-radius: 3px; padding: 1px 0; }
-
-    /* Match list */
-    .match-list { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--border); }
-    .match-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 12px; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
-    .match-index { font-size: 12px; font-weight: 600; color: var(--accent-text); background: var(--accent-soft); border-radius: 6px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-    .match-text { font-family: var(--font-mono); font-size: 13px; color: var(--text-1); word-break: break-all; }
-    .match-groups { font-size: 13px; color: var(--text-3); margin-top: 3px; }
-    .match-meta { font-size: 13px; color: var(--text-3); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
-    .no-match-state { padding: 24px 14px; text-align: center; font-size: 14px; color: var(--text-3); border-top: 1px solid var(--border); }
-
-    /* Cheat sheet */
-    .cheatsheet-toggle { display: flex; align-items: center; gap: 8px; background: none; border: none; cursor: pointer; padding: 4px 0; margin-bottom: 12px; color: var(--text-1); font-family: var(--font); }
-    .cheatsheet-toggle:hover { color: var(--accent-text); }
-    .cheatsheet-toggle-label { font-size: var(--fs-m); font-weight: 600; }
-    .cheatsheet-toggle-icon { width: 16px; height: 16px; color: var(--text-3); transition: transform var(--t); }
-    .cheatsheet-toggle.open .cheatsheet-toggle-icon { transform: rotate(180deg); }
-    .cheatsheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-    .cheat-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-    .cheat-name { font-size: 13px; font-weight: 600; color: var(--text-1); }
-    .cheat-pattern { font-size: 13px; color: var(--accent-text); word-break: break-all; padding: 6px 8px; border-radius: 6px; flex: 1; }
-    .cheat-use-btn { background: var(--surface); border: 1px solid var(--border-2); color: var(--text-1); border-radius: var(--radius-s); padding: 6px 14px; font-size: 13px; font-weight: 600; font-family: var(--font); cursor: pointer; transition: background-color var(--t), border-color var(--t); align-self: flex-start; }
-    .cheat-use-btn:hover { background: var(--surface-2); border-color: var(--text-3); }
-
-    .related p { color: var(--text-2); font-size: var(--fs-s); }
-    .related p a { display: inline; font-size: inherit; }
-
+    .tool { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-bottom: 8px; }
+    .box { min-width: 0; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+    .box h2 { margin-bottom: 10px; font-size: var(--fs-l); }
+    .wide, .tool > .ans-bar { grid-column: 1 / -1; }
+    #top { display: grid; gap: 10px; scroll-margin-top: 12px; }
+    #top > * { min-width: 0; }
+    #top .eg-row { margin: 0; }
+    .line { display: flex; align-items: flex-start; gap: 8px; }
+    .pat { display: flex; flex: 1; min-width: 0; align-items: flex-start; border: 2px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); }
+    .pat:focus-within { border-color: var(--accent); }
+    .pat span { flex: none; padding: 0 8px; color: var(--text-2); font: 700 16px/42px var(--font-mono); }
+    .pat:has([aria-invalid="true"]) { border-color: var(--danger); }
+    #pattern { flex: 1; min-width: 0; min-height: 42px; height: 42px; padding: 9px 0; border: 0; outline: 0; background: none; box-shadow: none; font: 16px/24px var(--font-mono); resize: none; overflow: hidden; overflow-wrap: anywhere; word-break: break-all; }
+    #flags { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; max-width: 480px; }
+    #flags button, #langs button { padding: 0; border: 2px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-2); font: 700 16px var(--font-mono); cursor: pointer; }
+    #langs button { padding: 0 12px; font: inherit; font-weight: 700; }
+    :is(#flags, #langs) button[aria-pressed="true"] { border-color: var(--line); background: var(--butter); color: var(--camp-ink); }
+    .err { color: var(--danger); font-size: var(--fs-s); line-height: 1.5; overflow-wrap: anywhere; }
+    .err:empty, .hint:empty, #trap:empty, #why:empty, #out:empty, #list:empty, #words:empty { display: none; }
+    #trap, #why { display: grid; gap: 6px; list-style: none; font-size: var(--fs-s); line-height: 1.5; color: var(--text-2); }
+    :is(#trap, #why) li { padding: 8px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-s); overflow-wrap: anywhere; }
+    #trap button { padding: 0 6px; border: 0; background: none; color: var(--accent-text); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+    #answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
+    #count { font: 400 32px/1.2 var(--font-d); }
+    #works { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+    #works button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--text-2); font: inherit; font-size: var(--fs-s); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+    #works .ico { width: 18px; height: 18px; }
+    #works .yes .ico { color: var(--accent-text); }
+    #works .no .ico { color: var(--text-3); }
+    .hl { position: relative; background: var(--surface); border-radius: var(--radius-s); }
+    #text, #paint { width: 100%; padding: 10px 12px; border: 2px solid var(--line-2); font: 16px/26px var(--font-mono); letter-spacing: 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; tab-size: 4; }
+    #text { position: relative; display: block; min-height: 92px; margin: 0; background: none; border-radius: var(--radius-s); resize: none; }
+    #paint { position: absolute; inset: 2px auto auto 2px; border: 0; overflow: hidden; color: transparent; pointer-events: none; }
+    #paint mark { border-radius: 3px; background: color-mix(in srgb, var(--butter) 45%, transparent); color: inherit; box-shadow: 0 0 0 1px var(--butter); }
+    #paint mark.odd { background: color-mix(in srgb, var(--butter) 22%, transparent); }
+    #paint i { display: inline-block; width: 0; height: 18px; margin: 0; outline: 1px solid var(--accent); vertical-align: middle; }
+    #paint u { text-decoration: underline 3px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+    .g0 { --g: var(--accent); } .g1 { --g: var(--success-fg); } .g2 { --g: var(--text-1); } .g3 { --g: var(--danger); }
+    #paint u { text-decoration-color: var(--g); }
+    label, .lab { display: block; margin-bottom: 6px; font-size: var(--fs-s); font-weight: 700; }
+    #rep { width: 100%; font-family: var(--font-mono); }
+    .box pre { min-height: 44px; max-height: 320px; margin: 0; padding: 10px 12px; overflow: auto; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .stack { display: grid; align-content: start; gap: 10px; }
+    .stack > * { min-width: 0; }
+    .stack .btn { justify-self: start; }
+    .hint { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .head h2 { margin: 0; }
+    #langs { display: flex; flex-wrap: wrap; gap: 6px; }
+    #list, #words, #cheat { display: grid; gap: 6px; max-height: 420px; overflow: auto; list-style: none; font-size: var(--fs-s); }
+    #list > li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    #list > li > b { flex: none; min-width: 24px; color: var(--text-2); }
+    #list > li > div { min-width: 0; }
+    :is(#list, #words, #cheat) code { font-size: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+    #list small { margin-left: 6px; color: var(--text-2); font-size: 13px; white-space: nowrap; }
+    #list em { color: var(--text-2); }
+    .grp { margin-top: 4px; }
+    .grp span { padding: 0 2px; border-bottom: 3px solid var(--g); font-weight: 700; }
+    #words li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; padding: 4px 0 4px calc(var(--d) * 14px); border-bottom: 1px solid var(--border); }
+    #cheat { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 20px; max-height: none; }
+    #cheat li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+    #cheat code { grid-row: 2; }
+    #cheat button { grid-row: 1 / span 2; grid-column: 2; }
     @media (max-width: 768px) {
-      .pattern-row { flex-direction: column; }
-      .pattern-wrap { width: 100%; }
-      .match-item { grid-template-columns: 28px minmax(0, 1fr); }
-      .match-meta { grid-column: 2; text-align: left; }
+      .tool { grid-template-columns: minmax(0, 1fr); }
+      .box { padding: 14px; }
+      .hl { margin: 0; }
     }
   </style>
+  
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Regex Tester","description":"Regex tester to debug regular expressions in your browser. Live match highlighting, flags, capture groups and a cheat sheet.","url":"https://tools.stackfreeks.com/tools/regex-tester/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What regex flavor does this use?","acceptedAnswer":{"@type":"Answer","text":"JavaScript's built-in RegExp — your own browser's engine runs the pattern, with the g, i, m, s and u flags. The y and v flags are not offered here. If you're writing regex for another language, minor syntax differences may apply."}},{"@type":"Question","name":"What does the g flag do?","acceptedAnswer":{"@type":"Answer","text":"Global — makes the engine find all matches in the test string instead of stopping at the first one. Without g , only the first match is returned and highlighted."}},{"@type":"Question","name":"What does the s flag do?","acceptedAnswer":{"@type":"Answer","text":"Dotall — makes . match newline characters ( \\n ) too. Without s , a dot only matches characters on the same line. Introduced in ES2018, supported in all modern browsers."}},{"@type":"Question","name":"Can I use capture groups?","acceptedAnswer":{"@type":"Answer","text":"Yes — use parentheses like (\\w+) to define capture groups. Each match card in the results panel shows the matched text plus any captured groups in order."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What regex flavor does this use?","acceptedAnswer":{"@type":"Answer","text":"JavaScript's built-in RegExp. Your own browser runs the pattern, with the flags d, g, i, m, s, u, v and y. The Python and PHP buttons give a pattern that finds the same matches in your text, or say why they cannot."}},{"@type":"Question","name":"What does the g flag do?","acceptedAnswer":{"@type":"Answer","text":"It finds all matches. Without g, only the first match is found and replaced."}},{"@type":"Question","name":"What does the s flag do?","acceptedAnswer":{"@type":"Answer","text":"It lets . match line breaks too. Without s, a dot stays on one line."}},{"@type":"Question","name":"Can I use capture groups?","acceptedAnswer":{"@type":"Answer","text":"Yes. Put parentheses around a part, like (\\w+), or name it with (?<name>\\w+). The list shows every group with its position. In the replace box, use $1 or $<name>."}},{"@type":"Question","name":"Why does my pattern take too long?","acceptedAnswer":{"@type":"Answer","text":"A repeat inside a repeat, like (a+)+$, can be split in a huge number of ways when the text almost matches. Write a+$, or make the parts unable to match the same characters."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -137,11 +138,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Regex Tester</h1>
-        <p>Test and debug regular expressions instantly in your browser. Live match highlighting, flag toggles, capture group viewer, and a quick-access cheat sheet — no signup required.</p>
+        <p>See what your pattern matches, and get the same match in Python and PHP.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">정규식 테스터</div>
-        <p>브라우저에서 바로 정규 표현식을 테스트하고 디버깅하세요. 실시간 매치 하이라이팅, 플래그 토글, 캡처 그룹 뷰어, 빠른 치트시트까지 — 회원가입 불필요.</p>
+        <p>패턴이 무엇을 찾는지 보고, Python과 PHP에서도 똑같이 찾는 코드를 받아요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -152,127 +153,60 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-body" aria-label="Regex tester tool">
-
-    <!-- Pattern input -->
-    <div>
-      <div class="field-label" data-i18n="pattern_label">Regular Expression</div>
-      <div class="pattern-row">
-        <div class="pattern-wrap">
-          <div class="pattern-input-group" id="patternGroup">
-            <span class="pattern-slash">/</span>
-            <input
-              type="text"
-              id="patternInput"
-              spellcheck="false"
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="off"
-              placeholder="pattern"
-              data-i18n-placeholder="x_ph_pattern"
-              value="\b\w{4}\b"
-              aria-label="Regex pattern"
-             data-i18n-aria="x_regex_pattern"/>
-            <span class="pattern-slash" id="flagsDisplay">/gi</span>
-          </div>
-          <div class="error-msg" id="errorMsg" role="alert"></div>
-        </div>
-        <button class="btn btn-ghost copy-btn" id="copyBtn" onclick="copyPattern()" data-i18n="copy_pattern">Copy Pattern</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <section class="box wide" id="top" aria-label="Pattern and text" data-i18n-aria="s_top">
+      <div class="eg-row" id="presets">
+        <button type="button" data-eg="date" data-i18n="g_date">Dates</button>
+        <button type="button" data-eg="mail" data-i18n="g_mail">Emails</button>
+        <button type="button" data-eg="log" data-i18n="g_log">Log lines</button>
+        <button type="button" data-eg="price" data-i18n="g_price">Prices</button>
+        <button type="button" data-eg="slow" data-i18n="g_slow">Too slow</button>
+        <button type="button" id="undo" hidden data-i18n="b_undo">Bring back my input</button>
       </div>
-    </div>
-
-    <!-- Flags -->
-    <div>
-      <div class="field-label" data-i18n="flags_label">Flags</div>
-      <div class="flags-wrap" id="flagsWrap">
-        <button class="flag-btn active" data-flag="g" onclick="toggleFlag(this)" title="Global — find all matches" data-i18n-title="x_global_find_all_matches">
-          <span>g</span><span class="flag-desc">global</span>
-        </button>
-        <button class="flag-btn active" data-flag="i" onclick="toggleFlag(this)" title="Case insensitive" data-i18n-title="x_case_insensitive">
-          <span>i</span><span class="flag-desc" data-i18n="x_ignore_case">ignore case</span>
-        </button>
-        <button class="flag-btn" data-flag="m" onclick="toggleFlag(this)" title="Multiline — ^ and $ match line boundaries" data-i18n-title="x_multiline_and_match_line_boundaries">
-          <span>m</span><span class="flag-desc">multiline</span>
-        </button>
-        <button class="flag-btn" data-flag="s" onclick="toggleFlag(this)" title="Dotall — . matches newlines too" data-i18n-title="x_dotall_matches_newlines_too">
-          <span>s</span><span class="flag-desc">dotall</span>
-        </button>
-        <button class="flag-btn" data-flag="u" onclick="toggleFlag(this)" title="Unicode — needed for \p{L} and emoji" data-i18n-title="x_unicode_flag">
-          <span>u</span><span class="flag-desc">unicode</span>
-        </button>
+      <div class="line">
+        <div class="pat"><span>/</span><textarea id="pattern" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-describedby="err" aria-label="Regex pattern" data-i18n-aria="s_pattern">(\d{4})-(\d\d)-(\d\d)</textarea><span id="slash">/g</span></div>
+        <button class="btn btn-primary" type="button" id="copy" data-i18n="x_copy">Copy</button>
       </div>
-    </div>
+      <p class="err" id="err" role="alert"></p>
+      <ul id="trap"></ul>
+      <div id="flags" role="group" aria-label="Flags" data-i18n-aria="s_flags"><button type="button" data-f="d" aria-pressed="false" title="d" data-i18n-title="f_d">d</button><button type="button" data-f="g" aria-pressed="true" title="g" data-i18n-title="f_g">g</button><button type="button" data-f="i" aria-pressed="false" title="i" data-i18n-title="f_i">i</button><button type="button" data-f="m" aria-pressed="false" title="m" data-i18n-title="f_m">m</button><button type="button" data-f="s" aria-pressed="false" title="s" data-i18n-title="f_s">s</button><button type="button" data-f="u" aria-pressed="false" title="u" data-i18n-title="f_u">u</button><button type="button" data-f="v" aria-pressed="false" title="v" data-i18n-title="f_v">v</button><button type="button" data-f="y" aria-pressed="false" title="y" data-i18n-title="f_y">y</button></div>
+      <div id="answer"><span id="count" aria-live="polite">2 matches</span><span class="hint" id="first"></span><div id="works" role="group" aria-label="Same match in" data-i18n-aria="s_works"><span class="hint" data-i18n="s_same">Same in</span><button type="button" data-l="js"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-help"/></svg>JavaScript<span class="sr-only"></span></button><button type="button" data-l="py"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-help"/></svg>Python<span class="sr-only"></span></button><button type="button" data-l="php"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-help"/></svg>PHP<span class="sr-only"></span></button></div></div>
+      <div class="hl"><div id="paint" aria-hidden="true"></div><textarea id="text" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Test text" data-i18n-aria="s_text">Paid 2026-12-03, due 2027-01-15.
+Order 2026-12-4 has a typo.</textarea></div>
+    </section>
 
-    <!-- Test string -->
-    <div>
-      <div class="field-label" data-i18n="test_label">Test String</div>
-      <textarea
-        id="testInput"
-        spellcheck="false"
-        aria-label="Test string"
-       data-i18n-aria="x_test_string">The quick brown fox jumps over the lazy dog</textarea>
-    </div>
+    <section class="box stack">
+      <div><label for="rep" data-i18n="s_rep">Replace with</label><input type="text" id="rep" value="$2/$3/$1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="rep-hint" /></div>
+      <p class="hint" id="rep-hint" data-i18n="s_rep_hint">$1 is group 1, $&lt;name&gt; a named group, $&amp; the whole match, $$ a dollar sign.</p>
+      <pre id="out" aria-label="Text after replace" data-i18n-aria="s_out"></pre>
+      <button class="btn btn-ghost" type="button" id="copy-out" data-i18n="b_out">Copy result</button>
+    </section>
 
-    <!-- Output / match results -->
-    <div class="output-section">
-      <div class="output-header">
-        <span class="output-header-label" data-i18n="matches_label">Matches</span>
-        <span class="match-count-badge" id="matchCountBadge">0 matches</span>
-      </div>
-      <div class="highlighted-output" id="highlightedOutput" aria-live="polite"></div>
-      <div id="matchList" class="match-list" style="display:none;"></div>
-      <div id="noMatchState" class="no-match-state" style="display:none;" data-i18n="no_match">No matches</div>
-    </div>
+    <section class="box stack" id="code-box">
+      <div class="head"><h2 data-i18n="s_code">Code</h2><select id="task" aria-label="What the code does" data-i18n-aria="s_task"><option value="find" data-i18n="o_find">Find</option><option value="rep" data-i18n="o_rep">Replace</option></select></div>
+      <div id="langs"><button type="button" data-l="js" aria-pressed="true">JavaScript</button><button type="button" data-l="py" aria-pressed="false">Python</button><button type="button" data-l="php" aria-pressed="false">PHP</button></div>
+      <ul id="why"></ul>
+      <pre id="code"></pre>
+      <p class="hint" id="ver"></p>
+      <button class="btn btn-ghost" type="button" id="copy-code" data-i18n="b_code">Copy code</button>
+    </section>
 
-    <!-- Cheat sheet (collapsible) -->
-    <div class="cheatsheet">
-      <button class="cheatsheet-toggle" id="cheatToggle" onclick="toggleCheatsheet()" aria-expanded="false">
-        <span class="cheatsheet-toggle-label" data-i18n="x_regex_cheat_sheet">Regex Cheat Sheet</span>
-        <svg class="ico cheatsheet-toggle-icon" aria-hidden="true"><use href="/shared/icons.svg#i-chevron-down"/></svg>
-      </button>
-      <div class="cheatsheet-grid" id="cheatGrid" style="display:none;">
-        <div class="cheat-item">
-          <span class="cheat-name">Email</span>
-          <code class="cheat-pattern">[\w.-]+@[\w.-]+\.\w+</code>
-          <button class="cheat-use-btn" onclick="useCheat('[\\w.-]+@[\\w.-]+\\.\\w+','g')" data-i18n="x_use">Use</button>
-        </div>
-        <div class="cheat-item">
-          <span class="cheat-name">URL</span>
-          <code class="cheat-pattern">https?:\/\/[^\s]+</code>
-          <button class="cheat-use-btn" onclick="useCheat('https?:\\/\\/[^\\s]+','g')" data-i18n="x_use">Use</button>
-        </div>
-        <div class="cheat-item">
-          <span class="cheat-name" data-i18n="x_phone_us">Phone (US)</span>
-          <code class="cheat-pattern">\d{3}[-.\s]\d{3}[-.\s]\d{4}</code>
-          <button class="cheat-use-btn" onclick="useCheat('\\d{3}[-.\\s]\\d{3}[-.\\s]\\d{4}','g')" data-i18n="x_use">Use</button>
-        </div>
-        <div class="cheat-item">
-          <span class="cheat-name">IPv4</span>
-          <code class="cheat-pattern">\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b</code>
-          <button class="cheat-use-btn" onclick="useCheat('\\b\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\b','g')" data-i18n="x_use">Use</button>
-        </div>
-        <div class="cheat-item">
-          <span class="cheat-name" data-i18n="x_date_yyyy_mm_dd">Date (YYYY-MM-DD)</span>
-          <code class="cheat-pattern">\d{4}-\d{2}-\d{2}</code>
-          <button class="cheat-use-btn" onclick="useCheat('\\d{4}-\\d{2}-\\d{2}','g')" data-i18n="x_use">Use</button>
-        </div>
-        <div class="cheat-item">
-          <span class="cheat-name" data-i18n="x_hex_color">Hex Color</span>
-          <code class="cheat-pattern">#[0-9a-fA-F]{3,6}</code>
-          <button class="cheat-use-btn" onclick="useCheat('#[0-9a-fA-F]{3,6}','g')" data-i18n="x_use">Use</button>
-        </div>
-        <div class="cheat-item">
-          <span class="cheat-name" data-i18n="x_numbers_only">Numbers Only</span>
-          <code class="cheat-pattern">\d+</code>
-          <button class="cheat-use-btn" onclick="useCheat('\\d+','g')" data-i18n="x_use">Use</button>
-        </div>
-        <div class="cheat-item">
-          <span class="cheat-name" data-i18n="x_words">Words</span>
-          <code class="cheat-pattern">\b\w+\b</code>
-          <button class="cheat-use-btn" onclick="useCheat('\\b\\w+\\b','g')" data-i18n="x_use">Use</button>
-        </div>
-      </div>
-    </div>
+    <section class="box stack">
+      <div class="head"><h2 data-i18n="s_list">Matches and groups</h2><button class="btn btn-ghost" type="button" id="copy-list" data-i18n="b_list">Copy matches</button></div>
+      <ol id="list" tabindex="0" aria-label="Matches and groups" data-i18n-aria="s_list"></ol>
+      <p class="hint" id="list-note"></p>
+    </section>
+
+    <section class="box stack">
+      <h2 data-i18n="s_words">Pattern in plain words</h2>
+      <ul id="words" tabindex="0" aria-label="Pattern in plain words" data-i18n-aria="s_words"></ul>
+      <p class="hint" id="words-note"></p>
+    </section>
+
+    <section class="box wide">
+      <h2 data-i18n="s_cheat">Common patterns</h2>
+      <ul id="cheat"></ul>
+    </section>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -291,97 +225,109 @@
   </section>
 
   <section class="guide">
-    <h2 class="guide-title"><span class="lang-en">How to use</span><span class="lang-ko">사용 방법</span></h2>
-    <div class="guide-grid">
-
-      <div class="guide-card">
-        <div class="lang-en">
-          <h3>1. Enter your pattern</h3>
-          <p>Type your regex pattern in the pattern field — no slashes needed. The tool adds them for display.</p>
-        </div>
-        <div class="lang-ko">
-          <h3>1. 패턴 입력</h3>
-          <p>패턴 필드에 정규식을 입력하세요 — 슬래시 불필요. 도구가 자동으로 표시해줍니다.</p>
-        </div>
+    <div class="lang-en">
+      <h2 class="guide-title">How to use this tool</h2>
+      <div class="guide-grid">
+        <div class="guide-card"><h3>1. Type a pattern</h3><p>No slashes needed. Or start from an example.</p></div>
+        <div class="guide-card"><h3>2. Turn flags on or off</h3><p>g finds every match, i ignores case, m makes ^ and $ work on each line.</p></div>
+        <div class="guide-card"><h3>3. Paste your text</h3><p>Matches light up inside the text. Each group gets its own underline.</p></div>
+        <div class="guide-card"><h3>4. Copy it</h3><p>Copy the pattern, the replaced text, or code for JavaScript, Python or PHP.</p></div>
       </div>
-
-      <div class="guide-card">
-        <div class="lang-en">
-          <h3>2. Toggle flags</h3>
-          <p>Use the flag pills to activate <code>g</code> (global), <code>i</code> (case-insensitive), <code>m</code> (multiline), or <code>s</code> (dotall).</p>
-        </div>
-        <div class="lang-ko">
-          <h3>2. 플래그 선택</h3>
-          <p>플래그 버튼으로 <code>g</code>(전체), <code>i</code>(대소문자 무시), <code>m</code>(여러 줄), <code>s</code>(점 전체 일치)를 활성화하세요.</p>
-        </div>
+    </div>
+    <div class="lang-ko">
+      <h2 class="guide-title">사용 방법</h2>
+      <div class="guide-grid">
+        <div class="guide-card"><h3>1. 패턴 넣기</h3><p>앞뒤 슬래시는 빼고 넣으세요. 예시에서 시작해도 돼요.</p></div>
+        <div class="guide-card"><h3>2. 플래그 켜고 끄기</h3><p>g는 모두 찾기, i는 대소문자 무시, m은 줄마다 ^와 $ 쓰기예요.</p></div>
+        <div class="guide-card"><h3>3. 글 붙여 넣기</h3><p>찾은 곳이 글 안에서 바로 칠해져요. 그룹마다 밑줄 색이 달라요.</p></div>
+        <div class="guide-card"><h3>4. 복사하기</h3><p>패턴, 바꾼 글, JavaScript·Python·PHP 코드를 복사하세요.</p></div>
       </div>
+    </div>
+  </section>
 
-      <div class="guide-card">
-        <div class="lang-en">
-          <h3>3. Paste your test string</h3>
-          <p>Type or paste any text into the test string area — matches highlight instantly as you type.</p>
-        </div>
-        <div class="lang-ko">
-          <h3>3. 테스트 문자열 붙여넣기</h3>
-          <p>테스트 영역에 텍스트를 입력하거나 붙여넣으세요 — 입력과 동시에 매치가 하이라이트됩니다.</p>
-        </div>
-      </div>
-
-      <div class="guide-card">
-        <div class="lang-en">
-          <h3>4. Use the cheat sheet</h3>
-          <p>Open the cheat sheet to load common patterns — email, URL, IP address, date, hex color — in one click.</p>
-        </div>
-        <div class="lang-ko">
-          <h3>4. 치트시트 활용</h3>
-          <p>치트시트를 열어 이메일, URL, IP 주소, 날짜, 색상 코드 등 자주 쓰는 패턴을 한 번에 불러오세요.</p>
-        </div>
-      </div>
-
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How the result is made</h2>
+      <p>Your browser's own <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions" target="_blank" rel="noopener">JavaScript RegExp</a> runs the pattern. Nothing is sent to a server. <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace" target="_blank" rel="noopener">The $ codes</a> work as in JavaScript <code>replace</code>. The run stops after one second, because <a href="https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS" target="_blank" rel="noopener">some patterns need more time than anyone has</a>.</p>
+      <h3>Why the Python and PHP patterns look different</h3>
+      <ul>
+        <li>In JavaScript <code>\d</code> and <code>\w</code> mean ASCII only. <a href="https://docs.python.org/3/library/re.html" target="_blank" rel="noopener">Python</a> and <a href="https://www.php.net/manual/en/reference.pcre.pattern.modifiers.php" target="_blank" rel="noopener">PHP with /u</a> also accept other digits and letters, so the code limits them.</li>
+        <li>In JavaScript <code>$</code> without <code>m</code> is the very end. In Python and PHP it also matches before a last line break, so the code uses <code>\Z</code> or <code>\z</code>.</li>
+        <li>We ran 7,668 Python 3.12 and 7,692 PHP 8.4 snippets made from random patterns, and compared the printed lines with Node 22. All were the same, except one heavy pattern that PHP stopped at its own limit. The PHP code prints a message when that happens.</li>
+      </ul>
+      <h3>When this is not enough</h3>
+      <ul>
+        <li>The code is made for the text above. With other kinds of text, such as accents or emoji, paste a sample here and copy again.</li>
+        <li>If a language shows a cross, the pattern may still run there, but it can match something else.</li>
+        <li>The email pattern finds normal addresses in text. It does not prove that an address exists.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>결과를 내는 방법</h2>
+      <p>지금 쓰는 브라우저의 <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions" target="_blank" rel="noopener">자바스크립트 RegExp</a>가 패턴을 직접 돌려요. 서버로는 아무것도 보내지 않아요. <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/replace" target="_blank" rel="noopener">$ 표기</a>는 자바스크립트 <code>replace</code>와 같아요. <a href="https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS" target="_blank" rel="noopener">끝나지 않을 만큼 느린 패턴</a>이 있어서 1초가 지나면 멈춰요.</p>
+      <h3>Python과 PHP 패턴이 조금 다른 이유</h3>
+      <ul>
+        <li>자바스크립트의 <code>\d</code>와 <code>\w</code>는 영문과 숫자만 뜻해요. <a href="https://docs.python.org/3/library/re.html" target="_blank" rel="noopener">Python</a>과 <a href="https://www.php.net/manual/en/reference.pcre.pattern.modifiers.php" target="_blank" rel="noopener">/u를 붙인 PHP</a>는 다른 나라 글자도 받아서, 코드에서 범위를 좁혀요.</li>
+        <li>자바스크립트에서 <code>m</code> 없는 <code>$</code>는 글의 맨 끝이에요. Python과 PHP에서는 마지막 줄바꿈 앞도 되기 때문에 <code>\Z</code>나 <code>\z</code>로 바꿔요.</li>
+        <li>무작위 패턴으로 만든 Python 3.12 코드 7,668개와 PHP 8.4 코드 7,692개를 돌려 Node 22와 견줬어요. PHP가 제 한도에서 멈춘 무거운 패턴 하나만 빼고 모두 같았어요. 그럴 때는 PHP 코드가 멈췄다고 알려 줘요.</li>
+      </ul>
+      <h3>이것만으로 부족한 경우</h3>
+      <ul>
+        <li>코드는 위에 넣은 글에 맞춰 만들어요. 한글이나 이모지처럼 다른 글자가 섞인 글에 쓰려면 그 글을 넣고 다시 복사하세요.</li>
+        <li>X가 붙은 언어에서도 패턴이 돌아갈 수는 있어요. 하지만 다른 곳을 찾을 수 있어요.</li>
+        <li>이메일 패턴은 글 속의 흔한 주소를 찾아요. 진짜 있는 주소인지는 알 수 없어요.</li>
+      </ul>
     </div>
   </section>
 
   <section class="faq">
     <div class="lang-en">
-      <h2 class="faq-title">FAQ</h2>
+      <h2 class="faq-title">Frequently Asked Questions</h2>
       <div class="faq-list">
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What regex flavor does this use?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">JavaScript's built-in <code>RegExp</code> — your own browser's engine runs the pattern, with the g, i, m, s and u flags. The y and v flags are not offered here. If you're writing regex for another language, minor syntax differences may apply.</div>
+          <div class="faq-a">JavaScript's built-in <code>RegExp</code>. Your own browser runs the pattern, with the flags d, g, i, m, s, u, v and y. The Python and PHP buttons give a pattern that finds the same matches in your text, or say why they cannot.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What does the <code>g</code> flag do?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Global — makes the engine find <em>all</em> matches in the test string instead of stopping at the first one. Without <code>g</code>, only the first match is returned and highlighted.</div>
+          <div class="faq-a">It finds <em>all</em> matches. Without <code>g</code>, only the first match is found and replaced.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What does the <code>s</code> flag do?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Dotall — makes <code>.</code> match newline characters (<code>\n</code>) too. Without <code>s</code>, a dot only matches characters on the same line. Introduced in ES2018, supported in all modern browsers.</div>
+          <div class="faq-a">It lets <code>.</code> match line breaks too. Without <code>s</code>, a dot stays on one line.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>Can I use capture groups?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Yes — use parentheses like <code>(\w+)</code> to define capture groups. Each match card in the results panel shows the matched text plus any captured groups in order.</div>
+          <div class="faq-a">Yes. Put parentheses around a part, like <code>(\w+)</code>, or name it with <code>(?&lt;name&gt;\w+)</code>. The list shows every group with its position. In the replace box, use <code>$1</code> or <code>$&lt;name&gt;</code>.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)"><span>Why does my pattern take too long?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a">A repeat inside a repeat, like <code>(a+)+$</code>, can be split in a huge number of ways when the text almost matches. Write <code>a+$</code>, or make the parts unable to match the same characters.</div>
         </div>
       </div>
     </div>
-
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-list">
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>어떤 정규식 엔진을 사용하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">자바스크립트 내장 <code>RegExp</code>를 사용합니다. 지금 쓰는 브라우저의 엔진이 g, i, m, s, u 플래그로 직접 실행합니다. y와 v 플래그는 없습니다. 다른 언어용 정규식 작성 시 소소한 문법 차이가 있을 수 있습니다.</div>
+          <div class="faq-a">자바스크립트 내장 <code>RegExp</code>예요. 지금 쓰는 브라우저가 d, g, i, m, s, u, v, y 플래그로 직접 돌려요. Python과 PHP 버튼은 이 글에서 똑같이 찾는 패턴을 주거나, 줄 수 없는 이유를 알려 줘요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span><code>g</code> 플래그는 무엇인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">글로벌(Global) — 첫 번째 매치에서 멈추지 않고 테스트 문자열에서 <em>모든</em> 매치를 찾습니다. <code>g</code>가 없으면 첫 번째 매치만 반환되고 하이라이트됩니다.</div>
+          <div class="faq-a"><em>모든</em> 매치를 찾아요. <code>g</code>가 없으면 첫 번째 매치만 찾고, 바꾸기도 한 번만 해요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span><code>s</code> 플래그는 무엇인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">닷올(Dotall) — <code>.</code>이 줄바꿈 문자(<code>\n</code>)까지 일치하게 합니다. <code>s</code>가 없으면 점(.)은 같은 줄의 문자만 일치합니다. ES2018에서 도입되었으며 모든 현대 브라우저에서 지원됩니다.</div>
+          <div class="faq-a"><code>.</code>이 줄바꿈에도 맞게 해요. <code>s</code>가 없으면 점은 한 줄 안에서만 맞아요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>캡처 그룹을 사용할 수 있나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">네 — <code>(\w+)</code>처럼 괄호를 사용해 캡처 그룹을 정의하세요. 결과 패널의 각 매치 카드에서 매치된 텍스트와 함께 캡처 그룹이 순서대로 표시됩니다.</div>
+          <div class="faq-a">네. <code>(\w+)</code>처럼 괄호로 묶거나 <code>(?&lt;name&gt;\w+)</code>처럼 이름을 붙이세요. 목록에 그룹마다 값과 위치가 나와요. 바꾸기 칸에서는 <code>$1</code>이나 <code>$&lt;name&gt;</code>으로 쓰세요.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" onclick="toggleFaq(this)"><span>패턴이 왜 너무 오래 걸리나요?</span><span class="faq-icon">+</span></button>
+          <div class="faq-a"><code>(a+)+$</code>처럼 반복 안에 반복이 있으면, 거의 맞는 글에서 나눠 볼 방법이 엄청나게 많아져요. <code>a+$</code>로 줄이거나, 두 부분이 같은 글자에 맞지 않게 바꾸세요.</div>
         </div>
       </div>
     </div>
@@ -447,6 +393,161 @@
   <script>
     window.SF_PAGE_I18N = {
       en: {
+        x_copy: "Copy",
+        s_top: "Pattern and text",
+        s_pattern: "Regex pattern",
+        s_flags: "Flags",
+        s_works: "Same matches in these languages",
+        s_same: "Same in",
+        s_text: "Test text",
+        s_rep: "Replace with",
+        s_rep_hint: "$1 is group 1, $<name> a named group, $& the whole match, $$ a dollar sign.",
+        s_out: "Text after replace",
+        s_code: "Code",
+        s_task: "What the code does",
+        s_list: "Matches and groups",
+        s_words: "Pattern in plain words",
+        s_cheat: "Common patterns",
+        s_empty: "empty",
+        s_unset: "not used",
+        s_fix: "Fix the pattern",
+        g_date: "Dates",
+        g_mail: "Emails",
+        g_log: "Log lines",
+        g_price: "Prices",
+        g_slow: "Too slow",
+        b_undo: "Bring back my input",
+        b_out: "Copy result",
+        b_code: "Copy code",
+        b_list: "Copy matches",
+        b_use: "Use",
+        b_u: "Turn on u",
+        b_lit: "Remove the slashes",
+        o_find: "Find",
+        o_rep: "Replace",
+        f_d: "d: give group positions in your code",
+        f_g: "g: find all matches",
+        f_i: "i: ignore upper and lower case",
+        f_m: "m: ^ and $ work on each line",
+        f_s: "s: dot also matches line breaks",
+        f_u: "u: full Unicode, needed for \\p{L}",
+        f_v: "v: like u, with more set rules",
+        f_y: "y: each match starts where the last one ended",
+        n_one: "1 match",
+        n_many: "{n} matches",
+        n_first: "First match only. Turn on g for all.",
+        n_none: "No matches in this text.",
+        n_cut: "The list shows the first {n}. Copy gives all.",
+        n_paint: "Colors stop after {n}.",
+        l_yes: " : same matches",
+        l_no: " : may differ",
+        v_js: "Runs in browsers and Node.js. Prints one line per match: the match, then its groups.",
+        v_py: "Tested with Python 3.12. Finds the same matches in the text above.",
+        v_php: "Tested with PHP 8.4. Finds the same matches in the text above.",
+        e_empty: "Type a pattern. Example: \\d+",
+        e_uv: "u and v cannot be used together. Turn one off.",
+        e_slow: "Stopped after 1 second. This pattern can take almost forever on this text. Look for a repeat inside a repeat, such as (a+)+, and write a+ instead.",
+        e_worker: "The browser could not run the pattern. Reload the page and try again.",
+        e_pyname: "(?P<name>…) is Python style. In JavaScript write (?<name>…) and \\k<name>.",
+        e_inline: "Remove (?i) style flags and use the flag buttons.",
+        e_pcre: "JavaScript has no atomic groups, comments, recursion or conditions such as (?>…) and (?#…). Remove that part.",
+        e_poss: "JavaScript has no possessive repeats such as a++. Use a+.",
+        e_paren: "A ( is never closed. Add ), or write \\( for the character.",
+        e_close: "There is a ) without a (. Remove it, or write \\) for the character.",
+        e_class: "A [ is never closed. Add ], or write \\[ for the character.",
+        e_repeat: "*, + or ? has nothing to repeat. Put a character before it, or write \\* for the character.",
+        e_slash: "The pattern ends with one \\. Write \\\\ for a backslash.",
+        e_range: "A range in [ ] runs backwards. Write a-z, not z-a. Put a plain - at the end.",
+        e_nums: "In {a,b} the first number must be the smaller one.",
+        e_brace: "With u or v, write \\{ and \\} for plain braces.",
+        e_prop: "This \\p{…} name is unknown. Try \\p{L}, \\p{Lu}, \\p{N} or \\p{Script=Hangul}.",
+        e_dup: "Two groups have the same name. Rename one.",
+        e_name: "A group name is wrong or missing. Names use letters, digits and _, and start with a letter.",
+        e_escape: "With u or v, only special characters may follow \\. Remove a \\ that is not needed.",
+        e_set: "With v, write \\ before ( ) [ ] { } / - and | inside [ ].",
+        e_flag: "This browser does not know one of the flags. Turn off v or d.",
+        e_group: "What follows (? is not valid. Use (?:…), (?=…), (?!…), (?<=…), (?<!…) or (?<name>…).",
+        e_other: "This pattern is not valid in JavaScript.",
+        t_lit: "The slashes and flags are part of the pattern now.",
+        t_prop: "Without u, \\p means the letter p.",
+        t_uni: "Without u, \\u{…} is not a character code.",
+        t_emoji: "Without u, one emoji counts as two characters.",
+        t_letter: "In JavaScript \\{c} is just the letter {c}. For start and end, use ^ and $ without m.",
+        t_posix: "JavaScript does not know [[:alpha:]] style names. Use [A-Za-z] or \\p{L} with u.",
+        t_break: "The pattern has a line break in it. It matches a line break in the text.",
+        r_v: "The v flag has no exact partner in {l}. Try u.",
+        r_y: "The y flag has no exact partner in {l}. Turn it off.",
+        r_emoji: "There is an emoji or another character that JavaScript counts as two. Turn on u.",
+        r_surr: "There is half of a broken character in the pattern or text. {l} cannot store it.",
+        r_fold: "With i, the text has a rare letter (ſ or K) that {l} compares differently.",
+        r_casei: "With i, {l} compares accented and other non-English letters differently. Turn off i, or list both cases.",
+        r_prop: "Python's re has no \\p{…}. Write the letters as a range, such as [가-힣].",
+        r_prop2: "This \\p{…} name may mean something else in PHP. \\p{L} and \\p{Script=Hangul} work.",
+        r_nullq: "A repeated part can match nothing, as in (a*)*. {l} fills its group differently.",
+        r_skipcap: "A group inside a repeat can be skipped, as in (?:(a)|b)+. JavaScript clears it each time, {l} keeps the old value.",
+        r_behind: "{l} needs a fixed length inside (?<=…) and (?<!…).",
+        r_capbehind: "A capture group inside (?<=…) can hold another value in {l}. Use (?:…).",
+        r_neglook: "A capture group inside (?!…) can differ in {l}. Use (?:…).",
+        r_fwd: "A back reference comes before its group ends. {l} reads it differently.",
+        r_dup: "Two groups have the same name. {l} does not accept that.",
+        r_name: "{l} group names may use only A-Z, a-z, digits and _, up to 32 characters.",
+        r_modif: "Flags inside a group, as in (?i:…), are not translated. Use the flag buttons.",
+        r_octal: "The pattern uses an old JavaScript form, such as \\1 without a group. Write \\x01 style codes.",
+        r_big: "{l} does not accept repeat counts above 65535.",
+        r_repempty: "The pattern can match an empty place. {l} replaces those differently.",
+        r_repctx: "{l} has no $` or $' in the replacement.",
+        r_half: "The browser found a match in the middle of an emoji. {l} never does that.",
+        r_other: "This pattern could not be translated.",
+        p_space: "a space",
+        p_nl: "a line break",
+        p_tab: "a tab",
+        p_char: "\"{c}\"",
+        p_text: "the text \"{c}\"",
+        p_any: "any character",
+        p_dot: "any character except a line break",
+        p_never: "nothing (never matches)",
+        p_start: "start of the text",
+        p_end: "end of the text",
+        p_line0: "start of a line",
+        p_line1: "end of a line",
+        p_b: "edge of a word",
+        p_nb: "not at the edge of a word",
+        p_one: "one of: {c}",
+        p_not: "any character except: {c}",
+        p_or: ", ",
+        p_ref: "the same text as group {c}",
+        p_cap: "group {n}",
+        p_named: "group {n}, named {c}",
+        p_grp: "kept together, not captured",
+        p_ahead: "followed by",
+        p_aheadn: "not followed by",
+        p_back: "right after",
+        p_backn: "not right after",
+        p_either: "either this",
+        p_else: "or this",
+        p_nov: "No explanation for the v flag. Try u.",
+        k_d: "a digit 0-9",
+        k_D: "not a digit",
+        k_w: "a letter A-Z, a-z, a digit or _",
+        k_W: "not A-Z, a-z, 0-9 or _",
+        k_s: "a space, tab or line break",
+        k_S: "not a space, tab or line break",
+        k_p: "Unicode {c}",
+        k_np: "not Unicode {c}",
+        q_n: "{n} times",
+        q_min: "{n} or more times",
+        q_any: "any number of times, or none",
+        q_opt: "once or not at all",
+        q_range: "{n} to {m} times",
+        q_lazy: ", as few as possible",
+        c_mail: "Email",
+        c_url: "Web address",
+        c_phone: "Phone (US)",
+        c_ip: "IPv4 address",
+        c_hex: "Hex color",
+        c_num: "Number",
+        c_word: "Word in any language",
+        c_blank: "Empty lines",
         cat_text_code: "Text & Code",
         more_tools: "More text & code tools",
         all_in_cat: "All Text & Code tools",
@@ -459,32 +560,164 @@
         vultr_label: "Sponsor", vultr_title: "Get started on Vultr",
         vultr_sub: "Get $300 free credit — valid for 30 days",
         vultr_cta: "Claim your credit →",
-        footer_copy: "© 2026 StackFreeks",
-        pattern_label: "Regular Expression", flags_label: "Flags",
-        test_label: "Test String", matches_label: "Matches",
-        no_match: "No matches", invalid_regex: "Invalid regex",
-        match_count: "match", matches_count: "matches",
-        copy_pattern: "Copy Pattern", copied: "Copied!",
-        x_case_insensitive: "Case insensitive",
-        x_date_yyyy_mm_dd: "Date (YYYY-MM-DD)",
-        x_unicode_flag: "Unicode — needed for \\p{L} and emoji",
-        x_dotall_matches_newlines_too: "Dotall — . matches newlines too",
-        x_global_find_all_matches: "Global — find all matches",
-        x_hex_color: "Hex Color",
-        x_ignore_case: "ignore case",
-        x_multiline_and_match_line_boundaries: "Multiline — ^ and $ match line boundaries",
-        x_numbers_only: "Numbers Only",
-        x_phone_us: "Phone (US)",
-        x_regex_cheat_sheet: "Regex Cheat Sheet",
-        x_regex_pattern: "Regex pattern",
-        x_test_string: "Test string",
-        x_use: "Use",
-        x_groups: "Groups",
-        x_pos: "pos",
-        x_len: "len",
-        x_ph_pattern: "pattern"
+        footer_copy: "© 2026 StackFreeks"
       },
       ko: {
+        x_copy: "복사",
+        s_top: "패턴과 글",
+        s_pattern: "정규식 패턴",
+        s_flags: "플래그",
+        s_works: "똑같이 찾는 언어",
+        s_same: "똑같이:",
+        s_text: "시험할 글",
+        s_rep: "바꿀 말",
+        s_rep_hint: "$1은 그룹 1, $<name>은 이름 붙은 그룹, $&는 찾은 글 전체, $$는 달러 기호예요.",
+        s_out: "바꾼 글",
+        s_code: "코드",
+        s_task: "코드가 할 일",
+        s_list: "매치와 그룹",
+        s_words: "패턴을 말로 풀면",
+        s_cheat: "자주 쓰는 패턴",
+        s_empty: "빈 글자",
+        s_unset: "쓰이지 않음",
+        s_fix: "패턴을 고쳐 주세요",
+        g_date: "날짜",
+        g_mail: "이메일",
+        g_log: "로그",
+        g_price: "가격",
+        g_slow: "너무 느린 패턴",
+        b_undo: "내가 쓴 것 되돌리기",
+        b_out: "결과 복사",
+        b_code: "코드 복사",
+        b_list: "매치 복사",
+        b_use: "쓰기",
+        b_u: "u 켜기",
+        b_lit: "슬래시 빼기",
+        o_find: "찾기",
+        o_rep: "바꾸기",
+        f_d: "d: 코드에서 그룹 위치 받기",
+        f_g: "g: 모두 찾기",
+        f_i: "i: 대소문자 무시",
+        f_m: "m: 줄마다 ^와 $ 쓰기",
+        f_s: "s: 점이 줄바꿈에도 맞음",
+        f_u: "u: 유니코드, \\p{L}에 필요",
+        f_v: "v: u와 비슷하고 집합 규칙이 더 있음",
+        f_y: "y: 앞 매치가 끝난 자리에서만 찾기",
+        n_one: "매치 1개",
+        n_many: "매치 {n}개",
+        n_first: "첫 번째만 찾았어요. 모두 찾으려면 g를 켜세요.",
+        n_none: "이 글에서는 찾은 것이 없어요.",
+        n_cut: "목록에는 앞의 {n}개만 보여요. 복사하면 모두 들어가요.",
+        n_paint: "색칠은 {n}개까지만 해요.",
+        l_yes: ": 똑같이 찾음",
+        l_no: ": 다를 수 있음",
+        v_js: "브라우저와 Node.js에서 돌아요. 매치마다 한 줄씩, 전체와 그룹을 차례로 찍어요.",
+        v_py: "Python 3.12에서 시험했어요. 위의 글에서 똑같이 찾아요.",
+        v_php: "PHP 8.4에서 시험했어요. 위의 글에서 똑같이 찾아요.",
+        e_empty: "패턴을 넣어 주세요. 예: \\d+",
+        e_uv: "u와 v는 같이 쓸 수 없어요. 하나를 꺼 주세요.",
+        e_slow: "1초가 지나서 멈췄어요. 이 글에서는 거의 끝나지 않는 패턴이에요. (a+)+처럼 반복 안에 든 반복을 찾아 a+로 줄여 보세요.",
+        e_worker: "브라우저가 패턴을 돌리지 못했어요. 새로고침하고 다시 해 주세요.",
+        e_pyname: "(?P<name>…)은 Python 표기예요. JavaScript에서는 (?<name>…)과 \\k<name>으로 쓰세요.",
+        e_inline: "(?i) 같은 표기는 빼고 플래그 버튼을 켜 주세요.",
+        e_pcre: "JavaScript에는 (?>…), (?#…) 같은 원자 그룹, 주석, 재귀, 조건이 없어요. 그 부분을 빼 주세요.",
+        e_poss: "JavaScript에는 a++ 같은 소유 반복이 없어요. a+로 쓰세요.",
+        e_paren: "닫히지 않은 ( 가 있어요. )를 더하거나, 글자 괄호라면 \\(로 쓰세요.",
+        e_close: "짝이 없는 ) 가 있어요. 빼거나, 글자 괄호라면 \\)로 쓰세요.",
+        e_class: "닫히지 않은 [ 가 있어요. ]를 더하거나, 글자라면 \\[로 쓰세요.",
+        e_repeat: "*, +, ? 앞에 반복할 것이 없어요. 앞에 글자를 넣거나, 글자라면 \\*처럼 쓰세요.",
+        e_slash: "패턴이 \\ 하나로 끝나요. 역슬래시 글자라면 \\\\로 쓰세요.",
+        e_range: "[ ] 안의 범위가 거꾸로예요. z-a가 아니라 a-z로 쓰세요. 글자 -는 맨 끝에 두세요.",
+        e_nums: "{a,b}에서는 앞의 수가 더 작아야 해요.",
+        e_brace: "u나 v를 켜면 글자 중괄호는 \\{ \\}로 써야 해요.",
+        e_prop: "모르는 \\p{…} 이름이에요. \\p{L}, \\p{Lu}, \\p{N}, \\p{Script=Hangul}처럼 써 보세요.",
+        e_dup: "이름이 같은 그룹이 둘 있어요. 하나를 바꿔 주세요.",
+        e_name: "그룹 이름이 틀렸거나 없어요. 글자로 시작하고 글자, 숫자, _만 쓰세요.",
+        e_escape: "u나 v를 켜면 \\ 뒤에 특수 문자만 올 수 있어요. 필요 없는 \\를 빼 주세요.",
+        e_set: "v를 켜면 [ ] 안의 ( ) [ ] { } / - | 앞에 \\를 붙여야 해요.",
+        e_flag: "이 브라우저가 모르는 플래그가 있어요. v나 d를 꺼 보세요.",
+        e_group: "(? 뒤가 틀렸어요. (?:…), (?=…), (?!…), (?<=…), (?<!…), (?<name>…) 가운데 하나를 쓰세요.",
+        e_other: "JavaScript에서 쓸 수 없는 패턴이에요.",
+        t_lit: "지금은 앞뒤 슬래시와 플래그도 패턴의 글자로 읽어요.",
+        t_prop: "u가 없으면 \\p는 그냥 글자 p예요.",
+        t_uni: "u가 없으면 \\u{…}를 글자 번호로 읽지 않아요.",
+        t_emoji: "u가 없으면 이모지 하나를 글자 두 개로 세요.",
+        t_letter: "JavaScript에서 \\{c}: 그냥 글자 {c}예요. 처음과 끝은 m 없이 ^와 $로 찾으세요.",
+        t_posix: "JavaScript는 [[:alpha:]] 같은 이름을 몰라요. [A-Za-z]나 u와 \\p{L} 표기를 쓰세요.",
+        t_break: "패턴 안에 줄바꿈이 있어요. 글의 줄바꿈과 맞춰요.",
+        r_v: "{l}: v 플래그와 똑같은 것이 없어요. u로 바꿔 보세요.",
+        r_y: "{l}: y 플래그와 똑같은 것이 없어요. 꺼 주세요.",
+        r_emoji: "JavaScript가 두 글자로 세는 이모지 같은 글자가 있어요. u를 켜 주세요.",
+        r_surr: "{l}: 패턴이나 글에 깨진 글자 반쪽이 있어 담을 수 없어요.",
+        r_fold: "{l}: i를 켰을 때 글에 든 드문 글자(ſ, K)를 다르게 견줘요.",
+        r_casei: "{l}: i를 켜면 영어 밖의 글자를 다르게 견줘요. i를 끄거나 대문자와 소문자를 모두 적으세요.",
+        r_prop: "Python의 re에는 \\p{…}가 없어요. [가-힣]처럼 범위로 적으세요.",
+        r_prop2: "이 \\p{…} 이름은 PHP에서 뜻이 다를 수 있어요. \\p{L}, \\p{Script=Hangul} 같은 이름은 돼요.",
+        r_nullq: "{l}: (a*)*처럼 빈 글자에도 맞는 부분을 반복하면 그룹 값이 달라져요.",
+        r_skipcap: "{l}: (?:(a)|b)+처럼 반복 안에서 건너뛸 수 있는 그룹이 있어요. JavaScript는 매번 비우지만 여기서는 옛 값이 남아요.",
+        r_behind: "{l}: (?<=…)와 (?<!…) 안의 길이가 정해져 있어야 해요.",
+        r_capbehind: "{l}: (?<=…) 안의 캡처 그룹 값이 다를 수 있어요. (?:…)로 바꾸세요.",
+        r_neglook: "{l}: (?!…) 안의 캡처 그룹이 다를 수 있어요. (?:…)로 바꾸세요.",
+        r_fwd: "{l}: 그룹이 끝나기 전에 그 그룹을 다시 부르고 있어요. 읽는 법이 달라요.",
+        r_dup: "{l}: 이름이 같은 그룹을 둘 쓸 수 없어요.",
+        r_name: "{l}: 그룹 이름에는 영문, 숫자, _만 쓰고 32자까지예요.",
+        r_modif: "{l}: (?i:…)처럼 그룹 안에 든 플래그는 옮기지 않아요. 플래그 버튼을 쓰세요.",
+        r_octal: "그룹 없는 \\1처럼 옛 JavaScript 표기가 있어요. \\x01처럼 써 주세요.",
+        r_big: "{l}: 반복 횟수는 65535까지예요.",
+        r_repempty: "{l}: 빈 자리에도 맞는 패턴이라 바꾸는 곳이 달라져요.",
+        r_repctx: "{l}: 바꿀 말에 $`와 $'를 쓸 수 없어요.",
+        r_half: "{l}: 브라우저가 이모지 한가운데에서 찾은 곳이 있어요. 여기서는 그럴 수 없어요.",
+        r_other: "이 패턴은 옮기지 못했어요.",
+        p_space: "띄어쓰기",
+        p_nl: "줄바꿈",
+        p_tab: "탭",
+        p_char: "\"{c}\"",
+        p_text: "\"{c}\" 그대로",
+        p_any: "아무 글자",
+        p_dot: "줄바꿈이 아닌 아무 글자",
+        p_never: "맞는 것이 없음",
+        p_start: "글의 맨 앞",
+        p_end: "글의 맨 끝",
+        p_line0: "줄의 맨 앞",
+        p_line1: "줄의 맨 끝",
+        p_b: "단어의 경계",
+        p_nb: "단어의 경계가 아닌 곳",
+        p_one: "이 가운데 하나: {c}",
+        p_not: "이것만 빼고 아무 글자: {c}",
+        p_or: ", ",
+        p_ref: "그룹 {c}의 글과 같은 것",
+        p_cap: "그룹 {n}",
+        p_named: "그룹 {n}, 이름 {c}",
+        p_grp: "한 덩어리(그룹 번호 없음)",
+        p_ahead: "뒤에 이것이 와야 함",
+        p_aheadn: "뒤에 이것이 오면 안 됨",
+        p_back: "바로 앞에 이것이 있어야 함",
+        p_backn: "바로 앞에 이것이 있으면 안 됨",
+        p_either: "이것이거나",
+        p_else: "이것",
+        p_nov: "v 플래그는 풀이가 없어요. u로 바꿔 보세요.",
+        k_d: "숫자 0-9",
+        k_D: "숫자가 아닌 글자",
+        k_w: "영문, 숫자, _",
+        k_W: "영문, 숫자, _가 아닌 글자",
+        k_s: "띄어쓰기, 탭, 줄바꿈",
+        k_S: "띄어쓰기, 탭, 줄바꿈이 아닌 글자",
+        k_p: "유니코드 {c}",
+        k_np: "유니코드 {c}: 이것이 아닌 글자",
+        q_n: "{n}번",
+        q_min: "{n}번 이상",
+        q_any: "없거나 여러 번",
+        q_opt: "없거나 한 번",
+        q_range: "{n}~{m}번",
+        q_lazy: ", 되도록 적게",
+        c_mail: "이메일",
+        c_url: "웹 주소",
+        c_phone: "전화번호(미국)",
+        c_ip: "IPv4 주소",
+        c_hex: "Hex 색상",
+        c_num: "숫자",
+        c_word: "모든 언어의 단어",
+        c_blank: "빈 줄",
         cat_text_code: "텍스트 & 코드",
         more_tools: "텍스트 & 코드 툴 더 보기",
         all_in_cat: "텍스트 & 코드 전체",
@@ -497,269 +730,486 @@
         vultr_label: "스폰서", vultr_title: "Vultr로 시작하세요",
         vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)",
         vultr_cta: "크레딧 받기 →",
-        footer_copy: "© 2026 StackFreeks",
-        pattern_label: "정규 표현식", flags_label: "플래그",
-        test_label: "테스트 문자열", matches_label: "매치 결과",
-        no_match: "매치 없음", invalid_regex: "유효하지 않은 정규식",
-        match_count: "개 매치", matches_count: "개 매치",
-        copy_pattern: "패턴 복사", copied: "복사됨!",
-        x_case_insensitive: "대소문자 구분 없음",
-        x_date_yyyy_mm_dd: "날짜 (YYYY-MM-DD)",
-        x_unicode_flag: "유니코드 — \\p{L}과 이모지에 필요",
-        x_dotall_matches_newlines_too: "dotall — . 가 줄바꿈에도 일치",
-        x_global_find_all_matches: "global — 모든 일치 찾기",
-        x_hex_color: "Hex 색상",
-        x_ignore_case: "대소문자 무시",
-        x_multiline_and_match_line_boundaries: "multiline — ^ 와 $ 가 줄 경계에 일치",
-        x_numbers_only: "숫자만",
-        x_phone_us: "전화번호 (미국)",
-        x_regex_cheat_sheet: "정규식 치트시트",
-        x_regex_pattern: "정규식 패턴",
-        x_test_string: "테스트 문자열",
-        x_use: "적용",
-        x_groups: "그룹",
-        x_pos: "위치",
-        x_len: "길이",
-        x_ph_pattern: "패턴"
+        footer_copy: "© 2026 StackFreeks"
       }
     };
   </script>
 
-  <!-- Tool logic -->
-  <script>
-    // ── State ──
-    const patternInput    = document.getElementById('patternInput');
-    const testInput       = document.getElementById('testInput');
-    const flagsDisplay    = document.getElementById('flagsDisplay');
-    const errorMsg        = document.getElementById('errorMsg');
-    const highlightedOutput = document.getElementById('highlightedOutput');
-    const matchList       = document.getElementById('matchList');
-    const noMatchState    = document.getElementById('noMatchState');
-    const matchCountBadge = document.getElementById('matchCountBadge');
-    const copyBtn         = document.getElementById('copyBtn');
-
-    function getFlags() {
-      return [...document.querySelectorAll('.flag-btn.active')]
-        .map(b => b.dataset.flag)
-        .join('');
-    }
-
-    function toggleFlag(btn) {
-      btn.classList.toggle('active');
-      updateFlagsDisplay();
-      run();
-    }
-
-    function updateFlagsDisplay() {
-      flagsDisplay.textContent = '/' + getFlags();
-    }
-
-    // ── Core matching ──
-    function run() {
-      const pattern = patternInput.value;
-      const flags   = getFlags();
-      const text    = testInput.value;
-
-      // Clear error
-      errorMsg.classList.remove('visible');
-      errorMsg.textContent = '';
-
-      if (!pattern) {
-        highlightedOutput.textContent = text;
-        showNoMatches();
-        return;
-      }
-
-      let regex;
-      try {
-        regex = new RegExp(pattern, flags);
-      } catch (e) {
-        const t = window.SF_PAGE_I18N && window.sfLang
-          ? (window.SF_PAGE_I18N[window.sfLang.current] || {})
-          : {};
-        errorMsg.textContent = (t.invalid_regex || 'Invalid regex') + ': ' + e.message;
-        errorMsg.classList.add('visible');
-        highlightedOutput.textContent = text;
-        showNoMatches();
-        return;
-      }
-
-      // Collect matches
-      let matches = [];
-      if (flags.includes('g')) {
-        matches = [...text.matchAll(regex)];
-      } else {
-        const m = text.match(regex);
-        if (m) matches = [m];
-      }
-
-      renderHighlights(text, matches);
-      renderMatchList(matches);
-    }
-
-    // ── Highlight rendering ──
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function renderHighlights(text, matches) {
-      if (!matches.length) {
-        highlightedOutput.textContent = text;
-        return;
-      }
-
-      // Sort by index to be safe
-      const sorted = [...matches].sort((a, b) => a.index - b.index);
-      let html = '';
-      let cursor = 0;
-
-      for (const m of sorted) {
-        const start = m.index;
-        const end   = start + m[0].length;
-
-        if (start < cursor) continue; // overlapping match — skip
-        html += escapeHtml(text.slice(cursor, start));
-        html += '<mark class="match-highlight">' + escapeHtml(m[0]) + '</mark>';
-        cursor = end;
-      }
-      html += escapeHtml(text.slice(cursor));
-      highlightedOutput.innerHTML = html;
-    }
-
-    // ── Match list ──
-    function renderMatchList(matches) {
-      const lang = window.sfLang ? window.sfLang.current : 'en';
-      const t    = (window.SF_PAGE_I18N || {})[lang] || {};
-
-      if (!matches.length) {
-        showNoMatches();
-        return;
-      }
-
-      noMatchState.style.display = 'none';
-      matchList.style.display = 'flex';
-      matchList.innerHTML = '';
-
-      matches.forEach((m, i) => {
-        const groups = m.slice(1); // capture groups
-        const div = document.createElement('div');
-        div.className = 'match-item';
-
-        let groupsHtml = '';
-        if (groups.length) {
-          groupsHtml = `<div class="match-groups">${t.x_groups || 'Groups'}: ${groups.map((g, gi) => `[${gi+1}] ${g === undefined ? '<em>undefined</em>' : escapeHtml(String(g))}`).join('  ')}</div>`;
-        }
-
-        div.innerHTML = `
-          <div class="match-index">${i + 1}</div>
-          <div>
-            <div class="match-text">${escapeHtml(m[0])}</div>
-            ${groupsHtml}
-          </div>
-          <div class="match-meta">
-            ${t.x_pos || 'pos'} ${m.index}<br>${t.x_len || 'len'} ${m[0].length}
-          </div>
-        `;
-        matchList.appendChild(div);
-      });
-
-      // Badge
-      const count = matches.length;
-      const label = count === 1
-        ? `1 ${t.match_count || 'match'}`
-        : `${count} ${t.matches_count || 'matches'}`;
-      matchCountBadge.textContent = label;
-      matchCountBadge.className   = 'match-count-badge';
-    }
-
-    function showNoMatches() {
-      const lang = window.sfLang ? window.sfLang.current : 'en';
-      const t    = (window.SF_PAGE_I18N || {})[lang] || {};
-
-      matchList.style.display    = 'none';
-      noMatchState.style.display = 'block';
-      noMatchState.textContent   = t.no_match || 'No matches';
-      matchCountBadge.textContent = '0 ' + (t.matches_count || 'matches');
-      matchCountBadge.className  = 'match-count-badge no-match';
-    }
-
-    // ── Copy pattern ──
-    function copyPattern() {
-      const lang = window.sfLang ? window.sfLang.current : 'en';
-      const t    = (window.SF_PAGE_I18N || {})[lang] || {};
-
-      // RegExp.source escapes / and line breaks, so the copied literal is valid code.
-      let source = patternInput.value;
-      try { source = new RegExp(source, getFlags()).source; } catch (e) {}
-      const text = `/${source}/${getFlags()}`;
-      navigator.clipboard.writeText(text).catch(() => {
-        // Fallback
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity  = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      });
-
-      copyBtn.textContent = t.copied || 'Copied!';
-      copyBtn.classList.add('copied');
-      setTimeout(() => {
-        copyBtn.textContent = t.copy_pattern || 'Copy Pattern';
-        copyBtn.classList.remove('copied');
-      }, 1800);
-    }
-
-    // ── Cheat sheet ──
-    function toggleCheatsheet() {
-      const btn  = document.getElementById('cheatToggle');
-      const grid = document.getElementById('cheatGrid');
-      const open = grid.style.display === 'none';
-      grid.style.display = open ? 'grid' : 'none';
-      btn.classList.toggle('open', open);
-      btn.setAttribute('aria-expanded', open);
-    }
-
-    function useCheat(pattern, flags) {
-      patternInput.value = pattern;
-
-      // Set flags
-      document.querySelectorAll('.flag-btn').forEach(btn => {
-        const active = flags.includes(btn.dataset.flag);
-        btn.classList.toggle('active', active);
-      });
-
-      updateFlagsDisplay();
-      run();
-      patternInput.focus();
-    }
-
-    // ── Event listeners ──
-    patternInput.addEventListener('input', run);
-    testInput.addEventListener('input', run);
-
-    // Re-run when language changes so match count labels update
-    document.addEventListener('sfLangChanged', run);
-
-    // ── Init ──
-    updateFlagsDisplay();
-    // Run after DOMContentLoaded so i18n is ready
-    document.addEventListener('DOMContentLoaded', run);
-  </script>
-
   <!-- 11. i18n (must be last) -->
   <script src="/shared/i18n.js?v=20261223b"></script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
+    // ─── Pattern reader: JavaScript regex → tree. "why" collects reasons other languages may differ ───
+    const WS = [[9, 13], [32, 32], [0xa0, 0xa0], [0x1680, 0x1680], [0x2000, 0x200a], [0x2028, 0x2029], [0x202f, 0x202f], [0x205f, 0x205f], [0x3000, 0x3000], [0xfeff, 0xfeff]];
+    const SETS = { d: [[48, 57]], w: [[48, 57], [65, 90], [95, 95], [97, 122]], s: WS };
+    const WIDE = /[\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/;
+    const cp = c => String.fromCodePoint(c);
+    const isSurr = c => c >= 0xd800 && c <= 0xdfff;
+
+    function parse(src, flags) {
+      const u = /[uv]/.test(flags), S = u ? Array.from(src) : src.split(''), n = S.length, why = new Set(), names = {}, closed = new Set();
+      let i = 0, caps = 0, total = 0, hasNames = false;
+      for (let k = 0, inC = false; k < n; k++) {  // count groups first: \2 is a back reference only if group 2 exists
+        if (S[k] === '\\') k++;
+        else if (inC) inC = S[k] !== ']';
+        else if (S[k] === '[') inC = true;
+        else if (S[k] === '(') { if (S[k + 1] !== '?') total++; else if (S[k + 2] === '<' && !/[=!]/.test(S[k + 3])) { total++; hasNames = true; } }
+      }
+      const at = (k = 0) => S[i + k] || '', rest = () => S.slice(i, i + 12).join('');
+      function esc(inSet) {  // after the backslash
+        const c = S[i++] || '';
+        if (/[dDwWsS]/.test(c)) return { k: c };
+        if (/[pP]/.test(c) && u) { const j = S.indexOf('}', i), name = S.slice(i + 1, j).join(''); i = j + 1; return { p: name, neg: c === 'P' }; }
+        const ctl = { n: 10, r: 13, t: 9, v: 11, f: 12 }[c]; if (ctl) return { c: ctl };
+        if (inSet && c === 'b') return { c: 8 };
+        if (c === '0' && !/\d/.test(at())) return { c: 0 };
+        if (/\d/.test(c)) { why.add('octal'); return { c: 0 }; }
+        if (c === 'c') { if (/[a-z]/i.test(at())) return { c: S[i++].charCodeAt(0) % 32 }; why.add('octal'); return { c: 92 }; }
+        let m;
+        if (c === 'x' && (m = rest().match(/^[0-9a-f]{2}/i))) { i += 2; return { c: parseInt(m[0], 16) }; }
+        if (c === 'u') {
+          if (u && at() === '{') { const j = S.indexOf('}', i), v = parseInt(S.slice(i + 1, j).join(''), 16); i = j + 1; return { c: v }; }
+          if ((m = rest().match(/^[0-9a-f]{4}/i))) {
+            i += 4; let v = parseInt(m[0], 16);
+            if (u && v >= 0xd800 && v < 0xdc00 && (m = rest().match(/^\\u(d[c-f][0-9a-f]{2})/i))) { i += 6; v = (v - 0xd800) * 1024 + parseInt(m[1], 16) - 0xdc00 + 0x10000; }
+            return { c: v };
+          }
+        }
+        return { c: c.codePointAt(0) };
+      }
+      function set() {
+        const neg = at() === '^', items = []; if (neg) i++;
+        const one = () => at() === '\\' ? (i++, esc(true)) : { c: S[i++].codePointAt(0) };
+        while (i < n && at() !== ']') {
+          const a = one();
+          if (at() === '-' && at(1) !== ']' && i + 1 < n) {
+            const keep = i; i++; const b = one();
+            if (a.c !== undefined && b.c !== undefined) items.push({ lo: a.c, hi: b.c }); else { i = keep + 1; items.push(a, { c: 45 }); }
+          } else items.push(a);
+        }
+        i++; return { t: 'set', neg, items: items.map(x => x.c === undefined ? x : { lo: x.c, hi: x.c }) };
+      }
+      function alt() {
+        const s = i, a = [seq()]; while (at() === '|') { i++; a.push(seq()); }
+        return a.length > 1 ? { t: 'alt', a, s, e: i } : a[0];
+      }
+      function seq() { const s = i, a = []; while (i < n && at() !== '|' && at() !== ')') a.push(term()); return { t: 'seq', a, s, e: i }; }
+      function term() {
+        const s = i, x = atom(); x.s = s; x.e = i;
+        const m = S.slice(i, i + 40).join('').match(/^(?:([*+?])|\{(\d+)(,?)(\d*)\})(\??)/);
+        if (!m) return x;
+        i += m[0].length;
+        const min = m[1] ? +(m[1] === '+') : +m[2], max = m[1] ? (m[1] === '?' ? 1 : Infinity) : m[4] ? +m[4] : m[3] ? Infinity : min;
+        if (x.t === 'look' || x.t === 'at') why.add('octal');
+        return { t: 'q', min, max, lazy: !!m[5], x, s, e: i };
+      }
+      function atom() {
+        const c = S[i++];
+        if (c === '.') return { t: 'dot' };
+        if (c === '^' || c === '$') return { t: 'at', k: c };
+        if (c === '[') return set();
+        if (c === '(') {
+          let m, r = S.slice(i, i + 3).join('');
+          if (r[0] !== '?') { const g = { t: 'cap', n: ++caps }; g.x = alt(); i++; closed.add(g.n); return g; }
+          if (r.startsWith('?:')) { i += 2; const g = { t: 'grp', x: alt() }; i++; return g; }
+          if ((m = r.match(/^\?(<?)([=!])/))) { i += m[0].length; const g = { t: 'look', back: !!m[1], neg: m[2] === '!', x: alt() }; i++; return g; }
+          if (r.startsWith('?<')) {
+            const j = S.indexOf('>', i), name = S.slice(i + 2, j).join(''); i = j + 1;
+            if (names[name]) why.add('dup'); if (!/^[A-Za-z_]\w{0,31}$/.test(name)) why.add('name');
+            const g = { t: 'cap', n: ++caps, name }; names[name] = g.n; g.x = alt(); i++; closed.add(g.n); return g;
+          }
+          why.add('modif'); i = S.indexOf(':', i) + 1; const g = { t: 'grp', x: alt() }; i++; return g;
+        }
+        if (c === '\\') {
+          if (/[bB]/.test(at())) return { t: 'at', k: S[i++] };
+          const m = S.slice(i, i + 4).join('').match(/^[1-9]\d*/);
+          if (m && +m[0] <= total) { i += m[0].length; if (!closed.has(+m[0])) why.add('fwd'); return { t: 'ref', n: +m[0] }; }
+          if (at() === 'k' && hasNames) { const j = S.indexOf('>', i), name = S.slice(i + 2, j).join(''); i = j + 1; if (!names[name]) why.add('fwd'); return { t: 'ref', n: names[name] || 1, name }; }
+          const e = esc(); return e.c === undefined ? { t: 'set', neg: false, items: [e], short: true } : { t: 'c', c: e.c };
+        }
+        return { t: 'c', c: c.codePointAt(0) };
+      }
+      const root = alt();
+      return { root, why, names, count: caps, text: (a, b) => S.slice(a, b).join('') };
     }
+
+    // Every node below n, n included
+    function walk(n, f, up = []) { f(n, up); (n.a || (n.x ? [n.x] : [])).forEach(k => walk(k, f, up.concat(n))); }
+    // [shortest, longest] match in characters
+    function width(n) {
+      if (n.t === 'seq') return n.a.map(width).reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]);
+      if (n.t === 'alt') { const w = n.a.map(width); return [Math.min(...w.map(x => x[0])), Math.max(...w.map(x => x[1]))]; }
+      if (n.t === 'q') { const w = width(n.x); return [w[0] * n.min, w[1] ? w[1] * n.max : 0]; }
+      if (n.t === 'cap' || n.t === 'grp') return width(n.x);
+      if (n.t === 'at' || n.t === 'look') return [0, 0];
+      return n.t === 'ref' ? [0, Infinity] : [1, 1];
+    }
+    const capsIn = n => { const o = []; walk(n, x => x.t === 'cap' && o.push(x.n)); return o; };
+    // Groups that can stay unset although n matched
+    function unset(n) {
+      if (n.t === 'alt' || (n.t === 'q' && !n.min) || (n.t === 'look' && n.neg)) return capsIn(n);
+      return (n.a || (n.x ? [n.x] : [])).flatMap(unset);
+    }
+
+    // ─── Same pattern for Python (re) or PHP (PCRE). Returns { why } when the result could differ ───
+    const PROPS = /^(L|Lu|Ll|Lt|Lm|Lo|M|Mn|Mc|Me|N|Nd|Nl|No|P|Pc|Pd|Ps|Pe|Pi|Pf|Po|S|Sm|Sc|Sk|So|Z|Zs|Zl|Zp)$/;
+    const SCRIPTS = /^(?:Script|sc)=(Latin|Greek|Cyrillic|Han|Hangul|Hiragana|Katakana|Arabic|Hebrew|Thai|Devanagari)$/;
+    function convert(lang, tree, flags, text) {
+      const py = lang === 'py', F = c => flags.includes(c), why = new Set(tree.why), no = k => { why.add(k); return ''; };
+      const all = tree.all, uni = !py && /[^\x00-\x7f]/.test(all + text), LT = /[\r\u2028\u2029]/.test(text), wide = WIDE.test(text);
+      if (F('v')) no('v'); if (F('y')) no('y');
+      if (!F('u') && !F('v') && /[\ud800-\udfff]/.test(all + text)) no('emoji');
+      if (/(?:^|[^\ud800-\udbff])[\udc00-\udfff]|[\ud800-\udbff](?![\udc00-\udfff])/.test(text)) no('surr');
+      if (F('i') && /[\u017f\u212a]/.test(text)) no('fold');
+      const maybe = new Set(unset(tree.root)), W = '[A-Za-z0-9_]', EOL = '\\n\\r' + (!/[\u2028\u2029]/.test(text) ? '' : py ? '\\u2028\\u2029' : '\\x{2028}\\x{2029}');
+      let nativeM = false;
+      function ch(c, inSet) {
+        if (isSurr(c)) return no(F('u') ? 'surr' : 'emoji');
+        if (c > 127 && F('i') && (cp(c).toLowerCase() !== cp(c) || cp(c).toUpperCase() !== cp(c))) no('casei');
+        const s = cp(c), k = { 10: '\\n', 13: '\\r', 9: '\\t', 12: '\\f' }[c];
+        if (k) return k;
+        if (c < 32 || c === 39 || c === 127) return '\\x' + c.toString(16).padStart(2, '0');
+        if (c < 128) return (inSet ? /[\\\]\[^\-&~|]/ : py ? /[\\^$.*+?()[\]{}|]/ : /[\\^$.*+?()[\]{}|~]/).test(s) ? '\\' + s : s;
+        if (/[\p{L}\p{N}\p{P}\p{S}]/u.test(s)) return s;
+        return py ? (c > 0xffff ? '\\U' + c.toString(16).padStart(8, '0') : '\\u' + c.toString(16).padStart(4, '0')) : `\\x{${c.toString(16)}}`;
+      }
+      function range(a, b) {
+        if (a === b) return ch(a, true);
+        if (b > 127 && F('i')) for (let c = Math.max(a, 128); c <= b && !why.has('casei'); c++) if (!isSurr(c)) ch(c, true);
+        return ch(a, true) + (b > a + 1 ? '-' : '') + ch(b, true);
+      }
+      const invert = r => { const o = []; let p = 0; for (const [a, b] of r) { if (a > p) o.push([p, a - 1]); p = b + 1; } o.push([p, 0x10ffff]); return o.flatMap(([a, b]) => a < 0xd800 && b > 0xdfff ? [[a, 0xd7ff], [0xe000, b]] : [[a, b]]); };
+      const plain = (a, b) => { const x = c => c < 128 ? ch(c, true) : py ? (c > 0xffff ? '\\U' + c.toString(16).padStart(8, '0') : '\\u' + c.toString(16).padStart(4, '0')) : `\\x{${c.toString(16)}}`; return a === b ? x(a) : x(a) + '-' + x(b); };
+      function item(x) {
+        if (x.p !== undefined) {
+          if (py) return no('prop');
+          const s = x.p.match(SCRIPTS), g = x.p.replace(/^(?:General_Category|gc)=/, '');
+          if (!s && !PROPS.test(g)) return no('prop2');
+          if (F('i') && (/^L[ult]$/.test(g) || x.neg)) return no('casei');
+          return `\\${x.neg ? 'P' : 'p'}{${s ? 'sc:' + s[1] : g}}`;
+        }
+        if (!x.k) return range(x.lo, x.hi);
+        const l = x.k.toLowerCase();
+        if (l === 's' ? !uni && !wide : !uni) return '\\' + x.k;
+        return (l === x.k ? SETS[l] : invert(SETS[l])).map(r => plain(...r)).join('');
+      }
+      function set(n) {
+        if (!n.items.length) return n.neg ? '[\\s\\S]' : '(?!)';
+        if (n.short) {
+          const x = n.items[0], s = item(x);
+          if (x.p !== undefined || s === '\\' + x.k) return s;
+          const l = x.k.toLowerCase(); return `[${l === x.k ? '' : '^'}${SETS[l].map(r => plain(...r)).join('')}]`;
+        }
+        return `[${n.neg ? '^' : ''}${n.items.map(item).join('')}]`;
+      }
+      function out(n, next) {
+        switch (n.t) {
+          case 'alt': return n.a.map(x => out(x)).join('|');
+          case 'seq': return n.a.map((x, i) => out(x, n.a[i + 1])).join('');
+          case 'c': return ch(n.c);
+          case 'dot': return F('s') || !LT ? '.' : `[^${EOL}]`;
+          case 'set': return set(n);
+          case 'at':
+            if (n.k === '^' || n.k === '$') {
+              const start = n.k === '^';
+              if (!F('m')) return start ? '^' : py ? '\\Z' : '\\z';
+              if (LT || (!py && start && text.endsWith('\n'))) return start ? `(?<![^${EOL}])` : `(?![^${EOL}])`;
+              nativeM = true; return n.k;
+            }
+            if (!uni) return n.k === 'B' && !text ? '(?!\\b)' : '\\' + n.k;
+            return n.k === 'b' ? `(?:(?<=${W})(?!${W})|(?<!${W})(?=${W}))` : `(?:(?<=${W})(?=${W})|(?<!${W})(?!${W}))`;
+          case 'cap': return `(${n.name ? (py ? '?P<' : '?<') + n.name + '>' : ''}${out(n.x)})`;
+          case 'grp': return `(?:${out(n.x)})`;
+          case 'look': {
+            if (n.neg && capsIn(n).length) no('neglook');
+            if (n.back) {
+              const parts = !py && n.x.t === 'alt' ? n.x.a : [n.x];
+              if (parts.some(p => { const w = width(p); return w[0] !== w[1]; })) no('behind');
+              if (capsIn(n).length) no('capbehind');
+            }
+            return `(?${n.back ? '<' : ''}${n.neg ? '!' : '='}${out(n.x)})`;
+          }
+          case 'ref': {
+            if (F('i') && /[^\x00-\x7f]/.test(text)) no('casei');
+            const r = py ? '\\' + n.n : `\\g{${n.n}}`;
+            return maybe.has(n.n) ? `(?(${n.n})${r})` : py && next && (next.x || next).t === 'c' && /\d/.test(cp((next.x || next).c)) ? `(?:${r})` : r;
+          }
+          case 'q': {
+            if (n.max > 1 || n.min !== 1) {
+              if (!width(n.x)[0] && !(n.x.t === 'look' || n.x.t === 'at')) no('nullq');
+              if (n.max > 1 && unset(n.x).length) no('skipcap');
+              if (n.min > 65535 || (n.max > 65535 && n.max !== Infinity)) no('big');
+            }
+            const q = n.min === 0 && n.max === Infinity ? '*' : n.min === 1 && n.max === Infinity ? '+' : n.min === 0 && n.max === 1 ? '?' : n.min === n.max ? `{${n.min}}` : `{${n.min},${n.max === Infinity ? '' : n.max}}`;
+            const b = out(n.x); return (n.x.t === 'ref' ? `(?:${b})` : b) + q + (n.lazy ? '?' : '');
+          }
+        }
+      }
+      const pattern = out(tree.root);
+      return { why: [...why], pattern, flags: { i: F('i'), m: nativeM, s: F('s'), u: uni }, empty: !width(tree.root)[0] };
+    }
+
+    // ─── Replacement text, read the way String.replace reads it ───
+    function readRep(rep, tree) {
+      const o = [], named = Object.keys(tree.names).length > 0; let lit = '';
+      const push = x => { if (lit) o.push(lit); lit = ''; o.push(x); };
+      for (let i = 0; i < rep.length; i++) {
+        const r = rep.slice(i), m = r.match(/^\$(?:([$&`'])|(\d\d?)|<([^>]*)>)/);
+        if (!m || (m[3] !== undefined && !named)) { lit += rep[i]; continue; }
+        if (m[1] === '$') { lit += '$'; i++; continue; }
+        if (m[1]) { push(m[1] === '&' ? { n: 0 } : { ctx: 1 }); i++; continue; }
+        if (m[3] !== undefined) { if (tree.names[m[3]]) push({ n: tree.names[m[3]] }); i += m[0].length - 1; continue; }
+        const two = m[2].length === 2 && +m[2] >= 1 && +m[2] <= tree.count, d = two ? m[2] : m[2][0];
+        if (+d >= 1 && +d <= tree.count) { push({ n: +d }); i += d.length; } else lit += rep[i];
+      }
+      if (lit) o.push(lit);
+      return o;
+    }
+
+    // ─── Code to paste ───
+    const phpStr = s => "'" + s.replace(/\\+(?=')|\\+$|\\{2,}/g, m => m + m).replace(/'/g, "\\'") + "'";
+    const pyStr = s => /['\x00-\x1f\x7f]/.test(s) || /(^|[^\\])(\\\\)*\\$/.test(s) ? JSON.stringify(s) : (s.includes('\\') ? 'r' : '') + "'" + s + "'";
+    function code(lang, src, flags, text, rep, tree) {  // rep === null: find
+      const g = flags.includes('g'), T = JSON.stringify(text);
+      if (lang === 'js') {
+        const lit = `const pattern = /${new RegExp(src, flags).source}/${flags};\nconst text = ${T};\n\n`;
+        return { code: lit + (rep !== null ? `console.log(text.replace(pattern, ${JSON.stringify(rep)}));` : g ? 'for (const m of text.matchAll(pattern)) {\n  console.log(JSON.stringify([...m]));\n}' : 'const m = text.match(pattern);\nif (m) console.log(JSON.stringify([...m]));') };
+      }
+      if (!tree) return { why: ['v'] };
+      const c = convert(lang, tree, flags, text), why = c.why, R = rep === null ? null : readRep(rep, tree);
+      if (R) { if (c.empty) why.push('repempty'); if (R.some(x => x.ctx)) why.push('repctx'); if (lang === 'py' && /[\ud800-\udfff]/.test(rep) && !/^[^\ud800-\udfff]*(?:[\ud800-\udbff][\udc00-\udfff][^\ud800-\udfff]*)*$/.test(rep)) why.push('surr'); }
+      if (why.length) return { why };
+      if (lang === 'py') {
+        const f = ['A', c.flags.i && 'I', c.flags.m && 'M', c.flags.s && 'S'].filter(Boolean).map(x => 're.' + x).join(' | ');
+        const head = `import ${R ? '' : 'json, '}re\n\npattern = re.compile(r'${c.pattern}', ${f})\ntext = ${T}\n\n`;
+        if (R) return { code: head + `print(pattern.sub(${pyStr(R.map(x => typeof x === 'string' ? x.replace(/\\/g, '\\\\') : `\\g<${x.n}>`).join(''))}, text${g ? '' : ', count=1'}))` };
+        const pr = 'print(json.dumps([m[0], *m.groups()], ensure_ascii=False, separators=(",", ":")))';
+        return { code: head + (!g ? `m = pattern.search(text)\nif m:\n    ${pr}` : !c.empty ? `for m in pattern.finditer(text):\n    ${pr}` : `pos = 0\nwhile pos <= len(text):\n    m = pattern.search(text, pos)\n    if not m:\n        break\n    ${pr}\n    pos = m.end() + (m.end() == m.start())`) };
+      }
+      const mod = (c.flags.i ? 'i' : '') + (c.flags.m ? 'm' : '') + (c.flags.s ? 's' : '') + (c.flags.u ? 'u' : '');
+      const head = `<?php\n$pattern = ${phpStr('~' + c.pattern + '~' + mod)};\n$text = ${phpStr(text)};\n\n`;
+      const stop = `\nif (preg_last_error()) echo 'PHP stopped: ', preg_last_error_msg(), "\\n";`;
+      if (R) return { code: head + `echo preg_replace($pattern, ${phpStr(R.map(x => typeof x === 'string' ? x.replace(/[\\$]/g, '\\$&') : `\${${x.n}}`).join(''))}, $text${g ? '' : ', 1'}), "\\n";` + stop };
+      const pr = `echo json_encode(array_values(array_filter($m, 'is_int', ARRAY_FILTER_USE_KEY)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES${/[\u2028\u2029]/.test(text) ? ' | JSON_UNESCAPED_LINE_TERMINATORS' : ''}), "\\n";`;
+      return { code: head + (!g ? `if (preg_match($pattern, $text, $m, PREG_UNMATCHED_AS_NULL)) {\n    ${pr}\n}` : !c.empty ? `preg_match_all($pattern, $text, $all, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL);\nforeach ($all as $m) {\n    ${pr}\n}`
+        : `$pos = 0;\nwhile ($pos <= strlen($text) && preg_match($pattern, $text, $m, PREG_UNMATCHED_AS_NULL | PREG_OFFSET_CAPTURE, $pos)) {\n    $end = $m[0][1] + strlen($m[0][0]);\n    $m = array_map(fn($g) => $g[0], $m);\n    ${pr}\n    $pos = $end;\n    if ($m[0] === '') {\n        do { $pos++; } while ($pos < strlen($text) && (ord($text[$pos]) & 0xC0) === 0x80);\n    }\n}`) + stop };
+    }
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const say = (k, o) => sfT(k).replace(/\{(\w)\}/g, (m, c) => o && c in o ? o[c] : m);
+    const EG = {
+      date: ['(\\d{4})-(\\d\\d)-(\\d\\d)', 'g', 'Paid 2026-12-03, due 2027-01-15.\nOrder 2026-12-4 has a typo.', '$2/$3/$1'],
+      mail: ['[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)+', 'g', 'Write to help@example.com or\nbilling+eu@mail.example.org.', '[hidden]'],
+      log: ['^(?<time>\\S+) (?<level>\\w+) (.*)$', 'gm', '09:14 INFO started\n09:15 ERROR disk full\n09:16 INFO retry', '$<level>: $3'],
+      price: ['(?<=\\$)\\d+(?:\\.\\d\\d)?', 'g', 'Tea $4.50, cake $12, table 7.', '0'],
+      slow: ['^(a+)+$', '', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!', '']
+    };
+    const CHEAT = [['c_mail', EG.mail[0], 'g'], ['c_url', 'https?:\\/\\/[^\\s"<>]+', 'g'], ['c_phone', '\\b\\d{3}[-.\\s]\\d{3}[-.\\s]\\d{4}\\b', 'g'], ['c_ip', '\\b(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\b', 'g'],
+      ['c_hex', '#(?:[0-9a-f]{6}|[0-9a-f]{3})\\b', 'gi'], ['c_num', '-?\\d+(?:\\.\\d+)?', 'g'], ['c_word', '\\p{L}+', 'gu'], ['c_blank', '^\\s*$\\n?', 'gm']];
+    const FLAGS = [...'dgimsuvy'], LIMIT = 1000, SHOW = 100, PAINT = 2000;
+    let flags = 'g', eg = 'date', touched = false, saved = null, res = null, bad = '', lang = 'js', snippet = '', seq = 0;
+
+    // ─── The match runs in a worker, so a slow pattern can be stopped ───
+    const WORK = `onmessage = e => {
+      const { id, src, flags, text, rep, paint } = e.data; postMessage({ id, start: 1 });
+      const re = new RegExp(src, flags.includes('d') ? flags : flags + 'd'), list = [], all = []; let count = 0;
+      const add = m => { count++; all.push(m[0]); if (list.length < paint) list.push({ g: m.map((s, i) => m.indices[i] ? [m.indices[i][0], m.indices[i][1], i ? s : ''] : null), n: m.indices.groups && Object.entries(m.indices.groups).map(([k, v]) => [k, v && v[0], v && v[1]]) }); };
+      if (flags.includes('g')) { for (const m of text.matchAll(re)) add(m); } else { const m = re.exec(text); if (m) add(m); }
+      postMessage({ id, count, list, all: all.join('\\n'), out: text.replace(new RegExp(src, flags), rep) });
+    }`;
+    let worker = null, timer = 0, url = '';
+    function ask(msg, done) {
+      if (worker && worker.busy) { worker.terminate(); worker = null; }
+      if (!worker) { url = url || URL.createObjectURL(new Blob([WORK], { type: 'text/javascript' })); worker = new Worker(url); }
+      const w = worker; w.busy = true; clearTimeout(timer);
+      const stop = why => { clearTimeout(timer); w.terminate(); if (worker === w) worker = null; done(null, why); };
+      timer = setTimeout(() => stop('e_worker'), 15000);
+      w.onerror = e => { e.preventDefault(); stop('e_worker'); };
+      w.onmessage = e => {
+        if (e.data.id !== msg.id) return;
+        clearTimeout(timer);
+        if (e.data.start) { timer = setTimeout(() => stop('e_slow'), LIMIT); return; }
+        w.busy = false; done(e.data);
+      };
+      w.postMessage(msg);
+    }
+
+    // ─── Error text: what is wrong and how to fix it ───
+    function explainError(e, src) {
+      const m = String(e.message).replace(/^Invalid regular expression:?\s*/, '');
+      if (/\(\?P[<=>]/.test(src)) return sfT('e_pyname');
+      if (/\(\?[a-zA-Z]+\)/.test(src)) return sfT('e_inline');
+      if (/\(\?[>#|R]|\(\?\(/.test(src)) return sfT('e_pcre');
+      if (/[*+?}]\+/.test(src) && /nothing to repeat/i.test(m)) return sfT('e_poss');
+      const hit = [[/unterminated (group|parenthetical)|missing \)/i, 'e_paren'], [/unterminated character class|missing terminating \]/i, 'e_class'], [/nothing to repeat/i, 'e_repeat'], [/unmatched/i, 'e_close'], [/\\ at end/i, 'e_slash'],
+        [/range out of order|invalid range/i, 'e_range'], [/numbers out of order/i, 'e_nums'], [/lone quantifier|incomplete quantifier/i, 'e_brace'], [/property name/i, 'e_prop'], [/duplicate/i, 'e_dup'], [/named|capture group name/i, 'e_name'], [/escape/i, 'e_escape'], [/character class|set operation/i, 'e_set'], [/flags/i, 'e_flag'], [/group/i, 'e_group']].find(x => x[0].test(m));
+      return (hit ? sfT(hit[1]) : sfT('e_other')) + ' (' + m + ')';
+    }
+    // Valid in JavaScript, but probably not what was meant
+    function traps(src) {
+      const o = [], u = /[uv]/.test(flags), bare = src.replace(/\\\\/g, '');
+      const lit = src.match(/^\/(.+)\/([dgimsuvy]+)$/s);
+      if (lit) o.push(['t_lit', 'lit', '/' + lit[2]]);
+      if (!u && /\\[pP]\{/.test(bare)) o.push(['t_prop', 'u']);
+      else if (!u && /\\u\{/.test(bare)) o.push(['t_uni', 'u']);
+      else if (!u && /[\ud800-\udfff]/.test(src + $('text').value)) o.push(['t_emoji', 'u']);
+      const z = !u && bare.match(/\\([AZzGhHRKQE])/); if (z) o.push(['t_letter', '', z[1]]);
+      if (/\[\[:\w+:\]/.test(src)) o.push(['t_posix']);
+      if (/\n/.test(src)) o.push(['t_break']);
+      return o;
+    }
+
+    // ─── Pattern in plain words ───
+    function words(tree) {
+      const rows = [], src = n => tree.text(n.s, n.e);
+      const one = n => {
+        if (n.t === 'c') return n.c === 32 ? sfT('p_space') : n.c === 10 ? sfT('p_nl') : n.c === 9 ? sfT('p_tab') : say('p_char', { c: cp(n.c) });
+        if (n.t === 'dot') return sfT(flags.includes('s') ? 'p_any' : 'p_dot');
+        if (n.t === 'at') return sfT({ '^': flags.includes('m') ? 'p_line0' : 'p_start', $: flags.includes('m') ? 'p_line1' : 'p_end', b: 'p_b', B: 'p_nb' }[n.k]);
+        if (n.t === 'set') {
+          if (!n.items.length) return sfT(n.neg ? 'p_any' : 'p_never');
+          const l = n.items.map(x => x.k ? sfT('k_' + x.k) : x.p !== undefined ? (x.neg ? say('k_np', { c: x.p }) : say('k_p', { c: x.p })) : x.lo === x.hi ? (x.lo === 32 ? sfT('p_space') : x.lo < 32 ? '\\x' + x.lo.toString(16).padStart(2, '0') : cp(x.lo)) : cp(x.lo) + '–' + cp(x.hi)).join(sfT('p_or'));
+          return n.short ? l : say(n.neg ? 'p_not' : 'p_one', { c: l });
+        }
+        if (n.t === 'ref') return say('p_ref', { c: n.name || n.n });
+        if (n.t === 'cap') return n.name ? say('p_named', { n: n.n, c: n.name }) : say('p_cap', { n: n.n });
+        if (n.t === 'grp') return sfT('p_grp');
+        if (n.t === 'look') return sfT((n.back ? 'p_back' : 'p_ahead') + (n.neg ? 'n' : ''));
+        return sfT('p_alt');
+      };
+      const times = q => (q.min === q.max ? say('q_n', { n: q.min }) : q.max === Infinity ? (q.min ? say('q_min', { n: q.min }) : sfT('q_any')) : q.min || q.max > 1 ? say('q_range', { n: q.min, m: q.max }) : sfT('q_opt')) + (q.lazy ? sfT('q_lazy') : '');
+      (function go(n, d) {
+        if (n.t === 'seq') {
+          for (let i = 0; i < n.a.length; i++) {
+            let j = i; while (n.a[j] && n.a[j].t === 'c') j++;
+            if (j > i + 1) { const run = n.a.slice(i, j); rows.push([tree.text(run[0].s, run[run.length - 1].e), say('p_text', { c: run.map(x => cp(x.c)).join('') }), d]); i = j - 1; } else go(n.a[i], d);
+          }
+          return;
+        }
+        if (n.t === 'alt') { n.a.forEach((x, i) => { rows.push([src(x) || '∅', sfT(i ? 'p_else' : 'p_either'), d]); if (x.a.length > 1 || x.a.some(y => y.x)) go(x, d + 1); }); return; }
+        const x = n.t === 'q' ? n.x : n;
+        rows.push([src(n), one(x) + (n.t === 'q' ? ', ' + times(n) : ''), d]);
+        if (x.x) go(x.x, d + 1);
+      })(tree.root, 0);
+      return rows;
+    }
+
+    // ─── Draw ───
+    const treeOf = src => { if (flags.includes('v')) return null; try { const t = parse(src, flags); t.all = src; return t; } catch (e) { return null; } };
+    function paint() {
+      const t = $('text').value; let h = '', p = 0;
+      if (res) for (let i = 0; i < res.list.length; i++) {
+        const g = res.list[i].g, [a, b] = g[0]; h += esc(t.slice(p, a));
+        if (a === b) h += '<i></i>';
+        else {
+          const cut = new Set([a, b]); g.slice(1).forEach(x => x && x[0] >= a && x[1] <= b && cut.add(x[0]).add(x[1]));
+          const c = [...cut].sort((x, y) => x - y); h += `<mark class="${i % 2 ? 'odd' : ''}">`;
+          for (let k = 0; k < c.length - 1; k++) { let n = 0; g.forEach((x, j) => { if (j && x && x[0] <= c[k] && x[1] >= c[k + 1] && x[1] > x[0]) n = j; }); const s = esc(t.slice(c[k], c[k + 1])); h += n ? `<u class="g${(n - 1) % 4}">${s}</u>` : s; }
+          h += '</mark>';
+        }
+        p = b;
+      }
+      $('paint').innerHTML = h + esc(t.slice(p)) + '\n';
+      grow();
+    }
+    function grow() {
+      const p = $('pattern'), t = $('text');
+      p.style.height = '0'; p.style.height = Math.max(44, p.scrollHeight + 2) + 'px';
+      const y = t.scrollTop; t.style.height = '0'; t.style.height = Math.min(320, Math.max(92, t.scrollHeight + 4)) + 'px'; t.scrollTop = y;
+      $('paint').style.height = t.clientHeight + 'px'; $('paint').style.width = t.clientWidth + 'px'; $('paint').scrollTop = t.scrollTop;
+    }
+    const dots = (s, n) => { const a = Array.from(s); return a.length > n ? a.slice(0, n).join('') + '…' : s; };
+    function draw(busy) {
+      const src = $('pattern').value, text = $('text').value, rep = $('rep').value, ok = !!res && !bad, n = ok ? res.count : 0, tree = !bad && src ? treeOf(src) : null;
+      $('err').textContent = bad; $('pattern').setAttribute('aria-invalid', !!bad);
+      $('slash').textContent = '/' + flags;
+      document.querySelectorAll('#flags button').forEach(b => b.setAttribute('aria-pressed', flags.includes(b.dataset.f)));
+      document.querySelectorAll('#presets [data-eg]').forEach(b => b.setAttribute('aria-pressed', b.dataset.eg === eg));
+      $('undo').hidden = !saved;
+      $('trap').innerHTML = !src ? '' : traps(src).map(([k, fix, c]) => `<li>${esc(say(k, { c }))}${fix ? ` <button type="button" data-fix="${fix}">${esc(sfT(fix === 'u' ? 'b_u' : 'b_lit'))}</button>` : ''}</li>`).join('');
+      if (busy) return;
+      $('count').textContent = ok ? (n === 1 ? sfT('n_one') : say('n_many', { n: n.toLocaleString('en-US') })) : '—';
+      $('first').textContent = ok && n && !flags.includes('g') ? sfT('n_first') : '';
+      $('copy').disabled = !ok; $('copy-out').disabled = !ok; $('copy-list').disabled = !n;
+      paint();
+      $('out').textContent = ok ? res.out : '';
+
+      // other languages
+      const replace = $('task').value === 'rep', all = {};
+      if (ok) for (const l of ['js', 'py', 'php']) { try { all[l] = code(l, src, flags, text, replace ? rep : null, tree); } catch (e) { all[l] = { why: ['other'] }; } }
+      const find = {}; if (ok) for (const l of ['js', 'py', 'php']) { try { find[l] = code(l, src, flags, text, null, tree); } catch (e) { find[l] = { why: ['other'] }; } }
+      if (ok && /u/.test(flags) && res.list.some(m => { const p = m.g[0][0]; return p && /[\udc00-\udfff]/.test(text[p] || '') && /[\ud800-\udbff]/.test(text[p - 1]); })) for (const o of [all, find]) o.py = o.php = { why: ['half'] };
+      if (ok && /u/.test(flags) && res.list.some(m => { const p = m.g[0][0]; return p && /[\udc00-\udfff]/.test(text[p] || '') && /[\ud800-\udbff]/.test(text[p - 1]); })) for (const o of [all, find]) o.py = o.php = { why: ['half'] };
+      document.querySelectorAll('#works [data-l]').forEach(b => {
+        const l = b.dataset.l, y = find[l] && find[l].code;
+        b.className = !ok ? '' : y ? 'yes' : 'no'; b.querySelector('use').setAttribute('href', '/shared/icons.svg#' + (!ok ? 'i-circle-help' : y ? 'i-circle-check' : 'i-circle-x'));
+        b.querySelector('.sr-only').textContent = !ok ? '' : sfT(y ? 'l_yes' : 'l_no');
+      });
+      document.querySelectorAll('#langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
+      const c = all[lang]; snippet = c && c.code || '';
+      $('code').textContent = snippet; $('code').hidden = !snippet; $('copy-code').disabled = !snippet;
+      $('why').innerHTML = c && c.why ? c.why.filter((x, i, a) => a.indexOf(x) === i).map(x => `<li>${esc(say('r_' + x, { l: lang === 'py' ? 'Python' : 'PHP' }))}</li>`).join('') : '';
+      $('ver').textContent = snippet ? sfT('v_' + lang) : '';
+
+      // match list
+      $('list').innerHTML = ok ? res.list.slice(0, SHOW).map((m, i) => {
+        const nm = {}; if (m.n && tree) Object.entries(tree.names).forEach(([k, v]) => { nm[v] = k; });
+        return `<li><b>${i + 1}</b><div><code>${esc(dots(text.slice(m.g[0][0], m.g[0][1]), 300)) || `<em>${esc(sfT('s_empty'))}</em>`}</code><small>${m.g[0][0]}–${m.g[0][1]}</small>${m.g.slice(1).map((g, j) => `<div class="grp"><span class="g${j % 4}">${esc(nm[j + 1] || String(j + 1))}</span> ${g ? `<code>${esc(dots(g[2], 200)) || `<em>${esc(sfT('s_empty'))}</em>`}</code> <small>${g[0]}–${g[1]}</small>` : `<em>${esc(sfT('s_unset'))}</em>`}</div>`).join('')}</div></li>`;
+      }).join('') : '';
+      $('list-note').textContent = !ok ? '' : !n ? sfT('n_none') : n > SHOW ? say('n_cut', { n: SHOW }) + (n > PAINT ? ' ' + say('n_paint', { n: PAINT.toLocaleString('en-US') }) : '') : '';
+      $('words').innerHTML = !bad && src ? [...flags].map(f => [f, sfT('f_' + f).slice(3), 0]).concat(tree ? words(tree).slice(0, 200) : []).map(([a, b, d]) => `<li style="--d:${Math.min(d, 5)}"><code>${esc(a.replace(/\n/g, '\\n'))}</code><span>${esc(b)}</span></li>`).join('') : '';
+      $('words-note').textContent = !bad && src && !tree ? sfT('p_nov') : '';
+      SFTool.set(ok ? $('count').textContent : sfT('s_fix'), ok ? '/' + dots(src, 60) + '/' + flags : '—', ok);
+    }
+
+    // ─── Run ───
+    let soon = 0;
+    function run() {
+      const src = $('pattern').value, id = ++seq; let re = null; res = null; bad = '';
+      clearTimeout(soon);
+      if (!src) bad = sfT('e_empty');
+      else if (/u/.test(flags) && /v/.test(flags)) bad = sfT('e_uv');
+      else try { re = new RegExp(src, flags); } catch (e) { bad = explainError(e, src); }
+      if (worker && worker.busy) { worker.terminate(); worker = null; clearTimeout(timer); }
+      if (bad) return draw();
+      // Keep the last answer off the copy button until the new one is in
+      $('copy').disabled = $('copy-out').disabled = $('copy-code').disabled = $('copy-list').disabled = true;
+      draw(true); paint();
+      soon = setTimeout(() => ask({ id, src, flags, text: $('text').value, rep: $('rep').value, paint: PAINT }, (r, why) => { if (id !== seq) return; res = r; if (!r) bad = sfT(why); draw(); }), 60);
+    }
+    const literal = () => { try { return `/${new RegExp($('pattern').value, flags).source}/${flags}`; } catch (e) { return ''; } };
+    const setFlags = f => { flags = FLAGS.filter(x => f.includes(x)).join(''); };
+    const now = () => [$('pattern').value, flags, $('text').value, $('rep').value];
+    const keep = () => { if (touched) saved = now(); touched = false; };
+    function put(p, f, t, r) { $('pattern').value = p; setFlags(f); if (t !== undefined) { $('text').value = t; $('rep').value = r; } run(); }
+    ['pattern', 'text', 'rep'].forEach(k => $(k).addEventListener('input', () => { eg = ''; touched = true; run(); }));
+    $('pattern').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) e.preventDefault(); });
+    $('text').addEventListener('scroll', () => { $('paint').scrollTop = $('text').scrollTop; });
+    $('flags').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const f = b.dataset.f; setFlags(flags.includes(f) ? flags.replace(f, '') : flags + f); eg = ''; touched = true; run(); });
+    $('presets').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'undo') { const s = saved; saved = touched ? now() : null; eg = ''; touched = true; return put(...s); }
+      keep(); eg = b.dataset.eg; put(...EG[eg]);
+    });
+    $('trap').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return; eg = ''; touched = true;
+      if (b.dataset.fix === 'u') { setFlags(flags.replace('v', '') + 'u'); return run(); }
+      const m = $('pattern').value.match(/^\/(.+)\/([dgimsuvy]+)$/s); put(m[1], m[2]);
+    });
+    $('cheat').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; keep(); eg = ''; const c = CHEAT[+b.dataset.c]; put(c[1], c[2]); $('top').scrollIntoView({ block: 'start' }); });
+    $('works').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lang = b.dataset.l; $('task').value = 'find'; draw(); $('code-box').scrollIntoView({ block: 'start' }); });
+    $('langs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { lang = b.dataset.l; draw(); } });
+    $('task').addEventListener('change', () => draw());
+    $('copy').addEventListener('click', e => SFTool.copy(e.currentTarget, res && literal()));
+    $('copy-out').addEventListener('click', e => { if (res && !res.out) return; SFTool.copy(e.currentTarget, res && res.out); });
+    $('copy-list').addEventListener('click', e => SFTool.copy(e.currentTarget, res && res.all));
+    $('copy-code').addEventListener('click', e => SFTool.copy(e.currentTarget, snippet));
+    const cheat = () => { $('cheat').innerHTML = CHEAT.map((c, i) => `<li><b>${esc(sfT(c[0]))}</b><code>/${esc(c[1])}/${c[2]}</code><button type="button" class="btn btn-ghost" data-c="${i}">${esc(sfT('b_use'))}</button></li>`).join(''); };
+    document.addEventListener('sfLangChanged', () => { cheat(); run(); });
+    addEventListener('resize', grow);
+    document.addEventListener('DOMContentLoaded', () => { SFTool.bar({ watch: '#count', text: sfT('x_copy'), copy: () => res && literal() }); cheat(); run(); if (document.fonts) document.fonts.ready.then(grow); });
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
   <script src="/shared/card.js?v=20261209d" defer></script>
 </body>
