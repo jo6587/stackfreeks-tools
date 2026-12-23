@@ -6,23 +6,17 @@ Convert images to Base64 strings for use in HTML, CSS, or JSON — instantly, in
 
 ## Features
 
-- Drag & drop or click-to-upload (JPG, PNG, GIF, WebP, SVG, ICO)
-- Image preview with file info (name, type, original size, Base64 size)
-- Four output formats:
-  - **Raw Base64** — just the encoded string
-  - **Data URL** — `data:image/png;base64,...`
-  - **HTML `<img>` tag** — ready to paste into HTML
-  - **CSS** — `background-image: url("data:...")`
-- One-click Copy to clipboard
-- Warning when image exceeds 100 KB
-- Clear / Reset button
-- EN / KO bilingual UI
+- JPG, PNG, GIF, WebP, SVG, ICO, BMP, AVIF up to 20 MB. The type is read from the content, not the name
+- Bars for the file, the Base64 text and its gzipped size, next to the 4 KB (Vite) and 8 KB (webpack) embed limits
+- Data URL, HTML `<img>` with width and height, CSS rule, Raw Base64. SVG also as plain text
+- Copy or download the full text
+- Empty, cut-off, damaged or non-image files are refused with the reason, and the result stays empty
+- Three example pictures drawn in the browser
 
 ## Tech
 
-- Pure HTML / CSS / JavaScript — no build step, no server
-- Hosted on Cloudflare Pages
-- Encoding via browser's native `FileReader` API
+- Pure HTML / CSS / JavaScript: no build step, nothing is uploaded
+- Shared parts: `/shared/img-kind.js`, `/shared/tool-ui.js`, `/shared/tool-ui.css`, `/shared/i18n.js`
 
 ## Part of
 

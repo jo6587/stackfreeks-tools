@@ -33,269 +33,60 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Image to Base64 Encoder — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    /* Tool panel */
-    .tool-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 28px;
-      margin-bottom: 32px;
+    .b6 { display: grid; gap: 12px; padding: 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .b6 > *, .b6-l > *, .b6-r > * { min-width: 0; }
+    .b6-l, .b6-r { display: grid; gap: 12px; align-content: start; }
+    .drop-zone { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 2px dashed var(--border-2); border-radius: var(--radius); }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+    .drop-zone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .drop-zone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .drop-zone > .ico { width: 28px; height: 28px; color: var(--accent-text); }
+    .drop-zone b { display: block; font-weight: 400; line-height: 1.35; }
+    .drop-zone small, .b6-note { color: var(--text-2); font-size: var(--fs-xs); line-height: 1.5; }
+    .b6-top { min-height: 56px; }
+    .b6-top strong { display: block; font-family: var(--font-d); font-weight: 400; font-size: 27px; line-height: 1.2; }
+    .b6-top small { display: block; min-height: 20px; overflow: hidden; color: var(--text-2); font-size: var(--fs-s); text-overflow: ellipsis; white-space: nowrap; }
+    /* size bars against the limits build tools use */
+    .b6-pic { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; }
+    .b6-pic figure { display: grid; place-items: center; height: 84px; overflow: hidden; border: 2px solid var(--line); border-radius: 8px; background: repeating-conic-gradient(var(--surface-2) 0 25%, var(--surface) 0 50%) 0 0 / 16px 16px; }
+    .b6-pic img { width: 76px; height: 76px; object-fit: contain; }
+    .bars { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) 62px; grid-template-rows: repeat(4, 21px); align-items: center; gap: 0 8px; font-size: var(--fs-xs); }
+    .bars > :nth-child(-n+3) { grid-row: 1; } .bars > :nth-child(n+4) { grid-row: 2; } .bars > :nth-child(n+7) { grid-row: 3; }
+    .bars > span { grid-column: 1; color: var(--text-2); white-space: nowrap; }
+    .bars > div { grid-column: 2; }
+    .bars > b { grid-column: 3; font-weight: 400; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .bars i { display: block; height: 14px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--orange); }
+    .bars i.b { background: var(--butter); } .bars i.g { background: var(--water); }
+    .bars > .lim { position: relative; grid-row: 1 / 5; align-self: stretch; pointer-events: none; }
+    .lim span { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--accent); }
+    .lim em { position: absolute; bottom: 0; right: 4px; color: var(--text-2); font-style: normal; line-height: 20px; white-space: nowrap; }
+    .lim span + span em { right: auto; left: 4px; }
+    .b6-act { display: flex; flex-wrap: wrap; gap: 8px; }
+    .b6-act select { flex: 1 1 150px; min-width: 0; }
+    .b6 textarea { display: block; width: 100%; height: 150px; padding: 12px; background: var(--surface-2); font-family: var(--font-mono); line-height: 1.5; resize: vertical; word-break: break-all; }
+    .b6 .eg-row { margin: 0; }
+    .btn-link { display: inline-flex; align-items: center; padding: 7px 16px; border: 1px solid var(--border-2); border-radius: var(--radius); background: var(--surface-2); color: var(--text-2); font-size: 13px; }
+    .btn-link:hover { border-color: var(--accent); color: var(--accent-text); }
+    @media (max-width: 759px) {
+      .tool-head { padding-bottom: 12px; }
+      .b6-l, .b6-r { display: contents; }
+      .b6 > .late, .b6-l > .late { order: 1; }
     }
-
-    /* Drop zone */
-    .drop-zone {
-      border: 2px dashed var(--border-2);
-      border-radius: var(--radius);
-      padding: 48px 24px;
-      text-align: center;
-      cursor: pointer;
-      transition: border-color 0.2s, background 0.2s;
-      margin-bottom: 24px;
+    @media (min-width: 760px) {
+      .b6 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 24px; padding: 22px; }
+      .b6 textarea { height: 250px; }
     }
-
-    .drop-zone:hover,
-    .drop-zone.dragover {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-
-    .drop-zone input[type="file"] {
-      display: none;
-    }
-
-    .drop-icon {
-      display: flex;
-      justify-content: center;
-      margin-bottom: 12px;
-      color: var(--accent-text);
-    }
-    .drop-icon .ico { width: 32px; height: 32px; }
-
-    .drop-label {
-      font-size: 14px;
-      color: var(--text-2);
-      margin-bottom: 6px;
-    }
-
-    .drop-hint {
-      font-size: 12px;
-      color: var(--text-3);
-    }
-
-    /* Preview area */
-    .preview-area {
-      display: none;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 24px;
-      gap: 20px;
-      align-items: flex-start;
-    }
-
-    .preview-area.visible {
-      display: flex;
-    }
-
-    .preview-img {
-      max-height: 200px;
-      max-width: 200px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      object-fit: contain;
-      flex-shrink: 0;
-    }
-
-    .file-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .file-info-title {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-1);
-      margin-bottom: 10px;
-      word-break: break-all;
-    }
-
-    .info-grid {
-      display: grid;
-      grid-template-columns: auto 1fr;
-      gap: 4px 12px;
-    }
-
-    .info-label {
-      font-size: 12px;
-      color: var(--text-3);
-    }
-
-    .info-value {
-      font-size: 12px;
-      color: var(--text-2);
-    }
-
-    /* Warning */
-    .warning {
-      display: none;
-      background: var(--danger-bg);
-      border: 1px solid var(--danger);
-      border-radius: var(--radius);
-      padding: 10px 14px;
-      font-size: 12px;
-      color: var(--danger);
-      margin-bottom: 20px;
-    }
-
-    .warning.visible { display: block; }
-
-    /* Format toggle */
-    .format-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 16px;
-      flex-wrap: wrap;
-    }
-
-    .format-label {
-      font-size: 12px;
-      color: var(--text-3);
-      white-space: nowrap;
-    }
-
-    .format-tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .fmt-btn {
-      background: var(--surface-2);
-      border: 1px solid var(--border-2);
-      color: var(--text-2);
-      font-family: var(--font);
-      font-size: 12px;
-      padding: 5px 12px;
-      border-radius: var(--radius);
-      cursor: pointer;
-      transition: border-color 0.15s, color 0.15s, background 0.15s;
-    }
-
-    .fmt-btn.active {
-      border-color: var(--accent);
-      color: var(--accent-text);
-      background: var(--accent-soft);
-    }
-
-    .fmt-btn:hover:not(.active) {
-      border-color: var(--border-2);
-      color: var(--text-1);
-    }
-
-    /* Output textarea */
-    .output-wrap {
-      position: relative;
-      margin-bottom: 16px;
-    }
-
-    .output-textarea {
-      width: 100%;
-      min-height: 80px;
-      max-height: 300px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text-1);
-      font-family: var(--font-mono);
-      font-size: 12px;
-      padding: 14px;
-      resize: none;
-      overflow-y: auto;
-      line-height: 1.6;
-    }
-
-    .output-textarea:focus {
-      outline: none;
-      border-color: var(--border-2);
-    }
-
-    /* Action buttons */
-    .action-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .btn-success {
-      background: var(--success);
-      border: 1px solid var(--success);
-      color: var(--success-fg);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 32px;
-      color: var(--text-3);
-      font-size: 13px;
-    }
-
-    /* Related content */
-
-    .btn-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--surface-2);
-      border: 1px solid var(--border-2);
-      color: var(--text-2);
-      font-family: var(--font);
-      font-size: 13px;
-      padding: 7px 16px;
-      border-radius: var(--radius);
-      white-space: nowrap;
-      cursor: pointer;
-      transition: border-color 0.15s, color 0.15s;
-    }
-
-    .btn-link:hover {
-      border-color: var(--accent);
-      color: var(--accent-text);
-      opacity: 1;
-    }
-
-    /* Mobile */
-    @media (max-width: 768px) {
-
-      .tool-panel { padding: 18px; }
-
-      .preview-area.visible {
-        flex-direction: column;
-      }
-
-      .preview-img {
-        max-width: 100%;
-        max-height: 160px;
-      }
-
-      .format-row {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-    }
-
-    
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Image to Base64 Encoder","description":"Convert images to Base64 strings instantly. Generate Data URLs, HTML img tags, or CSS background-image code — free, browser-only, no upload.","url":"https://tools.stackfreeks.com/tools/image-to-base64/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is my image uploaded to a server?","acceptedAnswer":{"@type":"Answer","text":"No. Everything runs entirely in your browser using the FileReader API. Your image never leaves your device."}},{"@type":"Question","name":"What is a Data URL and when should I use it?","acceptedAnswer":{"@type":"Answer","text":"A Data URL embeds the image directly in your HTML or CSS as a data:image/...;base64,... string. It is useful for small icons, logos, or images that need to be bundled without a separate HTTP request. Avoid it for large images as it bloats page size."}},{"@type":"Question","name":"Why is the Base64 string larger than the original file?","acceptedAnswer":{"@type":"Answer","text":"Base64 encoding converts every 3 bytes of binary data into 4 ASCII characters, which increases the size by approximately 33%."}},{"@type":"Question","name":"What file formats are supported?","acceptedAnswer":{"@type":"Answer","text":"JPG, PNG, GIF, WebP, SVG, and ICO. Any image format your browser can read will work, since encoding is done with the browser's native FileReader API."}},{"@type":"Question","name":"What is the recommended max image size for inline Base64?","acceptedAnswer":{"@type":"Answer","text":"Generally keep images under 10–20 KB for inline use. This tool shows a warning for images over 100 KB, as large inline images significantly increase page weight and may hurt performance."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is my image uploaded to a server?","acceptedAnswer":{"@type":"Answer","text":"No. Your browser reads the file and makes the text on your own device. The image is not sent to any server."}},{"@type":"Question","name":"What is a Data URL and when should I use it?","acceptedAnswer":{"@type":"Answer","text":"A Data URL embeds the image directly in your HTML or CSS as a data:image/...;base64,... string. It is useful for small icons, logos, or images that need to be bundled without a separate HTTP request. Avoid it for large images as it bloats page size."}},{"@type":"Question","name":"Why is the Base64 string larger than the original file?","acceptedAnswer":{"@type":"Answer","text":"Base64 writes every 3 bytes as 4 characters, so the text is about 33% longer than the file. The start of a Data URL adds a few more characters. If your server uses gzip, most of that extra size goes away when the page is sent."}},{"@type":"Question","name":"What file formats are supported?","acceptedAnswer":{"@type":"Answer","text":"JPG, PNG, GIF, WebP, SVG, ICO, BMP and AVIF, up to 20 MB. The type is read from the file content, not from its name. HEIC and TIFF are refused because most browsers cannot show them."}},{"@type":"Question","name":"What is the recommended max image size for inline Base64?","acceptedAnswer":{"@type":"Answer","text":"Keep it to small icons and logos. Vite embeds files under 4 KB by default and webpack files under 8 KB, so this tool uses those two lines. An embedded image is also downloaded again with every page that holds it, because the browser cannot cache it on its own."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -340,82 +131,50 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-  <div class="tool-panel">
-
-      <!-- Drop zone -->
-      <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
-        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/gif,image/webp,image/svg+xml,image/x-icon,image/vnd.microsoft.icon" />
-        <div class="drop-icon"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-image"/></svg></div>
-        <div class="lang-en">
-          <p class="drop-label">Drop image here or click to upload</p>
-          <p class="drop-hint">Supports JPG, PNG, GIF, WebP, SVG, ICO</p>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="b6">
+      <div class="b6-l">
+        <div>
+          <div class="drop-zone" id="dropZone">
+            <input type="file" id="fileInput" accept="image/*,.svg,.ico" aria-label="Choose an image" data-i18n-aria="x_drop" />
+            <svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-image"/></svg>
+            <div><b data-i18n="x_drop">Drop or choose an image</b><small data-i18n="x_kinds">JPG, PNG, GIF, WebP, SVG, ICO · 20 MB</small></div>
+          </div>
+          <div class="error-text" id="inErr" role="alert" hidden></div>
         </div>
-        <div class="lang-ko">
-          <p class="drop-label">이미지를 드롭하거나 클릭해서 업로드</p>
-          <p class="drop-hint">JPG, PNG, GIF, WebP, SVG, ICO 지원</p>
-        </div>
-      </div>
-
-      <div class="error-text" id="inErr" role="alert" style="margin-top:12px" hidden></div>
-
-      <!-- Preview area -->
-      <div class="preview-area" id="previewArea">
-        <img class="preview-img" id="previewImg" src="" alt="Preview" />
-        <div class="file-info">
-          <div class="file-info-title" id="fileName">—</div>
-          <div class="info-grid">
-            <span class="info-label" data-i18n="info_type">Type</span>
-            <span class="info-value" id="fileType">—</span>
-            <span class="info-label" data-i18n="info_size">Original size</span>
-            <span class="info-value" id="fileSize">—</span>
-            <span class="info-label" data-i18n="info_b64size">Base64 size</span>
-            <span class="info-value" id="b64Size">—</span>
+        <div class="b6-top" id="top" aria-live="polite"><strong id="verdict">…</strong><small id="sizes"></small></div>
+        <div class="b6-pic">
+          <figure><img id="previewImg" alt="" width="76" height="76" hidden /></figure>
+          <div class="bars" id="bars">
+            <span data-i18n="x_b_file">File</span><div><i id="barF" style="width:0"></i></div><b id="valF">–</b>
+            <span data-i18n="x_b_64">Base64</span><div><i class="b" id="barB" style="width:0"></i></div><b id="valB">–</b>
+            <span data-i18n="x_b_gz">Gzipped</span><div><i class="g" id="barG" style="width:0"></i></div><b id="valG">–</b>
+            <div class="lim" aria-hidden="true"><span id="lim4" style="left:40%"><em>4 KB</em></span><span id="lim8" style="left:80%"><em>8 KB</em></span></div>
           </div>
         </div>
-      </div>
-
-      <!-- Warning -->
-      <div class="warning" id="sizeWarning">
-        <div class="lang-en"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg> Large images are not recommended for inline embedding. Consider using a URL instead.</div>
-        <div class="lang-ko"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg> 큰 이미지는 인라인 삽입에 권장하지 않습니다. URL 방식 사용을 고려하세요.</div>
-      </div>
-
-      <!-- Empty state (before upload) -->
-      <div class="empty-state" id="emptyState">
-        <div class="lang-en">Upload an image above to generate Base64 output.</div>
-        <div class="lang-ko">위에서 이미지를 업로드하면 Base64 결과가 표시됩니다.</div>
-      </div>
-
-      <!-- Output section (hidden until file loaded) -->
-      <div id="outputSection" style="display:none;">
-
-        <!-- Format toggle -->
-        <div class="format-row">
-          <span class="format-label" data-i18n="fmt_label">Output format:</span>
-          <div class="format-tabs">
-            <button class="fmt-btn active" data-format="raw" onclick="setFormat('raw')" data-i18n="fmt_raw">Raw Base64</button>
-            <button class="fmt-btn" data-format="dataurl" onclick="setFormat('dataurl')" data-i18n="fmt_dataurl">Data URL</button>
-            <button class="fmt-btn" data-format="html" onclick="setFormat('html')" data-i18n="fmt_html">HTML &lt;img&gt;</button>
-            <button class="fmt-btn" data-format="css" onclick="setFormat('css')" data-i18n="fmt_css">CSS</button>
-          </div>
+        <div class="eg-row late" id="eg" role="group" aria-label="Examples" data-i18n-aria="x_eg">
+          <button type="button" aria-pressed="true" data-s="icon" data-i18n="x_e_icon">Small icon</button>
+          <button type="button" aria-pressed="false" data-s="svg" data-i18n="x_e_svg">SVG logo</button>
+          <button type="button" aria-pressed="false" data-s="photo" data-i18n="x_e_photo">Photo</button>
         </div>
-
-        <!-- Output textarea -->
-        <div class="output-wrap">
-          <textarea class="output-textarea" id="outputTextarea" readonly></textarea>
+        <p class="b6-note late" data-i18n="x_lim_note">Dashed lines: a file under 4 KB is embedded by Vite, and under 8 KB by webpack, unless you change the setting. Gzipped: what a visitor downloads when your server compresses the page.</p>
+      </div>
+      <div class="b6-r">
+        <div class="b6-act">
+          <select id="fmt" aria-label="Copy as" data-i18n-aria="x_fmt">
+            <option value="dataurl" data-i18n="fmt_dataurl">Data URL</option>
+            <option value="html" data-i18n="fmt_html">HTML &lt;img&gt;</option>
+            <option value="css" data-i18n="fmt_css">CSS rule</option>
+            <option value="raw" data-i18n="fmt_raw">Raw Base64</option>
+            <option value="svgtext" id="optSvg" data-i18n="fmt_svgtext" hidden disabled>SVG as text (no Base64)</option>
+          </select>
+          <button type="button" class="btn btn-primary" id="copyBtn" data-i18n="btn_copy">Copy</button>
         </div>
-
-        <!-- Action buttons -->
-        <div class="action-row">
-          <button class="btn btn-primary" id="copyBtn" onclick="copyOutput()">
-            <span data-i18n="btn_copy">Copy</span>
-          </button>
-          <button class="btn btn-secondary" onclick="resetTool()">
-            <span data-i18n="btn_clear">Clear / Reset</span>
-          </button>
+        <textarea id="out" readonly spellcheck="false" aria-label="Result" data-i18n-aria="x_result"></textarea>
+        <p class="b6-note" id="where"></p>
+        <div class="b6-act">
+          <button type="button" class="btn btn-secondary" id="save" data-i18n="x_save">Download as text file</button>
         </div>
-
       </div>
     </div>
   </main>
@@ -440,20 +199,20 @@
       <h2 class="section-title">How to use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Upload an image</h3>
-          <p>Drag &amp; drop or click the upload zone to select a JPG, PNG, GIF, WebP, SVG, or ICO file.</p>
+          <h3>1. Choose an image</h3>
+          <p>Drop a file or tap the box. A file that is not an image, or is damaged, is refused with the reason.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Choose output format</h3>
-          <p>Pick Raw Base64, Data URL, HTML &lt;img&gt; tag, or CSS background-image depending on your use case.</p>
+          <h3>2. See if it is worth it</h3>
+          <p>The bars show the file, the Base64 text and its gzipped size next to the limits Vite and webpack use.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Review the output</h3>
-          <p>The encoded string appears in the output box. Check file info to see original and Base64 sizes.</p>
+          <h3>3. Pick the form</h3>
+          <p>Data URL, HTML &lt;img&gt;, CSS rule or Raw Base64. An SVG can also be taken as text, which is often shorter.</p>
         </div>
         <div class="guide-card">
           <h3>4. Copy and use</h3>
-          <p>Click Copy to copy to clipboard, then paste directly into your HTML, CSS, or JSON file.</p>
+          <p>Press Copy and paste it into your HTML, CSS or JSON file. The line under the box says where it goes.</p>
         </div>
       </div>
     </div>
@@ -461,22 +220,55 @@
       <h2 class="section-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 이미지 업로드</h3>
-          <p>드래그 앤 드롭하거나 업로드 영역을 클릭해 JPG, PNG, GIF, WebP, SVG, ICO 파일을 선택하세요.</p>
+          <h3>1. 이미지 고르기</h3>
+          <p>파일을 끌어다 놓거나 칸을 눌러요. 그림이 아니거나 깨진 파일은 이유를 말하고 받지 않아요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 출력 형식 선택</h3>
-          <p>Raw Base64, Data URL, HTML &lt;img&gt; 태그, CSS background-image 중 용도에 맞는 형식을 선택하세요.</p>
+          <h3>2. 넣을 만한지 보기</h3>
+          <p>막대가 파일, Base64 글, gzip 크기를 Vite와 webpack이 쓰는 기준과 나란히 보여 줘요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 결과 확인</h3>
-          <p>인코딩된 문자열이 출력 박스에 표시됩니다. 파일 정보에서 원본 크기와 Base64 크기를 확인할 수 있습니다.</p>
+          <h3>3. 모양 고르기</h3>
+          <p>Data URL, HTML &lt;img&gt;, CSS 규칙, Raw Base64 중에서 골라요. SVG는 글 그대로도 가져갈 수 있고, 이쪽이 더 짧을 때가 많아요.</p>
         </div>
         <div class="guide-card">
           <h3>4. 복사 및 사용</h3>
-          <p>복사 버튼을 클릭해 클립보드에 복사한 뒤 HTML, CSS, JSON 파일에 바로 붙여넣으세요.</p>
+          <p>복사를 눌러 HTML, CSS, JSON 파일에 붙여 넣어요. 어디에 넣는지는 칸 아래에 적혀 있어요.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Where the numbers come from</h2>
+      <ul>
+        <li>Base64 length = file bytes ÷ 3, rounded up, × 4: <a href="https://www.rfc-editor.org/info/rfc4648/" target="_blank" rel="noopener">RFC 4648</a>. The form of a Data URL: <a href="https://www.rfc-editor.org/info/rfc2397/" target="_blank" rel="noopener">RFC 2397</a>. Here 1 KB is 1,024 bytes.</li>
+        <li>4 KB line: <a href="https://vite.dev/config/build-options#build-assetsinlinelimit" target="_blank" rel="noopener">Vite assetsInlineLimit</a>. 8 KB line: <a href="https://webpack.js.org/guides/asset-modules/#general-asset-type" target="_blank" rel="noopener">webpack asset modules</a>. Both can be changed in your project.</li>
+        <li>The gzipped size is measured here by your browser, on the Data URL alone. Inside a real page it differs a little.</li>
+      </ul>
+      <h3>When it does not fit</h3>
+      <ul>
+        <li>Photos and images used on many pages: a normal file is cached once, an embedded one is not.</li>
+        <li>Sites with a strict Content-Security-Policy: <code>img-src</code> must allow <code>data:</code>.</li>
+        <li>HTML e-mail: some mail apps do not show Data URLs. Send yourself a test first.</li>
+        <li>An SVG that loads other files or fonts: those parts do not show in an &lt;img&gt; or a CSS background.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>숫자의 근거</h2>
+      <ul>
+        <li>Base64 길이 = 파일 바이트 ÷ 3을 올림한 수 × 4: <a href="https://www.rfc-editor.org/info/rfc4648/" target="_blank" rel="noopener">RFC 4648</a>. Data URL의 모양: <a href="https://www.rfc-editor.org/info/rfc2397/" target="_blank" rel="noopener">RFC 2397</a>. 여기서 1 KB는 1,024바이트예요.</li>
+        <li>4 KB 선: <a href="https://vite.dev/config/build-options#build-assetsinlinelimit" target="_blank" rel="noopener">Vite assetsInlineLimit</a>. 8 KB 선: <a href="https://webpack.js.org/guides/asset-modules/#general-asset-type" target="_blank" rel="noopener">webpack asset modules</a>. 둘 다 내 프로젝트에서 바꿀 수 있어요.</li>
+        <li>gzip 크기는 Data URL만 브라우저에서 직접 압축해 잰 값이에요. 실제 페이지 안에서는 조금 달라요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>사진이나 여러 페이지에 쓰는 그림: 보통 파일은 한 번 받아 두고 다시 쓰지만, 안에 넣은 그림은 그러지 못해요.</li>
+        <li>Content-Security-Policy가 엄격한 사이트: <code>img-src</code>에 <code>data:</code>를 허용해야 해요.</li>
+        <li>HTML 메일: Data URL을 보여 주지 않는 메일 앱이 있어요. 먼저 나에게 보내 시험하세요.</li>
+        <li>다른 파일이나 글꼴을 불러오는 SVG: &lt;img&gt;나 CSS 배경에서는 그 부분이 안 보여요.</li>
+      </ul>
     </div>
   </section>
 
@@ -490,7 +282,7 @@
             <span>Is my image uploaded to a server?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">No. Everything runs entirely in your browser using the FileReader API. Your image never leaves your device.</div>
+          <div class="faq-a">No. Your browser reads the file and makes the text on your own device. The image is not sent to any server.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)">
@@ -504,21 +296,21 @@
             <span>Why is the Base64 string larger than the original file?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">Base64 encoding converts every 3 bytes of binary data into 4 ASCII characters, which increases the size by approximately 33%.</div>
+          <div class="faq-a">Base64 writes every 3 bytes as 4 characters, so the text is about 33% longer than the file. The start of a Data URL adds a few more characters. If your server uses gzip, most of that extra size goes away when the page is sent.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)">
             <span>What file formats are supported?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">JPG, PNG, GIF, WebP, SVG, and ICO. Any image format your browser can read will work, since encoding is done with the browser's native FileReader API.</div>
+          <div class="faq-a">JPG, PNG, GIF, WebP, SVG, ICO, BMP and AVIF, up to 20 MB. The type is read from the file content, not from its name. HEIC and TIFF are refused because most browsers cannot show them.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)">
             <span>What is the recommended max image size for inline Base64?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">Generally keep images under 10–20 KB for inline use. This tool shows a warning for images over 100 KB, as large inline images significantly increase page weight and may hurt performance.</div>
+          <div class="faq-a">Keep it to small icons and logos. Vite embeds files under 4 KB by default and webpack files under 8 KB, so this tool uses those two lines. An embedded image is also downloaded again with every page that holds it, because the browser cannot cache it on its own.</div>
         </div>
       </div>
     </div>
@@ -530,7 +322,7 @@
             <span>이미지가 서버에 업로드되나요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">아니요. 모든 처리는 브라우저의 FileReader API를 이용해 로컬에서만 이루어집니다. 이미지 데이터는 기기 밖으로 나가지 않습니다.</div>
+          <div class="faq-a">아니요. 브라우저가 내 기기 안에서 파일을 읽고 글로 바꿔요. 그림은 어떤 서버로도 보내지 않아요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)">
@@ -544,21 +336,21 @@
             <span>Base64 문자열이 원본 파일보다 큰 이유는?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">Base64 인코딩은 바이너리 데이터 3바이트를 ASCII 문자 4개로 변환하므로 크기가 약 33% 증가합니다.</div>
+          <div class="faq-a">Base64는 3바이트를 글자 4개로 적어서 글이 파일보다 약 33% 길어요. Data URL은 앞에 글자가 조금 더 붙어요. 서버가 gzip을 쓰면 페이지를 보낼 때 늘어난 크기가 대부분 사라져요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)">
             <span>어떤 파일 형식을 지원하나요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">JPG, PNG, GIF, WebP, SVG, ICO를 지원합니다. 브라우저의 FileReader API로 처리하므로 브라우저가 읽을 수 있는 이미지 형식은 모두 작동합니다.</div>
+          <div class="faq-a">JPG, PNG, GIF, WebP, SVG, ICO, BMP, AVIF를 20 MB까지 받아요. 형식은 파일 이름이 아니라 내용을 읽어 정해요. HEIC와 TIFF는 대부분의 브라우저가 보여 주지 못해서 받지 않아요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)">
             <span>인라인 Base64에 권장하는 최대 이미지 크기는?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">인라인 삽입 시 10–20 KB 이하를 권장합니다. 이 툴은 100 KB 초과 이미지에 경고를 표시하며, 큰 이미지를 인라인으로 사용하면 페이지 로드 성능에 부정적인 영향을 줍니다.</div>
+          <div class="faq-a">작은 아이콘과 로고에만 쓰세요. 기본 설정에서 Vite는 4 KB보다 작은 파일을, webpack은 8 KB보다 작은 파일을 넣어 줘서 이 도구도 그 두 선을 써요. 안에 넣은 그림은 브라우저가 따로 저장해 두지 못해서, 그 그림이 든 페이지마다 다시 내려받아요.</div>
         </div>
       </div>
     </div>
@@ -623,6 +415,7 @@
 
 <!-- Page-specific i18n -->
 <script src="/shared/img-kind.js?v=20261223a"></script>
+<script src="/shared/tool-ui.js?v=20261223a"></script>
 <script>
   window.SF_PAGE_I18N = {
     en: {
@@ -634,17 +427,45 @@
       badge_free: "Free",
       badge_signup: "No sign-up",
       badge_browser: "Runs in your browser",
-      info_type: 'Type',
-      info_size: 'Original size',
-      info_b64size: 'Base64 size',
-      x_chars_suffix: ' chars',
-      fmt_label: 'Output format:',
-      fmt_raw: 'Raw Base64',
-      fmt_dataurl: 'Data URL',
-      fmt_html: 'HTML <img>',
-      fmt_css: 'CSS',
-      btn_copy: 'Copy',
-      btn_clear: 'Clear / Reset',
+      x_drop: "Drop or choose an image",
+      x_kinds: "JPG, PNG, GIF, WebP, SVG, ICO · 20 MB",
+      x_b_file: "File",
+      x_b_64: "Base64",
+      x_b_gz: "Gzipped",
+      x_eg: "Examples",
+      x_e_icon: "Small icon",
+      x_e_svg: "SVG logo",
+      x_e_photo: "Photo",
+      x_lim_note: "Dashed lines: a file under 4 KB is embedded by Vite, and under 8 KB by webpack, unless you change the setting. Gzipped: what a visitor downloads when your server compresses the page.",
+      x_fmt: "Copy as",
+      fmt_raw: "Raw Base64",
+      fmt_dataurl: "Data URL",
+      fmt_html: "HTML <img>",
+      fmt_css: "CSS rule",
+      fmt_svgtext: "SVG as text (no Base64)",
+      x_result: "Result",
+      x_save: "Download as text file",
+      btn_copy: "Copy",
+      x_good: "Small: fine to embed",
+      x_mid: "Borderline: a file is safer",
+      x_big: "Too big: use a normal file",
+      x_none: "No result",
+      x_fix: "Choose another image",
+      x_chars: "{f} {k} → {n} characters",
+      x_w_dataurl: "Use it anywhere an image address goes: src, url(), Markdown or JSON.",
+      x_w_html: "Paste it into your HTML. Write what the picture shows in alt.",
+      x_w_css: "Paste it into your CSS file, then use class=\"my-image\".",
+      x_w_raw: "Only the encoded data. For an API or a JSON field that asks for Base64.",
+      x_w_svgtext: "Use it in url() or src. It is {n} characters, Base64 is {m}.",
+      x_cutview: "The box shows the first {n} characters. Copy and Download take all of it.",
+      x_empty: "this file is empty (0 bytes). Save or download it again.",
+      x_large: "this file is {s}. The limit is 20 MB. Use a normal image file at this size.",
+      x_cut: "the end of this {k} file is missing. Download or copy it again.",
+      x_xmlns: "this SVG has no xmlns=\"http://www.w3.org/2000/svg\" in its <svg> tag, so it does not show as an image. Add it and try again.",
+      x_read: "the browser could not read this file. Choose it again.",
+      x_first: "Only the first of your {n} files was used.",
+      x_ext: "This SVG points to other files. Those parts will not show once it is embedded.",
+      x_named: "The name says .{e}, but the content is {k}. The result uses {k}."
     },
     ko: {
       cat_image: "이미지 도구",
@@ -655,185 +476,186 @@
       badge_free: "무료",
       badge_signup: "가입 없음",
       badge_browser: "브라우저에서 실행",
-      info_type: '타입',
-      info_size: '원본 크기',
-      info_b64size: 'Base64 크기',
-      x_chars_suffix: '자',
-      fmt_label: '출력 형식:',
-      fmt_raw: 'Raw Base64',
-      fmt_dataurl: 'Data URL',
-      fmt_html: 'HTML <img>',
-      fmt_css: 'CSS',
-      btn_copy: '복사',
-      btn_clear: '초기화',
+      x_drop: "그림을 놓거나 눌러서 고르기",
+      x_kinds: "JPG, PNG, GIF, WebP, SVG, ICO · 20 MB",
+      x_b_file: "파일",
+      x_b_64: "Base64",
+      x_b_gz: "gzip",
+      x_eg: "예시",
+      x_e_icon: "작은 아이콘",
+      x_e_svg: "SVG 로고",
+      x_e_photo: "사진",
+      x_lim_note: "점선: 설정을 바꾸지 않으면 Vite는 4 KB보다 작은 파일을, webpack은 8 KB보다 작은 파일을 코드에 넣어 줘요. gzip: 서버가 페이지를 압축할 때 방문자가 실제로 받는 크기예요.",
+      x_fmt: "복사할 모양",
+      fmt_raw: "Raw Base64",
+      fmt_dataurl: "Data URL",
+      fmt_html: "HTML <img>",
+      fmt_css: "CSS 규칙",
+      fmt_svgtext: "SVG 글 그대로 (Base64 아님)",
+      x_result: "결과",
+      x_save: "글 파일로 내려받기",
+      btn_copy: "복사",
+      x_good: "작아요: 코드에 넣어도 좋아요",
+      x_mid: "애매해요: 파일이 더 안전해요",
+      x_big: "커요: 보통 파일로 쓰세요",
+      x_none: "결과 없음",
+      x_fix: "다른 그림을 골라 주세요",
+      x_chars: "{f} {k} → {n}자",
+      x_w_dataurl: "그림 주소가 들어가는 곳에 써요: src, url(), Markdown, JSON.",
+      x_w_html: "HTML에 붙여 넣어요. alt에는 그림이 보여 주는 것을 적어 주세요.",
+      x_w_css: "CSS 파일에 붙여 넣고 class=\"my-image\"로 써요.",
+      x_w_raw: "인코딩한 값만 있어요. Base64를 달라는 API나 JSON 칸에 써요.",
+      x_w_svgtext: "url()이나 src에 써요. 이쪽은 {n}자, Base64는 {m}자예요.",
+      x_cutview: "칸에는 처음 {n}자만 보여요. 복사와 내려받기는 전부 가져가요.",
+      x_empty: "빈 파일이에요(0바이트). 다시 저장하거나 내려받아 주세요.",
+      x_large: "{s}예요. 20 MB까지만 받아요. 이 크기는 보통 그림 파일로 쓰세요.",
+      x_cut: "{k} 파일의 끝부분이 없어요. 다시 내려받거나 복사해 주세요.",
+      x_xmlns: "<svg> 태그에 xmlns=\"http://www.w3.org/2000/svg\"가 없어서 그림으로 보이지 않아요. 넣고 다시 해 보세요.",
+      x_read: "브라우저가 파일을 읽지 못했어요. 다시 골라 주세요.",
+      x_first: "고른 파일 {n}개 중 첫 번째만 썼어요.",
+      x_ext: "이 SVG는 다른 파일을 불러와요. 코드에 넣으면 그 부분은 안 보여요.",
+      x_named: "이름은 .{e}인데 내용은 {k}예요. 결과는 {k}로 만들었어요."
     }
   };
 
   // --- Tool logic ---
-
-  let currentDataURL = '';
-  let currentMime = '';
-  let currentFormat = 'raw';
-
-  const dropZone = document.getElementById('dropZone');
-  const fileInput = document.getElementById('fileInput');
-  const previewArea = document.getElementById('previewArea');
-  const previewImg = document.getElementById('previewImg');
-  const emptyState = document.getElementById('emptyState');
-  const outputSection = document.getElementById('outputSection');
-  const outputTextarea = document.getElementById('outputTextarea');
-  const sizeWarning = document.getElementById('sizeWarning');
-
-  // Drag & drop events
-  dropZone.addEventListener('dragover', function(e) {
-    e.preventDefault();
-    dropZone.classList.add('dragover');
-  });
-
-  dropZone.addEventListener('dragleave', function() {
-    dropZone.classList.remove('dragover');
-  });
-
-  dropZone.addEventListener('drop', function(e) {
-    e.preventDefault();
-    dropZone.classList.remove('dragover');
-    const file = e.dataTransfer.files[0];
-    if (file) {
-      processFile(file);
-    }
-  });
-
-  // Stop click event from bubbling to avoid double-triggering file input
-  dropZone.addEventListener('click', function(e) {
-    if (e.target === fileInput) return;
-  });
-
-  fileInput.addEventListener('change', function() {
-    if (fileInput.files[0]) {
-      processFile(fileInput.files[0]);
-      fileInput.value = ''; // so the same file can be picked again
-    }
-  });
-
-  function formatBytes(bytes) {
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
-  }
-
+  const $ = id => document.getElementById(id);
+  const T = (k, o) => sfT(k).replace(/\{(\w)\}/g, (m, x) => o && x in o ? o[x] : m);
   const MIME = { JPG: 'image/jpeg', PNG: 'image/png', WebP: 'image/webp', GIF: 'image/gif', BMP: 'image/bmp', ICO: 'image/x-icon', SVG: 'image/svg+xml', AVIF: 'image/avif' };
-  let turn = 0;
+  const EXT = { jpg: 'JPG', jpeg: 'JPG', jfif: 'JPG', png: 'PNG', webp: 'WebP', gif: 'GIF', bmp: 'BMP', ico: 'ICO', svg: 'SVG', avif: 'AVIF' };
+  const MAX = 20 * 1024 * 1024, VIEW = 20000;
+  let cur = null, why = null, turn = 0;  // cur = the result, why = the reason there is none
 
-  async function processFile(file) {
-    const run = ++turn;
-    const errBox = document.getElementById('inErr');
-    SF_IMG.list(errBox);
-    const kind = await SF_IMG.kind(file).catch(function() { return ''; });
-    if (run !== turn) return;
-    if (!MIME[kind]) { resetTool(); SF_IMG.list(errBox, file.name, SF_IMG.why(kind, 'JPG, PNG, GIF, WebP, SVG, ICO')); return; }
-    const reader = new FileReader();
-    reader.onload = async function(e) {
-      // The type comes from the content, so a wrong file extension cannot give a wrong Data URL
-      const url = 'data:' + MIME[kind] + ';base64,' + e.target.result.split(',')[1];
-      const test = new Image();
-      test.src = url;
-      const opens = await new Promise(function(r) { test.onload = function() { r(true); }; test.onerror = function() { r(false); }; });
-      if (run !== turn) return;
-      if (!opens) { resetTool(); SF_IMG.list(errBox, file.name, SF_IMG.broken(kind)); return; }
-      currentDataURL = url;
-      currentMime = MIME[kind];
+  const formatBytes = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-      // Preview
-      previewImg.src = currentDataURL;
-      document.getElementById('fileName').textContent = file.name;
-      document.getElementById('fileType').textContent = currentMime;
-      document.getElementById('fileSize').textContent = formatBytes(file.size);
-
-      const b64String = currentDataURL.split(',')[1] || '';
-      document.getElementById('b64Size').textContent = b64String.length.toLocaleString() + sfT('x_chars_suffix') + ' (' + formatBytes(b64String.length) + ')';
-
-      previewArea.classList.add('visible');
-      emptyState.style.display = 'none';
-      outputSection.style.display = 'block';
-
-      // Warning for large files
-      if (file.size > 100 * 1024) {
-        sizeWarning.classList.add('visible');
-      } else {
-        sizeWarning.classList.remove('visible');
-      }
-
-      renderOutput();
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function renderOutput() {
-    if (!currentDataURL) return;
-    const b64 = currentDataURL.split(',')[1] || '';
-    let output = '';
-
-    if (currentFormat === 'raw') {
-      output = b64;
-    } else if (currentFormat === 'dataurl') {
-      output = currentDataURL;
-    } else if (currentFormat === 'html') {
-      output = '<img src="' + currentDataURL + '" alt="image">';
-    } else if (currentFormat === 'css') {
-      output = 'background-image: url("' + currentDataURL + '");';
+  // Browsers draw the top half of a cut-off file and call it fine, so look for the end mark
+  function isCut(b, kind) {
+    const v = new DataView(b.buffer);
+    if (kind === 'JPG') {
+      const last = m => { for (let i = b.length - 2; i >= 0; i--) if (b[i] === 255 && b[i + 1] === m) return i; return -1; };
+      return last(0xD9) < last(0xDA);  // end mark after the last picture data
     }
-
-    outputTextarea.value = output;
-    // Auto-height
-    outputTextarea.style.height = 'auto';
-    outputTextarea.style.height = Math.min(outputTextarea.scrollHeight, 300) + 'px';
+    if (kind === 'PNG') { for (let i = b.length - 8; i > 7; i--) if (v.getUint32(i) === 0x49454E44) return false; return true; }
+    if (kind === 'WebP') return b.length < 12 || v.getUint32(4, true) + 8 > b.length;
+    if (kind === 'BMP') return b.length < 6 || v.getUint32(2, true) > b.length;
+    return false;
   }
 
-  function setFormat(fmt) {
-    currentFormat = fmt;
-    document.querySelectorAll('.fmt-btn').forEach(function(btn) {
-      btn.classList.toggle('active', btn.dataset.format === fmt);
+  async function processFile(file, count, sample) {
+    const run = ++turn, no = (k, o) => { if (run === turn) { cur = null; why = { name: file.name, k, o }; draw(); } };
+    if (!file.size) return no('x_empty');
+    if (file.size > MAX) return no('x_large', { s: formatBytes(file.size) });
+    let bytes;
+    try { bytes = new Uint8Array(await file.arrayBuffer()); } catch (e) { return no('x_read'); }
+    let kind = SF_IMG.kindOf(bytes), text = '';
+    if (!kind || kind === 'SVG') {
+      try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch (e) { /* not UTF-8 text */ }
+      if (!kind && /<svg[\s>]/i.test(text.slice(0, 65536)) && /^\s*</.test(text)) kind = 'SVG';  // a long comment came first
+    }
+    if (!MIME[kind]) return no('refused', kind);
+    if (isCut(bytes, kind)) return no('x_cut', { k: kind });
+    // The type comes from the content, so a wrong file extension cannot give a wrong Data URL
+    const b64 = await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = bad; r.readAsDataURL(file); }).catch(() => '');
+    if (!b64) return no('x_read');
+    const url = 'data:' + MIME[kind] + ';base64,' + b64, test = new Image();
+    const opens = await new Promise(r => { test.onload = () => r(true); test.onerror = () => r(false); test.src = url; });
+    // <img> also accepts a damaged picture and draws part of it; createImageBitmap does not
+    const whole = opens && (/SVG|ICO|BMP/.test(kind) || !window.createImageBitmap || await createImageBitmap(file).then(b => { b.close(); return true; }, () => false));
+    if (run !== turn) return;
+    if (!whole) return no(!opens && kind === 'SVG' && text && !/xmlns\s*=\s*["']http:\/\/www\.w3\.org\/2000\/svg["']/.test(text) ? 'x_xmlns' : 'broken', kind);
+    const ext = (file.name.match(/\.([a-z0-9]+)$/i) || [])[1];
+    cur = { name: file.name, kind, size: file.size, b64, url, w: test.naturalWidth, h: test.naturalHeight, count: count || 1, sample: sample || '',
+      wrong: ext && EXT[ext.toLowerCase()] !== kind ? ext : '',
+      outside: kind === 'SVG' && /(?:href|src)\s*=\s*["'](?!#|data:)|url\(\s*["']?(?!["']?(?:#|data:))|@import/i.test(text),
+      svgtext: kind === 'SVG' && text ? 'data:image/svg+xml,' + encodeURIComponent(text).replace(/%(20|3D|3A|2F|2C|3B)/g, decodeURIComponent) : '', gz: null };
+    why = null;
+    if (kind !== 'SVG' && $('fmt').value === 'svgtext') $('fmt').value = 'dataurl';
+    draw();
+    const mine = cur;
+    try {
+      const packed = await new Response(new Blob([url]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+      if (mine === cur) { mine.gz = packed.byteLength; draw(); }
+    } catch (e) { /* an old browser: the row stays empty */ }
+  }
+
+  function result(f) {
+    if (!cur) return '';
+    if (f === 'raw') return cur.b64;
+    if (f === 'svgtext') return cur.svgtext;
+    const size = cur.w && cur.h;
+    if (f === 'html') return '<img src="' + cur.url + '"' + (size ? ' width="' + cur.w + '" height="' + cur.h + '"' : '') + ' alt="' + esc(cur.name.replace(/\.[^.]*$/, '')) + '">';
+    if (f === 'css') return '.my-image {\n' + (size ? '  width: ' + cur.w + 'px;\n  height: ' + cur.h + 'px;\n' : '') + '  background-image: url("' + cur.url + '");\n}';
+    return cur.url;
+  }
+
+  function draw() {
+    const f = $('fmt').value, box = $('inErr'), text = result(f), n = cur ? cur.b64.length : 0, view = $('out');
+    SF_IMG.list(box);
+    if (why) SF_IMG.list(box, why.name, why.k === 'refused' ? SF_IMG.why(why.o, 'JPG, PNG, GIF, WebP, SVG, ICO, BMP, AVIF') : why.k === 'broken' ? SF_IMG.broken(why.o) : T(why.k, why.o));
+    const notes = !cur ? [] : [cur.count > 1 && T('x_first', { n: cur.count }), cur.wrong && T('x_named', { e: cur.wrong, k: cur.kind }), cur.outside && T('x_ext')].filter(Boolean);
+    notes.forEach(t => { const d = document.createElement('div'); d.textContent = t; box.append(d); box.hidden = false; });
+
+    const verdict = !cur ? T('x_none') : T(cur.size < 4096 ? 'x_good' : cur.size < 8192 ? 'x_mid' : 'x_big');
+    const sizes = cur ? T('x_chars', { f: formatBytes(cur.size), k: cur.kind, n: cur.url.length.toLocaleString() }) : T('x_fix');
+    $('verdict').textContent = verdict; $('sizes').textContent = sizes;
+    const img = $('previewImg'); img.hidden = !cur;
+    if (cur) { if (img.src !== cur.url) img.src = cur.url; } else img.removeAttribute('src');
+
+    const max = Math.max(10240, n);
+    [['F', cur && cur.size], ['B', n], ['G', cur && cur.gz]].forEach(function (r) {
+      $('bar' + r[0]).style.width = (r[1] || 0) / max * 100 + '%';
+      $('val' + r[0]).textContent = r[1] ? formatBytes(r[1]) : '–';
     });
-    renderOutput();
+    $('lim4').style.left = 4096 / max * 100 + '%'; $('lim8').style.left = 8192 / max * 100 + '%';
+
+    const opt = $('optSvg'); opt.hidden = opt.disabled = !(cur && cur.svgtext);
+    view.value = text.slice(0, VIEW);
+    $('where').textContent = !cur ? '' : (text.length > VIEW ? T('x_cutview', { n: VIEW.toLocaleString() }) + ' ' : '') + T('x_w_' + f, { n: cur.svgtext.length.toLocaleString(), m: cur.url.length.toLocaleString() });
+    $('copyBtn').disabled = $('save').disabled = !cur;
+    document.querySelectorAll('#eg button').forEach(b => b.setAttribute('aria-pressed', String(!!cur && cur.sample === b.dataset.s)));
+    SFTool.set(sizes, verdict, !!cur);
   }
 
-  function copyOutput() {
-    if (!outputTextarea.value) return;
-    navigator.clipboard.writeText(outputTextarea.value).then(function() {
-      const btn = document.getElementById('copyBtn');
-      const span = btn.querySelector('span');
-      const prev = span.textContent;
-      span.textContent = '✓ ' + sfT('x_copied');
-      btn.classList.add('btn-success');
-      btn.classList.remove('btn-primary');
-      setTimeout(function() {
-        span.textContent = prev;
-        btn.classList.remove('btn-success');
-        btn.classList.add('btn-primary');
-      }, 2000);
-    }).catch(function() {
-      outputTextarea.select();
-      document.execCommand('copy');
-    });
+  // Example pictures are drawn here, so nothing is downloaded for them
+  const FLAME = 'M24 3c3 9 15 14 15 27a15 15 0 0 1-30 0c0-7 5-10 7-16 3 2 4 5 4 8 4-5 6-11 4-19z', CORE = 'M24 24c2 5 7 7 7 12a7 7 0 0 1-14 0c0-5 5-7 7-12z';
+  const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48"><path fill="#f26b1d" d="' + FLAME + '"/><path fill="#f7c548" d="' + CORE + '"/></svg>';  // content-color
+  async function sample(name) {
+    if (name === 'svg') return processFile(new File([SVG], 'logo.svg'), 1, name);
+    const c = document.createElement('canvas'), x = c.getContext('2d'), photo = name === 'photo';
+    c.width = photo ? 640 : 48; c.height = photo ? 420 : 48;
+    if (photo) {
+      let s = 7; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+      for (let y = 0; y < 420; y += 3) for (let i = 0; i < 640; i += 3) {
+        const hill = y > 250 + 40 * Math.sin(i / 90) + 14 * Math.sin(i / 23);
+        x.fillStyle = hill ? 'hsl(' + (100 + rnd() * 30) + ' 35% ' + (20 + rnd() * 18) + '%)' : 'hsl(' + (28 - y / 14) + ' 80% ' + (78 - y / 9 + rnd() * 4) + '%)';  // content-color
+        x.fillRect(i, y, 3, 3);
+      }
+      x.translate(250, 170); x.scale(3.4, 3.4);
+    }
+    x.fillStyle = '#f26b1d'; x.fill(new Path2D(FLAME)); x.fillStyle = '#f7c548'; x.fill(new Path2D(CORE));  // content-color
+    const was = turn, blob = await new Promise(r => c.toBlob(r, photo ? 'image/jpeg' : 'image/png', .85));
+    if (blob && was === turn) return processFile(new File([blob], photo ? 'photo.jpg' : 'icon.png'), 1, name);
   }
 
-  function resetTool() {
-    turn++;
-    SF_IMG.list(document.getElementById('inErr'));
-    currentDataURL = '';
-    currentMime = '';
-    previewImg.src = '';
-    previewArea.classList.remove('visible');
-    sizeWarning.classList.remove('visible');
-    outputSection.style.display = 'none';
-    emptyState.style.display = '';
-    outputTextarea.value = '';
-    fileInput.value = '';
-    document.getElementById('fileName').textContent = '—';
-    document.getElementById('fileType').textContent = '—';
-    document.getElementById('fileSize').textContent = '—';
-    document.getElementById('b64Size').textContent = '—';
-  }
+  const zone = $('dropZone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+  zone.addEventListener('drop', function (e) { e.preventDefault(); zone.classList.remove('dragover'); const l = e.dataTransfer.files; if (l[0]) processFile(l[0], l.length); });
+  $('fileInput').addEventListener('change', function () { const f = this.files[0]; if (f) processFile(f); this.value = ''; });  // so the same file can be picked again
+  $('eg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) sample(b.dataset.s); });
+  $('fmt').addEventListener('change', draw);
+  $('copyBtn').addEventListener('click', function () { SFTool.copy(this, result($('fmt').value)); });
+  $('save').addEventListener('click', function () {
+    const f = $('fmt').value, a = document.createElement('a'), url = URL.createObjectURL(new Blob([result(f)], { type: 'text/plain' }));
+    a.href = url; a.download = cur.name.replace(/\.[^.]*$/, '') + '.' + ({ html: 'html', css: 'css' }[f] || 'txt'); a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    SFTool.bar({ watch: '#top', text: sfT('btn_copy'), copy: () => result($('fmt').value) });
+    sample('icon');
+  });
+  document.addEventListener('sfLangChanged', () => { if (cur || why) draw(); });
 
   function toggleFaq(btn) {
     const item = btn.parentElement;
