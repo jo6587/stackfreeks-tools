@@ -40,123 +40,92 @@
 
   <style>
     /* Typing Speed Test — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
-    /* Start screen over the code, like the reaction test's first box. Gone on the first keystroke, back after reset */
-    .ready-cover { position: absolute; inset: 0; z-index: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-      padding: 24px; text-align: center; cursor: text; background: color-mix(in srgb, var(--surface-2) 86%, transparent); }
+    .tool { padding-bottom: 8px; --g-gap: 20px; }
+    .tool .btn-primary:hover { background: var(--accent-hover); }
+
+    /* 첫 화면: 코드 위 덮개. 시작을 누르거나 첫 글자를 치면 사라진다 */
+    .ready-cover { position: absolute; inset: 0; z-index: 1; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      padding: 20px 16px; text-align: center; cursor: pointer; background: var(--surface-2); }
     .typing-wrap.ready .ready-cover { display: flex; }
     .typing-wrap.ready { overflow: hidden; }
-    .ready-cover b { font-family: var(--font-d); font-weight: 400; font-size: 32px; line-height: 1.2; color: var(--text-1); }
-    .ready-cover span { max-width: 420px; font-size: 15px; line-height: 1.6; color: var(--text-2); word-break: keep-all; text-wrap: balance; }
-    .ready-cover em { margin-top: 8px; padding: 6px 14px; border: 2px dashed var(--line-2); border-radius: 999px; font-style: normal; font-size: 14px; color: var(--text-2); }
-    .tool label { display: block; margin-bottom: 6px; }
+    .ready-cover p { max-width: 420px; margin: 0; font-size: 16px; line-height: 1.5; color: var(--text-1); word-break: keep-all; text-wrap: balance; }
+    .ready-cover .btn { width: min(100%, 340px); min-height: 56px; justify-content: center; font-size: 22px; }
+    .demo { flex: none; width: min(100%, 420px); padding: 34px 14px 18px; border: 2px solid var(--camp-ink); border-radius: var(--radius-s); background: var(--camp-ticket); position: relative;
+      font: 400 17px/1.5 var(--font-mono); text-align: left; white-space: pre; overflow: hidden; color: var(--camp-kraft); }
+    .demo::before { content: ''; position: absolute; inset: 0 0 auto; height: 18px; border-bottom: 2px solid var(--camp-ink); background: var(--camp-mustard); }
+    .demo .ok { color: var(--camp-ink); }
+    .demo .bad { color: var(--camp-ticket); background: var(--camp-brick); }
+    .demo i { display: inline-block; height: 1.2em; margin-right: -2px; border-left: 2px solid var(--camp-brick); vertical-align: text-bottom; }
 
     /* Controls row — not .controls: sf.css draws a panel border on that class */
-    .ctl-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 16px; }
+    .ctl-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 14px; }
+    .ctl-row label { display: block; margin-bottom: 6px; }
+    .ctl-row .btn { min-height: 48px; background: var(--surface); color: var(--text-1); }
     .control-group { flex: 1; min-width: 160px; }
-    .control-group select { width: 100%; height: 38px; padding-top: 0; padding-bottom: 0; cursor: pointer; }
+    .control-group select { width: 100%; height: 48px; padding-top: 0; padding-bottom: 0; cursor: pointer; }
 
     /* Typing area */
-    .typing-wrap {
-      position: relative;
-      background: var(--surface-2);
-      border: 1px solid var(--border-2);
-      border-radius: var(--radius-s);
-      overflow: auto;
-      max-height: 380px;
-      transition: border-color var(--t), box-shadow var(--t);
-    }
-    .typing-wrap { min-height: 280px; }  /* most snippets fit, so the stats below do not jump when one loads */
+    .typing-wrap { position: relative; min-height: 340px; background: var(--surface-2); border: 1px solid var(--border-2); border-radius: var(--radius-s); overflow: auto; }
     .typing-wrap.focused { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft-2); }
+    .code-in { position: relative; min-height: 340px; }
     .code-display, .capture {
-      margin: 0;
-      padding: 18px;
-      font-family: var(--font-mono);
-      font-size: 14px;
-      line-height: 1.7;
-      letter-spacing: 0;
-      tab-size: 2;
-      white-space: pre-wrap;
-      word-break: break-word;
-      min-width: 100%;
+      margin: 0; padding: 18px; font-family: var(--font-mono); font-size: 15px; line-height: 1.7; letter-spacing: 0; tab-size: 2;
+      white-space: pre-wrap; word-break: break-word; min-width: 100%;
     }
-    .code-display {
-      background: transparent;
-      border: 0;
-      border-radius: 0;
-      overflow: visible;
-      color: var(--text-3);
-      -webkit-user-select: none;
-      user-select: none;
-    }
+    .code-display { background: transparent; border: 0; border-radius: 0; overflow: visible; color: var(--text-3); -webkit-user-select: none; user-select: none; }
     .code-display .ok { color: var(--text-1); }
     .code-display .bad { color: var(--danger); background: var(--danger-bg); border-radius: 2px; text-decoration: underline; text-decoration-color: var(--danger); }
     .code-display .bad.nl { padding-right: 6px; }
-    .code-display .caret {
-      display: inline-block;
-      width: 0;
-      border-left: 2px solid var(--accent);
-      margin-left: -1px;
-      animation: blink 1s step-end infinite;
-      vertical-align: text-bottom;
-      height: 1.2em;
-    }
+    .code-display .ret::before { content: '\21B5'; color: var(--accent-text); }  /* 줄 끝: 여기서 Enter */
+    .code-display .caret { display: inline-block; width: 0; border-left: 2px solid var(--accent); margin-left: -1px; margin-right: -1px; animation: blink 1s step-end infinite; vertical-align: text-bottom; height: 1.2em; }
     @keyframes blink { 50% { opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .code-display .caret { animation: none; } }
-    .capture {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      resize: none;
-      border: none;
-      border-radius: 0;
-      outline: none;
-      box-shadow: none;
-      background: transparent;
-      color: transparent;
-      caret-color: transparent;
-      overflow: auto;
-    }
+    .capture { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: none; border-radius: 0; outline: none; box-shadow: none; background: transparent; color: transparent; caret-color: transparent; overflow: hidden; }
     .capture:hover, .capture:focus { border: none; box-shadow: none; }
 
-    .hint { font-size: 13px; color: var(--text-3); margin-top: 8px; line-height: 1.5; }
+    .hint { min-height: 1.5em; margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+    .ready + .hint { display: none; }
+    .hint.warn { color: var(--danger); font-weight: 600; }
 
-    /* Live stats: tinted cells inside the card, no box of their own (.tool.wrap-tool beats the sf.css panel border) */
-    .tool.wrap-tool .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 8px;
-      border: 0;
-      box-shadow: none;
-      margin-top: 16px;
-    }
-    .stat-cell { background: var(--surface-2); border-radius: var(--radius-s); padding: 12px 10px; text-align: center; }
-    .stat-label { font-size: 13px; color: var(--text-3); margin-bottom: 2px; }
-    .stat-val { font-size: 22px; font-weight: 650; color: var(--text-1); font-variant-numeric: tabular-nums; }
+    /* Live stats (.tool.wrap-tool beats the sf.css panel border) */
+    .tool.wrap-tool .stats-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; border: 0; box-shadow: none; margin: 0 0 10px; text-align: center; }
+    .tool.wrap-tool .stats-grid[hidden] { display: none; }
+    .stats-grid .stat-val { font-size: 19px; }
     .stat-val.accent { color: var(--accent-text); }
 
-    /* Results panel */
-    .results {
-      margin-top: 16px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-    }
-    .results-label { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
-    .results-main { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .results-main span + span { font-size: 14px; font-weight: 500; color: var(--text-3); margin-left: 6px; letter-spacing: 0; }
-    .results-row { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 8px; font-size: 14px; color: var(--text-2); }
-    .results-row b { color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .results-best { margin-top: 10px; font-size: 13px; color: var(--text-3); }
-    .results-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    /* 결과 */
+    .result { max-width: 640px; margin: 0 auto; padding: 12px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: center; outline: none; }
+    .res-name { font-family: var(--font-d); font-size: 26px; line-height: 1.2; }
+    .res-score { font-family: var(--font-d); font-size: 42px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .res-score small { font-size: 17px; color: var(--text-2); }
+    .res-map { display: block; width: 100%; height: 214px; margin-top: 6px; border-radius: var(--radius-s); background: var(--camp-ticket); }
+    .res-line { margin-top: 8px; font-size: 16px; line-height: 1.45; color: var(--text-1); }
+    .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: 10px; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .scale span { padding-top: 4px; border-top: 8px solid var(--border); white-space: nowrap; }
+    .scale .on { border-color: var(--accent); color: var(--text-1); font-weight: 700; }
+    .result-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .stat-cell { padding: 5px 2px; border: 1px solid var(--border); border-radius: var(--radius-s); }
+    .stat-label { font-size: 12px; color: var(--text-3); }
+    .stat-val { font-size: 16px; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
+    .res-goal { margin-top: 8px; font-size: var(--fs-s); line-height: 1.45; color: var(--text-1); }
+    .res-src { margin-top: 12px; font-size: var(--fs-xs); line-height: 1.6; color: var(--text-2); }
+    .res-src a { color: var(--accent-text); }
+    .res-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 10px; }
+    .res-btns.hold { pointer-events: none; }  /* 마지막 누름이 이어져 단추까지 누르지 않게 0.4초 막는다 */
+    .res-btns .btn { justify-content: center; padding: 6px 4px; font-size: 16px; background: var(--surface); color: var(--text-1); }
+    .res-btns .btn-primary { grid-column: 1 / -1; min-height: 50px; font-size: 20px; background: var(--accent-strong); color: var(--accent-fg); }
+    .tool .btn-primary:hover { background: var(--accent-hover); }
+    .share-note { margin: 8px 0 0; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .share-note:empty { display: none; }
+    .res-btns { grid-template-columns: repeat(4, 1fr); }
+    .res-src code { padding: 0 5px; font-family: var(--font-mono); font-size: 14px; color: var(--text-1); }
 
     /* Narrow: language picker on its own line, the two buttons share the next one */
     @media (max-width: 560px) {
       .ctl-row { display: grid; grid-template-columns: 1fr 1fr; }
       .ctl-row .control-group { grid-column: 1 / -1; min-width: 0; }
       .ctl-row .btn { width: 100%; padding-inline: 8px; }
+      .res-btns { grid-template-columns: 1fr 1fr; }
     }
     .about-section p { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 72ch; margin-bottom: 12px; }
     .related-label { color: var(--text-3); font-size: 13px; font-weight: 500; margin-bottom: 8px; }
@@ -164,25 +133,21 @@
     .related-tag { color: var(--text-3); font-size: 13px; font-weight: 500; }
 
     @media (max-width: 768px) {
-      /* WPM on its own row, the other four below: 5 = 1 + 4, so no empty cell */
-      .tool.wrap-tool .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      .stat-cell:first-child { grid-column: 1 / -1; }
-      .stat-val { font-size: 20px; }
-      .stat-cell:first-child .stat-val { font-size: 28px; }
-      .stat-cell { padding: 10px 4px; }
-      .code-display, .capture { font-size: 13px; padding: 14px; }
-      .typing-wrap { min-height: 320px; }
-      .ready-cover b { font-size: 26px; }
+      .tool { --g-gap: 12px; }
+      .result { padding: 10px 12px 14px; }
+      .res-map { height: 188px; }
+      .code-display, .capture { font-size: 14px; padding: 14px; }
+      .demo { font-size: 14px; }
+      .typing-wrap.ready { min-height: 460px; }
     }
-      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
-</style>
+  </style>
   
 
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Typing Speed Test","description":"A free code typing test that measures typing speed in WPM, raw WPM, and accuracy using real code snippets in JavaScript, Python, Go, Rust, TypeScript, SQL, and Bash.","url":"https://tools.stackfreeks.com/test/typing-speed/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a good typing speed in WPM?","acceptedAnswer":{"@type":"Answer","text":"There is no single official average, and results depend a lot on the text. Code is slower to type than plain prose because of symbols and indentation, so compare your code WPM with your own earlier code runs, not with prose typing scores. Your best WPM for each language is saved in this browser so you can track your own progress."}},{"@type":"Question","name":"How is WPM calculated on this typing speed test?","acceptedAnswer":{"@type":"Answer","text":"This test uses the standard formula: WPM equals the number of correctly typed characters divided by 5, divided by the elapsed time in minutes. Dividing by 5 treats every 5 characters as one word, which is the long-standing convention that makes scores comparable across tools. Raw WPM applies the same formula to every character you typed, including mistakes, so the gap between raw WPM and net WPM reflects your error rate."}},{"@type":"Question","name":"Why is my code typing speed slower than my prose typing speed?","acceptedAnswer":{"@type":"Answer","text":"Code is dense with characters that sit on modifier keys or awkward positions: parentheses, braces, brackets, semicolons, angle brackets, underscores, and pipes. You also cannot rely on muscle-memory word patterns the way you can with English, and every space of indentation has to be typed exactly. So a lower code WPM than prose WPM is normal."}},{"@type":"Question","name":"How can I type code faster?","acceptedAnswer":{"@type":"Answer","text":"Practice the symbol keys deliberately until parentheses, braces, and brackets no longer require you to look down. Learn your editor's autocomplete, snippets, and multi-cursor features so you type less code overall. Keep your hands on the home row and use both shift keys. Short daily sessions of 5-10 minutes on a code typing test build far more durable speed than occasional long ones, and accuracy should come before raw pace."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a good typing speed in WPM?","acceptedAnswer":{"@type":"Answer","text":"There is no single official average, and results depend a lot on the text. Code is slower to type than plain prose because of symbols and indentation, so compare your code WPM with your own earlier code runs, not with prose typing scores. This page names code speeds with its own scale: under 15 WPM is Careful Tapper, 15 to 29 is Steady Typist, 30 to 44 is Smooth Coder, 45 to 59 is Swift Coder, and 60 or more is Lightning Coder. Your best WPM for each language is saved in this browser so you can track your own progress."}},{"@type":"Question","name":"How is WPM calculated on this typing speed test?","acceptedAnswer":{"@type":"Answer","text":"This test uses the standard formula: WPM equals the number of correctly typed characters divided by 5, divided by the elapsed time in minutes. Dividing by 5 treats every 5 characters as one word, which is the long-standing convention that makes scores comparable across tools. Raw WPM applies the same formula to every character you typed, including mistakes, so the gap between raw WPM and net WPM reflects your error rate."}},{"@type":"Question","name":"Why is my code typing speed slower than my prose typing speed?","acceptedAnswer":{"@type":"Answer","text":"Code is dense with characters that sit on modifier keys or awkward positions: parentheses, braces, brackets, semicolons, angle brackets, underscores, and pipes. You also cannot rely on muscle-memory word patterns the way you can with English, and every space of indentation has to be typed exactly. So a lower code WPM than prose WPM is normal."}},{"@type":"Question","name":"How can I type code faster?","acceptedAnswer":{"@type":"Answer","text":"Practice the symbol keys deliberately until parentheses, braces, and brackets no longer require you to look down. Learn your editor's autocomplete, snippets, and multi-cursor features so you type less code overall. Keep your hands on the home row and use both shift keys. Short daily sessions of 5-10 minutes on a code typing test build far more durable speed than occasional long ones, and accuracy should come before raw pace."}}]}
   </script>
 
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
@@ -222,11 +187,30 @@
 
   <!-- Tool body -->
   <main id="main" tabindex="-1" class="tool wrap-tool">
-    <div class="card-box">
-
+    <div id="play">
+      <div class="stats-grid" id="stats" hidden>
+        <div class="stat-cell"><div class="stat-label" data-i18n="st_wpm">WPM</div><div class="stat-val accent" id="stWpm">0</div></div>
+        <div class="stat-cell"><div class="stat-label" data-i18n="st_raw">Raw</div><div class="stat-val" id="stRaw">0</div></div>
+        <div class="stat-cell"><div class="stat-label" data-i18n="st_acc">Accuracy</div><div class="stat-val" id="stAcc">100%</div></div>
+        <div class="stat-cell"><div class="stat-label" data-i18n="st_time">Time</div><div class="stat-val" id="stTime">0.0s</div></div>
+        <div class="stat-cell"><div class="stat-label" data-i18n="st_err">Errors</div><div class="stat-val" id="stErr">0</div></div>
+      </div>
+      <div class="typing-wrap" id="typingWrap">
+        <div class="code-in">
+          <pre class="code-display" id="display" aria-hidden="true"></pre>
+          <textarea class="capture" id="capture" spellcheck="false" autocapitalize="off"
+            autocomplete="off" autocorrect="off" aria-label="Type the code snippet here" data-i18n-aria="x_type_the_code_snippet_here"></textarea>
+        </div>
+        <div class="ready-cover">
+          <div class="demo" id="demo" aria-hidden="true"></div>
+          <p data-i18n="cover_sub">Type the code exactly as shown. The clock starts on your first key.</p>
+          <button class="btn btn-primary" id="startBtn" type="button" data-i18n="start_btn">Start</button>
+        </div>
+      </div>
+      <p class="hint" id="hint" role="status"></p>
       <div class="ctl-row">
         <div class="control-group">
-          <label for="langSelect" data-i18n="lang_lbl">Language</label>
+          <label for="langSelect" data-i18n="lang_lbl">Code language</label>
           <select id="langSelect">
             <option value="javascript">JavaScript</option>
             <option value="python">Python</option>
@@ -237,61 +221,12 @@
             <option value="bash">Bash</option>
           </select>
         </div>
-        <button class="btn btn-ghost" id="newBtn" data-i18n="new_btn">New snippet</button>
-        <button class="btn btn-ghost" id="restartBtn" data-i18n="restart_btn">Try again (same)</button>
-      </div>
-
-      <div class="typing-wrap" id="typingWrap">
-        <pre class="code-display" id="display" aria-hidden="true"></pre>
-        <textarea class="capture" id="capture" spellcheck="false" autocapitalize="off"
-          autocomplete="off" autocorrect="off" aria-label="Type the code snippet here" data-i18n-aria="x_type_the_code_snippet_here"></textarea>
-        <div class="ready-cover" aria-hidden="true"><b data-i18n="tool_label">Code Typing Test</b><span data-i18n="cover_sub">Type the code underneath exactly as shown. The clock starts on your first key.</span><em data-i18n="cover_go">Press any key or tap here to start</em></div>
-      </div>
-      <p class="hint" data-i18n="tool_hint">Click the box and start typing. The timer starts on your first keystroke. Tab inserts a tab character. Press Esc to leave the box. Pasting is disabled.</p>
-
-      <div class="stats-grid">
-        <div class="stat-cell">
-          <div class="stat-label" data-i18n="st_wpm">WPM</div>
-          <div class="stat-val accent" id="stWpm">0</div>
-        </div>
-        <div class="stat-cell">
-          <div class="stat-label" data-i18n="st_raw">Raw WPM</div>
-          <div class="stat-val" id="stRaw">0</div>
-        </div>
-        <div class="stat-cell">
-          <div class="stat-label" data-i18n="st_acc">Accuracy</div>
-          <div class="stat-val" id="stAcc">100%</div>
-        </div>
-        <div class="stat-cell">
-          <div class="stat-label" data-i18n="st_time">Time</div>
-          <div class="stat-val" id="stTime">0.0s</div>
-        </div>
-        <div class="stat-cell">
-          <div class="stat-label" data-i18n="st_err">Errors</div>
-          <div class="stat-val" id="stErr">0</div>
-        </div>
-      </div>
-
-      <div class="results" id="results" hidden>
-        <div class="results-label" data-i18n="res_label">Result</div>
-        <div class="results-main"><span id="resWpmNum">0</span><span data-i18n="res_wpm_unit">WPM (net)</span></div>
-        <div class="results-row">
-          <span><b id="resRaw">0</b> <span data-i18n="res_raw">raw WPM</span></span>
-          <span><b id="resAcc">0%</b> <span data-i18n="res_acc">accuracy</span></span>
-          <span><b id="resTime">0s</b> <span data-i18n="res_time">time</span></span>
-          <span><b id="resErr">0</b> <span data-i18n="res_err">errors</span></span>
-        </div>
-        <div class="results-best" id="resBest"></div>
-        <div class="results-actions">
-          <button class="btn btn-primary" id="againBtn" data-i18n="again_btn">Try again (same)</button>
-          <button class="btn btn-ghost" id="nextBtn" data-i18n="next_btn">New snippet</button>
-          <button class="btn btn-ghost" id="shareBtn" type="button" data-share data-i18n="share_btn">Share result</button>
-        </div>
-        <p class="share-note" id="shareNote" aria-live="polite"></p>
+        <button class="btn" id="newBtn" type="button" data-i18n="new_btn">New code</button>
+        <button class="btn" id="restartBtn" type="button" data-i18n="again_btn">Try again</button>
       </div>
     </div>
+    <section class="result" id="results" tabindex="-1" hidden></section>
     <div class="rank-box" id="rankBox"></div>
-
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -314,13 +249,13 @@
     <div class="lang-en">
       <h2 class="guide-title">About this code typing test</h2>
       <p>Most typing speed tests feed you sentences of ordinary prose, which tells you very little about how quickly you can actually write software. This typing speed test uses real, syntactically valid code snippets so your score reflects the thing you do all day: typing brackets, operators, string literals, and precise indentation. It is a wpm test for programmers, built to be honest about the fact that code is slower to type than English.</p>
-      <p>Choose from seven languages — JavaScript, Python, Go, Rust, TypeScript, SQL, and Bash — and the tool serves a short, realistic snippet. As you type, each character is highlighted: grey for untyped, bright for correct, and red where you slipped. A caret marks your position. The test measures net WPM (correct characters only), raw WPM (everything you typed), accuracy, elapsed time, and error count, and it remembers your best net WPM per language in your browser so you can chase a personal record.</p>
+      <p>Choose from seven languages — JavaScript, Python, Go, Rust, TypeScript, SQL, and Bash — and the tool serves a short, realistic snippet. As you type, each character is highlighted: grey for untyped, bright for correct, and red where you slipped. A caret marks your position. The test measures net WPM (correct characters only), raw WPM (everything you typed), accuracy, elapsed time, and error count, and it remembers your best net WPM per language in your browser so you can chase a personal record. When you finish, it draws the code you just typed with one bar per character, so you can see where you slowed down and where you slipped.</p>
       <p>It is useful for developers who want a realistic benchmark, people practising the symbol-heavy keys that slow coders down, and anyone curious how their editor habits translate into raw throughput. No account is needed and your keystrokes are never sent anywhere. The page counts plays (start, finish, share) without any personal information, and if you post a score to the ranking, your nickname, a random device ID and the score go to our ranking server.</p>
     </div>
     <div class="lang-ko">
       <h2 class="guide-title">코드 타이핑 테스트 소개</h2>
       <p>대부분의 타이핑 속도 테스트는 일반 문장을 입력하게 하지만, 그것만으로는 실제로 코드를 얼마나 빨리 작성하는지 알기 어려워요. 이 테스트는 문법적으로 유효한 실제 코드 스니펫을 사용하므로, 괄호·연산자·문자열·들여쓰기까지 포함한 진짜 코딩 속도를 측정해요. 개발자를 위한 WPM 테스트이며, 코드가 영문보다 느리게 입력된다는 사실을 그대로 반영해요.</p>
-      <p>JavaScript, Python, Go, Rust, TypeScript, SQL, Bash 7개 언어 중에서 선택하면 짧고 현실적인 스니펫이 제공돼요. 입력하는 동안 각 문자가 강조 표시돼요 — 미입력은 회색, 정확은 밝은색, 오타는 빨간색이며 커서가 현재 위치를 표시해요. 순수 WPM(정확한 문자만), 로우 WPM(입력한 전체 문자), 정확도, 경과 시간, 오류 수를 측정하고, 언어별 최고 순수 WPM을 브라우저에 저장해요.</p>
+      <p>JavaScript, Python, Go, Rust, TypeScript, SQL, Bash 7개 언어 중에서 선택하면 짧고 현실적인 스니펫이 제공돼요. 입력하는 동안 각 문자가 강조 표시돼요 — 미입력은 회색, 정확은 밝은색, 오타는 빨간색이며 커서가 현재 위치를 표시해요. 순수 WPM(정확한 문자만), 로우 WPM(입력한 전체 문자), 정확도, 경과 시간, 오류 수를 측정하고, 언어별 최고 순수 WPM을 브라우저에 저장해요. 다 치고 나면 방금 친 코드를 글자마다 막대 하나로 그려서, 어디서 느려졌고 어디서 헛쳤는지 보여 줘요.</p>
       <p>현실적인 벤치마크가 필요한 개발자, 코더를 느리게 만드는 기호 키를 연습하는 사람, 자신의 에디터 습관이 실제 타이핑 속도로 어떻게 이어지는지 궁금한 사람에게 유용해요. 계정이 필요 없고 키 입력 내용은 어디로도 보내지 않아요. 페이지는 개인 정보 없이 판 수(시작·끝·공유)만 세고, 기록을 닉네임으로 랭킹에 올리면 닉네임·무작위 기기 번호·점수가 랭킹 서버로 가요.</p>
     </div>
   </section>
@@ -336,15 +271,15 @@
         </div>
         <div class="guide-card">
           <h3>2. Click and start typing</h3>
-          <p>Click the code box and type the snippet exactly. The timer starts on your first keystroke — no countdown.</p>
+          <p>Press Start, or just begin typing. The timer starts on your first keystroke, so you can read the code first.</p>
         </div>
         <div class="guide-card">
           <h3>3. Type every character</h3>
-          <p>Indentation, newlines, and symbols all count. Tab inserts a real tab; auto-indent is off, so type each space.</p>
+          <p>Indentation, newlines, and symbols all count. Indents are spaces: type each one with the space bar. Tab inserts a tab character and counts as an error.</p>
         </div>
         <div class="guide-card">
           <h3>4. Read your score</h3>
-          <p>On the last character you get net WPM, raw WPM, accuracy, time, and errors. Your best per language is saved locally.</p>
+          <p>On the last character you get net WPM, a name for your speed, raw WPM, accuracy, and time. Your best per language is saved in this browser.</p>
         </div>
       </div>
     </div>
@@ -357,15 +292,15 @@
         </div>
         <div class="guide-card">
           <h3>2. 클릭 후 입력 시작</h3>
-          <p>코드 상자를 클릭하고 스니펫을 그대로 입력하세요. 첫 키 입력 시 타이머가 시작돼요 — 카운트다운 없음.</p>
+          <p>시작을 누르거나 바로 치기 시작하세요. 첫 글자를 칠 때부터 시간을 재니까, 코드를 먼저 읽어 봐도 돼요.</p>
         </div>
         <div class="guide-card">
           <h3>3. 모든 문자 입력</h3>
-          <p>들여쓰기, 줄바꿈, 기호 모두 포함돼요. Tab은 실제 탭 문자를 넣고, 자동 들여쓰기는 없으므로 공백도 직접 입력해요.</p>
+          <p>들여쓰기, 줄바꿈, 기호 모두 포함돼요. 들여쓰기는 스페이스로 한 칸씩 쳐요. Tab을 누르면 탭 문자가 들어가서 오류로 세요.</p>
         </div>
         <div class="guide-card">
           <h3>4. 점수 확인</h3>
-          <p>마지막 문자를 입력하면 순수 WPM, 로우 WPM, 정확도, 시간, 오류가 표시되고 언어별 최고 기록이 로컬에 저장돼요.</p>
+          <p>마지막 문자를 입력하면 순수 WPM과 속도 이름, 로우 WPM, 정확도, 시간이 나와요. 언어별 최고 기록은 이 브라우저에 저장돼요.</p>
         </div>
       </div>
     </div>
@@ -377,7 +312,7 @@
       <h2 class="faq-title">Frequently asked questions</h2>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>What is a good typing speed in WPM?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">There is no single official average, and results depend a lot on the text. Code is slower to type than plain prose because of symbols and indentation, so compare your code WPM with your own earlier code runs, not with prose typing scores. Your best WPM for each language is saved in this browser so you can track your own progress.</div>
+          <div class="faq-a">There is no single official average, and results depend a lot on the text. Code is slower to type than plain prose because of symbols and indentation, so compare your code WPM with your own earlier code runs, not with prose typing scores. This page names code speeds with its own scale: under 15 WPM is Careful Tapper, 15 to 29 is Steady Typist, 30 to 44 is Smooth Coder, 45 to 59 is Swift Coder, and 60 or more is Lightning Coder. Your best WPM for each language is saved in this browser so you can track your own progress.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>How is WPM calculated on this typing speed test?</span><span class="faq-icon">+</span></button>
@@ -396,7 +331,7 @@
       <h2 class="faq-title">자주 묻는 질문</h2>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>좋은 타이핑 속도(WPM)는 어느 정도인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">공식 평균은 하나로 정해져 있지 않고, 글의 종류에 따라 결과가 많이 달라요. 코드는 기호와 들여쓰기 때문에 일반 문장보다 느리게 쳐져요. 그래서 코드 WPM은 문장 타자 점수가 아니라 내가 전에 친 코드 기록과 비교하는 게 좋아요. 언어별 최고 WPM은 이 브라우저에 저장돼서 내 실력 변화를 볼 수 있어요.</div>
+          <div class="faq-a">공식 평균은 하나로 정해져 있지 않고, 글의 종류에 따라 결과가 많이 달라요. 코드는 기호와 들여쓰기 때문에 일반 문장보다 느리게 쳐져요. 그래서 코드 WPM은 문장 타자 점수가 아니라 내가 전에 친 코드 기록과 비교하는 게 좋아요. 이 페이지가 정한 이름은 이래요. 15 WPM 미만은 콕콕 타자, 15~29는 차근차근 타자, 30~44는 술술 타자, 45~59는 날쌘 타자, 60 이상은 번개 타자예요. 언어별 최고 WPM은 이 브라우저에 저장돼서 내 실력 변화를 볼 수 있어요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)"><span>이 테스트에서 WPM은 어떻게 계산되나요?</span><span class="faq-icon">+</span></button>
@@ -470,57 +405,109 @@
 <script>
 window.SF_PAGE_I18N = {
   en: {
-    share_btn: "Share result",
-    share_line: "{n} WPM at {a}% accuracy",
+    cat_fun: "Fun & Tests",
+    more_tools: "More fun & tests",
+    all_in_cat: "All Fun & Tests tools",
+    prev_tool: "Previous tool",
+    next_tool: "Next tool",
+    badge_free: "Free",
+    badge_signup: "No sign-up",
+    badge_browser: "Runs in your browser",
+    x_type_the_code_snippet_here: "Type the code snippet here",
+    share_btn: "Share",
     share_name: "Typing Speed Test",
-        cat_fun: "Fun & Tests",
-        more_tools: "More fun & tests",
-        all_in_cat: "All Fun & Tests tools",
-        prev_tool: "Previous tool",
-        next_tool: "Next tool",
-        badge_free: "Free",
-        badge_signup: "No sign-up",
-        badge_browser: "Runs in your browser",
-    tool_label: "Code Typing Test",
-    cover_sub: "Type the code underneath exactly as shown. The clock starts on your first key.",
-    cover_go: "Press any key or tap here to start",
-    lang_lbl: "Language",
-    new_btn: "New snippet",
-    restart_btn: "Try again (same)",
-    tool_hint: "Click the box and start typing. The timer starts on your first keystroke. Tab inserts a tab character. Press Esc to leave the box. Pasting is disabled.",
-    st_wpm: "WPM", st_raw: "Raw WPM", st_acc: "Accuracy", st_time: "Time", st_err: "Errors",
-    res_label: "Result",
-    res_wpm_unit: "WPM (net)",
-    res_raw: "raw WPM", res_acc: "accuracy", res_time: "time", res_err: "errors",
-    again_btn: "Try again (same)", next_btn: "New snippet",
-        x_type_the_code_snippet_here: "Type the code snippet here"
-      },
+    share_line: "{l} code at {n} WPM, {a}% accuracy, “{g}”. Can you type code faster?",
+    cover_sub: "Type the code exactly as shown. The clock starts on your first key.",
+    start_btn: "Start",
+    lang_lbl: "Code language",
+    new_btn: "New code",
+    again_btn: "Try again",
+    save_btn: "Save image",
+    save_done: "Saved the picture as a PNG file.",
+    rank_btn: "Ranking",
+    hint: "The clock starts on your first key. Type indents with the space bar.",
+    hint_bad: "Wrong key. Backspace fixes it.",
+    hint_ime: "Your keyboard is typing Korean. Switch it to English.",
+    hint_quote: "Your keyboard sent a curly quote. Turn off smart punctuation in its settings.",
+    hint_tab: "Indents here are spaces, so Tab counts as an error. Backspace, then use the space bar.",
+    st_wpm: "WPM",
+    st_raw: "Raw",
+    st_acc: "Accuracy",
+    st_time: "Time",
+    st_err: "Errors",
+    st_slip: "Slips",
+    sec: " s",
+    line_sym: "{s} s per symbol, {w} s per letter: symbols slowed you down.",
+    line_same: "{s} s per symbol and per letter: the same speed for both.",
+    line_let: "{s} s per symbol, {w} s per letter: you were quicker on symbols.",
+    key_let: "Letter",
+    key_sym: "Symbol",
+    key_tall: "Taller = slower, X = slip",
+    map_alt: "The code you typed, one bar per character. Taller bars took longer and an X marks a slip.",
+    slow_tpl: "Your longest pause was {s} s before {c} on line {n}.",
+    src: "Slips count every wrong key, even ones you fixed. The names and their lines are our own. For prose, not code, a <a href=\"https://userinterfaces.aalto.fi/136Mkeystrokes/\" target=\"_blank\" rel=\"noopener\">study of 168,000 people</a> measured 52 WPM on average. They typed English sentences, so it is not the same test.",
+    goal_tpl: "{d} WPM to “{g}”",
+    best_old: "{d} WPM more beats your {l} best of {p}",
+    best_new: "New {l} best! {d} WPM over {p}",
+    best_first: "First {l} record saved",
+    band_0: "Careful Tapper",
+    band_1: "Steady Typist",
+    band_2: "Smooth Coder",
+    band_3: "Swift Coder",
+    band_4: "Lightning Coder"
+  },
   ko: {
-    share_btn: "결과 공유",
-    share_line: "{n} WPM, 정확도 {a}%",
+    cat_fun: "재미 & 테스트",
+    more_tools: "재미 & 테스트 더 보기",
+    all_in_cat: "재미 & 테스트 전체",
+    prev_tool: "이전 툴",
+    next_tool: "다음 툴",
+    badge_free: "무료",
+    badge_signup: "가입 없음",
+    badge_browser: "브라우저에서 실행",
+    x_type_the_code_snippet_here: "코드 조각을 여기에 입력하세요",
+    share_btn: "공유",
     share_name: "타이핑 속도 테스트",
-        cat_fun: "재미 & 테스트",
-        more_tools: "재미 & 테스트 더 보기",
-        all_in_cat: "재미 & 테스트 전체",
-        prev_tool: "이전 툴",
-        next_tool: "다음 툴",
-        badge_free: "무료",
-        badge_signup: "가입 없음",
-        badge_browser: "브라우저에서 실행",
-    tool_label: "코드 타이핑 테스트",
-    cover_sub: "아래 깔린 코드를 그대로 따라 치세요. 첫 키를 누르는 순간 시간이 가요.",
-    cover_go: "아무 키나 누르거나 여기를 눌러 시작",
-    lang_lbl: "언어",
-    new_btn: "새 스니펫",
-    restart_btn: "다시 시도 (같은 것)",
-    tool_hint: "상자를 클릭하고 입력을 시작하세요. 첫 키 입력 시 타이머가 시작돼요. Tab을 누르면 탭 문자가 들어가고, Esc를 누르면 상자에서 나와요. 붙여넣기는 안 돼요.",
-    st_wpm: "WPM", st_raw: "로우 WPM", st_acc: "정확도", st_time: "시간", st_err: "오류",
-    res_label: "결과",
-    res_wpm_unit: "WPM (순수)",
-    res_raw: "로우 WPM", res_acc: "정확도", res_time: "시간", res_err: "오류",
-    again_btn: "다시 시도 (같은 것)", next_btn: "새 스니펫",
-        x_type_the_code_snippet_here: "코드 조각을 여기에 입력하세요"
-      }
+    share_line: "{l} 코드 {n} WPM, 정확도 {a}%, ‘{g}’. 코드를 더 빨리 칠 수 있어요?",
+    cover_sub: "코드를 보이는 그대로 따라 쳐요. 첫 글자를 치는 순간부터 시간을 재요.",
+    start_btn: "시작",
+    lang_lbl: "코드 언어",
+    new_btn: "새 코드",
+    again_btn: "다시 하기",
+    save_btn: "그림 저장",
+    save_done: "그림을 PNG 파일로 저장했어요.",
+    rank_btn: "랭킹",
+    hint: "첫 글자를 치면 시간이 가요. 들여쓰기는 스페이스로 쳐요.",
+    hint_bad: "틀렸어요. 백스페이스로 고칠 수 있어요.",
+    hint_ime: "한글로 쳐지고 있어요. 한/영 키를 눌러 영문으로 바꿔 주세요.",
+    hint_quote: "자판이 둥근 따옴표를 넣었어요. 자판 설정에서 스마트 구두점을 꺼 주세요.",
+    hint_tab: "여기 들여쓰기는 스페이스라 Tab은 오류로 세요. 지우고 스페이스로 쳐 주세요.",
+    st_wpm: "WPM",
+    st_raw: "로우 WPM",
+    st_acc: "정확도",
+    st_time: "시간",
+    st_err: "오류",
+    st_slip: "헛친 키",
+    sec: "초",
+    line_sym: "기호는 하나에 {s}초, 글자는 {w}초. 기호에서 느려졌어요.",
+    line_same: "기호도 글자도 하나에 {s}초. 똑같은 빠르기예요.",
+    line_let: "기호는 하나에 {s}초, 글자는 {w}초. 기호를 더 빨리 쳤어요.",
+    key_let: "글자",
+    key_sym: "기호",
+    key_tall: "높을수록 느림, X는 헛친 곳",
+    map_alt: "방금 친 코드 모양 그림. 글자마다 막대 하나이고, 높을수록 오래 걸렸고 X는 헛친 곳",
+    slow_tpl: "가장 오래 멈춘 곳은 {n}번째 줄 {c} 앞, {s}초예요.",
+    src: "헛친 키는 고친 것까지 모두 세요. 이름과 나누는 선은 이 페이지가 정했어요. 영어 문장을 치게 한 <a href=\"https://userinterfaces.aalto.fi/136Mkeystrokes/\" target=\"_blank\" rel=\"noopener\">16만 8천 명 연구</a>의 평균은 52 WPM이에요. 코드가 아니라 문장이라 조건이 달라요.",
+    goal_tpl: "‘{g}’까지 {d} WPM",
+    best_old: "{l} 최고 {p} WPM을 넘으려면 {d} WPM 더",
+    best_new: "{l} 최고 기록! 지난 최고 {p}보다 {d} WPM 빨라요",
+    best_first: "{l} 첫 기록을 남겼어요",
+    band_0: "콕콕 타자",
+    band_1: "차근차근 타자",
+    band_2: "술술 타자",
+    band_3: "날쌘 타자",
+    band_4: "번개 타자"
+  }
 };
 </script>
 
@@ -802,14 +789,23 @@ const rank = SFRank.attach(document.getElementById('rankBox'), 'typing', 'WPM');
 
 // Emit a bilingual span pair; i18n.js applyLang() + its MutationObserver show
 // the right one on both the EN page and the prerendered KO page.
-function bi(en, ko) {
-  return '<span class="lang-en">' + en + '</span><span class="lang-ko">' + ko + '</span>';
+const play = document.getElementById('play');
+const demoEl = document.getElementById('demo');
+
+function t(key, o) {
+  const lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current) || 'en';
+  const dict = window.SF_PAGE_I18N[lang] || window.SF_PAGE_I18N.en;
+  const s = dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+  return o ? s.replace(/\{(\w+)\}/g, (m, k) => o[k] != null ? o[k] : m) : s;
 }
+function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 
 let target = '';
 let startTime = null;
 let timerId = null;
 let finished = false;
+let log = null;     // 이번 판 글자마다 걸린 시간과 틀린 자리
+let last = null;    // 끝난 판
 let lastIndex = -1; // which snippet index is loaded, to avoid immediate repeat
 
 function pickSnippet(lang, avoid) {
@@ -820,26 +816,63 @@ function pickSnippet(lang, avoid) {
   return i;
 }
 
-function loadSnippet(sameOne) {
+function loadSnippet(sameOne, cover) {
   const lang = langSelect.value;
   if (!sameOne) lastIndex = pickSnippet(lang, lastIndex);
   if (lastIndex < 0 || lastIndex >= SNIPPETS[lang].length) lastIndex = 0;
   target = SNIPPETS[lang][lastIndex];
-  reset();
+  reset(cover);
 }
 
-function reset() {
+// cover: 첫 화면(시범 + 시작 단추). 다시 하기·새 코드는 바로 칠 수 있게 덮개 없이 연다
+function reset(cover) {
   capture.value = '';
   capture.readOnly = false;
   startTime = null;
   finished = false;
   if (timerId) { clearInterval(timerId); timerId = null; }
+  log = { dt: [], slip: {}, len: 0, last: 0 };
   results.hidden = true;
+  play.hidden = false;
   rank.hide();
   renderDisplay('');
   updateStats('');
-  wrap.classList.add('ready');
-  capture.focus();
+  say('hint');
+  wrap.classList.toggle('ready', !!cover);
+  document.getElementById('stats').hidden = !!cover;
+  demo(!!cover);
+  wrap.scrollTop = 0;
+  if (!cover) window.scrollTo(0, 0);
+  capture.focus({ preventScroll: true });
+}
+
+function start() {
+  if (!wrap.classList.contains('ready')) return;
+  demo(false);
+  wrap.classList.remove('ready');
+  document.getElementById('stats').hidden = false;
+}
+
+// 첫 화면 시범: 고른 코드의 첫 네 줄을 저절로 친다. 한 번 틀리고 고친다
+let demoId = null;
+function demo(on) {
+  clearInterval(demoId);
+  if (!on) return;
+  const text = target.split('\n').slice(0, 4).join('\n'), bad = 12;
+  const paintDemo = function (n, wrong) {
+    let h = '';
+    for (let i = 0; i < text.length; i++) h += (i === n ? '<i></i>' : '') + '<span class="' + (i < n ? (wrong && i === n - 1 ? 'bad' : 'ok') : '') + '">' + esc(text[i]) + '</span>';
+    demoEl.innerHTML = h + (n >= text.length ? '<i></i>' : '');
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { paintDemo(bad + 1, true); return; }
+  let k = 0;
+  const step = function () {  // 틀린 글자에서 다섯 박자 멈췄다가 지우고 이어 친다
+    const n = k <= bad ? k : k < bad + 6 ? bad + 1 : k - 6;
+    paintDemo(Math.min(n, text.length), k > bad && k < bad + 6);
+    k = n > text.length + 8 ? 0 : k + 1;
+  };
+  step();
+  demoId = setInterval(step, 80);
 }
 
 // Build the highlighted target view against what the user has typed so far.
@@ -857,6 +890,7 @@ function renderDisplay(typed) {
       span.className = typed[i] === ch ? 'ok' : 'bad';
       if (ch === '\n' && typed[i] !== ch) span.className += ' nl';
     }
+    if (i === typed.length && ch === '\n') span.className = 'ret';
     span.textContent = ch === '\n' ? '\n' : ch;
     frag.appendChild(span);
   }
@@ -915,6 +949,35 @@ function writeBest(v) {
   catch (e) { /* storage blocked — ignore */ }
 }
 
+// 글자마다 걸린 시간과 틀린 자리. 점수 셈에는 쓰지 않고 결과 그림에만 쓴다
+function track(typed) {
+  const now = performance.now(), d = log.last ? now - log.last : 0;
+  const from = Math.min(log.len, typed.length), to = Math.max(from + 1, typed.length);
+  for (let i = from; i < to && i < target.length; i++) log.dt[i] = (log.dt[i] || 0) + d / (to - from);
+  let wrong = false;
+  for (let i = log.len; i < typed.length; i++) if (typed[i] !== target[i]) { log.slip[i] = 1; wrong = typed[i]; }
+  log.len = typed.length; log.last = now;
+  return wrong;
+}
+
+function say(key) {
+  const el = document.getElementById('hint');
+  el.dataset.k = key; el.textContent = t(key); el.classList.toggle('warn', key !== 'hint');
+}
+
+// 한 글자에 걸린 평균: 글자·숫자와 기호를 나눠 본다(첫 글자는 잴 수 없어 뺀다)
+function analyse() {
+  const sum = { w: [0, 0], s: [0, 0] };
+  let slow = 1;
+  for (let i = 1; i < target.length; i++) {
+    if (/\s/.test(target[i])) continue;
+    const g = /[A-Za-z0-9]/.test(target[i]) ? sum.w : sum.s;
+    g[0] += log.dt[i] || 0; g[1]++;
+    if ((log.dt[i] || 0) > (log.dt[slow] || 0) || /\s/.test(target[slow])) slow = i;
+  }
+  return { w: sum.w[0] / sum.w[1] / 1000, s: sum.s[0] / sum.s[1] / 1000, slow: slow };
+}
+
 function finish() {
   if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
   finished = true;
@@ -924,33 +987,140 @@ function finish() {
   const m = computeMetrics(typed);
   updateStats(typed);
 
-  document.getElementById('resWpmNum').textContent = m.wpm;
-  document.getElementById('resRaw').textContent = m.raw;
-  document.getElementById('resAcc').textContent = m.acc + '%';
-  document.getElementById('resTime').textContent = m.seconds.toFixed(1) + 's';
-  document.getElementById('resErr').textContent = m.errors;
+  const prev = readBest();
+  if (m.wpm > prev) writeBest(m.wpm);
+  track(typed);
+  // rank.show는 0.7초 뒤 랭킹 창을 스스로 띄워 결과를 덮는다. 부르는 동안만 창 여는 손잡이를 감추고, 창은 결과의 버튼으로 연다
+  const sh = window.SFSheet; window.SFSheet = null; rank.show(m.wpm); window.SFSheet = sh;
 
-  const prevBest = readBest();
-  const lang = langSelect.options[langSelect.selectedIndex].text;
-  let bestMsg;
-  if (m.wpm > prevBest) {
-    writeBest(m.wpm);
-    bestMsg = bi('New best for ' + lang + ': ' + m.wpm + ' WPM',
-                 lang + ' 최고 기록 경신: ' + m.wpm + ' WPM');
-  } else {
-    bestMsg = bi('Best for ' + lang + ': ' + prevBest + ' WPM',
-                 lang + ' 최고 기록: ' + prevBest + ' WPM');
-  }
-  document.getElementById('resBest').innerHTML = bestMsg;
-  shareM = m;
-  document.getElementById('shareNote').textContent = '';
-  results.hidden = false;
-  rank.show(m.wpm);
+  last = { m: m, prev: prev, lang: langSelect.options[langSelect.selectedIndex].text, a: analyse(), slips: Object.keys(log.slip).length };
+  renderResult();
+  window.scrollTo(0, 0);
+  results.focus({ preventScroll: true });
+  const btns = results.querySelector('.res-btns');
+  btns.classList.add('hold');
+  setTimeout(function () { btns.classList.remove('hold'); }, 400);
 }
+
+const LIMITS = [15, 30, 45, 60];  // 이름을 나누는 선은 이 페이지가 정했다
+function bandOf(wpm) { let i = 0; while (i < 4 && wpm >= LIMITS[i]) i++; return i; }
+function sec(v) { return v.toFixed(2); }
+function lineText() {
+  const s = sec(last.a.s), w = sec(last.a.w);
+  return t(s === w ? 'line_same' : last.a.s > last.a.w ? 'line_sym' : 'line_let', { s: s, w: w });
+}
+
+// 결과 그림: 방금 친 코드 모양 그대로, 글자마다 막대 하나. 오래 걸릴수록 높고 틀린 글자는 X
+function drawMap(c, w, h) {
+  const css = getComputedStyle(document.documentElement), col = (n) => css.getPropertyValue(n).trim();
+  const ink = col('--camp-ink'), brick = col('--camp-brick'), kraft = col('--camp-kraft'), must = col('--camp-mustard');
+  const lines = target.split('\n'), cols = Math.max(...lines.map((l) => l.length));
+  const cw = Math.min(12, (w - 20) / cols), rh = Math.min(24, (h - 30) / lines.length), x0 = (w - cw * cols) / 2, y0 = (h - 22 - rh * lines.length) / 2;
+  const known = log.dt.slice(1).filter((v) => v > 0).sort((a, b) => a - b), top = Math.max(1, known[Math.floor(known.length * .85)] || 1);
+  let i = 0;
+  c.lineCap = 'round';
+  lines.forEach(function (line, r) {
+    const y = y0 + rh * (r + 1) - 1;
+    for (let k = 0; k <= line.length; k++, i++) {
+      if (k === line.length || line[k] === ' ') continue;
+      const x = x0 + cw * k, bh = Math.max(2, Math.min(1, (log.dt[i] || 0) / top) * (rh - 3)), bw = Math.max(1.5, cw - 1);
+      c.fillStyle = /[A-Za-z0-9]/.test(line[k]) ? kraft : must; c.fillRect(x, y - bh, bw, bh);
+      c.strokeStyle = ink; c.lineWidth = .6; c.strokeRect(x, y - bh, bw, bh);
+      if (log.slip[i]) {
+        const z = Math.min(9, rh - 2), mx = x + bw / 2, my = y - rh / 2;
+        for (const [s, lw] of [[col('--camp-ticket'), 5], [brick, 2.5]]) { c.strokeStyle = s; c.lineWidth = lw; c.beginPath(); c.moveTo(mx - z / 2, my - z / 2); c.lineTo(mx + z / 2, my + z / 2); c.moveTo(mx + z / 2, my - z / 2); c.lineTo(mx - z / 2, my + z / 2); c.stroke(); }
+      }
+    }
+  });
+  c.font = '12px ' + col('--font'); c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+  const keys = [[kraft, t('key_let')], [must, t('key_sym')], [null, t('key_tall')]], full = keys.reduce((s, k) => s + c.measureText(k[1]).width + (k[0] ? 26 : 0), 0);
+  let x = (w - full) / 2;
+  keys.forEach(function (k) {
+    if (k[0]) { c.fillStyle = k[0]; c.fillRect(x, h - 16, 10, 10); c.strokeStyle = ink; c.lineWidth = 1; c.strokeRect(x, h - 16, 10, 10); x += 14; }
+    c.fillStyle = ink; c.fillText(k[1], x, h - 7); x += c.measureText(k[1]).width + 12;
+  });
+}
+function paint() {
+  const cv = document.getElementById('map'); if (!cv || results.hidden) return;
+  const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = w * d; cv.height = h * d;
+  const c = cv.getContext('2d'); c.scale(d, d); drawMap(c, w, h);
+}
+
+function renderResult() {
+  const m = last.m, b = bandOf(m.wpm), ch = target[last.a.slow];
+  const lineNo = target.slice(0, last.a.slow).split('\n').length;
+  let goal = m.wpm > last.prev ? (last.prev ? t('best_new', { l: last.lang, p: last.prev, d: m.wpm - last.prev }) : t('best_first', { l: last.lang })) : t('best_old', { l: last.lang, p: last.prev, d: last.prev - m.wpm + 1 });
+  if (b < 4) goal += ' · ' + t('goal_tpl', { g: t('band_' + (b + 1)), d: LIMITS[b] - m.wpm });
+  const cell = (k, v) => '<div class="stat-cell"><div class="stat-label">' + t(k) + '</div><div class="stat-val">' + v + '</div></div>';
+  play.hidden = true;
+  results.hidden = false;
+  results.innerHTML =
+    '<div class="res-name">' + t('band_' + b) + '</div>' +
+    '<div class="res-score">' + m.wpm + ' <small>WPM · ' + last.lang + '</small></div>' +
+    '<canvas class="res-map" id="map" role="img" aria-label="' + t('map_alt') + '"></canvas>' +
+    '<p class="res-line">' + lineText() + '</p>' +
+    '<div class="scale">' + ['&lt;15', '15–29', '30–44', '45–59', '60+'].map((s, i) => '<span' + (i === b ? ' class="on"' : '') + '>' + s + '</span>').join('') + '</div>' +
+    '<div class="result-stats">' + cell('st_acc', m.acc + '%') + cell('st_raw', m.raw) + cell('st_time', m.seconds.toFixed(1) + t('sec')) + cell('st_slip', last.slips) + '</div>' +
+    '<p class="res-goal">' + goal + '</p>' +
+    '<div class="res-btns"><button class="btn btn-primary" id="againBtn" type="button">' + t('again_btn') + '</button>' +
+      '<button class="btn" id="nextBtn" type="button">' + t('new_btn') + '</button>' +
+      '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
+      '<button class="btn" id="saveBtn" type="button">' + t('save_btn') + '</button>' +
+      '<button class="btn" id="rankBtn" type="button">' + t('rank_btn') + '</button></div>' +
+    '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
+    '<p class="res-src">' + t('slow_tpl', { c: '<code>' + esc(ch) + '</code>', n: lineNo, s: sec((log.dt[last.a.slow] || 0) / 1000) }) + ' ' + t('src') + '</p>';
+  paint();
+  const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
+  on('againBtn', function () { reset(); });
+  on('nextBtn', function () { loadSnippet(false); });
+  on('shareBtn', function () { SFShare(t('share_line', { l: last.lang, n: m.wpm, a: m.acc, g: t('band_' + b) }), t('share_name'), document.getElementById('shareNote')); });
+  on('saveBtn', saveImage);
+  on('rankBtn', function () { if (window.SFSheet) SFSheet.open('rankSheet'); });
+}
+
+// 결과 그림 저장: 화면과 같은 그림에 이름·점수·한 줄을 얹은 1080x1080 PNG
+function saveImage() {
+  const m = last.m, cv = document.createElement('canvas'), c = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+  const col = (k) => css.getPropertyValue(k).trim(), W = 360;
+  cv.width = cv.height = 1080; c.scale(3, 3);
+  c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, W);
+  c.strokeStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(8, 8, W - 16, W - 16);
+  function line(s, size, y, f) {
+    c.textAlign = 'center'; c.fillStyle = col('--camp-ink');
+    do { c.font = size + 'px ' + col(f || '--font-d'); size--; } while (c.measureText(s).width > W - 44 && size > 9);
+    c.fillText(s, W / 2, y);
+  }
+  line(t('share_name') + ' · ' + last.lang, 15, 34); line(t('band_' + bandOf(m.wpm)), 26, 62); line(m.wpm + ' WPM', 34, 96);
+  line(t('st_acc') + ' ' + m.acc + '%', 14, 116, '--font');
+  c.save(); c.translate(18, 122); drawMap(c, W - 36, 176); c.restore();
+  line(lineText(), 14, 318, '--font');
+  line('tools.stackfreeks.com/test/typing-speed', 12, 339, '--font');
+  cv.toBlob(function (bl) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'typing-speed-' + m.wpm + 'wpm.png'; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    document.getElementById('shareNote').textContent = t('save_done');
+  });
+}
+
+// 지금 칠 자리가 늘 보이게 상자 안에서만 굴린다. 휴대폰 자판이 올라오면 상자를 남은 화면에 맞춘다
+function follow() {
+  const caret = display.querySelector('.caret'); if (!caret) return;
+  const y = caret.offsetTop, view = wrap.clientHeight;
+  if (y < wrap.scrollTop + 30 || y > wrap.scrollTop + view - 60) wrap.scrollTop = y - view * .4;
+}
+function fit() {
+  const vv = window.visualViewport;
+  const kb = vv && vv.scale === 1 && window.innerHeight - vv.height > 120;
+  wrap.style.maxHeight = kb ? Math.max(140, vv.height - wrap.offsetTop - 12) + 'px' : '';
+  if (kb) window.scrollTo(0, 0);
+  follow();
+}
+if (window.visualViewport) visualViewport.addEventListener('resize', fit);
 
 capture.addEventListener('input', function () {
   if (finished) return;
-  wrap.classList.remove('ready');
+  start();
   // Never let the field hold more than the target (guards over-typing / stray paste).
   if (capture.value.length > target.length) {
     capture.value = capture.value.slice(0, target.length);
@@ -963,7 +1133,12 @@ capture.addEventListener('input', function () {
   }
   renderDisplay(typed);
   updateStats(typed);
-  if (typed.length >= target.length) finish();
+  if (typed.length >= target.length) { finish(); return; }
+  const more = typed.length > log.len, wrong = track(typed);
+  if (more && window.SFX) SFX.play(wrong ? 'next' : 'pick');
+  if (wrong) say(/[ㄱ-ㆎ가-힣]/.test(wrong) ? 'hint_ime' : /[‘’“”]/.test(wrong) ? 'hint_quote' : wrong === '\t' ? 'hint_tab' : 'hint_bad');
+  else if (countCorrect(typed) === typed.length) say('hint');
+  follow();
 });
 
 // Tab inserts a real tab char instead of moving focus, so Esc leaves the box and the next Tab moves on (no keyboard trap).
@@ -988,21 +1163,19 @@ capture.addEventListener('keydown', function (e) {
 capture.addEventListener('paste', function (e) { e.preventDefault(); });
 capture.addEventListener('drop', function (e) { e.preventDefault(); });
 
-wrap.addEventListener('click', function () { if (!finished) capture.focus(); });
+wrap.addEventListener('click', function () { if (!finished) { start(); capture.focus({ preventScroll: true }); } });
 capture.addEventListener('focus', function () { wrap.classList.add('focused'); });
 capture.addEventListener('blur', function () { wrap.classList.remove('focused'); });
 
-langSelect.addEventListener('change', function () { loadSnippet(false); });
-document.getElementById('newBtn').addEventListener('click', function () { loadSnippet(false); });
+langSelect.addEventListener('change', function () { loadSnippet(false, wrap.classList.contains('ready')); });
+document.getElementById('newBtn').addEventListener('click', function () { loadSnippet(false, wrap.classList.contains('ready')); });
 document.getElementById('restartBtn').addEventListener('click', function () { reset(); });
-document.getElementById('againBtn').addEventListener('click', function () { reset(); });
-let shareM = null;
-document.getElementById('shareBtn').addEventListener('click', function () {
-  if (!shareM) return;
-  const tr = (function (k) { var L = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && sfLang.current) || 'en'; return (window.SF_PAGE_I18N[L] || window.SF_PAGE_I18N.en)[k]; });
-  SFShare(tr('share_line').replace('{n}', shareM.wpm).replace('{a}', shareM.acc), tr('share_name'), document.getElementById('shareNote'));
+window.addEventListener('resize', paint);
+if (document.fonts) document.fonts.ready.then(paint);
+document.addEventListener('sfLangChanged', function () {
+  say(document.getElementById('hint').dataset.k);
+  if (finished) renderResult();
 });
-document.getElementById('nextBtn').addEventListener('click', function () { loadSnippet(false); });
 
 // FAQ accordion
 function toggleFaq(btn) {
@@ -1010,7 +1183,7 @@ function toggleFaq(btn) {
 }
 
 // Init
-loadSnippet(false);
+loadSnippet(false, true);
 </script>
 
 <!-- i18n -->
