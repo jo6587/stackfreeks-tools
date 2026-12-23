@@ -29,61 +29,90 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Systemd Service Generator — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
     .tool-head code { color: var(--accent-text); }
-    .tool-wrap { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
-
-    .form-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-    .field input, .field select { width: 100%; }
-    .field input[type="text"], .field input[type="number"] { font-family: var(--font-mono); font-size: 14px; }
-    .field-hint { font-size: 13px; color: var(--text-3); }
-    .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .section-divider { height: 1px; background: var(--border); }
-    .section-label { font-size: 15px; font-weight: 600; color: var(--text-1); }
-
-    .preset-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .btn-preset { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-1); font-family: var(--font); font-size: 13px; font-weight: 500; padding: 8px 10px; cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); white-space: nowrap; }
-    .btn-preset:hover { border-color: var(--accent); color: var(--accent-text); background: var(--accent-soft); }
-
-    .env-list { display: flex; flex-direction: column; gap: 8px; }
-    .env-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px; gap: 8px; align-items: center; }
-    .env-row input { font-family: var(--font-mono); font-size: 13px; padding: 8px 10px; width: 100%; }
-    .btn-env-del { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-3); font-size: 16px; height: 34px; cursor: pointer; transition: border-color var(--t), color var(--t); }
-    .btn-env-del:hover { border-color: var(--danger); color: var(--danger); }
-    .btn-env-add { background: none; border: 1px dashed var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font-family: var(--font); font-size: 13px; font-weight: 500; padding: 8px; cursor: pointer; transition: border-color var(--t), color var(--t); }
-    .btn-env-add:hover { border-color: var(--accent); color: var(--accent-text); }
-    .btn-generate { width: 100%; margin-top: 4px; }
-
-    .output-panel { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-    .output-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-    .output-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--border); gap: 8px; }
-    .output-title { font-size: 13px; font-weight: 600; color: var(--text-1); font-family: var(--font-mono); }
-    .output-actions { display: flex; gap: 8px; }
-    .btn-copy { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-1); font-family: var(--font); font-size: 13px; font-weight: 600; height: 32px; padding: 0 12px; cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .btn-copy:hover { background: var(--surface-2); border-color: var(--text-3); }
-    .btn-copy.copied { background: var(--success); color: var(--success-fg); border-color: transparent; }
-    .output-code { padding: 16px; background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.7; color: var(--text-2); white-space: pre; overflow-x: auto; min-height: 80px; }
-
-    /* Syntax colours: teal + slate only */
-    .sd-comment { color: var(--text-3); }
-    .sd-section { color: var(--accent-text); font-weight: 600; }
-    .sd-key { color: var(--text-1); font-weight: 600; }
-    .sd-cmd { color: var(--text-1); }
-    .placeholder-msg { color: var(--text-3); font-family: var(--font); font-size: 14px; padding: 24px 16px; text-align: center; white-space: normal; }
-
-    @media (max-width: 768px) {
-      .tool-wrap { grid-template-columns: minmax(0, 1fr); }
+    .tool .card { display: block; height: auto; margin-bottom: 16px; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
+    .card :is(h2, h3) { margin-bottom: 8px; font-size: var(--fs-m); }
+    .card h2:not(:first-child) { margin-top: 22px; }
+    .nt { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    :is(.nt, .error-text, .warn):empty { display: none; }
+    .warn { padding: 6px 10px; border-radius: var(--radius-s); background: var(--warning-bg); color: var(--text-1); font-size: var(--fs-s); line-height: 1.45; }
+    /* the answer */
+    .tool .card.top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+    .big { margin-bottom: 14px; font-family: var(--font-d); font-size: 34px; line-height: 1.2; text-wrap: balance; }
+    .big.off { color: var(--text-2); font-size: 24px; }
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding: 0; list-style: none; }
+    .flow li { position: relative; padding: 5px 10px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); font-size: var(--fs-s); line-height: 1.3; overflow-wrap: anywhere; }
+    .flow li:not(:last-child)::after { content: ""; position: absolute; left: calc(100% + 7px); top: 50%; width: 9px; height: 9px; border: solid var(--text-2); border-width: 2px 2px 0 0; transform: translateY(-50%) rotate(45deg); }
+    .flow li:last-child { border-color: var(--line); background: var(--butter); color: var(--camp-ink); }
+    .life { display: flex; align-items: stretch; gap: 3px; min-height: 34px; margin: 12px 0 6px; font-size: var(--fs-xs); line-height: 1.2; text-align: center; }
+    .life span { display: grid; place-items: center; min-width: 0; padding: 4px; border-radius: 6px; }
+    .life .run { flex: 3; background: var(--success); color: var(--good-fg); }
+    .life .try { flex: 1; padding: 0; background: var(--success); }
+    .life .try + .x { width: 18px; } .life .x + .wait:empty { flex: 1; padding: 0; }
+    .life .end { flex: none; padding: 4px 8px; background: var(--surface-2); color: var(--text-2); }
+    .life .x { flex: none; width: 22px; padding: 0; background: var(--danger-bg); color: var(--bad-fg); }
+    .life .x svg { width: 16px; height: 16px; }
+    .life .wait { flex: 1.3; border: 2px dashed var(--border-2); color: var(--text-1); }
+    .life .off { flex: 3; background: var(--surface-2); color: var(--text-2); }
+    .acts { display: flex; gap: 10px; margin: 14px 0 8px; }
+    .acts .btn { padding: 4px 16px; } .acts .btn-primary { flex: 1; }
+    .hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+    .card .hrow h2 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+    .hrow .btn { flex: none; padding: 4px 14px; }
+    .code { margin: 0; padding: 12px 14px; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); font: 14px/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .code i { color: var(--text-2); font-style: normal; } .code b { color: var(--accent-text); font-weight: 600; }
+    #cmd { max-height: 420px; margin: 10px 0 12px; overflow-y: auto; }
+    /* the form */
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; align-items: start; }
+    .field { display: grid; gap: 5px; min-width: 0; } .field[hidden] { display: none; }
+    .field.wide { grid-column: 1 / -1; }
+    .field :is(label, .lab) { color: var(--text-2); font-size: var(--fs-s); font-weight: 400; }
+    .field :is(input, select) { width: 100%; min-width: 0; }
+    .field input[type="text"], .envs input { font-family: var(--font-mono); }
+    .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+    .tool :is(input, select).bad { border-color: var(--danger); }
+    .toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+    .toggles button { padding: 6px 14px; border: 2px solid var(--line-2); border-radius: 999px; background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .toggles button[aria-pressed="true"] { border-color: var(--line); background: var(--butter); color: var(--camp-ink); }
+    .envs { display: grid; gap: 8px; margin-bottom: 8px; }
+    .envs div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 44px; gap: 8px; }
+    .envs input { width: 100%; }
+    .envs button { display: grid; place-items: center; padding: 0; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); cursor: pointer; }
+    .envs button svg { width: 18px; height: 18px; }
+    .meter { height: 12px; border: 2px solid var(--line); border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+    .meter i { display: block; height: 100%; background: var(--warning); } .meter i.good { background: var(--good-fg); }
+    /* commands */
+    .seg { display: inline-flex; max-width: 100%; }
+    .seg button { padding: 4px 12px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .seg button + button { border-left: 0; }
+    .seg button:first-child { border-radius: var(--radius-s) 0 0 var(--radius-s); }
+    .seg button:last-child { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    .card h3 { margin-top: 20px; }
+    .fails { display: grid; gap: 6px; padding: 0; list-style: none; color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .fails code { color: var(--text-1); font-family: var(--font-mono); font-size: 13px; }
+    @media (max-width: 760px) {
+      .tool .card { padding: 14px; }
+      .tool .card.top { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .tool .eg-row { gap: 5px; margin-bottom: 10px; }
+      .tool .eg-row button { padding: 4px 9px; }
+      .big { margin-bottom: 10px; font-size: 27px; } .big.off { font-size: 21px; }
+      .acts { margin: 10px 0 6px; } .acts .btn { padding: 4px 12px; font-size: 16px; }
+      .fields { grid-template-columns: minmax(0, 1fr); }
+      .cmdh { flex-wrap: wrap; }
     }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Systemd Service Generator","description":"Free systemd service file generator. Build a .service unit file with ExecStart, restart policy, env vars and Node.js/Python/Go/Java presets.","url":"https://tools.stackfreeks.com/tools/systemd-service-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the difference between Type=simple and Type=forking?","acceptedAnswer":{"@type":"Answer","text":"Type=simple (the default) assumes the process in ExecStart stays in the foreground — systemd considers the service started as soon as the process is spawned. Type=forking is for classic daemons that fork into the background and exit the parent process; systemd waits for the fork and usually needs a PIDFile= to track the child. Modern apps (Node.js, Python, Go, Java) almost always run in the foreground, so use simple. Only use forking for legacy daemons like some builds of nginx or older init-style scripts."}},{"@type":"Question","name":"Should I use Restart=always or Restart=on-failure?","acceptedAnswer":{"@type":"Answer","text":"Restart=on-failure restarts the service only when it exits with a non-zero code, is killed by a signal, or times out — a clean exit (code 0) stays stopped. Restart=always restarts it no matter how it exited, including clean exits and manual kills of the process. For web apps and APIs that should never be down, always is the safer choice; for batch-style or one-shot workloads, on-failure avoids restart loops after intentional exits. Pair either with RestartSec=5 so crash loops do not hammer the CPU."}},{"@type":"Question","name":"How do I view logs for my systemd service?","acceptedAnswer":{"@type":"Answer","text":"Use journalctl. To follow logs live: sudo journalctl -u myapp -f. To see the last 100 lines: sudo journalctl -u myapp -n 100. To filter by time: sudo journalctl -u myapp --since \"1 hour ago\". Anything your app writes to stdout/stderr is captured automatically by the journal — no log file configuration needed, which is one big reason to run apps in the foreground under Type=simple."}},{"@type":"Question","name":"What is the difference between a system service and a user service?","acceptedAnswer":{"@type":"Answer","text":"A system service lives in /etc/systemd/system/, is managed with sudo systemctl, starts at boot, and can run as any user via the User= directive. A user service lives in ~/.config/systemd/user/, is managed with systemctl --user (no sudo), and by default only runs while that user is logged in — unless you enable lingering with loginctl enable-linger username. For production apps on a VPS, use a system service with User= set to an unprivileged account; user services suit per-user tools on desktops or shared hosts."}},{"@type":"Question","name":"How do I make my systemd service start automatically at boot?","acceptedAnswer":{"@type":"Answer","text":"Make sure the unit file has an [Install] section with WantedBy=multi-user.target, then run: sudo systemctl daemon-reload followed by sudo systemctl enable --now myapp. The enable command creates a symlink in multi-user.target.wants so the service starts at every boot, and --now also starts it immediately. Verify with systemctl is-enabled myapp — it should print enabled."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the difference between Type=simple and Type=forking?","acceptedAnswer":{"@type":"Answer","text":"With Type=simple the program in ExecStart keeps running, and that program is the service. Node.js, Python, Go and Java apps work this way. Type=forking is for old daemons that start a copy in the background and then exit. For those, add PIDFile= so systemd can find the copy."}},{"@type":"Question","name":"Should I use Restart=always or Restart=on-failure?","acceptedAnswer":{"@type":"Answer","text":"Use always for a web app or API that should never be off: it comes back even after a normal exit. on-failure comes back only after an error code, a crash signal or a timeout. A systemctl stop keeps the app off with both. Type=oneshot does not allow always, so this page asks you to choose another one."}},{"@type":"Question","name":"How do I view logs for my systemd service?","acceptedAnswer":{"@type":"Answer","text":"Everything your app prints goes to the system journal. Follow it live with sudo journalctl -u myapp -f, or see the last 100 lines with sudo journalctl -u myapp -n 100. Add --since \"1 hour ago\" for a time range. The Logs tab has these lines with your own name."}},{"@type":"Question","name":"What is the difference between a system service and a user service?","acceptedAnswer":{"@type":"Answer","text":"A system service is in /etc/systemd/system/, starts at boot and can run as any user with User=. This page makes that kind. A user service is in ~/.config/systemd/user/, needs no sudo and normally runs only while that user is logged in. loginctl enable-linger changes that."}},{"@type":"Question","name":"How do I make my systemd service start automatically at boot?","acceptedAnswer":{"@type":"Answer","text":"The file needs an [Install] section with WantedBy=multi-user.target, and you run sudo systemctl enable --now myapp once. The install command on this page does both. Check with systemctl is-enabled myapp: it should print enabled."}},{"@type":"Question","name":"Can the install command break a service I already have?","acceptedAnswer":{"@type":"Answer","text":"It looks first. If a unit with that name exists, from you or from a package, it prints STOP and changes nothing. This matters because a file in /etc/systemd/system/ hides a package file with the same name. Change and Remove only touch files that carry the mark of this page."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -113,11 +142,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Systemd Service Generator</h1>
-        <p>Create a complete <code>.service</code> unit file for your app — ExecStart, restart policy, environment variables, and ready-to-run install commands. Presets for Node.js, Python, Go, and Java.</p>
+        <p>Make a <code>.service</code> file that starts your app at boot and after a crash.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">Systemd 서비스 생성기</div>
-        <p>앱을 위한 <code>.service</code> 유닛 파일을 즉시 생성 — ExecStart, 재시작 정책, 환경변수, 설치·적용 명령어 포함. Node.js, Python, Go, Java 프리셋 제공.</p>
+        <p>부팅할 때와 죽었을 때 앱을 켜 주는 <code>.service</code> 파일을 만들어요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -128,131 +157,62 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool tool-wrap">
-
-    <!-- Form panel -->
-    <div class="form-panel">
-
-      <p class="section-label" data-i18n="sdg_presets">Presets</p>
-      <div class="preset-row">
-        <button class="btn-preset" onclick="applyPreset('node')" data-i18n="x_node_js_app">Node.js app</button>
-        <button class="btn-preset" onclick="applyPreset('python')" data-i18n="x_python_app">Python app</button>
-        <button class="btn-preset" onclick="applyPreset('go')" data-i18n="x_go_binary">Go binary</button>
-        <button class="btn-preset" onclick="applyPreset('java')">Java jar</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <!-- The answer first: what happens at boot and after a crash, and the finished file -->
+    <div class="card tool-section top">
+      <div class="lead">
+        <div class="eg-row" id="egs"><button type="button" data-eg="node">Node.js</button><button type="button" data-eg="python">Python</button><button type="button" data-eg="go">Go</button><button type="button" data-eg="java">Java</button><button type="button" data-eg="once" data-i18n="x_eg_once">Once</button></div>
+        <p class="big" id="big" role="status"></p>
+        <ol class="flow" id="flow"></ol>
+        <div class="life" id="life"></div>
+        <p class="nt" id="lifeSay"></p>
+        <div class="acts"><button type="button" class="btn btn-primary" id="copyTop" data-i18n="x_copy_install">Copy install command</button><button type="button" class="btn btn-ghost" id="dl" data-i18n="x_download">Download</button></div>
+        <p class="nt" data-i18n="x_where">Paste it into the terminal of your server. It checks first, and stops if the name is taken or something is missing.</p>
       </div>
-
-      <div class="section-divider"></div>
-      <p class="section-label" data-i18n="sdg_service">Service</p>
-
-      <div class="field">
-        <label data-i18n="sdg_name">Service Name</label>
-        <input type="text" id="svc-name" value="myapp" spellcheck="false" placeholder="myapp" />
-        <span class="field-hint" data-i18n="sdg_name_hint">Becomes [name].service — lowercase, no spaces</span>
-      </div>
-
-      <div class="field">
-        <label data-i18n="sdg_desc">Description</label>
-        <input type="text" id="svc-desc" value="My application" spellcheck="false" />
-      </div>
-
-      <div class="field">
-        <label>ExecStart</label>
-        <input type="text" id="svc-exec" value="/usr/bin/node /var/www/myapp/server.js" spellcheck="false" />
-        <span class="field-hint" data-i18n="sdg_exec_hint">Absolute path to the binary + arguments</span>
-      </div>
-
-      <div class="field">
-        <label>WorkingDirectory</label>
-        <input type="text" id="svc-wd" value="/var/www/myapp" spellcheck="false" placeholder="(optional)"  data-i18n-placeholder="x_optional"/>
-      </div>
-
-      <div class="field-row">
-        <div class="field">
-          <label data-i18n="x_user">User</label>
-          <input type="text" id="svc-user" value="www-data" spellcheck="false" placeholder="(optional)"  data-i18n-placeholder="x_optional"/>
-        </div>
-        <div class="field">
-          <label data-i18n="x_group">Group</label>
-          <input type="text" id="svc-group" value="" spellcheck="false" placeholder="(optional)"  data-i18n-placeholder="x_optional"/>
-        </div>
-      </div>
-
-      <div class="field">
-        <label data-i18n="sdg_type">Service Type</label>
-        <select id="svc-type">
-          <option value="simple" selected data-i18n="x_simple_foreground_process">simple (foreground process)</option>
-          <option value="forking" data-i18n="x_forking_daemonizes_itself">forking (daemonizes itself)</option>
-          <option value="oneshot" data-i18n="x_oneshot_runs_once_and_exits">oneshot (runs once and exits)</option>
-          <option value="notify" data-i18n="x_notify_sd_notify_support">notify (sd_notify support)</option>
-        </select>
-      </div>
-
-      <div class="section-divider"></div>
-      <p class="section-label" data-i18n="sdg_restart_sec">Restart Policy</p>
-
-      <div class="field-row">
-        <div class="field">
-          <label data-i18n="x_restart">Restart</label>
-          <select id="svc-restart">
-            <option value="no">no</option>
-            <option value="on-failure">on-failure</option>
-            <option value="always" selected>always</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>RestartSec</label>
-          <input type="number" id="svc-restartsec" value="5" min="0" max="600" />
-        </div>
-      </div>
-
-      <div class="section-divider"></div>
-      <p class="section-label" data-i18n="sdg_env">Environment Variables</p>
-
-      <div class="env-list" id="env-list">
-        <div class="env-row">
-          <input type="text" class="env-key" value="NODE_ENV" placeholder="KEY" spellcheck="false" />
-          <input type="text" class="env-val" value="production" placeholder="value" data-i18n-placeholder="x_value" spellcheck="false" />
-          <button class="btn-env-del" onclick="removeEnv(this)" aria-label="Remove" data-i18n-aria="x_remove">×</button>
-        </div>
-      </div>
-      <button class="btn-env-add" onclick="addEnv()" data-i18n="sdg_env_add">+ Add variable</button>
-
-      <div class="field">
-        <label>EnvironmentFile</label>
-        <input type="text" id="svc-envfile" value="" spellcheck="false" placeholder="/etc/myapp/env (optional)" data-i18n-placeholder="x_ph_envfile" />
-        <span class="field-hint" data-i18n="sdg_envfile_hint">Optional — path to a KEY=value file</span>
-      </div>
-
-      <button class="btn btn-primary btn-generate" onclick="generate()" data-i18n="sdg_generate">Generate .service file</button>
-
+      <div class="filebox"><div class="hrow"><h2 id="fname"></h2><button type="button" class="btn btn-ghost" id="copyUnit" data-i18n="x_copy_file">Copy file</button></div><pre class="code" id="unit"></pre></div>
     </div>
 
-    <!-- Output panel -->
-    <div class="output-panel">
-
-      <div class="output-block">
-        <div class="output-header">
-          <span class="output-title" id="unit-filename">myapp.service</span>
-          <div class="output-actions">
-            <button class="btn-copy" id="copy-unit" onclick="copyText('unit-out', 'copy-unit')" data-i18n="copy_btn">Copy</button>
-            <button class="btn-copy" id="dl-unit" onclick="downloadUnit()" data-i18n="download_btn">Download</button>
-          </div>
-        </div>
-        <div id="unit-out" class="output-code">
-          <div class="placeholder-msg" data-i18n="sdg_placeholder">Fill the form (or pick a preset) and click "Generate .service file"</div>
+    <div class="card tool-section" id="form">
+      <h2 data-i18n="x_h_app">Your app</h2>
+      <div class="fields">
+        <div class="field"><label for="f-name" data-i18n="x_name">Service name</label><input type="text" id="f-name" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-name"><p class="error-text" id="e-name" role="alert"></p></div>
+        <div class="field"><label for="f-desc" data-i18n="x_desc">Description</label><input type="text" id="f-desc" autocomplete="off" aria-describedby="e-desc"><p class="error-text" id="e-desc" role="alert"></p></div>
+        <div class="field wide"><label for="f-exec" data-i18n="x_exec">Start command (ExecStart)</label><input type="text" id="f-exec" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-exec w-exec"><p class="error-text" id="e-exec" role="alert"></p><p class="warn" id="w-exec"></p></div>
+        <div class="field"><label for="f-wd" data-i18n="x_wd">App folder (WorkingDirectory)</label><input type="text" id="f-wd" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-wd"><p class="error-text" id="e-wd" role="alert"></p></div>
+        <div class="pair">
+          <div class="field"><label for="f-user" data-i18n="x_user">User</label><input type="text" id="f-user" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-user w-user"><p class="error-text" id="e-user" role="alert"></p><p class="warn" id="w-user"></p></div>
+          <div class="field"><label for="f-group" data-i18n="x_group">Group (optional)</label><input type="text" id="f-group" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-group"><p class="error-text" id="e-group" role="alert"></p></div>
         </div>
       </div>
-
-      <div class="output-block" id="cmd-block" style="display:none">
-        <div class="output-header">
-          <span class="output-title" data-i18n="sdg_cmd_title">Install &amp; manage commands</span>
-          <div class="output-actions">
-            <button class="btn-copy" id="copy-cmd" onclick="copyText('cmd-out', 'copy-cmd')" data-i18n="copy_btn">Copy</button>
-          </div>
-        </div>
-        <div id="cmd-out" class="output-code"></div>
+      <h2 data-i18n="x_h_run">Start and restart</h2>
+      <div class="fields">
+        <div class="field"><label for="f-type" data-i18n="x_type">Service type</label><select id="f-type"><option value="simple" data-i18n="x_t_simple">simple: stays running</option><option value="exec" data-i18n="x_t_exec">exec: also checks the program starts</option><option value="notify" data-i18n="x_t_notify">notify: app says when it is ready</option><option value="forking" data-i18n="x_t_forking">forking: goes to the background</option><option value="oneshot" data-i18n="x_t_oneshot">oneshot: runs once and ends</option></select><p class="nt" id="typeSay"></p></div>
+        <div class="field" id="pidBox"><label for="f-pid">PIDFile</label><input type="text" id="f-pid" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="/run/myapp.pid" aria-describedby="e-pid"><p class="error-text" id="e-pid" role="alert"></p></div>
+        <div class="field"><label for="f-restart" data-i18n="x_restart">Restart</label><select id="f-restart"><option value="always" data-i18n="x_r_always">always</option><option value="on-failure" data-i18n="x_r_failure">on-failure: only after a crash</option><option value="no" data-i18n="x_r_no">no</option></select><p class="error-text" id="e-restart" role="alert"></p></div>
+        <div class="field" id="secBox"><label for="f-sec" data-i18n="x_sec">Seconds before restart</label><input type="number" id="f-sec" inputmode="decimal" min="0" max="600" aria-describedby="e-sec"><p class="error-text" id="e-sec" role="alert"></p></div>
+        <div class="field" id="limBox"><label for="f-limit" data-i18n="x_limit">If it keeps crashing</label><select id="f-limit"><option value="0" data-i18n="x_l_never">Keep trying</option><option value="5" data-i18n="x_l_five">Stop after 5 starts</option></select></div>
+        <div class="field wide"><span class="lab" id="l-after" data-i18n="x_after">Start after</span><div class="toggles" id="after" role="group" aria-labelledby="l-after"><button type="button" data-v="net" data-i18n="x_a_net">Network</button><button type="button" data-v="postgresql.service">PostgreSQL</button><button type="button" data-v="mysql.service">MySQL</button><button type="button" data-v="redis-server.service">Redis</button><button type="button" data-v="docker.service">Docker</button></div></div>
       </div>
+      <h2 data-i18n="x_h_env">Environment variables</h2>
+      <div class="envs" id="envs"></div>
+      <p class="error-text" id="e-env" role="alert"></p><p class="warn" id="w-env"></p>
+      <button type="button" class="btn btn-ghost" id="addEnv" data-i18n="x_env_add">Add variable</button>
+      <div class="fields" style="margin-top:14px"><div class="field"><label for="f-envfile" data-i18n="x_envfile">Variables from a file (EnvironmentFile, optional)</label><input type="text" id="f-envfile" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="/etc/myapp/env" aria-describedby="e-envfile"><p class="error-text" id="e-envfile" role="alert"></p></div></div>
+      <h2 data-i18n="x_h_safe">Safety</h2>
+      <div class="fields">
+        <div class="field"><label for="f-hard" data-i18n="x_hard">How much to lock down</label><select id="f-hard"><option value="0" data-i18n="x_h0">Off</option><option value="1" data-i18n="x_h1">Basic: fits most apps</option><option value="2" data-i18n="x_h2">Strict: writes only to chosen folders</option></select>
+          <div class="meter" aria-hidden="true"><i id="meter"></i></div><p class="nt" id="hardSay"></p></div>
+        <div class="field" id="rwBox"><label for="f-rw" data-i18n="x_rw">Folders it may write to (comma between)</label><input type="text" id="f-rw" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="e-rw"><p class="error-text" id="e-rw" role="alert"></p></div>
+      </div>
+    </div>
 
+    <div class="card tool-section">
+      <div class="hrow cmdh"><h2 data-i18n="x_h_cmd">Commands</h2><div class="seg" id="tabs" role="group" data-i18n-aria="x_h_cmd" aria-label="Commands"><button type="button" data-v="install" data-i18n="x_c_install">Install</button><button type="button" data-v="look" data-i18n="x_c_look">Logs</button><button type="button" data-v="change" data-i18n="x_c_change">Change</button><button type="button" data-v="undo" data-i18n="x_c_undo">Remove</button></div></div>
+      <p class="nt" id="cmdSay"></p>
+      <pre class="code" id="cmd" tabindex="0"></pre>
+      <button type="button" class="btn btn-primary" id="copyCmd" data-i18n="x_copy_cmd">Copy commands</button>
+      <h3 data-i18n="x_h_fail">If the status shows a failure</h3>
+      <ul class="fails"><li><code>203/EXEC</code> <span data-i18n="x_f203">The program was not found or cannot be run. Check the path and chmod +x.</span></li><li><code>217/USER</code> <span data-i18n="x_f217">The user does not exist.</span></li><li><code>200/CHDIR</code> <span data-i18n="x_f200">The app folder does not exist, or the user cannot open it.</span></li><li><code>226/NAMESPACE</code> <span data-i18n="x_f226">A folder in ReadWritePaths does not exist.</span></li></ul>
     </div>
   </main>
 
@@ -273,23 +233,23 @@
 
   <section class="guide">
     <div class="lang-en">
-      <h2 class="guide-title">How to Use</h2>
+      <h2 class="guide-title">How to use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Pick a preset or fill the form</h3>
-          <p>Click a preset (Node.js, Python, Go, Java) to auto-fill sensible defaults, then adjust the service name, <code style="color:var(--accent-text)">ExecStart</code> path, and working directory to match your app.</p>
+          <h3>1. Pick an example</h3>
+          <p>Node.js, Python, Go, Java or a task that runs once. The whole file is ready at once.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Set the run policy</h3>
-          <p>Choose the service type (<code style="color:var(--accent-text)">simple</code> for almost every modern app), the restart policy, and the user your app should run as — never root for a web app.</p>
+          <h3>2. Change what is different</h3>
+          <p>Your start command, folder and user. A problem shows up right at its field.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Add environment variables</h3>
-          <p>Add KEY=value pairs like NODE_ENV=production or PORT=3000, or point EnvironmentFile at a secrets file kept outside the unit — handy for API keys.</p>
+          <h3>3. Copy the install command</h3>
+          <p>It checks your server first, saves the file, starts the app now and at every boot.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Install and enable</h3>
-          <p>Save the file to <code style="color:var(--accent-text)">/etc/systemd/system/</code>, then run the generated commands: daemon-reload, <code style="color:var(--accent-text)">enable --now</code>, and follow logs with journalctl.</p>
+          <h3>4. Watch it</h3>
+          <p>Open the Logs tab for status, live logs and restarts. Change and Remove are there too.</p>
         </div>
       </div>
     </div>
@@ -297,70 +257,116 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 프리셋 선택 또는 직접 입력</h3>
-          <p>프리셋(Node.js, Python, Go, Java)을 클릭하면 기본값이 자동 입력됩니다. 서비스 이름, <code style="color:var(--accent-text)">ExecStart</code> 경로, 작업 디렉터리를 앱에 맞게 수정하세요.</p>
+          <h3>1. 예시 고르기</h3>
+          <p>Node.js, Python, Go, Java, 한 번 실행이 있어요. 누르면 파일이 바로 완성돼요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 실행 정책 설정</h3>
-          <p>서비스 타입(요즘 앱은 대부분 <code style="color:var(--accent-text)">simple</code>), 재시작 정책, 실행 계정을 선택하세요 — 웹 앱은 절대 root로 실행하지 마세요.</p>
+          <h3>2. 다른 곳만 고치기</h3>
+          <p>시작 명령, 폴더, 사용자를 내 것으로 바꾸세요. 틀린 곳은 그 칸 아래에 알려 줘요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 환경변수 추가</h3>
-          <p>NODE_ENV=production, PORT=3000 같은 KEY=value 쌍을 추가하거나, EnvironmentFile로 유닛 밖의 시크릿 파일을 지정하세요 — API 키 관리에 유용합니다.</p>
+          <h3>3. 설치 명령 복사</h3>
+          <p>서버를 먼저 확인하고 파일을 저장한 다음, 지금과 부팅 때마다 앱을 시작해요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 설치 및 활성화</h3>
-          <p>파일을 <code style="color:var(--accent-text)">/etc/systemd/system/</code>에 저장하고 생성된 명령어를 실행하세요: daemon-reload, <code style="color:var(--accent-text)">enable --now</code>, journalctl로 로그 확인.</p>
+          <h3>4. 지켜보기</h3>
+          <p>로그 탭에 상태, 실시간 로그, 다시 시작한 횟수가 있어요. 바꾸기와 지우기도 있어요.</p>
         </div>
       </div>
     </div>
   </section>
 
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Where the rules come from</h2>
+      <ul>
+        <li><b>Start and restart:</b> <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html" target="_blank" rel="noopener nofollow">systemd.service</a> for Type, Restart, RestartSec and PIDFile, and <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html" target="_blank" rel="noopener nofollow">systemd.unit</a> for After, Wants and the start limit.</li>
+        <li><b>Safety and exit codes:</b> <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html" target="_blank" rel="noopener nofollow">systemd.exec</a>. It also says that values in Environment= are open to normal users.</li>
+        <li><b>Network:</b> <a href="https://systemd.io/NETWORK_ONLINE/" target="_blank" rel="noopener nofollow">systemd.io</a>. network-online.target waits for a connection. network.target does not.</li>
+        <li><b>Java:</b> SuccessExitStatus=143 is from the <a href="https://docs.spring.io/spring-boot/how-to/deployment/installing.html" target="_blank" rel="noopener nofollow">Spring Boot docs</a>.</li>
+        <li><b>Exposure 9.0, 8.4 and 3.1:</b> we measured these files with <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html" target="_blank" rel="noopener nofollow">systemd-analyze security</a> on systemd 259 (Ubuntu), with a normal user. Your version can give a slightly different number.</li>
+      </ul>
+      <h3>When this does not fit</h3>
+      <ul>
+        <li>PostgreSQL, MySQL and Redis use the service names of Ubuntu and Debian. Other systems can use other names, such as mysqld or redis.</li>
+        <li>"Start after" means the database has been started before your app. It can still need a moment, so let your app try again.</li>
+        <li>Containers without systemd, macOS and Alpine Linux cannot use this file.</li>
+        <li>Many apps with one file (templates such as app@1) and timers are not covered.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>기준과 출처</h2>
+      <ul>
+        <li><b>시작과 다시 시작:</b> Type, Restart, RestartSec, PIDFile은 <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html" target="_blank" rel="noopener nofollow">systemd.service</a>, After, Wants, 시작 횟수 제한은 <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html" target="_blank" rel="noopener nofollow">systemd.unit</a> 문서를 따라요.</li>
+        <li><b>안전과 종료 코드:</b> <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html" target="_blank" rel="noopener nofollow">systemd.exec</a>. Environment= 값을 보통 사용자도 볼 수 있다는 설명도 여기 있어요.</li>
+        <li><b>네트워크:</b> <a href="https://systemd.io/NETWORK_ONLINE/" target="_blank" rel="noopener nofollow">systemd.io</a>. network-online.target은 연결될 때까지 기다리고, network.target은 기다리지 않아요.</li>
+        <li><b>Java:</b> SuccessExitStatus=143은 <a href="https://docs.spring.io/spring-boot/how-to/deployment/installing.html" target="_blank" rel="noopener nofollow">Spring Boot 문서</a>에 나와요.</li>
+        <li><b>노출 점수 9.0, 8.4, 3.1:</b> 이 페이지의 파일을 systemd 259(Ubuntu)에서 보통 사용자로 두고 <a href="https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html" target="_blank" rel="noopener nofollow">systemd-analyze security</a>로 직접 쟀어요. 버전이 다르면 조금 다를 수 있어요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>PostgreSQL, MySQL, Redis는 Ubuntu와 Debian의 서비스 이름이에요. 다른 배포판은 mysqld, redis처럼 다를 수 있어요.</li>
+        <li>"이것 다음에 시작"은 데이터베이스를 먼저 시작한다는 뜻이에요. 준비에 시간이 더 걸릴 수 있으니 앱이 다시 연결하게 하세요.</li>
+        <li>systemd가 없는 컨테이너, macOS, Alpine Linux에서는 쓸 수 없어요.</li>
+        <li>파일 하나로 여러 앱을 띄우는 템플릿(app@1)과 타이머는 다루지 않아요.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- FAQ -->
   <section class="faq">
     <div class="lang-en">
       <h2 class="faq-title">Frequently Asked Questions</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is the difference between Type=simple and Type=forking?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a"><code style="color:var(--accent-text)">Type=simple</code> (the default) assumes the process in ExecStart stays in the foreground — systemd considers the service started as soon as the process is spawned. <code style="color:var(--accent-text)">Type=forking</code> is for classic daemons that fork into the background and exit the parent process; systemd waits for the fork and usually needs a <code style="color:var(--accent-text)">PIDFile=</code> to track the child. Modern apps (Node.js, Python, Go, Java) almost always run in the foreground, so use simple. Only use forking for legacy daemons like some builds of nginx or older init-style scripts.</div>
+        <div class="faq-a">With <code>Type=simple</code> the program in ExecStart keeps running, and that program is the service. Node.js, Python, Go and Java apps work this way. <code>Type=forking</code> is for old daemons that start a copy in the background and then exit. For those, add <code>PIDFile=</code> so systemd can find the copy.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Should I use Restart=always or Restart=on-failure?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a"><code style="color:var(--accent-text)">Restart=on-failure</code> restarts the service only when it exits with a non-zero code, is killed by a signal, or times out — a clean exit (code 0) stays stopped. <code style="color:var(--accent-text)">Restart=always</code> restarts it no matter how it exited, including clean exits and manual kills of the process. For web apps and APIs that should never be down, always is the safer choice; for batch-style or one-shot workloads, on-failure avoids restart loops after intentional exits. Pair either with <code style="color:var(--accent-text)">RestartSec=5</code> so crash loops do not hammer the CPU.</div>
+        <div class="faq-a">Use <code>always</code> for a web app or API that should never be off: it comes back even after a normal exit. <code>on-failure</code> comes back only after an error code, a crash signal or a timeout. A <code>systemctl stop</code> keeps the app off with both. Type=oneshot does not allow <code>always</code>, so this page asks you to choose another one.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I view logs for my systemd service?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Use journalctl. To follow logs live: <code style="color:var(--accent-text)">sudo journalctl -u myapp -f</code>. To see the last 100 lines: <code style="color:var(--accent-text)">sudo journalctl -u myapp -n 100</code>. To filter by time: <code style="color:var(--accent-text)">sudo journalctl -u myapp --since "1 hour ago"</code>. Anything your app writes to stdout/stderr is captured automatically by the journal — no log file configuration needed, which is one big reason to run apps in the foreground under Type=simple.</div>
+        <div class="faq-a">Everything your app prints goes to the system journal. Follow it live with <code>sudo journalctl -u myapp -f</code>, or see the last 100 lines with <code>sudo journalctl -u myapp -n 100</code>. Add <code>--since &quot;1 hour ago&quot;</code> for a time range. The Logs tab has these lines with your own name.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is the difference between a system service and a user service?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">A system service lives in <code style="color:var(--accent-text)">/etc/systemd/system/</code>, is managed with sudo systemctl, starts at boot, and can run as any user via the <code style="color:var(--accent-text)">User=</code> directive. A user service lives in <code style="color:var(--accent-text)">~/.config/systemd/user/</code>, is managed with <code style="color:var(--accent-text)">systemctl --user</code> (no sudo), and by default only runs while that user is logged in — unless you enable lingering with <code style="color:var(--accent-text)">loginctl enable-linger username</code>. For production apps on a VPS, use a system service with User= set to an unprivileged account; user services suit per-user tools on desktops or shared hosts.</div>
+        <div class="faq-a">A system service is in <code>/etc/systemd/system/</code>, starts at boot and can run as any user with <code>User=</code>. This page makes that kind. A user service is in <code>~/.config/systemd/user/</code>, needs no sudo and normally runs only while that user is logged in. <code>loginctl enable-linger</code> changes that.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I make my systemd service start automatically at boot?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Make sure the unit file has an [Install] section with <code style="color:var(--accent-text)">WantedBy=multi-user.target</code>, then run: <code style="color:var(--accent-text)">sudo systemctl daemon-reload</code> followed by <code style="color:var(--accent-text)">sudo systemctl enable --now myapp</code>. The enable command creates a symlink in multi-user.target.wants so the service starts at every boot, and --now also starts it immediately. Verify with <code style="color:var(--accent-text)">systemctl is-enabled myapp</code> — it should print enabled.</div>
+        <div class="faq-a">The file needs an [Install] section with <code>WantedBy=multi-user.target</code>, and you run <code>sudo systemctl enable --now myapp</code> once. The install command on this page does both. Check with <code>systemctl is-enabled myapp</code>: it should print enabled.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Can the install command break a service I already have?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">It looks first. If a unit with that name exists, from you or from a package, it prints STOP and changes nothing. This matters because a file in <code>/etc/systemd/system/</code> hides a package file with the same name. Change and Remove only touch files that carry the mark of this page.</div>
       </div>
     </div>
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Type=simple과 Type=forking의 차이는 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a"><code style="color:var(--accent-text)">Type=simple</code>(기본값)은 ExecStart의 프로세스가 포그라운드에 머문다고 가정합니다 — 프로세스가 실행되는 순간 서비스가 시작된 것으로 간주합니다. <code style="color:var(--accent-text)">Type=forking</code>은 백그라운드로 fork한 뒤 부모 프로세스가 종료되는 전통적인 데몬용이며, 보통 <code style="color:var(--accent-text)">PIDFile=</code>이 필요합니다. Node.js, Python, Go, Java 같은 현대 앱은 거의 모두 포그라운드로 실행되므로 simple을 사용하세요.</div>
+        <div class="faq-a"><code>Type=simple</code>은 ExecStart의 프로그램이 계속 실행되고, 그 프로그램이 곧 서비스예요. Node.js, Python, Go, Java 앱이 그래요. <code>Type=forking</code>은 뒤에서 도는 복사본을 만들고 자기는 끝나는 옛 데몬용이에요. 이때는 systemd가 복사본을 찾도록 <code>PIDFile=</code>을 적으세요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Restart=always와 Restart=on-failure 중 뭘 써야 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a"><code style="color:var(--accent-text)">Restart=on-failure</code>는 비정상 종료(0이 아닌 종료 코드, 시그널 종료, 타임아웃)일 때만 재시작하고, 정상 종료(코드 0)는 그대로 둡니다. <code style="color:var(--accent-text)">Restart=always</code>는 종료 방식과 무관하게 항상 재시작합니다. 절대 죽으면 안 되는 웹 앱·API에는 always가 안전하고, 배치성 작업에는 on-failure가 재시작 루프를 방지합니다. 어느 쪽이든 <code style="color:var(--accent-text)">RestartSec=5</code>와 함께 사용해 크래시 루프가 CPU를 점유하지 않게 하세요.</div>
+        <div class="faq-a">꺼지면 안 되는 웹 앱과 API에는 <code>always</code>를 쓰세요. 정상 종료해도 다시 켜요. <code>on-failure</code>는 오류 코드, 비정상 신호, 시간 초과일 때만 다시 켜요. 둘 다 <code>systemctl stop</code>으로 멈추면 꺼져 있어요. Type=oneshot에는 <code>always</code>를 쓸 수 없어서 다른 값을 고르라고 알려 줘요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>서비스 로그는 어떻게 보나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">journalctl을 사용하세요. 실시간 로그: <code style="color:var(--accent-text)">sudo journalctl -u myapp -f</code>. 마지막 100줄: <code style="color:var(--accent-text)">sudo journalctl -u myapp -n 100</code>. 시간 필터: <code style="color:var(--accent-text)">sudo journalctl -u myapp --since "1 hour ago"</code>. 앱이 stdout/stderr로 출력하는 내용은 저널이 자동으로 수집하므로 로그 파일 설정이 필요 없습니다 — 앱을 포그라운드(Type=simple)로 실행하는 큰 이유 중 하나입니다.</div>
+        <div class="faq-a">앱이 출력한 글은 모두 시스템 저널에 남아요. 실시간은 <code>sudo journalctl -u myapp -f</code>, 마지막 100줄은 <code>sudo journalctl -u myapp -n 100</code>이에요. 시간으로 거르려면 <code>--since &quot;1 hour ago&quot;</code>를 붙이세요. 로그 탭에 내 이름을 넣은 명령이 있어요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>시스템 서비스와 유저 서비스의 차이는 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">시스템 서비스는 <code style="color:var(--accent-text)">/etc/systemd/system/</code>에 위치하고 sudo systemctl로 관리하며 부팅 시 시작되고, <code style="color:var(--accent-text)">User=</code> 지시자로 임의 계정으로 실행할 수 있습니다. 유저 서비스는 <code style="color:var(--accent-text)">~/.config/systemd/user/</code>에 위치하고 <code style="color:var(--accent-text)">systemctl --user</code>(sudo 불필요)로 관리하며, 기본적으로 로그인 중에만 실행됩니다 — <code style="color:var(--accent-text)">loginctl enable-linger</code>로 상시 실행 가능. VPS 프로덕션 앱은 비특권 계정을 User=로 지정한 시스템 서비스를 사용하세요.</div>
+        <div class="faq-a">시스템 서비스는 <code>/etc/systemd/system/</code>에 있고 부팅 때 시작하며 <code>User=</code>로 정한 사용자로 실행돼요. 이 페이지가 만드는 것이 이쪽이에요. 유저 서비스는 <code>~/.config/systemd/user/</code>에 있고 sudo가 필요 없지만, 보통 그 사용자가 로그인한 동안만 돌아요. <code>loginctl enable-linger</code>로 바꿀 수 있어요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>부팅 시 서비스를 자동 시작하려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">유닛 파일에 <code style="color:var(--accent-text)">WantedBy=multi-user.target</code>이 포함된 [Install] 섹션이 있는지 확인한 뒤, <code style="color:var(--accent-text)">sudo systemctl daemon-reload</code> 후 <code style="color:var(--accent-text)">sudo systemctl enable --now myapp</code>을 실행하세요. enable은 multi-user.target.wants에 심볼릭 링크를 만들어 매 부팅마다 시작되게 하고, --now는 즉시 시작합니다. <code style="color:var(--accent-text)">systemctl is-enabled myapp</code>으로 확인하세요.</div>
+        <div class="faq-a">파일에 [Install] 섹션의 <code>WantedBy=multi-user.target</code>이 있어야 하고, <code>sudo systemctl enable --now myapp</code>을 한 번 실행해야 해요. 이 페이지의 설치 명령이 둘 다 해요. <code>systemctl is-enabled myapp</code>을 실행해 enabled가 나오면 된 거예요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>설치 명령이 이미 있는 서비스를 망가뜨릴 수 있나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">먼저 확인해요. 내가 만들었든 패키지가 넣었든 같은 이름이 있으면 STOP을 찍고 아무것도 바꾸지 않아요. <code>/etc/systemd/system/</code>의 파일은 이름이 같은 패키지 파일을 가리기 때문이에요. 바꾸기와 지우기는 이 페이지의 표시가 있는 파일만 건드려요.</div>
       </div>
     </div>
   </section>
@@ -412,8 +418,199 @@
     </div>
   </footer>
 
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
-    // i18n page-specific keys (must be before i18n.js)
+    const $ = id => document.getElementById(id);
+    const T = (k, v) => sfT(k).replace(/\{(\w+)\}/g, (m, n) => v && n in v ? v[n] : m);
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const sh = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+    const MARK = 'Made with tools.stackfreeks.com';
+    const FIELDS = ['name', 'desc', 'exec', 'wd', 'user', 'group', 'type', 'pid', 'restart', 'sec', 'limit', 'envfile', 'hard', 'rw'];
+    const APP = { desc: '', group: '', type: 'simple', pid: '', restart: 'always', sec: 5, limit: '0', envfile: '', hard: '1', env: [], after: ['net'] };
+    const EXAMPLES = {
+      node: { ...APP, name: 'node-app', desc: 'Node.js application', exec: '/usr/bin/node /var/www/myapp/server.js', wd: '/var/www/myapp', user: 'www-data', env: [['NODE_ENV', 'production'], ['PORT', '3000']] },
+      python: { ...APP, name: 'python-app', desc: 'Python application', exec: '/opt/myapp/venv/bin/python /opt/myapp/app.py', wd: '/opt/myapp', user: 'appuser', env: [['PYTHONUNBUFFERED', '1']], after: ['net', 'postgresql.service'] },
+      go: { ...APP, name: 'go-app', desc: 'Go application', exec: '/opt/myapp/myapp', wd: '/opt/myapp', user: 'appuser', hard: '2' },
+      java: { ...APP, name: 'java-app', desc: 'Java application', exec: '/usr/bin/java -Xmx512m -jar /opt/myapp/app.jar', wd: '/opt/myapp', user: 'appuser', restart: 'on-failure', sec: 10 },
+      once: { ...APP, name: 'boot-task', desc: 'Task that runs once at boot', exec: '/opt/myapp/warm-cache.sh', wd: '/opt/myapp', user: 'appuser', type: 'oneshot', restart: 'no' }
+    };
+    // A file in /etc/systemd/system hides the package's own file of the same name
+    const TAKEN = /^(docker|containerd|podman|nginx|apache2|httpd|caddy|haproxy|sshd?|postgresql|mysqld?|mariadb|redis(-server)?|mongod|memcached|rabbitmq-server|crond?|ufw|firewalld|fail2ban|r?syslog|dbus|NetworkManager|chronyd?|snapd|supervisord?|jenkins|grafana-server|prometheus|cloudflared|tailscaled|rc-local|getty|php[\d.]*-fpm|tomcat\d*|systemd-.+)$/;
+    // Measured with systemd-analyze security --offline=true (systemd 259)
+    const SCORE = [9.0, 8.4, 3.1], ROOT = [9.4, 8.7, 5.2];   // normal user, root
+    const st = { eg: 'node', after: ['net'], tab: 'install' };
+    let out = null;
+
+    const read = () => ({ ...Object.fromEntries(FIELDS.map(f => [f, $('f-' + f).value.trim()])), after: st.after, env: [...$('envs').children].map(r => [r.children[0].value.trim(), r.children[1].value]) });
+
+    // ── Checks: every problem is shown at its own field ──────────────────
+    function check(v) {
+      const e = {}, w = {}, spec = s => /%/.test(s.replace(/%%/g, '')), path = p => /^-?[/%]/.test(p), user = /^([a-z_][a-z0-9_-]{0,31}|\d{1,10})$/i;
+      const name = v.name.replace(/\.service$/, '');
+      if (!name) e.name = T('x_e_name0');
+      else if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,199}$/.test(name)) e.name = T('x_e_name');
+      else if (TAKEN.test(name)) e.name = T('x_e_taken', { n: name });
+      FIELDS.forEach(f => { if (/\\$/.test(v[f])) e[f] = T('x_e_slash'); });
+      ['exec', 'wd', 'envfile', 'pid', 'rw'].forEach(f => { const x = v[f].match(/%%|%([^aAbBCdDEfgGhHiIjJlLmMnNopPqsStTuUvVwWyY%]|$)/g); if (x && x.some(y => y !== '%%')) e[f] = T('x_e_percent'); });
+      const m = v.exec.match(/^([@:+!|-]*)(?:"([^"]+)"|'([^']+)'|([^\s"']+))(?=\s|$)/), bin = m && (m[2] || m[3] || m[4]);
+      const words = v.exec.replace(/"(\\.|[^"\\])*"|'(\\.|[^'\\])*'/g, 'q');
+      if (!v.exec) e.exec = T('x_e_exec0');
+      else if (((v.exec.match(/(^|[^\\])"/g) || []).length % 2)) e.exec = e.exec || T('x_e_quote');
+      else if (!bin) e.exec = T('x_e_quote');
+      else if (/^(cd|sudo)$/.test(bin)) e.exec = T(bin === 'cd' ? 'x_e_cd' : 'x_e_sudo');
+      else if (/(^|\s)(&&?|\|\|?|;|[012&]?>>?\S*|<)(\s|$)|\s[012]?>&?\S/.test(words) || /;(\s|$)/.test(words)) e.exec = T('x_e_shell');
+      else if (/^[~$.]/.test(bin) || (bin.includes('/') && !/^[/%]/.test(bin))) e.exec = T('x_e_abs', { p: bin });
+      else if (!bin.includes('/')) w.exec = T('x_w_bare', { p: bin });
+      else if (spec(v.exec)) w.exec = T('x_w_percent');
+      if (v.wd && !/^-?~$/.test(v.wd) && !path(v.wd)) e.wd = T('x_e_path');
+      if (v.envfile && !path(v.envfile)) e.envfile = T('x_e_path');
+      if (v.type === 'forking' && v.pid && !/^[/%]/.test(v.pid)) e.pid = T('x_e_path');
+      if (v.user && !user.test(v.user)) e.user = T('x_e_user');
+      else if (!v.user || v.user === 'root' || v.user === '0') w.user = T('x_w_root');
+      if (v.group && !user.test(v.group)) e.group = T('x_e_user');
+      if (v.type === 'oneshot' && v.restart === 'always') e.restart = T('x_e_oneshot');
+      if (v.restart !== 'no' && !(v.sec !== '' && +v.sec >= 0 && +v.sec <= 600)) e.sec = T('x_e_sec');
+      const rw = v.rw.split(',').map(s => s.trim()).filter(Boolean);
+      if (v.hard === '2' && rw.some(p => !path(p))) e.rw = T('x_e_path');
+      v.env.forEach(([k, x], i) => { if (!e.env && (k || x) && !/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)) { e.env = k ? T('x_e_env', { k }) : T('x_e_env0', { v: x }); e.envRow = i; } });
+      const hot = v.env.filter(([k, x]) => x && /PASS|SECRET|TOKEN|API_?KEY|PRIVATE|CREDENTIAL|DATABASE_URL/i.test(k)).map(x => x[0]);
+      if (hot.length) w.env = T('x_w_secret', { k: hot.join(', ') });
+      return { e, w, name, bin, rw };
+    }
+
+    // ── The unit file ────────────────────────────────────────────────────
+    function unit(v, c) {
+      const L = [], one = v.type === 'oneshot', user = v.user && v.user !== 'root' && v.user !== '0', q = p => /\s/.test(p) ? JSON.stringify(p) : p;
+      const after = v.after.includes('net') ? ['network-online.target'] : ['network.target'], db = v.after.filter(a => a !== 'net');
+      L.push('# ' + MARK + '/tools/systemd-service-generator/', '[Unit]', 'Description=' + (v.desc || c.name).replace(/%/g, '%%'), 'After=' + after.concat(db).join(' '));
+      const wants = after.filter(a => a !== 'network.target').concat(db);
+      if (wants.length) L.push('Wants=' + wants.join(' '));
+      if (v.restart !== 'no') {
+        if (v.limit === '0') L.push('# Never give up restarting', 'StartLimitIntervalSec=0');
+        else L.push('# Give up after 5 starts in this many seconds', 'StartLimitIntervalSec=' + window5(v), 'StartLimitBurst=5');
+      }
+      L.push('', '[Service]', 'Type=' + v.type);
+      if (v.type === 'forking' && v.pid) L.push('PIDFile=' + v.pid);
+      if (v.user) L.push('User=' + v.user);
+      if (v.group) L.push('Group=' + v.group);
+      if (v.wd) L.push('WorkingDirectory=' + v.wd);
+      if (v.envfile) L.push('EnvironmentFile=' + v.envfile);
+      v.env.forEach(([k, x]) => { if (k) L.push('Environment=' + JSON.stringify(k + '=' + x).replace(/%/g, '%%')); });
+      L.push('ExecStart=' + v.exec);
+      if (/(^|\/)java$/.test(c.bin)) L.push('# Java ends with 143 on a normal stop', 'SuccessExitStatus=143');
+      if (v.restart !== 'no') L.push('Restart=' + v.restart, 'RestartSec=' + +v.sec);
+      const port = +(v.env.find(x => x[0] === 'PORT') || [])[1], low = user && port > 0 && port < 1024;
+      if (low) L.push('# Lets a normal user open port ' + port, 'AmbientCapabilities=CAP_NET_BIND_SERVICE');
+      if (v.hard !== '0') {
+        const strict = v.hard === '2', used = [c.bin, v.wd.replace(/^-/, ''), v.envfile.replace(/^-/, ''), ...v.exec.split(/\s+/), ...(strict ? c.rw : [])];
+        const home = used.some(p => /^"?\/(home|root|run\/user)(\/|"?$)/.test(p)), unknown = /^-?(~|%)/.test(v.wd) || used.some(p => /^%h/.test(p)), tmp = used.some(p => /^\/(var\/)?tmp(\/|$)/.test(p));
+        L.push('', '# Safety', 'NoNewPrivileges=yes');
+        if (!tmp) L.push('PrivateTmp=yes');
+        L.push('ProtectSystem=' + (strict ? 'strict' : 'full'));
+        if (!unknown) L.push('ProtectHome=' + (home ? 'read-only' : 'yes'));
+        const rw = strict ? c.rw : home && !unknown && /^\/(home|root)\//.test(v.wd) ? [v.wd] : [];
+        if (rw.length) L.push('ReadWritePaths=' + rw.map(q).join(' '));
+        if (strict) {
+          L.push('PrivateDevices=yes', 'ProtectKernelTunables=yes', 'ProtectKernelModules=yes', 'ProtectKernelLogs=yes', 'ProtectControlGroups=yes', 'ProtectClock=yes', 'ProtectHostname=yes',
+            'RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK', 'RestrictNamespaces=yes', 'RestrictRealtime=yes', 'RestrictSUIDSGID=yes', 'LockPersonality=yes', 'SystemCallArchitectures=native');
+          if (user) L.push('CapabilityBoundingSet=' + (low ? 'CAP_NET_BIND_SERVICE' : ''));
+        }
+      }
+      L.push('', '[Install]', 'WantedBy=multi-user.target');
+      return L.join('\n');
+    }
+    const window5 = v => Math.max(60, Math.ceil(+v.sec * 10));
+
+    // ── Commands: they look first, and never write over someone else's unit ──
+    function commands(v, c, text) {
+      const u = c.name + '.service', f = '/etc/systemd/system/' + u, plain = p => p && !/%/.test(p);
+      const head = ['(', `u=${u}`, `f=${f}`, 'stop() { echo "STOP: $*"; echo "Nothing was changed."; exit 1; }'];
+      const pre = [], dir = p => pre.push(`sudo test -d ${sh(p)} || stop ${sh('the folder ' + p + ' does not exist')}`);
+      if (v.user) pre.push(`id -u ${sh(v.user)} >/dev/null 2>&1 || stop ${sh('no user ' + v.user + '. Make one: sudo useradd --system --shell /usr/sbin/nologin ' + v.user)}`);
+      if (v.group) pre.push(`getent group ${sh(v.group)} >/dev/null || stop ${sh('no group ' + v.group + '. Make one: sudo groupadd --system ' + v.group)}`);
+      if (/^\//.test(v.wd) && plain(v.wd)) dir(v.wd);
+      if (/^\//.test(c.bin) && plain(c.bin)) pre.push(`sudo test -x ${sh(c.bin)} || stop ${sh('cannot run ' + c.bin + '. Check the path, and that the file is executable')}`);
+      if (/^\//.test(v.envfile) && plain(v.envfile)) pre.push(`sudo test -f ${sh(v.envfile)} || stop ${sh('the file ' + v.envfile + ' does not exist')}`);
+      if (v.hard === '2') c.rw.filter(p => /^\//.test(p) && plain(p) && p !== v.wd).forEach(dir);
+      const write = ['t=$(mktemp -d) || exit 1', `cat > "$t/$u" <<'UNIT'`, text, 'UNIT', 'systemd-analyze verify "$t/$u" || { rm -r "$t"; stop "systemd found the problem above"; }'];
+      const put = 'sudo install -m 644 "$t/$u" "$f" || { rm -r "$t"; stop "could not write $f"; }';
+      const mine = `sudo grep -qs '${MARK}' "$f" || stop "$f is not a file made with this page"`;
+      return {
+        install: [...head, '# 1. Look first: a unit with this name must not exist yet', 's=$(systemctl show -p LoadState --value "$u" 2>/dev/null)', '[ -n "$s" ] || stop "systemd is not running here"',
+          'if [ "$s" != not-found ] || [ -e "$f" ] || [ -L "$f" ]; then stop "$u already exists. Pick another name"; fi', ...pre,
+          '# 2. Check the file before it goes in', ...write, '# 3. Save it, start it now and at every boot', put, 'rm -r "$t"', 'sudo systemctl daemon-reload', 'sudo systemctl enable --now "$u"', 'systemctl status "$u" --no-pager', ')'].join('\n'),
+        look: ['# Is it running?', 'systemctl status ' + u + ' --no-pager', '', '# Last 100 log lines, then live. Stop with Ctrl+C', `sudo journalctl -u ${u} -n 100 -f`, '', '# Times systemd has restarted it', 'systemctl show -p NRestarts ' + u, '', '# Will it start at boot?', 'systemctl is-enabled ' + u, '', '# Safety score, 0 is safest and 10 is open', 'systemd-analyze security ' + u].join('\n'),
+        change: [...head, '# 1. Only change a file that came from this page', mine, ...pre, '# 2. Check the new file', ...write, '# 3. Keep the old file, then switch', 'b="$f.bak-$(date +%Y%m%d-%H%M%S)"', 'sudo cp -a "$f" "$b" || { rm -r "$t"; stop "could not keep a copy"; }', put, 'rm -r "$t"', 'sudo systemctl daemon-reload', 'sudo systemctl restart "$u"', 'systemctl status "$u" --no-pager',
+          'echo "To go back: sudo cp $b $f && sudo systemctl daemon-reload && sudo systemctl restart $u"', ')'].join('\n'),
+        undo: [...head, '# Only remove a file that came from this page', mine, 'sudo systemctl disable --now "$u"', 'sudo rm "$f"', 'sudo systemctl daemon-reload', 'sudo systemctl reset-failed "$u" 2>/dev/null', 'echo "Removed $u. Your app folder, the user and old .bak files are still there."', ')'].join('\n')
+      };
+    }
+
+    // ── Drawing ──────────────────────────────────────────────────────────
+    const paint = s => esc(s).replace(/^(#.*)$/gm, '<i>$1</i>').replace(/^(\[\w+\])$/gm, '<b>$1</b>');
+    const NODE = { net: 'x_n_net', 'postgresql.service': 'PostgreSQL', 'mysql.service': 'MySQL', 'redis-server.service': 'Redis', 'docker.service': 'Docker' };
+    function draw() {
+      const v = read(), c = check(v), one = v.type === 'oneshot', back = v.restart !== 'no', bad = Object.keys(c.e).filter(k => k !== 'envRow'), s = { s: +v.sec };
+      [...FIELDS, 'env'].forEach(f => { if ($('e-' + f)) $('e-' + f).textContent = c.e[f] || ''; if ($('w-' + f)) $('w-' + f).textContent = c.w[f] || ''; if ($('f-' + f)) $('f-' + f).classList.toggle('bad', !!c.e[f]); });
+      [...$('envs').children].forEach((r, i) => r.children[0].classList.toggle('bad', c.e.envRow === i));
+      const press = (box, on) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', on(b.dataset.v || b.dataset.eg)));
+      press($('egs'), x => x === st.eg); press($('after'), x => st.after.includes(x)); press($('tabs'), x => x === st.tab);
+      $('pidBox').hidden = v.type !== 'forking'; $('secBox').hidden = $('limBox').hidden = !back; $('rwBox').hidden = v.hard !== '2';
+      $('typeSay').textContent = T('x_ts_' + v.type); $('cmdSay').textContent = T('x_cs_' + st.tab);
+      const score = (/^(root|0)?$/.test(v.user) ? ROOT : SCORE)[v.hard];
+      $('hardSay').textContent = T('x_hs_' + v.hard, { n: score.toFixed(1) }); $('meter').style.width = score * 10 + '%'; $('meter').className = v.hard === '2' ? 'good' : '';
+      // what happens
+      const big = bad.length ? T('x_fix', { n: bad.length }) : one ? T(back ? 'x_big_once_retry' : 'x_big_once', s) : T(back ? 'x_big_back' : 'x_big_off', s);
+      $('big').textContent = big; $('big').classList.toggle('off', !!bad.length);
+      $('flow').innerHTML = [T('x_n_boot'), ...['net', ...Object.keys(NODE).slice(1)].filter(a => st.after.includes(a)).map(a => NODE[a].startsWith('x_') ? T(NODE[a]) : NODE[a]), c.name || '?'].map(x => `<li>${esc(x)}</li>`).join('');
+      const X = '<span class="x"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg></span>', b = (k, t) => `<span class="${k}">${t ? esc(t) : ''}</span>`, wait = b('wait', T('x_s', s));
+      $('life').innerHTML = bad.length ? b('off', '—') : one && !back ? b('run', T('x_li_task')) + b('off', T('x_li_done')) 
+        : back && v.limit !== '0' ? (b('try') + X + b('wait')).repeat(5) + b('end', T('x_li_off'))
+        : b('run', T(one ? 'x_li_task' : 'x_li_run')) + X + (back ? wait + b('run', T(one ? 'x_li_task' : 'x_li_run')) : b('off', T('x_li_off')));
+      $('lifeSay').textContent = bad.length ? '' : (!back ? '' : v.limit === '0' ? '' : T('x_say_limit', { n: window5(v), s: +v.sec }) + ' ') + T(one ? 'x_say_once' : !back ? 'x_say_no' : v.restart === 'always' ? 'x_say_always' : 'x_say_failure');
+      // file and commands
+      out = null;
+      if (!bad.length) { const text = unit(v, c); out = { text, name: c.name, cmd: commands(v, c, text) }; }
+      $('fname').textContent = (c.e.name ? '?' : c.name) + '.service';
+      $('unit').innerHTML = out ? paint(out.text) : '—'; $('cmd').innerHTML = out ? paint(out.cmd[st.tab]) : '—';
+      ['copyTop', 'dl', 'copyUnit', 'copyCmd'].forEach(id => { $(id).disabled = !out; });
+      SFTool.set($('fname').textContent, big, !!out);
+    }
+
+    function addEnv(k, x) {
+      const r = document.createElement('div');
+      r.innerHTML = `<input type="text" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="KEY" aria-label="${esc(T('x_env_k'))}"><input type="text" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="value" aria-label="${esc(T('x_env_v'))}"><button type="button" aria-label="${esc(T('x_env_del'))}"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg></button>`;
+      r.children[0].value = k || ''; r.children[1].value = x || '';
+      $('envs').append(r); return r;
+    }
+    function load(id) {
+      const p = EXAMPLES[id]; st.eg = id; st.after = [...p.after];
+      FIELDS.forEach(f => { $('f-' + f).value = p[f] ?? ''; });
+      $('f-rw').value = p.rw ?? p.wd; $('envs').textContent = ''; p.env.forEach(x => addEnv(...x)); draw();
+    }
+
+    function start() {
+      const edit = () => { st.eg = ''; draw(); }, hit = (box, fn) => $(box).addEventListener('click', e => { const b = e.target.closest('button'); if (b) fn(b); });
+      SFTool.bar({ watch: '#big', text: sfT('x_copy_install'), copy: () => out && out.cmd.install });
+      $('form').addEventListener('input', edit);
+      hit('egs', b => load(b.dataset.eg)); hit('tabs', b => { st.tab = b.dataset.v; draw(); });
+      hit('after', b => { const a = b.dataset.v; st.after = st.after.includes(a) ? st.after.filter(x => x !== a) : [...st.after, a]; edit(); });
+      hit('envs', b => { b.closest('#envs > div').remove(); edit(); });
+      $('addEnv').addEventListener('click', () => { addEnv().children[0].focus(); });
+      $('copyTop').addEventListener('click', () => SFTool.copy($('copyTop'), out.cmd.install));
+      $('copyUnit').addEventListener('click', () => SFTool.copy($('copyUnit'), out.text + '\n'));
+      $('copyCmd').addEventListener('click', () => SFTool.copy($('copyCmd'), out.cmd[st.tab]));
+      $('dl').addEventListener('click', () => {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out.text + '\n'], { type: 'text/plain' })); a.download = out.name + '.service'; a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+      document.addEventListener('sfLangChanged', draw);
+      load('node');
+    }
+    document.addEventListener('DOMContentLoaded', start);
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
+  </script>
+  <script>
     window.SF_PAGE_I18N = {
       en: {
         cat_devops: "DevOps & Config Generators",
@@ -424,36 +621,108 @@
         badge_free: "Free",
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
-        sdg_presets: 'Presets',
-        sdg_service: 'Service',
-        sdg_name: 'Service Name',
-        sdg_name_hint: 'Becomes [name].service — lowercase, no spaces',
-        sdg_desc: 'Description',
-        sdg_exec_hint: 'Absolute path to the binary + arguments',
-        sdg_type: 'Service Type',
-        sdg_restart_sec: 'Restart Policy',
-        sdg_env: 'Environment Variables',
-        sdg_env_add: '+ Add variable',
-        sdg_envfile_hint: 'Optional — path to a KEY=value file',
-        sdg_generate: 'Generate .service file',
-        sdg_placeholder: 'Fill the form (or pick a preset) and click "Generate .service file"',
-        sdg_cmd_title: 'Install & manage commands',
-        copy_btn: 'Copy',
-        download_btn: 'Download',
-        x_forking_daemonizes_itself: "forking (daemonizes itself)",
-        x_go_binary: "Go binary",
-        x_node_js_app: "Node.js app",
-        x_notify_sd_notify_support: "notify (sd_notify support)",
-        x_oneshot_runs_once_and_exits: "oneshot (runs once and exits)",
-        x_optional: "(optional)",
-        x_value: "value",
-        x_ph_envfile: "/etc/myapp/env (optional)",
-        x_python_app: "Python app",
-        x_restart: "Restart",
-        x_simple_foreground_process: "simple (foreground process)",
+        x_eg_once: "Once",
+        x_copy_install: "Copy install command",
+        x_copy_file: "Copy file",
+        x_download: "Download",
+        x_where: "Paste it into the terminal of your server. It checks first, and stops if the name is taken or something is missing.",
+        x_big_back: "Starts at boot. Back {s} s after a crash.",
+        x_big_off: "Starts at boot. Stays off after a crash.",
+        x_big_once: "Runs once at every boot.",
+        x_big_once_retry: "Runs once at every boot. Tries again {s} s after a failure.",
+        x_fix: "Red fields below to fix: {n}",
+        x_n_boot: "Boot",
+        x_n_net: "Network",
+        x_s: "{s} s",
+        x_li_run: "running",
+        x_li_task: "working",
+        x_li_done: "done",
+        x_li_off: "off",
+        x_say_always: "A normal exit also brings it back. Only systemctl stop keeps it off.",
+        x_say_failure: "A normal exit (code 0) keeps it off. So does systemctl stop.",
+        x_say_no: "It stays off until you start it or the server reboots.",
+        x_say_once: "After it is done, the status shows \"inactive (dead)\". That is normal.",
+        x_say_limit: "After 5 starts within {n} s it stops trying.",
+        x_h_app: "Your app",
+        x_name: "Service name",
+        x_desc: "Description",
+        x_exec: "Start command (ExecStart)",
+        x_wd: "App folder (WorkingDirectory)",
         x_user: "User",
-        x_need_absolute: "Working directory and environment file need a full path that starts with /.",
-    x_need_execstart: "ExecStart is required — enter the command that starts your app."
+        x_group: "Group (optional)",
+        x_h_run: "Start and restart",
+        x_type: "Service type",
+        x_t_simple: "simple: stays running",
+        x_t_exec: "exec: also checks the program starts",
+        x_t_notify: "notify: app says when it is ready",
+        x_t_forking: "forking: goes to the background",
+        x_t_oneshot: "oneshot: runs once and ends",
+        x_ts_simple: "Right for Node.js, Python, Go and Java apps.",
+        x_ts_exec: "Like simple, but the start command fails right away if the program is missing. Needs systemd 240 or later.",
+        x_ts_notify: "Only for apps that send READY=1 (sd_notify). Other apps time out and are stopped.",
+        x_ts_forking: "Only for old daemons that leave the terminal by themselves. Add their PID file so systemd can follow them.",
+        x_ts_oneshot: "For a script that ends, such as a setup step. For a daily job, use a timer or cron.",
+        x_restart: "Restart",
+        x_r_always: "always",
+        x_r_failure: "on-failure: only after a crash",
+        x_r_no: "no",
+        x_sec: "Seconds before restart",
+        x_limit: "If it keeps crashing",
+        x_l_never: "Keep trying",
+        x_l_five: "Stop after 5 starts",
+        x_after: "Start after",
+        x_a_net: "Network",
+        x_h_env: "Environment variables",
+        x_env_add: "Add variable",
+        x_env_k: "Variable name",
+        x_env_v: "Variable value",
+        x_env_del: "Remove this variable",
+        x_envfile: "Variables from a file (EnvironmentFile, optional)",
+        x_h_safe: "Safety",
+        x_hard: "How much to lock down",
+        x_h0: "Off",
+        x_h1: "Basic: fits most apps",
+        x_h2: "Strict: writes only to chosen folders",
+        x_hs_0: "Exposure {n} of 10 (lower is safer). The app can do all that its user can.",
+        x_hs_1: "Exposure {n} of 10 (lower is safer). System folders are read-only, home folders are hidden, /tmp is private.",
+        x_hs_2: "Exposure {n} of 10 (lower is safer). The whole disk is read-only except the folders on this page. Test your app after this.",
+        x_rw: "Folders it may write to (comma between)",
+        x_h_cmd: "Commands",
+        x_c_install: "Install",
+        x_c_look: "Logs",
+        x_c_change: "Change",
+        x_c_undo: "Remove",
+        x_copy_cmd: "Copy commands",
+        x_cs_install: "For the first time. It stops without changes if this name already exists, a user or folder is missing, or systemd finds an error.",
+        x_cs_look: "Copy the line you need.",
+        x_cs_change: "After you change something here. It only touches a file made with this page, keeps the old one, and restarts the app.",
+        x_cs_undo: "Stops the app and removes the file. It only touches a file made with this page.",
+        x_h_fail: "If the status shows a failure",
+        x_f203: "The program was not found or cannot be run. Check the path and chmod +x.",
+        x_f217: "The user does not exist.",
+        x_f200: "The app folder does not exist, or the user cannot open it.",
+        x_f226: "A folder in ReadWritePaths does not exist.",
+        x_e_name0: "Enter a name, such as myapp.",
+        x_e_name: "Use only letters, numbers, - _ . and start with a letter or number. Example: my-app",
+        x_e_taken: "{n} is the name of a common package. Your file would hide the package's own service. Try my-{n}.",
+        x_e_slash: "A line cannot end with a backslash. systemd would join it with the next line.",
+        x_e_exec0: "Enter the command that starts your app. Example: /usr/bin/node /var/www/myapp/server.js",
+        x_e_quote: "A quote is not closed.",
+        x_e_cd: "Put the folder in \"App folder\" and start with the program itself.",
+        x_e_sudo: "Do not use sudo here. Set the user in the User field.",
+        x_e_shell: "systemd does not run a shell, so && ; > and similar signs do not work. Put the line in a script, or use /bin/bash -c \"your line\".",
+        x_e_abs: "Write the whole path from / instead of {p}. Find it with: realpath {p}",
+        x_w_bare: "systemd looks for {p} only in system folders such as /usr/bin, not in nvm or venv. The whole path is safer. Find it with: command -v {p}",
+        x_w_percent: "systemd replaces this % code with its own value. For a plain percent sign, write %%.",
+        x_e_path: "Write the whole path. It must start with /",
+        x_e_user: "Use letters, numbers, - and _ only, as on your server.",
+        x_w_root: "The app would run as root. If it is broken into, the whole server is open. Use a normal user such as www-data.",
+        x_e_oneshot: "systemd refuses oneshot with always. Choose on-failure or no.",
+        x_e_sec: "Enter a number from 0 to 600.",
+        x_e_env: "\"{k}\" is not a valid name. Use letters, numbers and _ only, and do not start with a number.",
+        x_e_env0: "The value \"{v}\" has no name. Fill in the left box.",
+        x_w_secret: "Any user on the server can read {k} from this file. Put it in a file with chmod 600 and enter that file below.",
+        x_e_percent: "systemd does not know this % code and would refuse the file. For a plain percent sign, write %%."
       },
       ko: {
         cat_devops: "DevOps & 설정 생성기",
@@ -464,258 +733,111 @@
         badge_free: "무료",
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
-        sdg_presets: '프리셋',
-        sdg_service: '서비스',
-        sdg_name: '서비스 이름',
-        sdg_name_hint: '[이름].service 파일명이 됩니다 — 소문자, 공백 없이',
-        sdg_desc: '설명',
-        sdg_exec_hint: '실행 파일 절대 경로 + 인자',
-        sdg_type: '서비스 타입',
-        sdg_restart_sec: '재시작 정책',
-        sdg_env: '환경변수',
-        sdg_env_add: '+ 변수 추가',
-        sdg_envfile_hint: '선택 — KEY=value 파일 경로',
-        sdg_generate: '.service 파일 생성',
-        sdg_placeholder: '폼을 채우거나 프리셋 선택 후 ".service 파일 생성" 클릭',
-        sdg_cmd_title: '설치 · 관리 명령어',
-        copy_btn: '복사',
-        download_btn: '다운로드',
-        x_forking_daemonizes_itself: "forking (스스로 데몬화)",
-        x_go_binary: "Go 바이너리",
-        x_node_js_app: "Node.js 앱",
-        x_notify_sd_notify_support: "notify (sd_notify 지원)",
-        x_oneshot_runs_once_and_exits: "oneshot (한 번 실행 후 종료)",
-        x_optional: "(선택)",
-        x_value: "값",
-        x_ph_envfile: "/etc/myapp/env (선택)",
-        x_python_app: "Python 앱",
-        x_restart: "재시작",
-        x_simple_foreground_process: "simple (포그라운드 프로세스)",
+        x_eg_once: "한 번",
+        x_copy_install: "설치 명령 복사",
+        x_copy_file: "파일 복사",
+        x_download: "내려받기",
+        x_where: "서버 터미널에 붙여 넣으세요. 먼저 확인하고, 같은 이름이 있거나 빠진 것이 있으면 멈춰요.",
+        x_big_back: "부팅 때 시작, 죽으면 {s}초 뒤 다시 시작",
+        x_big_off: "부팅 때 시작, 죽으면 꺼진 채로",
+        x_big_once: "부팅할 때마다 한 번 실행",
+        x_big_once_retry: "부팅 때 한 번 실행, 실패하면 {s}초 뒤 다시",
+        x_fix: "아래 빨간 칸 {n}개를 고치면 파일이 나와요.",
+        x_n_boot: "부팅",
+        x_n_net: "네트워크",
+        x_s: "{s}초",
+        x_li_run: "실행 중",
+        x_li_task: "작업 중",
+        x_li_done: "끝",
+        x_li_off: "꺼짐",
+        x_say_always: "스스로 정상 종료해도 다시 켜요. systemctl stop으로 멈출 때만 꺼져 있어요.",
+        x_say_failure: "정상 종료(코드 0)하거나 systemctl stop으로 멈추면 꺼져 있어요.",
+        x_say_no: "직접 켜거나 서버를 다시 켤 때까지 꺼져 있어요.",
+        x_say_once: "끝나면 상태가 \"inactive (dead)\"로 보여요. 정상이에요.",
+        x_say_limit: "{n}초 안에 5번 시작하면 더 시도하지 않아요.",
+        x_h_app: "내 앱",
+        x_name: "서비스 이름",
+        x_desc: "설명",
+        x_exec: "시작 명령 (ExecStart)",
+        x_wd: "앱 폴더 (WorkingDirectory)",
         x_user: "사용자",
-        x_need_absolute: "작업 디렉터리와 환경 변수 파일은 /로 시작하는 전체 경로로 적어야 합니다.",
-    x_need_execstart: "ExecStart는 필수입니다 — 앱을 실행하는 명령어를 입력하세요."
+        x_group: "그룹 (선택)",
+        x_h_run: "시작과 다시 시작",
+        x_type: "서비스 종류",
+        x_t_simple: "simple: 계속 실행",
+        x_t_exec: "exec: 실행됐는지도 확인",
+        x_t_notify: "notify: 준비되면 앱이 알림",
+        x_t_forking: "forking: 스스로 뒤로 감",
+        x_t_oneshot: "oneshot: 한 번 하고 끝남",
+        x_ts_simple: "Node.js, Python, Go, Java 앱에 맞아요.",
+        x_ts_exec: "simple과 같지만, 프로그램이 없으면 시작 명령이 바로 실패해요. systemd 240 이상이 필요해요.",
+        x_ts_notify: "READY=1을 보내는 앱(sd_notify)에만 쓰세요. 다른 앱은 시간이 지나면 멈춰요.",
+        x_ts_forking: "스스로 뒤로 가는 옛 데몬에만 쓰세요. PID 파일을 적어야 systemd가 따라가요.",
+        x_ts_oneshot: "끝나는 스크립트에 써요. 매일 하는 일은 타이머나 크론을 쓰세요.",
+        x_restart: "다시 시작",
+        x_r_always: "always: 언제나",
+        x_r_failure: "on-failure: 죽었을 때만",
+        x_r_no: "no: 안 함",
+        x_sec: "다시 시작 전 기다릴 초",
+        x_limit: "계속 죽으면",
+        x_l_never: "계속 시도",
+        x_l_five: "5번 시작하고 멈춤",
+        x_after: "이것 다음에 시작",
+        x_a_net: "네트워크",
+        x_h_env: "환경 변수",
+        x_env_add: "변수 추가",
+        x_env_k: "변수 이름",
+        x_env_v: "변수 값",
+        x_env_del: "이 변수 지우기",
+        x_envfile: "파일에서 읽기 (EnvironmentFile, 선택)",
+        x_h_safe: "안전",
+        x_hard: "얼마나 막을까요",
+        x_h0: "끔",
+        x_h1: "기본: 대부분의 앱에 맞음",
+        x_h2: "엄격: 정한 폴더에만 씀",
+        x_hs_0: "노출 점수 {n}/10 (낮을수록 안전). 앱이 그 사용자의 권한을 모두 써요.",
+        x_hs_1: "노출 점수 {n}/10 (낮을수록 안전). 시스템 폴더는 읽기만, 홈 폴더는 숨김, /tmp는 따로 써요.",
+        x_hs_2: "노출 점수 {n}/10 (낮을수록 안전). 여기 적은 폴더 말고는 디스크 전체가 읽기 전용이에요. 켠 뒤 앱을 시험하세요.",
+        x_rw: "써도 되는 폴더 (쉼표로 나눔)",
+        x_h_cmd: "명령",
+        x_c_install: "설치",
+        x_c_look: "로그",
+        x_c_change: "바꾸기",
+        x_c_undo: "지우기",
+        x_copy_cmd: "명령 복사",
+        x_cs_install: "처음 설치할 때 써요. 같은 이름이 있거나, 사용자·폴더가 없거나, systemd가 오류를 찾으면 바꾸지 않고 멈춰요.",
+        x_cs_look: "필요한 줄을 복사하세요.",
+        x_cs_change: "여기서 고친 뒤에 써요. 이 페이지로 만든 파일만 바꾸고, 옛 파일을 남긴 다음 앱을 다시 시작해요.",
+        x_cs_undo: "앱을 멈추고 파일을 지워요. 이 페이지로 만든 파일만 지워요.",
+        x_h_fail: "상태에 실패가 보이면",
+        x_f203: "프로그램이 없거나 실행할 수 없어요. 경로와 chmod +x를 확인하세요.",
+        x_f217: "사용자가 없어요.",
+        x_f200: "앱 폴더가 없거나 사용자가 열 수 없어요.",
+        x_f226: "ReadWritePaths에 적은 폴더가 없어요.",
+        x_e_name0: "이름을 넣으세요. 예: myapp",
+        x_e_name: "영문자, 숫자, - _ . 만 쓰고 영문자나 숫자로 시작하세요. 예: my-app",
+        x_e_taken: "널리 쓰는 패키지와 이름이 같아요. 내 파일이 그 패키지의 서비스를 가려요. my-{n}처럼 바꾸세요.",
+        x_e_slash: "줄 끝에 역슬래시를 쓸 수 없어요. systemd가 다음 줄과 이어 붙여요.",
+        x_e_exec0: "앱을 시작하는 명령을 넣으세요. 예: /usr/bin/node /var/www/myapp/server.js",
+        x_e_quote: "따옴표가 닫히지 않았어요.",
+        x_e_cd: "폴더는 \"앱 폴더\" 칸에 적고, 여기는 프로그램으로 시작하세요.",
+        x_e_sudo: "여기에 sudo를 쓰지 마세요. 사용자는 \"사용자\" 칸에서 정해요.",
+        x_e_shell: "systemd는 셸이 아니라서 && ; > 같은 기호가 안 통해요. 스크립트 파일에 넣거나 /bin/bash -c \"명령\"으로 쓰세요.",
+        x_e_abs: "{p} 대신 / 로 시작하는 전체 경로를 쓰세요. 찾는 명령: realpath {p}",
+        x_w_bare: "systemd가 이 이름({p})을 /usr/bin 같은 시스템 폴더에서만 찾고 nvm이나 venv는 보지 않아요. 전체 경로가 안전해요. 찾는 명령: command -v {p}",
+        x_w_percent: "systemd가 이 % 표시를 다른 값으로 바꿔요. 글자 그대로 쓰려면 %% 로 쓰세요.",
+        x_e_path: "전체 경로를 쓰세요. / 로 시작해야 해요.",
+        x_e_user: "서버에 있는 이름대로 영문자, 숫자, - _ 만 쓰세요.",
+        x_w_root: "앱이 root로 실행돼요. 앱이 뚫리면 서버 전체가 열려요. www-data 같은 보통 사용자를 쓰세요.",
+        x_e_oneshot: "systemd는 oneshot과 always를 함께 쓰면 거부해요. on-failure나 no를 고르세요.",
+        x_e_sec: "0부터 600 사이 숫자를 넣으세요.",
+        x_e_env: "쓸 수 없는 이름이에요: \"{k}\". 영문자, 숫자, _ 만 쓰고 숫자로 시작하지 마세요.",
+        x_e_env0: "값 \"{v}\"에 이름이 없어요. 왼쪽 칸을 채우세요.",
+        x_w_secret: "이 값은 서버의 모든 사용자가 읽을 수 있어요: {k}. chmod 600 한 파일에 옮기고 아래 칸에 그 파일을 적으세요.",
+        x_e_percent: "systemd가 모르는 % 표시라서 파일을 거부해요. 글자 그대로 쓰려면 %% 로 쓰세요."
       }
     };
-
-    // Presets: auto-fill common stacks
-    const PRESETS = {
-      node: {
-        name: 'node-app', desc: 'Node.js application',
-        exec: '/usr/bin/node /var/www/myapp/server.js', wd: '/var/www/myapp',
-        user: 'www-data', group: '', type: 'simple', restart: 'always', restartsec: 5,
-        env: [['NODE_ENV', 'production'], ['PORT', '3000']], envfile: '',
-      },
-      python: {
-        name: 'python-app', desc: 'Python application',
-        exec: '/usr/bin/python3 /opt/myapp/app.py', wd: '/opt/myapp',
-        user: 'appuser', group: '', type: 'simple', restart: 'on-failure', restartsec: 5,
-        env: [['PYTHONUNBUFFERED', '1']], envfile: '',
-      },
-      go: {
-        name: 'go-app', desc: 'Go application',
-        exec: '/opt/myapp/myapp', wd: '/opt/myapp',
-        user: 'appuser', group: '', type: 'simple', restart: 'always', restartsec: 5,
-        env: [], envfile: '',
-      },
-      java: {
-        name: 'java-app', desc: 'Java application',
-        exec: '/usr/bin/java -Xms256m -Xmx512m -jar /opt/myapp/app.jar', wd: '/opt/myapp',
-        user: 'appuser', group: '', type: 'simple', restart: 'on-failure', restartsec: 10,
-        env: [['JAVA_OPTS', '-Dfile.encoding=UTF-8']], envfile: '',
-      },
-    };
-
-    function applyPreset(key) {
-      const p = PRESETS[key];
-      document.getElementById('svc-name').value = p.name;
-      document.getElementById('svc-desc').value = p.desc;
-      document.getElementById('svc-exec').value = p.exec;
-      document.getElementById('svc-wd').value = p.wd;
-      document.getElementById('svc-user').value = p.user;
-      document.getElementById('svc-group').value = p.group;
-      document.getElementById('svc-type').value = p.type;
-      document.getElementById('svc-restart').value = p.restart;
-      document.getElementById('svc-restartsec').value = p.restartsec;
-      document.getElementById('svc-envfile').value = p.envfile;
-      // Rebuild env rows
-      const list = document.getElementById('env-list');
-      list.innerHTML = '';
-      if (p.env.length === 0) addEnv();
-      p.env.forEach(([k, v]) => addEnv(k, v));
-      generate();
-    }
-
-    function addEnv(key, val) {
-      const row = document.createElement('div');
-      row.className = 'env-row';
-      row.innerHTML =
-        '<input type="text" class="env-key" placeholder="KEY" spellcheck="false" />' +
-        '<input type="text" class="env-val" placeholder="value" data-i18n-placeholder="x_value" spellcheck="false" />' +
-        '<button class="btn-env-del" onclick="removeEnv(this)" aria-label="Remove" data-i18n-aria="x_remove">×</button>';
-      row.querySelector('.env-key').value = key || '';
-      row.querySelector('.env-val').value = val || '';
-      document.getElementById('env-list').appendChild(row);
-    }
-
-    function removeEnv(btn) {
-      btn.closest('.env-row').remove();
-    }
-
-    // Sanitize the service name: lowercase-safe unit filename
-    function cleanName() {
-      const raw = document.getElementById('svc-name').value.trim();
-      return (raw.replace(/\.service$/i, '').replace(/[^A-Za-z0-9._@-]+/g, '-') || 'myapp');
-    }
-
-    function generate() {
-      const name = cleanName();
-      const desc = document.getElementById('svc-desc').value.trim() || name;
-      const exec = document.getElementById('svc-exec').value.trim();
-      const wd = document.getElementById('svc-wd').value.trim();
-      const user = document.getElementById('svc-user').value.trim();
-      const group = document.getElementById('svc-group').value.trim();
-      const type = document.getElementById('svc-type').value;
-      let restart = document.getElementById('svc-restart').value;
-      // systemd refuses to load Type=oneshot with these two values.
-      const oneshotFix = type === 'oneshot' && (restart === 'always' || restart === 'on-success');
-      if (oneshotFix) restart = 'on-failure';
-      const restartsec = document.getElementById('svc-restartsec').value;
-      const envfile = document.getElementById('svc-envfile').value.trim();
-
-      const outEl = document.getElementById('unit-out');
-      if (!exec) {
-        outEl.innerHTML = '<div class="placeholder-msg">' + sfT('x_need_execstart') + '</div>';
-        outEl._raw = '';
-        document.getElementById('cmd-block').style.display = 'none';
-        return;
-      }
-
-      const relative = p => p && !/^-?(\/|~|%)/.test(p);
-      if (relative(wd) || relative(envfile)) {
-        outEl.innerHTML = '<div class="placeholder-msg">' + sfT('x_need_absolute') + '</div>';
-        outEl._raw = '';
-        document.getElementById('cmd-block').style.display = 'none';
-        return;
-      }
-
-      // Collect KEY=value env pairs (skip empty keys)
-      const envPairs = [];
-      document.querySelectorAll('#env-list .env-row').forEach(row => {
-        const k = row.querySelector('.env-key').value.trim();
-        const v = row.querySelector('.env-val').value.trim();
-        if (k) envPairs.push(k + '=' + v);
-      });
-
-      // Build the unit file
-      const lines = [];
-      lines.push('# /etc/systemd/system/' + name + '.service');
-      lines.push('# Generated by tools.stackfreeks.com/tools/systemd-service-generator/');
-      lines.push('');
-      lines.push('[Unit]');
-      lines.push('Description=' + desc);
-      lines.push('# Start after the network is up');
-      lines.push('After=network.target');
-      lines.push('');
-      lines.push('[Service]');
-      lines.push('Type=' + type);
-      if (user) lines.push('User=' + user);
-      if (group) lines.push('Group=' + group);
-      if (wd) lines.push('WorkingDirectory=' + wd);
-      if (envfile) lines.push('EnvironmentFile=' + envfile);
-      envPairs.forEach(p => lines.push('Environment=' + JSON.stringify(p).replace(/%/g, '%%')));
-      lines.push('ExecStart=' + exec);
-      if (oneshotFix) lines.push('# Type=oneshot does not allow Restart=always or on-success');
-      if (restart !== 'no') {
-        lines.push('Restart=' + restart);
-        lines.push('RestartSec=' + (restartsec || '5'));
-      }
-      lines.push('# Send stdout/stderr to the journal (view with journalctl -u ' + name + ')');
-      lines.push('StandardOutput=journal');
-      lines.push('StandardError=journal');
-      lines.push('');
-      lines.push('[Install]');
-      lines.push('WantedBy=multi-user.target');
-
-      const unit = lines.join('\n');
-      outEl.innerHTML = syntaxHighlight(unit);
-      outEl._raw = unit;
-      document.getElementById('unit-filename').textContent = name + '.service';
-
-      // Build install & manage commands
-      const cmds = [
-        '# 1. Save the unit file',
-        'sudo nano /etc/systemd/system/' + name + '.service',
-        '',
-        '# 2. Reload systemd so it sees the new unit',
-        'sudo systemctl daemon-reload',
-        '',
-        '# 3. Start now and enable at boot',
-        'sudo systemctl enable --now ' + name,
-        '',
-        '# 4. Check status and follow logs',
-        'sudo systemctl status ' + name,
-        'sudo journalctl -u ' + name + ' -f',
-      ].join('\n');
-
-      const cmdEl = document.getElementById('cmd-out');
-      cmdEl.innerHTML = syntaxHighlight(cmds);
-      cmdEl._raw = cmds;
-      document.getElementById('cmd-block').style.display = '';
-
-      resetCopy('copy-unit');
-      resetCopy('copy-cmd');
-    }
-
-    // Simple ini/shell syntax highlight (no external lib)
-    function syntaxHighlight(code) {
-      return code
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/^(#.*)$/gm, '<span class="sd-comment">$1</span>')
-        .replace(/^(\[[^\]]+\])$/gm, '<span class="sd-section">$1</span>')
-        .replace(/^([A-Za-z][A-Za-z0-9]*)(=)/gm, '<span class="sd-key">$1</span>$2')
-        .replace(/^(sudo .*)$/gm, '<span class="sd-cmd">$1</span>');
-    }
-
-    function copyText(elId, btnId) {
-      const el = document.getElementById(elId);
-      const text = el._raw || el.textContent;
-      if (!text) return;
-      navigator.clipboard.writeText(text).then(() => {
-        const btn = document.getElementById(btnId);
-        btn.textContent = '✓ ' + sfT('x_copied_s');
-        btn.classList.add('copied');
-        setTimeout(() => {
-          btn.textContent = sfT('x_copy');
-          btn.classList.remove('copied');
-        }, 2000);
-      });
-    }
-
-    function downloadUnit() {
-      const el = document.getElementById('unit-out');
-      if (!el._raw) { generate(); }
-      const text = document.getElementById('unit-out')._raw;
-      if (!text) return;
-      const blob = new Blob([text], { type: 'text/plain' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = cleanName() + '.service';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(a.href);
-    }
-
-    function resetCopy(btnId) {
-      const btn = document.getElementById(btnId);
-      if (btn) { btn.textContent = sfT('x_copy'); btn.classList.remove('copied'); }
-    }
-
-    function toggleFaq(btn) {
-      btn.closest('.faq-item').classList.toggle('open');
-    }
   </script>
-
   <script src="/shared/i18n.js?v=20261223b"></script>
   <script src="/shared/card.js?v=20261209d" defer></script>
 </body>
