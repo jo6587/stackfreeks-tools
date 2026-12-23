@@ -2,29 +2,24 @@
 
 **Live tool:** [tools.stackfreeks.com/tools/sla-uptime-calculator/](https://tools.stackfreeks.com/tools/sla-uptime-calculator/)
 
-Calculate allowed downtime for any SLA percentage — instantly see yearly, monthly, weekly, and daily downtime budgets.
+See how long a service can be down before an uptime promise is broken.
 
 ## Features
 
-- **Live calculation** — results update as you type or drag
-- **Synced number input + slider** — range 90–99.999%, step 0.001
-- **Preset buttons** — Two Nines (99%), Three Nines (99.9%), 99.95%, Four Nines (99.99%), Five Nines (99.999%)
-- **Color-coded SLA display** — red below 99.9%, amber below 99.99%, green at 99.99%+
-- **Downtime table** — per year, month, week, and day formatted as days/hours/minutes/seconds
-- **EN / KO bilingual** — full i18n toggle via `/shared/i18n.js`
+- Allowed downtime per day, week, month, quarter and year, using the real calendar (28-31 day months, leap years)
+- Picture of the budget as outages of one size; minutes already down are filled in
+- What is left, and the best uptime the period can still reach
+- Several parts together: in a row and with copies (copies assume independent failures)
+- How AWS EC2 and Google Compute Engine count the month (read 2026-12-23)
+- Copy the table as Markdown, or Prometheus burn-rate alert rules for blackbox exporter
+- EN / KO
 
 ## Calculation
 
-```
-downtime = (1 − SLA/100) × period_in_seconds
-```
-
-| Period   | Seconds used             |
-|----------|--------------------------|
-| Per Year | 365.25 × 24 × 3600       |
-| Per Month | 30.44 × 24 × 3600       |
-| Per Week | 7 × 24 × 3600           |
-| Per Day  | 24 × 3600               |
+- downtime = (100 - uptime) / 100 x days x 86400
+- in a row: product of the uptimes; copies: 1 - (1 - uptime)^copies
+- uptime is shown rounded down, so 100% is printed only when it is exact
+- alerts: 14.4x over 1h and 5m, 6x over 6h and 30m (Google SRE Workbook, 30-day target)
 
 ## Tech
 
