@@ -1,33 +1,14 @@
-# Nginx Config Generator
+# Nginx Config Generator — StackFreeks Tools
 
-**Live tool:** [tools.stackfreeks.com/tools/nginx-config-generator/](https://tools.stackfreeks.com/tools/nginx-config-generator/)
+Makes an nginx site file in the browser and shows where each request goes. Nothing is sent anywhere.
 
-Generate ready-to-use nginx server block configs in seconds. Fill out the form, copy or download your config — no manual editing required.
+**Live URL:** https://tools.stackfreeks.com/tools/nginx-config-generator/
 
-## Features
+- For an app (reverse proxy, WebSocket), a folder of files, or PHP-FPM.
+- Type any address to follow it: port 80, port 443, then the app, the file or the error.
+- HTTPS with Let's Encrypt paths and Mozilla's Intermediate TLS list (6.0), www redirect, security headers, gzip, browser caching, upload limit.
+- Certificate, Apply, Check and Undo commands. Apply saves `/etc/nginx`, asks before it replaces a file, runs `nginx -t`, and puts everything back if the test fails.
 
-- **Live preview** — config updates instantly as you type
-- **SSL support** — generates HTTP→HTTPS redirect block + HTTPS server block with Let's Encrypt paths
-- **PHP-FPM** — adds `location ~ \.php$` block with `fastcgi_pass unix:/run/php/php8.1-fpm.sock;`
-- **Reverse proxy** — adds full `proxy_pass` block with headers for Node.js / Python / any upstream
-- **Gzip compression** — adds gzip block with sensible defaults
-- **Static file caching** — `expires 30d` for images, CSS, JS, fonts
-- **WWW redirect** — configurable: www → non-www, non-www → www, or none
-- **Copy button** — clipboard copy with "Copied!" feedback
-- **Download button** — saves config as `nginx.conf`
+An app and PHP cannot share one `location /`; add the second block by hand.
 
-## Mutual exclusion
-
-PHP-FPM and Proxy Pass cannot be active simultaneously (they conflict on `location /`). Selecting one automatically deselects the other.
-
-## Tech
-
-Pure HTML/CSS/JS — no build step, no dependencies, runs entirely in the browser.
-
-## Usage
-
-1. Enter your domain name (e.g. `example.com`)
-2. Set root directory (default: `/var/www/html`)
-3. Toggle SSL, PHP-FPM, proxy pass, gzip, caching as needed
-4. Copy or download the generated config
-5. Place at `/etc/nginx/sites-available/your-domain`, symlink to `sites-enabled/`, then `nginx -t && systemctl reload nginx`
+`index.html` is the whole tool. Shared parts: `/shared/sf.css`, `/shared/tool-ui.css`, `/shared/tool-ui.js`, `/shared/i18n.js`.
