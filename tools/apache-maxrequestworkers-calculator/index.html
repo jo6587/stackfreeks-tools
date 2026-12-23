@@ -29,103 +29,79 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
-    /* Apache MaxRequestWorkers Calculator — tool-specific only; the shell lives in /shared/sf.css */
+    /* Apache MaxRequestWorkers Calculator: tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .tool code { color: var(--text-1); }
-    .tool-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-    .tool-grid > *, .reverse-grid > * { min-width: 0; }
-    .card-wide { margin-top: 12px; }
-    .card-label { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
-    .form-group { margin-bottom: 14px; }
-    .form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-    .form-row > * { min-width: 0; }
-    .tool label { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
-    .tool input { width: 100%; font-variant-numeric: tabular-nums; }
-    .hint { font-size: 13px; color: var(--text-3); margin-top: 4px; line-height: 1.5; }
-    .hint a { color: var(--accent-text); }
-    .sub-label { font-size: 13px; font-weight: 600; color: var(--text-1); margin: 18px 0 10px; }
-    .threads[hidden] { display: none; }
-
-    /* MPM selector */
-    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
-    .seg-btn { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font-family: var(--font-mono); font-size: 13px; padding: 9px 8px; cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .seg-btn:hover { border-color: var(--text-3); color: var(--text-1); }
-    .seg-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
-
-    /* result */
-    .result-main { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-    .result-number { font-size: 40px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text-1); overflow-wrap: anywhere; min-width: 0; }
-    .result-unit { font-size: 13px; color: var(--text-3); font-family: var(--font-mono); }
-    .result-note { font-size: 13px; color: var(--text-2); margin-bottom: 12px; line-height: 1.5; overflow-wrap: anywhere; }
-    .divider { height: 1px; background: var(--border); margin: 14px 0; }
-    .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 3px 10px; margin-bottom: 12px; border: 1px solid transparent; }
-    .badge:empty { display: none; }
-    .badge-success { color: var(--success-fg); background: var(--success); }
-    .badge-warn { color: var(--warning); background: var(--warning-bg); border-color: var(--warning); }
-    .badge-danger { color: var(--danger); background: var(--danger-bg); border-color: var(--danger); }
-    .info-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; font-size: 14px; border-bottom: 1px solid var(--border); }
-    .info-row:last-child { border-bottom: none; }
-    .info-key { color: var(--text-2); font-family: var(--font-mono); font-size: 13px; min-width: 0; }
-    .info-key.plain { font-family: var(--font); font-size: 14px; }
-    .info-val { color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
-    .info-val.accent { color: var(--accent-text); }
-    .formula { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 12px; font-family: var(--font-mono); font-size: 12.5px; color: var(--text-1); line-height: 1.7; margin-top: 4px; overflow-wrap: anywhere; }
-    .formula .muted { color: var(--text-2); }
-    .basis { font-size: 13px; color: var(--text-3); margin-top: 12px; line-height: 1.6; }
-    .basis a { color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; }
-    .basis a:hover { color: var(--text-1); }
-    .warn-list { margin-top: 12px; display: grid; gap: 8px; }
-    .warn-list:empty { display: none; }
-    .warn-item { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--warning); background: var(--warning-bg); color: var(--warning); border-radius: var(--radius-s); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
-    .warn-item .ico { flex-shrink: 0; margin-top: 2px; }
-
-    /* memory breakdown */
-    .mem-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--surface-2); margin: 4px 0 12px; }
-    .mem-bar span { display: block; height: 100%; }
-    .seg-apache { background: var(--accent); }
-    .seg-db { background: var(--text-3); }
-    .seg-res { background: var(--border-2); }
-    .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: 0; }
-    .over-warn { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--danger); background: var(--danger-bg); color: var(--danger); border-radius: var(--radius-s); font-size: 14px; line-height: 1.5; }
-    .over-warn[hidden] { display: none; }
-    .over-warn .ico { flex-shrink: 0; margin-top: 2px; }
-    .check-row { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 14px; }
-    .check-row > * { min-width: 0; }
-
-    /* commands */
-    .cmd-label { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
-    .cmd-wrap { position: relative; }
-    .cmd-block { margin: 0; padding: 12px 72px 12px 14px; font-size: 13px; color: var(--text-1); line-height: 1.8; white-space: pre; overflow-x: auto; }
-    .cmd-block.small { font-size: 12px; line-height: 1.6; padding-top: 10px; padding-bottom: 10px; white-space: pre-wrap; word-break: break-all; }
-    .copy-btn { position: absolute; top: 7px; right: 7px; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font: 600 13px var(--font); padding: 3px 10px; cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .copy-btn:hover { color: var(--text-1); border-color: var(--text-3); }
-
-    /* reverse */
-    .reverse-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; align-items: start; }
-    .reverse-out { font-size: 14px; color: var(--text-2); line-height: 1.6; overflow-wrap: anywhere; }
-    .reverse-big { font-size: 26px; font-weight: 650; color: var(--text-1); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
-    .vultr-inline { margin-top: 14px; border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius-s); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .tool > .card { display: block; padding: 18px; }
+    .tool > .card:hover { transform: none; }
+    .tool > .card + .card { margin-top: 16px; }
+    .tool h2 { margin-bottom: 8px; font-size: var(--fs-l); }
+    .calc { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 12px 28px; align-items: start; }
+    .calc > * { min-width: 0; }
+    .out { grid-column: 2; grid-row: 1 / 3; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+    .f { min-width: 0; }
+    .f label { display: block; margin-bottom: 4px; color: var(--text-1); font-size: var(--fs-s); }
+    .f input { width: 100%; font-variant-numeric: tabular-nums; }
+    .f input[aria-invalid="true"] { border-color: var(--danger); }
+    .f .error-text { margin-top: 4px; font-size: var(--fs-s); }
+    .f .error-text:empty, #note:empty, #now:empty { display: none; }
+    .two:has(.error-text:not(:empty)) { align-items: start; }
+    .hint { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .hint a, .step a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; margin-bottom: 10px; border: 2px solid var(--line); border-radius: 8px; }
+    .seg button { padding: 4px; border: 0; border-right: 1px solid var(--line); background: var(--surface); color: var(--text-1); font: inherit; font-size: 16px; cursor: pointer; }
+    .seg button:last-child { border-right: 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    .grp { margin: 0 0 8px; font-size: var(--fs-m); font-weight: 700; }
+    .more .two { margin-bottom: 10px; }
+    .ans-l { color: var(--text-2); font-size: var(--fs-s); }
+    .ans-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #ans { font-family: var(--font-d); font-size: 46px; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    #ans.none { color: var(--danger); font-size: 30px; }
+    #sub { margin-top: 2px; font-size: var(--fs-s); line-height: 1.5; }
+    /* RAM drawn as a shelf: services on the left, one square per Apache process */
+    #pic { display: block; width: 100%; margin: 8px 0 6px; }
+    #pic text { fill: var(--text-1); font-family: var(--font); font-size: 13px; }
+    .key { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key span { display: inline-flex; align-items: center; gap: 5px; }
+    .key i { width: 12px; height: 12px; border: 1px solid var(--camp-ink); border-radius: 3px; background: var(--c); }
+    #now { margin-top: 8px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 8px; font-size: var(--fs-s); line-height: 1.5; }
+    #now.bad { border-color: var(--danger); }
+    #note { margin: 8px 0 0; padding-left: 18px; font-size: var(--fs-s); line-height: 1.55; list-style: disc; }
+    pre { margin: 6px 0 0; padding: 12px 14px; overflow-x: auto; border-radius: 8px; background: var(--surface-2); color: var(--text-1); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre; }
+    .where { margin-top: 8px; }
+    .step { margin-top: 18px; }
+    .step-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .step-h h3 { font-size: var(--fs-m); }
+    .step-h .btn { flex: none; }
+    .step p { margin-top: 4px; }
+    #script { max-height: 300px; }
+    .rev { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 8px 28px; align-items: start; }
+    #rev { font-size: var(--fs-s); line-height: 1.6; }
+    #rev b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 28px; line-height: 1.2; }
+    .vultr-inline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 12px 14px; border: 2px solid var(--line-2); border-radius: 8px; }
     .vultr-inline[hidden] { display: none; }
-    .vultr-inline p { font-size: 14px; color: var(--text-1); }
-
-    @media (max-width: 768px) {
-      .result-number { font-size: 32px; }
-      .tool-grid { grid-template-columns: minmax(0, 1fr); }
-      .reverse-grid, .check-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-      .card-box { padding: 16px; }
-    }
-    @media (max-width: 420px) {
-      .form-row { grid-template-columns: minmax(0, 1fr); }
-      .cmd-block { font-size: 12px; }
+    @media (max-width: 760px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 8px; padding-bottom: 10px; }
+      .tool-head .tool-head-text :is(h1, .h1) { font-size: 25px; line-height: 1.15; }
+      .tool > .card { padding: 12px; }
+      .calc { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 8px; }
+      .out { grid-column: 1; grid-row: auto; }
+      .eg-row { flex-wrap: nowrap; margin-bottom: 8px; overflow-x: auto; }
+      .eg-row button { flex: none; }
+      .seg { margin-bottom: 8px; }
+      .rev { grid-template-columns: minmax(0, 1fr); }
     }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Apache MaxRequestWorkers Calculator","description":"Calculate Apache MaxRequestWorkers and ServerLimit for prefork, worker or event MPM from RAM and process size. Copy the config. No sign-up.","url":"https://tools.stackfreeks.com/tools/apache-maxrequestworkers-calculator/","applicationCategory":"DeveloperApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I calculate MaxRequestWorkers for Apache?","acceptedAnswer":{"@type":"Answer","text":"Subtract what the OS, MySQL or MariaDB, PHP-FPM and other services need from total RAM, keep about 10% as headroom, then divide by the size of one Apache process and round down. Example for 4 GB with prefork, OS 512 MB, MySQL 1 GB and 40 MB processes: floor((4096 − 1536) × 0.9 ÷ 40) = 57. With worker or event, multiply the number of processes by ThreadsPerChild instead."}},{"@type":"Question","name":"What is the difference between MaxRequestWorkers and ServerLimit?","acceptedAnswer":{"@type":"Answer","text":"MaxRequestWorkers is the number of requests Apache serves at the same time. ServerLimit is the upper bound on the number of child processes. With prefork each process handles one request, so ServerLimit must be at least MaxRequestWorkers, and you must raise it to go above the default of 256. With worker or event, ServerLimit must be at least MaxRequestWorkers ÷ ThreadsPerChild, rounded up."}},{"@type":"Question","name":"Why must MaxRequestWorkers be a multiple of ThreadsPerChild?","acceptedAnswer":{"@type":"Answer","text":"With the threaded worker and event MPMs, Apache starts whole child processes that each run ThreadsPerChild threads. The Apache 2.4 docs say MaxRequestWorkers should be an integer multiple of ThreadsPerChild; otherwise Apache rounds it down and logs a warning. The default is 16 processes × 25 threads = 400."}},{"@type":"Question","name":"How do I measure the average Apache process size?","acceptedAnswer":{"@type":"Answer","text":"Run the ps and awk one-liner shown under the process-size field while the site has normal traffic. It averages the resident memory (RSS) of all apache2 processes. On RHEL, CentOS, AlmaLinux or Rocky Linux the process is called httpd. For a safer number, list the processes with ps -ylC apache2 --sort:rss and use the largest one."}},{"@type":"Question","name":"What happens if MaxRequestWorkers is too high or too low?","acceptedAnswer":{"@type":"Answer","text":"Too high: under a traffic spike Apache starts more processes than RAM can hold, the server swaps and the Linux OOM killer may stop MySQL. Too low: the error log shows \"server reached MaxRequestWorkers setting, consider raising the MaxRequestWorkers setting\" and new connections wait in a queue, so pages load slowly. Use the calculated value as a starting point and watch memory and the error log."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I calculate MaxRequestWorkers for Apache?","acceptedAnswer":{"@type":"Answer","text":"Take the total RAM, subtract what the system, MySQL, PHP-FPM and other programs need, keep about 10% free, then divide by the size of one Apache process and round down. Example for prefork with 4 GB, 1,536 MB for other programs and 40 MB per process: (4,096 − 1,536) × 0.9 ÷ 40 = 57. With worker or event, multiply the number of processes by ThreadsPerChild."}},{"@type":"Question","name":"What is the difference between MaxRequestWorkers and ServerLimit?","acceptedAnswer":{"@type":"Answer","text":"MaxRequestWorkers is how many requests Apache serves at the same time. ServerLimit is the most processes it may have. With prefork the two are the same number, and going above 256 means raising both. With worker or event, ServerLimit must be at least MaxRequestWorkers ÷ ThreadsPerChild."}},{"@type":"Question","name":"Is a reload or restart enough after I change it?","acceptedAnswer":{"@type":"Answer","text":"MaxRequestWorkers alone changes with a reload, up to the ServerLimit that is already running. ServerLimit and ThreadLimit need Apache to stop and start again. systemctl restart does that. On Debian and Ubuntu, apachectl restart does not."}},{"@type":"Question","name":"Why must MaxRequestWorkers be a multiple of ThreadsPerChild?","acceptedAnswer":{"@type":"Answer","text":"worker and event start whole processes, and each one brings ThreadsPerChild threads. If the number is not a multiple, Apache rounds it down when it starts and writes a warning. This page only gives multiples."}},{"@type":"Question","name":"How do I measure the average Apache process size?","acceptedAnswer":{"@type":"Answer","text":"Run the PSS command on this page while the site is busy. It prints the average and the largest process. Use the largest to be safe. The RSS column of ps counts shared memory again for every process, so it makes the answer smaller than it needs to be."}},{"@type":"Question","name":"What happens if MaxRequestWorkers is too high or too low?","acceptedAnswer":{"@type":"Answer","text":"Too high: when many people come at once, Apache starts more processes than the RAM can hold. The server swaps, and Linux may kill MySQL. Too low: the error log says “server reached MaxRequestWorkers setting” and new visitors wait in a queue."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -155,11 +131,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Apache MaxRequestWorkers Calculator</h1>
-        <p>Work out MaxRequestWorkers and ServerLimit for prefork, worker or event from your RAM, what MySQL, PHP-FPM and the OS need, and your measured Apache process size. Get a copy-ready config block.</p>
+        <p>See how many requests fit in your RAM.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">Apache MaxRequestWorkers 계산기</div>
-        <p>서버 RAM, MySQL·PHP-FPM·OS 예약 메모리, 실측 Apache 프로세스 크기로 prefork·worker·event별 MaxRequestWorkers와 ServerLimit을 계산하고 설정 블록을 바로 복사하세요.</p>
+        <p>RAM에 요청이 몇 개나 들어가는지 봐요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -170,153 +146,98 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-    <div class="tool-grid">
-
-      <!-- Inputs -->
-      <div class="card-box">
-        <p class="card-label" data-i18n="lbl_input">Server &amp; MPM</p>
-
-        <p class="cmd-label" data-i18n="lbl_mpm">Apache MPM</p>
-        <div class="seg" role="radiogroup" aria-label="MPM" data-i18n-aria="x_mpm">
-          <button type="button" class="seg-btn active" data-mpm="prefork" role="radio" aria-checked="true" onclick="setMpm('prefork')">prefork</button>
-          <button type="button" class="seg-btn" data-mpm="worker" role="radio" aria-checked="false" onclick="setMpm('worker')">worker</button>
-          <button type="button" class="seg-btn" data-mpm="event" role="radio" aria-checked="false" onclick="setMpm('event')">event</button>
-        </div>
-        <p class="hint" style="margin-bottom:14px;" data-i18n="hint_mpm">Check yours with: apachectl -V | grep MPM (httpd -V on RHEL).</p>
-
-        <div class="form-group">
-          <label for="ramGb" data-i18n="lbl_ram">Total RAM (GB)</label>
-          <input type="number" id="ramGb" value="4" min="0.5" max="4096" step="0.5" inputmode="decimal" />
-        </div>
-
-        <p class="sub-label" data-i18n="lbl_reserved">Reserved for other services (MB)</p>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="resOs" data-i18n="lbl_os">OS &amp; system</label>
-            <input type="number" id="resOs" value="512" min="0" max="4194304" step="64" inputmode="numeric" />
-          </div>
-          <div class="form-group">
-            <label for="resDb" data-i18n="lbl_db">MySQL / MariaDB</label>
-            <input type="number" id="resDb" value="1024" min="0" max="4194304" step="128" inputmode="numeric" />
-          </div>
-          <div class="form-group">
-            <label for="resPhp" data-i18n="lbl_php">PHP-FPM</label>
-            <input type="number" id="resPhp" value="0" min="0" max="4194304" step="64" inputmode="numeric" />
-          </div>
-          <div class="form-group">
-            <label for="resOther" data-i18n="lbl_other">Other (Redis, cron…)</label>
-            <input type="number" id="resOther" value="0" min="0" max="4194304" step="64" inputmode="numeric" />
-          </div>
-        </div>
-        <p class="hint" style="margin:-4px 0 14px;"><span class="lang-en">Size MySQL with the <a href="/tools/innodb-buffer-pool-size-calculator/">InnoDB buffer pool calculator</a> and PHP-FPM with the <a href="/tools/php-fpm-max-children-calculator/">pm.max_children calculator</a>. With mod_php, leave PHP-FPM at 0 (PHP lives inside each Apache process).</span><span class="lang-ko">MySQL은 <a href="/tools/innodb-buffer-pool-size-calculator/">InnoDB 버퍼 풀 계산기</a>로, PHP-FPM은 <a href="/tools/php-fpm-max-children-calculator/">pm.max_children 계산기</a>로 구하세요. mod_php를 쓰면 PHP-FPM은 0으로 두세요 (PHP가 Apache 프로세스 안에서 실행됨).</span></p>
-
-        <div class="form-group">
-          <label for="bufferPct" data-i18n="lbl_buffer">Safety headroom (%)</label>
-          <input type="number" id="bufferPct" value="10" min="0" max="90" step="5" inputmode="numeric" />
-          <p class="hint" data-i18n="hint_buffer">Kept free for spikes and memory growth. 10% is typical; max 90% (higher values are reset to 90).</p>
-        </div>
-
-        <div class="form-group">
-          <label for="procMb" id="procLabel">Apache process size (MB)</label>
-          <input type="number" id="procMb" value="40" min="1" max="65536" step="1" inputmode="numeric" />
-          <p class="hint" id="procHint"></p>
-          <div class="cmd-wrap" style="margin-top:6px;">
-            <pre class="cmd-block small" id="psCmd">ps -o rss= -C apache2 | awk '{ s+=$1; n++ } END { printf "%d processes, avg %.0f MB\n", n, s/n/1024 }'</pre>
-            <button class="copy-btn" id="btnCopyPs" onclick="copyText('psCmd', this)" data-i18n="btn_copy">Copy</button>
-          </div>
-          <p class="hint" data-i18n="hint_proc2">RHEL/Alma/Rocky: replace apache2 with httpd. Run it under real traffic; ps -ylC apache2 --sort:rss lists each process if you want the largest one.</p>
-        </div>
-
-        <div class="threads" id="threadInputs" hidden>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="tpc">ThreadsPerChild</label>
-              <input type="number" id="tpc" value="25" min="1" max="20000" step="1" inputmode="numeric" />
-            </div>
-            <div class="form-group">
-              <label for="threadLimit">ThreadLimit</label>
-              <input type="number" id="threadLimit" value="64" min="1" max="20000" step="1" inputmode="numeric" />
-            </div>
-          </div>
-          <p class="hint" style="margin:-6px 0 0;" data-i18n="hint_threads">Apache defaults: ThreadsPerChild 25, ThreadLimit 64. ThreadsPerChild cannot exceed ThreadLimit.</p>
-        </div>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card" id="calc">
+      <div class="eg-row" id="eg" role="group" aria-label="Examples" data-i18n-aria="x_eg">
+        <button type="button" data-e="s4" aria-pressed="true">4 GB</button>
+        <button type="button" data-e="s1" aria-pressed="false">1 GB</button>
+        <button type="button" data-e="fpm" aria-pressed="false">4 GB + PHP-FPM</button>
+        <button type="button" data-e="s16" aria-pressed="false">16 GB</button>
       </div>
-
-      <!-- Result -->
-      <div class="card-box">
-        <p class="card-label" data-i18n="lbl_result">Recommended limits</p>
-
-        <div class="result-main">
-          <span class="result-number" id="resMrw">57</span>
-          <span class="result-unit">MaxRequestWorkers</span>
-        </div>
-        <div id="resBadge" class="badge badge-success"></div>
-        <p class="result-note" id="resNote"></p>
-
+      <div class="calc">
         <div>
-          <div class="info-row"><span class="info-key">ServerLimit</span><span class="info-val accent" id="resServerLimit">57</span></div>
-          <div class="info-row" id="rowTpc" hidden><span class="info-key">ThreadsPerChild</span><span class="info-val" id="resTpc"></span></div>
-          <div class="info-row"><span class="info-key">StartServers</span><span class="info-val" id="resStart"></span></div>
+          <div class="seg" id="mpm" role="group" aria-label="Apache MPM">
+            <button type="button" data-m="prefork" aria-pressed="true">prefork</button>
+            <button type="button" data-m="worker" aria-pressed="false">worker</button>
+            <button type="button" data-m="event" aria-pressed="false">event</button>
+          </div>
+          <div class="two">
+            <div class="f"><label for="ramGb" data-i18n="f_ram">Server RAM (GB)</label><input id="ramGb" inputmode="decimal" autocomplete="off" value="4" aria-describedby="e-ramGb"><p class="error-text" id="e-ramGb" role="alert"></p></div>
+            <div class="f"><label for="procMb" data-i18n="f_proc">One process (MB)</label><input id="procMb" inputmode="decimal" autocomplete="off" value="40" aria-describedby="e-procMb"><p class="error-text" id="e-procMb" role="alert"></p></div>
+          </div>
         </div>
-
-        <div class="divider"></div>
-
-        <p class="cmd-label" data-i18n="lbl_formula">Formula</p>
-        <div class="formula">
-          <div id="formulaGeneric"></div>
-          <div class="muted" id="formulaLive"></div>
-          <div class="muted" id="formulaLimit"></div>
+        <div class="out">
+          <p class="ans-l" id="ansL">MaxRequestWorkers</p>
+          <div class="ans-r"><p id="ans" role="status">57</p><button class="btn btn-primary" type="button" id="copyConf" data-i18n="b_conf">Copy config</button></div>
+          <p id="sub"></p>
+          <svg id="pic" role="img"></svg>
+          <p class="key" id="key"></p>
+          <p id="now"></p>
+          <ul id="note"></ul>
+          <p class="hint where"><a href="#apply" data-i18n="where">Where the config goes, and how to undo it</a></p>
         </div>
-
-        <div class="warn-list" id="warnList" role="status"></div>
-
-        <p class="basis" id="basisNote"></p>
+        <div class="more">
+          <p class="grp" data-i18n="g_other">RAM other programs need (MB)</p>
+          <div class="two">
+            <div class="f"><label for="resOs" data-i18n="f_os">System</label><input id="resOs" inputmode="numeric" autocomplete="off" value="512" aria-describedby="e-resOs"><p class="error-text" id="e-resOs" role="alert"></p></div>
+            <div class="f"><label for="resDb">MySQL / MariaDB</label><input id="resDb" inputmode="numeric" autocomplete="off" value="1024" aria-describedby="e-resDb"><p class="error-text" id="e-resDb" role="alert"></p></div>
+          </div>
+          <div class="two">
+            <div class="f"><label for="resPhp">PHP-FPM</label><input id="resPhp" inputmode="numeric" autocomplete="off" value="0" aria-describedby="e-resPhp"><p class="error-text" id="e-resPhp" role="alert"></p></div>
+            <div class="f"><label for="resOther" data-i18n="f_oth">Anything else</label><input id="resOther" inputmode="numeric" autocomplete="off" value="0" aria-describedby="e-resOther"><p class="error-text" id="e-resOther" role="alert"></p></div>
+          </div>
+          <div class="two" id="threads" hidden>
+            <div class="f"><label for="tpc">ThreadsPerChild</label><input id="tpc" inputmode="numeric" autocomplete="off" value="25" aria-describedby="e-tpc"><p class="error-text" id="e-tpc" role="alert"></p></div>
+            <div class="f"><label for="threadLimit">ThreadLimit</label><input id="threadLimit" inputmode="numeric" autocomplete="off" value="64" aria-describedby="e-threadLimit"><p class="error-text" id="e-threadLimit" role="alert"></p></div>
+          </div>
+          <div class="two">
+            <div class="f"><label for="bufferPct" data-i18n="f_buf">Keep free (%)</label><input id="bufferPct" inputmode="decimal" autocomplete="off" value="10" aria-describedby="e-bufferPct"><p class="error-text" id="e-bufferPct" role="alert"></p></div>
+            <div class="f"><label for="currentMrw" data-i18n="f_cur">Your value now</label><input id="currentMrw" inputmode="numeric" autocomplete="off" value="150" aria-describedby="e-currentMrw h-cur"><p class="error-text" id="e-currentMrw" role="alert"></p></div>
+          </div>
+          <p class="hint" id="h-cur" data-i18n="h_cur">Your value now = MaxRequestWorkers in your config. Debian and Ubuntu ship 150. You can leave it empty.</p>
+        </div>
       </div>
-
     </div>
 
-    <!-- Memory breakdown -->
-    <div class="card-box card-wide">
-      <p class="card-label" data-i18n="lbl_breakdown">Memory breakdown at peak</p>
-      <div class="mem-bar" aria-hidden="true"><span class="seg-apache" id="barApache"></span><span class="seg-db" id="barDb"></span><span class="seg-res" id="barRes"></span></div>
-      <div>
-        <div class="info-row"><span class="info-key plain"><span class="swatch seg-apache"></span><span id="bdApacheLabel">Apache peak</span></span><span class="info-val" id="bdApache"></span></div>
-        <div class="info-row"><span class="info-key plain"><span class="swatch seg-db"></span><span data-i18n="row_db">MySQL / MariaDB</span></span><span class="info-val" id="bdDb"></span></div>
-        <div class="info-row"><span class="info-key plain"><span class="swatch seg-res"></span><span data-i18n="row_res">OS + PHP-FPM + other</span></span><span class="info-val" id="bdRes"></span></div>
-        <div class="info-row"><span class="info-key plain" data-i18n="row_sum">Total vs RAM</span><span class="info-val" id="bdSum"></span></div>
-        <div class="info-row"><span class="info-key plain" data-i18n="row_left">Left free</span><span class="info-val" id="bdLeft"></span></div>
+    <div class="card">
+      <h2 data-i18n="t_measure">Measure your own server first</h2>
+      <p class="hint" data-i18n="h_measure">The two numbers that matter most are your MPM and the size of one process. Run these while the site is busy, then type the largest size above.</p>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_mpm">Which MPM is running</h3><button class="btn btn-secondary" type="button" data-copy="cMpm" data-i18n="b_copy">Copy</button></div>
+        <pre id="cMpm" tabindex="0">sudo "$(command -v apache2ctl || echo httpd)" -V 2>/dev/null | grep MPM</pre>
       </div>
-      <div class="check-row">
-        <div class="form-group" style="margin-bottom:0;">
-          <label for="currentMrw" data-i18n="lbl_current">Check your current MaxRequestWorkers (optional)</label>
-          <input type="number" id="currentMrw" min="1" max="1000000" step="1" inputmode="numeric" placeholder="e.g. 150" />
-        </div>
-        <p class="hint" style="margin-top:0;" data-i18n="hint_current">Leave empty to chart the recommended value. Enter the number from your config to see whether it fits in RAM.</p>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_pss">Memory of one process (PSS)</h3><button class="btn btn-secondary" type="button" data-copy="cPss" data-i18n="b_copy">Copy</button></div>
+        <pre id="cPss" tabindex="0"></pre>
+        <p class="hint" data-i18n="h_pss">PSS splits shared memory fairly between the processes. The RSS that ps and top show counts it again for every process, so the number comes out too high.</p>
       </div>
-      <div class="over-warn" id="overWarn" role="alert" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg><span id="overWarnText"></span></div>
     </div>
 
-    <!-- Config -->
-    <div class="card-box card-wide">
-      <p class="card-label" id="confLabel">MPM config</p>
-      <div class="cmd-wrap">
-        <pre class="cmd-block" id="confBlock"></pre>
-        <button class="copy-btn" id="btnCopyConf" onclick="copyText('confBlock', this)" data-i18n="btn_copy">Copy</button>
+    <div class="card" id="apply">
+      <h2 data-i18n="t_apply">Put it on the server</h2>
+      <p class="hint" data-i18n="h_apply">Copy config gives you only the block. The script below does the whole job on Debian, Ubuntu, RHEL, AlmaLinux and Rocky Linux.</p>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_write">1. Write and test</h3><button class="btn btn-secondary" type="button" id="copyScript" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_write">It adds one new file and does not edit the files you have. If that file is already there, it is backed up. If the test fails, everything goes back. Apache keeps running as it was.</p>
+        <pre id="script" tabindex="0"></pre>
       </div>
-      <p class="hint" style="margin-top:8px;" id="applyHint"></p>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_restart">2. Stop and start</h3><button class="btn btn-secondary" type="button" data-copy="cRe" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_restart">A reload is not enough: ServerLimit and ThreadLimit only change when Apache stops and starts again. The site is away for a moment.</p>
+        <pre id="cRe" tabindex="0"></pre>
+      </div>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_undo">To undo</h3><button class="btn btn-secondary" type="button" data-copy="cUndo" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_undo">Puts the last backup back, or removes the new file if there was none, then tests and restarts.</p>
+        <pre id="cUndo" tabindex="0"></pre>
+      </div>
     </div>
 
-    <!-- Reverse mode -->
-    <div class="card-box card-wide">
-      <p class="card-label" data-i18n="lbl_reverse">Reverse: RAM needed for a target number of concurrent requests</p>
-      <div class="reverse-grid">
-        <div class="form-group" style="margin-bottom:0;">
-          <label for="targetReq" data-i18n="lbl_target">Target concurrent requests</label>
-          <input type="number" id="targetReq" value="150" min="1" max="1000000" step="1" inputmode="numeric" />
-          <p class="hint" data-i18n="hint_target">Uses the same MPM, reservations, headroom and process size as above.</p>
-        </div>
-        <div class="reverse-out" id="reverseOut"></div>
+    <div class="card">
+      <h2 data-i18n="t_rev">How much RAM for more requests?</h2>
+      <div class="rev">
+        <div class="f"><label for="targetReq" data-i18n="f_target">Requests at the same time</label><input id="targetReq" inputmode="numeric" autocomplete="off" value="150" aria-describedby="e-targetReq"><p class="error-text" id="e-targetReq" role="alert"></p></div>
+        <div id="rev" role="status"></div>
       </div>
       <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
       <div class="vultr-inline" id="reverseCta" hidden>
@@ -347,20 +268,20 @@
     <h2 class="guide-title">How to Use</h2>
     <div class="guide-grid">
       <div class="guide-card">
-        <h3>1. Pick your MPM</h3>
-        <p>Run apachectl -V | grep MPM (or httpd -V) to see whether Apache uses prefork, worker or event. prefork is common with mod_php; event is the default on modern Debian, Ubuntu and RHEL builds with PHP-FPM.</p>
+        <h3>1. Find your MPM</h3>
+        <p>Run the first command under “Measure your own server”. It answers prefork, worker or event. Pick the same one here.</p>
       </div>
       <div class="guide-card">
-        <h3>2. Enter RAM and reservations</h3>
-        <p>Put in total RAM, then what the OS, MySQL/MariaDB, PHP-FPM and anything else need. Check real usage with free -m and htop so Apache only gets the memory that is really left.</p>
+        <h3>2. Measure one process</h3>
+        <p>Run the PSS command while the site is busy and type the largest number. The size depends on your modules and PHP code, so a guess can be far off.</p>
       </div>
       <div class="guide-card">
-        <h3>3. Measure the Apache process size</h3>
-        <p>Copy the ps one-liner and run it during normal traffic. With prefork and mod_php a process is often 30–100 MB; measure yours instead of guessing, because modules and PHP code change it a lot.</p>
+        <h3>3. Take away the rest</h3>
+        <p>Enter what the system, MySQL, PHP-FPM and other programs need. With mod_php leave PHP-FPM at 0, because PHP runs inside Apache.</p>
       </div>
       <div class="guide-card">
-        <h3>4. Copy the config and watch the log</h3>
-        <p>Paste the IfModule block into your MPM config, run apachectl configtest, then restart Apache. If the error log says "server reached MaxRequestWorkers", use the reverse calculator to see how much RAM a higher limit needs.</p>
+        <h3>4. Write, test, restart</h3>
+        <p>Copy the script, then restart. Watch the error log for “server reached MaxRequestWorkers setting” in the next days.</p>
       </div>
     </div>
   </div>
@@ -368,23 +289,70 @@
     <h2 class="guide-title">사용 방법</h2>
     <div class="guide-grid">
       <div class="guide-card">
-        <h3>1. MPM 고르기</h3>
-        <p>apachectl -V | grep MPM (또는 httpd -V)으로 Apache가 prefork, worker, event 중 무엇을 쓰는지 확인하세요. mod_php 환경은 보통 prefork이고, PHP-FPM을 쓰는 최신 Debian·Ubuntu·RHEL은 event가 기본입니다.</p>
+        <h3>1. MPM 알아보기</h3>
+        <p>“먼저 내 서버를 재 보세요”의 첫 명령을 실행하면 prefork, worker, event 가운데 하나가 나와요. 여기서도 같은 것을 고르세요.</p>
       </div>
       <div class="guide-card">
-        <h3>2. RAM과 예약 메모리 입력</h3>
-        <p>총 RAM을 넣고 OS, MySQL/MariaDB, PHP-FPM 등 다른 서비스가 쓰는 메모리를 입력하세요. free -m, htop으로 실제 사용량을 확인하면 Apache에 정말 남는 메모리만 배정할 수 있습니다.</p>
+        <h3>2. 프로세스 하나 재기</h3>
+        <p>사이트가 바쁠 때 PSS 명령을 실행하고 가장 큰 값을 넣으세요. 모듈과 PHP 코드에 따라 달라서 짐작은 크게 틀릴 수 있어요.</p>
       </div>
       <div class="guide-card">
-        <h3>3. Apache 프로세스 크기 측정</h3>
-        <p>ps 한 줄 명령을 복사해 평소 트래픽이 있을 때 실행하세요. prefork + mod_php 프로세스는 보통 30–100MB지만 모듈과 PHP 코드에 따라 크게 달라지므로 추측하지 말고 직접 측정하세요.</p>
+        <h3>3. 나머지 빼기</h3>
+        <p>시스템, MySQL, PHP-FPM, 다른 프로그램이 쓰는 양을 넣으세요. mod_php라면 PHP가 Apache 안에서 도니 PHP-FPM은 0으로 두세요.</p>
       </div>
       <div class="guide-card">
-        <h3>4. 설정 복사 후 로그 확인</h3>
-        <p>IfModule 블록을 MPM 설정 파일에 붙여넣고 apachectl configtest로 확인한 뒤 Apache를 재시작하세요. 에러 로그에 "server reached MaxRequestWorkers"가 보이면 역계산기로 더 높은 값에 필요한 RAM을 확인하세요.</p>
+        <h3>4. 쓰고, 검사하고, 다시 켜기</h3>
+        <p>스크립트를 복사해 실행한 뒤 다시 켜세요. 며칠 동안 에러 로그에 “server reached MaxRequestWorkers setting”이 나오는지 보세요.</p>
       </div>
     </div>
   </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">What this is based on</h2>
+      <p><code>processes = floor((RAM − other programs) × (1 − keep free) ÷ one process)</code>. With prefork, one process serves one request, so MaxRequestWorkers and ServerLimit are both that number. With worker and event, MaxRequestWorkers is that number × ThreadsPerChild.</p>
+      <p>Example: 4 GB, 1,536 MB for other programs, 10% kept free, 40 MB per process: (4,096 − 1,536) × 0.9 ÷ 40 = 57.6, so 57.</p>
+      <p>The 10% to keep free is our starting value, not an Apache rule. The rules below come from the Apache 2.4 docs, read on 2026-12-23.</p>
+      <ul>
+        <li><a href="https://httpd.apache.org/docs/2.4/mod/mpm_common.html#maxrequestworkers" target="_blank" rel="noopener">MaxRequestWorkers</a>: 256 by default in prefork, 16 × 25 = 400 in worker and event. In those two it must be a multiple of ThreadsPerChild.</li>
+        <li><a href="https://httpd.apache.org/docs/2.4/mod/mpm_common.html#serverlimit" target="_blank" rel="noopener">ServerLimit</a>: at most 200,000 in prefork and 20,000 in worker and event. A change during a restart is ignored.</li>
+        <li><a href="https://httpd.apache.org/docs/2.4/mod/mpm_common.html#threadlimit" target="_blank" rel="noopener">ThreadLimit</a>: the ceiling for ThreadsPerChild. Also fixed until Apache stops.</li>
+        <li><a href="https://httpd.apache.org/docs/2.4/mod/event.html" target="_blank" rel="noopener">event</a>: ServerLimit also counts old processes that are still finishing after a reload.</li>
+        <li><a href="https://httpd.apache.org/docs/2.4/stopping.html" target="_blank" rel="noopener">Stopping and restarting Apache</a></li>
+      </ul>
+      <h3>What a reload changes</h3>
+      <p>We raised ServerLimit from 57 to 400 on Debian 12 (Apache 2.4.72, prefork) in a test container.</p>
+      <div class="tbl"><table>
+        <tr><th>Command</th><th>Slots after it</th></tr>
+        <tr><td><code>apachectl graceful</code></td><td>57, and the log says “changing ServerLimit … not allowed during restart”</td></tr>
+        <tr><td><code>systemctl restart apache2</code></td><td>400</td></tr>
+      </table></div>
+      <h3>When it does not fit</h3>
+      <p>The answer is a ceiling set by memory. CPU, disk or the database may slow down long before it. If the size of a process grows with time or with big pages, measure again at a busy hour. A “4 GB” server often has a little less: use the total that <code>free -m</code> shows, divided by 1,024. In a container, use the memory limit of the container instead of the RAM of the host.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>무엇을 기준으로 하나요</h2>
+      <p><code>프로세스 수 = 내림((RAM − 다른 프로그램) × (1 − 비워 둘 몫) ÷ 프로세스 하나)</code>. prefork는 프로세스 하나가 요청 하나를 맡아서 MaxRequestWorkers와 ServerLimit이 모두 이 수예요. worker와 event의 MaxRequestWorkers는 이 수 × ThreadsPerChild예요.</p>
+      <p>예: 4 GB, 다른 프로그램 1,536 MB, 10% 비움, 프로세스 40 MB면 (4,096 − 1,536) × 0.9 ÷ 40 = 57.6이라 57이에요.</p>
+      <p>10% 비우기는 저희가 정한 시작 값이고 Apache 규칙이 아니에요. 아래 규칙은 2026-12-23에 읽은 Apache 2.4 문서에서 왔어요.</p>
+      <ul>
+        <li><a href="https://httpd.apache.org/docs/2.4/mod/mpm_common.html#maxrequestworkers" target="_blank" rel="noopener">MaxRequestWorkers</a>: 기본값은 prefork 256, worker·event 16 × 25 = 400이에요. 뒤의 둘은 ThreadsPerChild의 배수여야 해요.</li>
+        <li><a href="https://httpd.apache.org/docs/2.4/mod/mpm_common.html#serverlimit" target="_blank" rel="noopener">ServerLimit</a>: prefork는 200,000, worker·event는 20,000까지예요. restart 중에 바꾸면 무시돼요.</li>
+        <li><a href="https://httpd.apache.org/docs/2.4/mod/mpm_common.html#threadlimit" target="_blank" rel="noopener">ThreadLimit</a>: ThreadsPerChild의 천장이에요. 이것도 Apache가 멈출 때까지 그대로예요.</li>
+        <li><a href="https://httpd.apache.org/docs/2.4/mod/event.html" target="_blank" rel="noopener">event</a>: ServerLimit에는 reload 뒤에 마무리 중인 옛 프로세스도 들어가요.</li>
+        <li><a href="https://httpd.apache.org/docs/2.4/stopping.html" target="_blank" rel="noopener">Apache 멈추기와 다시 시작하기</a></li>
+      </ul>
+      <h3>reload로 바뀌는 것</h3>
+      <p>시험용 컨테이너의 Debian 12(Apache 2.4.72, prefork)에서 ServerLimit을 57에서 400으로 올려 봤어요.</p>
+      <div class="tbl"><table>
+        <tr><th>명령</th><th>그 뒤의 자리 수</th></tr>
+        <tr><td><code>apachectl graceful</code></td><td>57. 로그에 “changing ServerLimit … not allowed during restart”가 남아요</td></tr>
+        <tr><td><code>systemctl restart apache2</code></td><td>400</td></tr>
+      </table></div>
+      <h3>맞지 않는 때</h3>
+      <p>이 답은 메모리가 정하는 천장이에요. CPU·디스크·데이터베이스가 먼저 느려질 수 있어요. 시간이 지나거나 큰 페이지에서 프로세스가 커지면 바쁜 시간에 다시 재세요. “4 GB” 서버는 실제로 조금 적은 때가 많으니 <code>free -m</code>의 total을 1,024로 나눠 쓰세요. 컨테이너에서는 호스트 RAM 말고 컨테이너의 메모리 한도를 쓰세요.</p>
+    </div>
   </section>
 
   <!-- FAQ -->
@@ -393,46 +361,54 @@
     <h2 class="faq-title">Frequently Asked Questions</h2>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>How do I calculate MaxRequestWorkers for Apache?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Subtract what the OS, MySQL or MariaDB, PHP-FPM and other services need from total RAM, keep about 10% as headroom, then divide by the size of one Apache process and round down. Example for 4 GB with prefork, OS 512 MB, MySQL 1 GB and 40 MB processes: floor((4096 − 1536) × 0.9 ÷ 40) = 57. With worker or event, multiply the number of processes by ThreadsPerChild instead.</div>
+      <div class="faq-a">Take the total RAM, subtract what the system, MySQL, PHP-FPM and other programs need, keep about 10% free, then divide by the size of one Apache process and round down. Example for prefork with 4 GB, 1,536 MB for other programs and 40 MB per process: (4,096 − 1,536) × 0.9 ÷ 40 = 57. With worker or event, multiply the number of processes by ThreadsPerChild.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>What is the difference between MaxRequestWorkers and ServerLimit?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">MaxRequestWorkers is the number of requests Apache serves at the same time. ServerLimit is the upper bound on the number of child processes. With prefork each process handles one request, so ServerLimit must be at least MaxRequestWorkers, and you must raise it to go above the default of 256. With worker or event, ServerLimit must be at least MaxRequestWorkers ÷ ThreadsPerChild, rounded up.</div>
+      <div class="faq-a">MaxRequestWorkers is how many requests Apache serves at the same time. ServerLimit is the most processes it may have. With prefork the two are the same number, and going above 256 means raising both. With worker or event, ServerLimit must be at least MaxRequestWorkers ÷ ThreadsPerChild.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>Is a reload or restart enough after I change it?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">MaxRequestWorkers alone changes with a reload, up to the ServerLimit that is already running. ServerLimit and ThreadLimit need Apache to stop and start again. systemctl restart does that. On Debian and Ubuntu, apachectl restart does not.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>Why must MaxRequestWorkers be a multiple of ThreadsPerChild?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">With the threaded worker and event MPMs, Apache starts whole child processes that each run ThreadsPerChild threads. The Apache 2.4 docs say MaxRequestWorkers should be an integer multiple of ThreadsPerChild; otherwise Apache rounds it down and logs a warning. The default is 16 processes × 25 threads = 400.</div>
+      <div class="faq-a">worker and event start whole processes, and each one brings ThreadsPerChild threads. If the number is not a multiple, Apache rounds it down when it starts and writes a warning. This page only gives multiples.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>How do I measure the average Apache process size?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Run the ps and awk one-liner shown under the process-size field while the site has normal traffic. It averages the resident memory (RSS) of all apache2 processes. On RHEL, CentOS, AlmaLinux or Rocky Linux the process is called httpd. For a safer number, list the processes with ps -ylC apache2 --sort:rss and use the largest one.</div>
+      <div class="faq-a">Run the PSS command on this page while the site is busy. It prints the average and the largest process. Use the largest to be safe. The RSS column of ps counts shared memory again for every process, so it makes the answer smaller than it needs to be.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>What happens if MaxRequestWorkers is too high or too low?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Too high: under a traffic spike Apache starts more processes than RAM can hold, the server swaps and the Linux OOM killer may stop MySQL. Too low: the error log shows "server reached MaxRequestWorkers setting, consider raising the MaxRequestWorkers setting" and new connections wait in a queue, so pages load slowly. Use the calculated value as a starting point and watch memory and the error log.</div>
+      <div class="faq-a">Too high: when many people come at once, Apache starts more processes than the RAM can hold. The server swaps, and Linux may kill MySQL. Too low: the error log says “server reached MaxRequestWorkers setting” and new visitors wait in a queue.</div>
     </div>
   </div>
   <div class="lang-ko">
     <h2 class="faq-title">자주 묻는 질문</h2>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>Apache MaxRequestWorkers는 어떻게 계산하나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">총 RAM에서 OS, MySQL·MariaDB, PHP-FPM 등 다른 서비스가 쓰는 메모리를 빼고, 10% 정도 여유를 남긴 뒤 Apache 프로세스 1개 크기로 나누고 내림합니다. 예: 4GB, prefork, OS 512MB, MySQL 1GB, 프로세스 40MB → floor((4096 − 1536) × 0.9 ÷ 40) = 57. worker·event는 프로세스 수에 ThreadsPerChild를 곱합니다.</div>
+      <div class="faq-a">총 RAM에서 시스템, MySQL, PHP-FPM, 다른 프로그램이 쓰는 양을 빼고 10%쯤 비운 뒤, Apache 프로세스 하나의 크기로 나누고 내림해요. 예: prefork, 4 GB, 다른 프로그램 1,536 MB, 프로세스 40 MB면 (4,096 − 1,536) × 0.9 ÷ 40 = 57이에요. worker와 event는 프로세스 수에 ThreadsPerChild를 곱해요.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>MaxRequestWorkers와 ServerLimit은 무엇이 다른가요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">MaxRequestWorkers는 Apache가 동시에 처리하는 요청 수이고, ServerLimit은 자식 프로세스 수의 상한입니다. prefork는 프로세스 하나가 요청 하나를 처리하므로 ServerLimit이 MaxRequestWorkers 이상이어야 하고, 기본값 256을 넘기려면 ServerLimit도 올려야 합니다. worker·event는 ServerLimit이 MaxRequestWorkers ÷ ThreadsPerChild(올림) 이상이어야 합니다.</div>
+      <div class="faq-a">MaxRequestWorkers는 Apache가 동시에 맡는 요청 수이고, ServerLimit은 가질 수 있는 프로세스 수의 최대예요. prefork에서는 두 수가 같고, 256을 넘기려면 둘 다 올려야 해요. worker와 event에서는 ServerLimit이 MaxRequestWorkers ÷ ThreadsPerChild 이상이어야 해요.</div>
+    </div>
+    <div class="faq-item">
+      <button class="faq-q" onclick="toggleFaq(this)"><span>바꾼 뒤 reload나 restart만 하면 되나요?</span><span class="faq-icon">+</span></button>
+      <div class="faq-a">MaxRequestWorkers만 바꿨다면 지금 도는 ServerLimit 안에서는 reload로 바뀌어요. ServerLimit과 ThreadLimit은 Apache가 멈췄다 다시 켜져야 해요. systemctl restart가 그렇게 해요. Debian과 Ubuntu의 apachectl restart는 그렇지 않아요.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>MaxRequestWorkers가 ThreadsPerChild의 배수여야 하는 이유는?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">스레드 방식인 worker·event MPM은 ThreadsPerChild개 스레드를 가진 자식 프로세스를 통째로 띄웁니다. Apache 2.4 문서는 MaxRequestWorkers를 ThreadsPerChild의 정수배로 두라고 하며, 아니면 내림하고 경고를 남깁니다. 기본값은 프로세스 16개 × 스레드 25개 = 400입니다.</div>
+      <div class="faq-a">worker와 event는 프로세스를 통째로 띄우고, 프로세스마다 ThreadsPerChild개의 스레드가 생겨요. 배수가 아니면 Apache가 켜질 때 내림하고 경고를 남겨요. 이 페이지는 배수만 알려 줘요.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>Apache 프로세스 평균 크기는 어떻게 측정하나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">프로세스 크기 입력란 아래의 ps + awk 한 줄 명령을 평소 트래픽이 있을 때 실행하세요. 모든 apache2 프로세스의 상주 메모리(RSS) 평균을 MB로 보여줍니다. RHEL·CentOS·AlmaLinux·Rocky Linux는 프로세스 이름이 httpd입니다. 더 안전하게 잡으려면 ps -ylC apache2 --sort:rss로 목록을 보고 가장 큰 값을 쓰세요.</div>
+      <div class="faq-a">사이트가 바쁠 때 이 페이지의 PSS 명령을 실행하세요. 평균과 가장 큰 프로세스가 나와요. 안전하게 가장 큰 값을 쓰세요. ps의 RSS는 같이 쓰는 메모리를 프로세스마다 또 세어서 답이 필요 이상으로 작아져요.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>MaxRequestWorkers가 너무 크거나 작으면 어떻게 되나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">너무 크면: 트래픽이 몰릴 때 RAM에 다 들어가지 않을 만큼 프로세스가 늘어 스왑이 생기고, 리눅스 OOM killer가 MySQL을 종료시킬 수 있습니다. 너무 작으면: 에러 로그에 "server reached MaxRequestWorkers setting, consider raising the MaxRequestWorkers setting"이 찍히고 새 연결이 대기열에서 기다려 페이지가 느려집니다. 계산값을 출발점으로 삼고 메모리와 에러 로그를 보며 조정하세요.</div>
+      <div class="faq-a">너무 크면 사람이 몰릴 때 RAM보다 많은 프로세스가 떠요. 서버가 스왑을 쓰고 리눅스가 MySQL을 끌 수도 있어요. 너무 작으면 에러 로그에 “server reached MaxRequestWorkers setting”이 나오고 새 방문자가 줄을 서요.</div>
     </div>
   </div>
   </section>
@@ -497,33 +473,73 @@ window.SF_PAGE_I18N = {
     badge_free: 'Free',
     badge_signup: 'No sign-up',
     badge_browser: 'Runs in your browser',
-    lbl_input: 'Server & MPM',
-    lbl_mpm: 'Apache MPM',
-    x_mpm: 'Apache MPM',
-    hint_mpm: 'Check yours with: apachectl -V | grep MPM (httpd -V on RHEL).',
-    lbl_ram: 'Total RAM (GB)',
-    lbl_reserved: 'Reserved for other services (MB)',
-    lbl_os: 'OS & system',
-    lbl_db: 'MySQL / MariaDB',
-    lbl_php: 'PHP-FPM',
-    lbl_other: 'Other (Redis, cron…)',
-    lbl_buffer: 'Safety headroom (%)',
-    hint_buffer: 'Kept free for spikes and memory growth. 10% is typical; max 90% (higher values are reset to 90).',
-    hint_proc2: 'RHEL/Alma/Rocky: replace apache2 with httpd. Run it under real traffic; ps -ylC apache2 --sort:rss lists each process if you want the largest one.',
-    hint_threads: 'Apache defaults: ThreadsPerChild 25, ThreadLimit 64. ThreadsPerChild cannot exceed ThreadLimit.',
-    btn_copy: 'Copy',
-    lbl_result: 'Recommended limits',
-    lbl_formula: 'Formula',
-    lbl_breakdown: 'Memory breakdown at peak',
-    row_db: 'MySQL / MariaDB',
-    row_res: 'OS + PHP-FPM + other',
-    row_sum: 'Total vs RAM',
-    row_left: 'Left free',
-    lbl_current: 'Check your current MaxRequestWorkers (optional)',
-    hint_current: 'Leave empty to chart the recommended value. Enter the number from your config to see whether it fits in RAM.',
-    lbl_reverse: 'Reverse: RAM needed for a target number of concurrent requests',
-    lbl_target: 'Target concurrent requests',
-    hint_target: 'Uses the same MPM, reservations, headroom and process size as above.'
+    x_eg: "Examples",
+    f_ram: "Server RAM (GB)",
+    f_proc: "One process (MB)",
+    g_other: "RAM other programs need (MB)",
+    f_os: "System",
+    f_oth: "Anything else",
+    f_buf: "Keep free (%)",
+    f_cur: "Your value now",
+    h_cur: "Your value now = MaxRequestWorkers in your config. Debian and Ubuntu ship 150. You can leave it empty.",
+    b_conf: "Copy config",
+    b_copy: "Copy",
+    t_measure: "Measure your own server first",
+    h_measure: "The two numbers that matter most are your MPM and the size of one process. Run these while the site is busy, then type the largest size above.",
+    s_mpm: "Which MPM is running",
+    s_pss: "Memory of one process (PSS)",
+    h_pss: "PSS splits shared memory fairly between the processes. The RSS that ps and top show counts it again for every process, so the number comes out too high. In our test with mod_php under load, the same 57 processes were 30 MB each by RSS and 19 MB by PSS.",
+    t_apply: "Put it on the server",
+    h_apply: "Copy config gives you only the block. The script below does the whole job on Debian, Ubuntu, RHEL, AlmaLinux and Rocky Linux.",
+    s_write: "1. Write and test",
+    h_write: "It adds one new file and does not edit the files you have. If that file is already there, it is backed up. If the test fails, everything goes back. Apache keeps running as it was.",
+    s_restart: "2. Stop and start",
+    h_restart: "A reload is not enough: ServerLimit and ThreadLimit only change when Apache stops and starts again. The site is away for a moment.",
+    s_undo: "To undo",
+    h_undo: "Puts the last backup back, or removes the new file if there was none, then tests and restarts.",
+    t_rev: "How much RAM for more requests?",
+    f_target: "Requests at the same time",
+    e_empty: "Enter a number.",
+    e_num: "Use digits only, like 512.",
+    e_comma: "Leave out the comma.",
+    e_min: "Must be {n} or more.",
+    e_max: "Must be {n} or less.",
+    e_int: "Must be a whole number.",
+    none: "No room for Apache",
+    fix: "Fix the marked box to see the answer.",
+    no_conf: "No config yet: there is no valid answer above.",
+    s_over: "The other programs already need {used} of {ram}. Lower those numbers or add RAM.",
+    s_small: "Only {left} is left, less than one process of {proc} MB.",
+    s_pre: "ServerLimit {p}. That is {p} × {proc} MB in the {left} left for Apache, with {b}% kept free.",
+    s_thr: "ServerLimit {p}, ThreadsPerChild {t}. {p} processes of {proc} MB fit in {left} with {b}% kept free.",
+    n_over: "Your value now ({n}) would need {need} when full. That is {over} more than you have, so the server would swap or kill programs.",
+    n_tight: "Your value now ({n}) would need {need} when full. It fits, but only {left} stays free.",
+    n_fits: "Your value now ({n}) needs {need} when full, so it fits. You could go higher if the log says you reach the limit.",
+    w_256: "{n} is above the prefork default of 256, so ServerLimit has to go up too. The config does that.",
+    w_tl: "ThreadsPerChild {t} is above your ThreadLimit {l}. The config raises ThreadLimit to {t}, or Apache would cut the threads to {l}.",
+    w_hard: "Apache allows at most {h} processes with this MPM.",
+    w_fpm: "This is a ceiling, not a goal. PHP requests also wait for a free PHP-FPM child, so more workers do not make PHP faster.",
+    w_ceil: "This is a ceiling, not a goal. A lower number is fine if you never reach it.",
+    w_event: "In event, ServerLimit also counts old processes that finish after a reload. At this ceiling new ones may wait for them, but memory stays safe.",
+    w_few: "Fewer than 10 at once is tight for a public site. Smaller processes (event with PHP-FPM) or more RAM will help.",
+    p_fit: "Fits: {n}",
+    p_now: "Your value now: {n}",
+    p_cut: "(cut at 3 × RAM)",
+    p_ram: "{n} GB RAM",
+    p_aria: "{ram} RAM: {used} for other programs, {p} Apache processes using {a}.",
+    k_tile: "1 square = 1 process{t}",
+    k_tiles: "1 square = {n} processes{t}",
+    k_thr: " = {t} requests",
+    k_free: "Free {n}",
+    k_over: "Does not fit",
+    where: "Where the config goes, and how to undo it",
+    c_head: "tools.stackfreeks.com: {ram} GB RAM, {proc} MB per process",
+    r_how: "{used} for other programs + {p} × {proc} MB, using {b}% of the rest.",
+    r_ok: "Your {ram} GB is enough.",
+    r_more: "That is more than your {ram} GB.",
+    r_big: "That is also more than the largest Vultr Cloud Compute server ({n} GB). Split the traffic or make the processes smaller.",
+    cta_t: "You need {g} GB or more. The next size at Vultr is {n} GB.",
+    cta_b: "See {n} GB on Vultr"
   },
   ko: {
     cat_vps_server: 'VPS & 서버',
@@ -534,384 +550,308 @@ window.SF_PAGE_I18N = {
     badge_free: '무료',
     badge_signup: '가입 없음',
     badge_browser: '브라우저에서 실행',
-    lbl_input: '서버 & MPM',
-    lbl_mpm: 'Apache MPM',
-    x_mpm: 'Apache MPM',
-    hint_mpm: '확인 명령: apachectl -V | grep MPM (RHEL은 httpd -V)',
-    lbl_ram: '총 RAM (GB)',
-    lbl_reserved: '다른 서비스용 예약 메모리 (MB)',
-    lbl_os: 'OS·시스템',
-    lbl_db: 'MySQL / MariaDB',
-    lbl_php: 'PHP-FPM',
-    lbl_other: '기타 (Redis, cron…)',
-    lbl_buffer: '안전 여유분 (%)',
-    hint_buffer: '트래픽 급증·메모리 증가에 대비해 비워 두는 몫. 보통 10%, 최대 90% (초과 값은 90으로 맞춰짐).',
-    hint_proc2: 'RHEL/Alma/Rocky는 apache2 대신 httpd로 바꾸세요. 실제 트래픽이 있을 때 실행하고, 가장 큰 프로세스를 보려면 ps -ylC apache2 --sort:rss로 목록을 확인하세요.',
-    hint_threads: 'Apache 기본값: ThreadsPerChild 25, ThreadLimit 64. ThreadsPerChild는 ThreadLimit을 넘을 수 없습니다.',
-    btn_copy: '복사',
-    lbl_result: '권장 값',
-    lbl_formula: '계산식',
-    lbl_breakdown: '최대 부하 시 메모리 구성',
-    row_db: 'MySQL / MariaDB',
-    row_res: 'OS + PHP-FPM + 기타',
-    row_sum: '합계 / 총 RAM',
-    row_left: '남는 메모리',
-    lbl_current: '지금 쓰는 MaxRequestWorkers 확인 (선택)',
-    hint_current: '비워 두면 권장 값으로 그래프를 그립니다. 설정 파일의 값을 넣으면 RAM 안에 들어가는지 보여줍니다.',
-    lbl_reverse: '역계산: 목표 동시 요청 수에 필요한 RAM',
-    lbl_target: '목표 동시 요청 수',
-    hint_target: '위와 같은 MPM·예약 메모리·여유분·프로세스 크기를 사용합니다.'
+    x_eg: "예시",
+    f_ram: "서버 RAM (GB)",
+    f_proc: "프로세스 하나 (MB)",
+    g_other: "다른 프로그램이 쓰는 RAM (MB)",
+    f_os: "시스템",
+    f_oth: "그 밖",
+    f_buf: "비워 둘 몫 (%)",
+    f_cur: "지금 쓰는 값",
+    h_cur: "지금 쓰는 값은 설정에 적힌 MaxRequestWorkers예요. Debian과 Ubuntu는 150으로 나와요. 비워 둬도 돼요.",
+    b_conf: "설정 복사",
+    b_copy: "복사",
+    t_measure: "먼저 내 서버를 재 보세요",
+    h_measure: "가장 중요한 것은 MPM 종류와 프로세스 하나의 크기예요. 사이트가 바쁠 때 실행하고, 나온 가장 큰(largest) 값을 위에 넣으세요.",
+    s_mpm: "지금 도는 MPM",
+    s_pss: "프로세스 하나의 메모리(PSS)",
+    h_pss: "PSS는 같이 쓰는 메모리를 프로세스끼리 나눠 세요. ps와 top의 RSS는 프로세스마다 또 세어서 값이 너무 크게 나와요. mod_php에 부하를 준 저희 시험에서 같은 프로세스 57개가 RSS로는 30 MB씩, PSS로는 19 MB씩이었어요.",
+    t_apply: "서버에 넣기",
+    h_apply: "설정 복사는 설정 부분만 복사해요. 아래 스크립트는 Debian·Ubuntu·RHEL·AlmaLinux·Rocky Linux에서 끝까지 해 줘요.",
+    s_write: "1. 쓰고 검사하기",
+    h_write: "새 파일 하나를 더할 뿐 있던 파일은 고치지 않아요. 그 파일이 이미 있으면 백업해요. 검사가 실패하면 모두 되돌려요. 돌던 Apache는 그대로예요.",
+    s_restart: "2. 멈췄다 켜기",
+    h_restart: "reload로는 모자라요. ServerLimit과 ThreadLimit은 Apache가 멈췄다 다시 켜질 때만 바뀌어요. 그동안 사이트가 잠깐 끊겨요.",
+    s_undo: "되돌리기",
+    h_undo: "마지막 백업을 되돌리거나, 백업이 없으면 새 파일을 지운 뒤 검사하고 다시 켜요.",
+    t_rev: "요청을 더 받으려면 RAM이 얼마나?",
+    f_target: "동시에 받을 요청",
+    e_empty: "숫자를 넣으세요.",
+    e_num: "512처럼 숫자만 넣으세요.",
+    e_comma: "쉼표를 빼세요.",
+    e_min: "{n} 이상이어야 해요.",
+    e_max: "{n} 이하여야 해요.",
+    e_int: "정수여야 해요.",
+    none: "Apache가 들어갈 자리가 없어요",
+    fix: "표시된 칸을 고치면 답이 나와요.",
+    no_conf: "위에 쓸 수 있는 답이 없어서 아직 설정이 없어요.",
+    s_over: "다른 프로그램이 이미 {ram} 가운데 {used} 써요. 그 값을 낮추거나 RAM을 늘리세요.",
+    s_small: "남는 건 {left}뿐이라 {proc} MB 프로세스 하나도 못 들어가요.",
+    s_pre: "ServerLimit {p}. Apache 몫 {left}에서 {b}%를 비우고 {proc} MB짜리 {p}개가 들어가요.",
+    s_thr: "ServerLimit {p}, ThreadsPerChild {t}. {left}에서 {b}%를 비우고 {proc} MB 프로세스 {p}개가 들어가요.",
+    n_over: "지금 값({n})은 가득 차면 {need} 필요해요. 가진 것보다 {over} 많아서 스왑을 쓰거나 프로그램이 꺼질 수 있어요.",
+    n_tight: "지금 값({n})은 가득 차면 {need} 필요해요. 들어가지만 {left}만 남아요.",
+    n_fits: "지금 값({n})은 가득 차도 {need}라서 들어가요. 로그에 한도에 닿았다고 나오면 더 올려도 돼요.",
+    w_256: "{n}: prefork 기본값 256보다 커서 ServerLimit도 올려야 해요. 설정에 들어 있어요.",
+    w_tl: "ThreadsPerChild({t})가 ThreadLimit({l})보다 커요. 그냥 두면 Apache가 {l}로 줄이니, 설정에서 ThreadLimit을 {t}로 올려요.",
+    w_hard: "이 MPM에서 Apache가 허용하는 프로세스는 {h}개까지예요.",
+    w_fpm: "목표가 아니라 천장이에요. PHP 요청은 빈 PHP-FPM 자식도 기다려야 해서, 워커를 늘려도 PHP가 빨라지지는 않아요.",
+    w_ceil: "목표가 아니라 천장이에요. 여기까지 닿지 않으면 더 낮아도 괜찮아요.",
+    w_event: "event의 ServerLimit에는 reload 뒤에 마무리하는 옛 프로세스도 들어가요. 이 천장에서는 새 프로세스가 기다릴 수 있지만 메모리는 안전해요.",
+    w_few: "동시에 10개가 안 되면 공개 사이트에는 빠듯해요. 프로세스를 줄이거나(event와 PHP-FPM) RAM을 늘리면 나아져요.",
+    p_fit: "들어가는 값: {n}",
+    p_now: "지금 값: {n}",
+    p_cut: "(RAM 3배에서 자름)",
+    p_ram: "RAM {n} GB",
+    p_aria: "RAM {ram}: 다른 프로그램 {used}, Apache 프로세스 {p}개가 {a}.",
+    k_tile: "네모 하나 = 프로세스 1개{t}",
+    k_tiles: "네모 하나 = 프로세스 {n}개{t}",
+    k_thr: " = 요청 {t}개",
+    k_free: "빈 곳 {n}",
+    k_over: "안 들어감",
+    where: "설정을 넣을 곳과 되돌리는 법",
+    c_head: "tools.stackfreeks.com: RAM {ram} GB, 프로세스당 {proc} MB",
+    r_how: "다른 프로그램 {used} + {p} × {proc} MB, 나머지의 {b}%만 써요.",
+    r_ok: "지금 {ram} GB로 충분해요.",
+    r_more: "지금 {ram} GB로는 모자라요.",
+    r_big: "Vultr Cloud Compute에서 가장 큰 서버({n} GB)보다도 커요. 트래픽을 나누거나 프로세스를 줄이세요.",
+    cta_t: "{g} GB 이상이 필요해요. Vultr에서는 {n} GB가 그다음 크기예요.",
+    cta_b: "Vultr {n} GB 보기"
   }
 };
 </script>
 <script src="/shared/i18n.js?v=20261223b"></script>
-
+<script src="/shared/tool-ui.js?v=20261223a"></script>
 <script>
-var VULTR_REF = 'https://www.vultr.com/?ref=9907834-9J';
-var DOCS = 'https://httpd.apache.org/docs/2.4/mod/mpm_common.html#maxrequestworkers';
 // RAM sizes (GB) of Vultr Cloud Compute ("vc2") plans, same list as php-fpm-max-children-calculator
 // (public plans API, checked 2026-10-03). No prices on purpose. Above the largest size we suggest nothing.
 var PLAN_SIZES_GB = [0.5, 1, 2, 4, 8, 16, 32, 64, 96];
-// Apache 2.4 mpm_common: prefork MaxRequestWorkers default 256 (ServerLimit 256),
-// ServerLimit hard limit 200000 (prefork) / 20000 (worker, event).
-var PREFORK_DEFAULT_LIMIT = 256;
-var HARD_LIMIT = { prefork: 200000, worker: 20000, event: 20000 };
-var mpm = 'prefork';
-
-var DYN = {
-  en: {
-    procLabelPrefork: 'Apache process size (MB)',
-    procLabelThreaded: 'Apache child process size (MB, all threads)',
-    procHintPrefork: 'Average RSS of one apache2/httpd process (one process = one request). Measure it on your server:',
-    procHintThreaded: 'Average RSS of one child process including its ThreadsPerChild threads. Measure it on your server:',
-    genPrefork: 'MaxRequestWorkers = floor((RAM − reserved) × (1 − headroom) ÷ process_size)',
-    genThreaded: 'MaxRequestWorkers = floor((RAM − reserved) × (1 − headroom) ÷ process_size) × ThreadsPerChild',
-    limitPrefork: function (n) { return 'ServerLimit = MaxRequestWorkers = ' + n; },
-    limitThreaded: function (n, t, s) { return 'ServerLimit = ceil(' + n + ' ÷ ' + t + ') = ' + s; },
-    roundNote: function (raw, t, n) { return 'raw ' + raw + ' → rounded down to a multiple of ThreadsPerChild (' + t + ') = ' + n; },
-    ok: 'Fits in RAM with your headroom',
-    tight: 'Very few workers — consider more RAM or smaller processes',
-    none: 'Not enough RAM left for Apache',
-    needProc: 'Enter your Apache process size (MB)',
-    notePrefork: function (n, size) { return 'Up to ' + n + ' Apache processes of ~' + size + ' MB can serve requests at once without touching swap.'; },
-    noteThreaded: function (n, p, size) { return p + ' child processes of ~' + size + ' MB give ' + n + ' threads, so up to ' + n + ' requests at once.'; },
-    noteNone: 'Reservations plus headroom use all RAM. Lower the reservations, shrink processes or add RAM.',
-    noteProc: 'Enter the average Apache process size (MB). Measure it with the ps command under the field.',
-    wPrefork256: function (n) { return 'MaxRequestWorkers ' + n + ' is above the prefork default of 256. Apache caps it at ServerLimit, so ServerLimit must be raised to at least ' + n + ' (the block below does this). Change ServerLimit with a full restart, not a graceful reload.'; },
-    wThreadLimit: function (t, l) { return 'ThreadsPerChild (' + t + ') is greater than ThreadLimit (' + l + '). Apache would lower ThreadsPerChild to ' + l + '. The block below raises ThreadLimit to ' + t + '; a higher ThreadLimit also uses a little more shared memory.'; },
-    wHard: function (s, h) { return 'ServerLimit ' + s + ' is above the Apache hard limit of ' + h + '. Apache will not start this many processes.'; },
-    basis: 'Basis: <a href="' + DOCS + '" target="_blank" rel="noopener">Apache 2.4 mpm_common docs (MaxRequestWorkers, ServerLimit, ThreadsPerChild)</a>. This is a starting point — watch the error log for "server reached MaxRequestWorkers" and memory with free -m, then adjust.',
-    apacheLabel: function (n, size, threaded, p) { return threaded ? 'Apache peak (' + p + ' processes × ' + size + ' MB)' : 'Apache peak (' + n + ' × ' + size + ' MB)'; },
-    over: function (sum, ram) { return 'Peak memory ' + sum + ' MB is more than your ' + ram + ' MB of RAM. At full load the server will swap or the OOM killer will stop a process. Lower MaxRequestWorkers or add RAM.'; },
-    confLabel: function (m) { return 'MPM config (mpm_' + m + '_module)'; },
-    confHead: function (ram, size) { return '# Generated by tools.stackfreeks.com — ' + ram + ' GB RAM, ~' + size + ' MB per process'; },
-    confPathDeb: function (m) { return '# Debian/Ubuntu: /etc/apache2/mods-available/mpm_' + m + '.conf'; },
-    confPathRh: '# RHEL/Alma/Rocky: /etc/httpd/conf.modules.d/ (or httpd.conf)',
-    confRaised: '# ThreadLimit raised to match ThreadsPerChild',
-    confNone: '# Not enough free RAM for any Apache process.\n# Reduce reservations or process size, or add RAM.',
-    confProc: '# Enter your Apache process size (MB) to generate the config.',
-    apply: 'Apply: sudo apachectl configtest, then sudo systemctl restart apache2 (httpd on RHEL). ServerLimit and ThreadLimit only change on a full restart.',
-    revNeed: 'Minimum total RAM',
-    revDetailPrefork: function (t, mb) { return t + ' processes × process size ÷ (1 − headroom) + reservations = ' + mb + ' MB'; },
-    revDetailThreaded: function (t, p, tpc, mb) { return 'ceil(' + t + ' ÷ ' + tpc + ') = ' + p + ' processes × process size ÷ (1 − headroom) + reservations = ' + mb + ' MB'; },
-    revFits: function (cur, max) { return 'Your current ' + cur + ' GB is enough (it fits up to ' + max + ' requests).'; },
-    revShort: function (cur) { return 'More than your current ' + cur + ' GB.'; },
-    ctaText: function (need, plan) { return 'You need ≥ ' + need + ' GB — deploy ' + (plan === 8 ? 'an ' : 'a ') + plan + ' GB Vultr instance.'; },
-    ctaBtn: function (plan) { return 'Deploy ' + plan + ' GB on Vultr →'; },
-    revInvalid: 'Enter a target of 1 or more.',
-    revTooBig: function (max) { return 'That is more than the largest single Vultr Cloud Compute instance (' + max + ' GB). Shrink processes, lower the target or spread traffic across servers.'; },
-    copied: 'Copied'
-  },
-  ko: {
-    procLabelPrefork: 'Apache 프로세스 크기 (MB)',
-    procLabelThreaded: 'Apache 자식 프로세스 크기 (MB, 스레드 포함)',
-    procHintPrefork: 'apache2/httpd 프로세스 1개의 평균 RSS (프로세스 1개 = 요청 1개). 서버에서 직접 측정하세요:',
-    procHintThreaded: 'ThreadsPerChild개 스레드를 포함한 자식 프로세스 1개의 평균 RSS. 서버에서 직접 측정하세요:',
-    genPrefork: 'MaxRequestWorkers = floor((RAM − 예약) × (1 − 여유분) ÷ 프로세스 크기)',
-    genThreaded: 'MaxRequestWorkers = floor((RAM − 예약) × (1 − 여유분) ÷ 프로세스 크기) × ThreadsPerChild',
-    limitPrefork: function (n) { return 'ServerLimit = MaxRequestWorkers = ' + n; },
-    limitThreaded: function (n, t, s) { return 'ServerLimit = ceil(' + n + ' ÷ ' + t + ') = ' + s; },
-    roundNote: function (raw, t, n) { return '계산값 ' + raw + ' → ThreadsPerChild(' + t + ')의 배수로 내림 = ' + n; },
-    ok: '여유분을 포함해 RAM 안에 들어갑니다',
-    tight: '워커 수가 매우 적음 — RAM 증설 또는 프로세스 크기 축소 권장',
-    none: 'Apache에 남는 RAM이 없습니다',
-    needProc: 'Apache 프로세스 크기(MB)를 입력하세요',
-    notePrefork: function (n, size) { return '약 ' + size + 'MB 프로세스로 스왑 없이 동시에 최대 ' + n + '개 요청을 처리할 수 있습니다.'; },
-    noteThreaded: function (n, p, size) { return '약 ' + size + 'MB 자식 프로세스 ' + p + '개 → 스레드 ' + n + '개, 동시에 최대 ' + n + '개 요청을 처리합니다.'; },
-    noteNone: '예약 메모리와 여유분이 RAM 전체를 차지합니다. 예약을 줄이거나 프로세스를 줄이거나 RAM을 늘리세요.',
-    noteProc: 'Apache 프로세스 평균 크기(MB)를 입력하세요. 입력란 아래 ps 명령으로 측정할 수 있습니다.',
-    wPrefork256: function (n) { return 'MaxRequestWorkers ' + n + ' 값이 prefork 기본 상한 256보다 큽니다. Apache는 ServerLimit까지만 허용하므로 ServerLimit도 ' + n + ' 이상으로 올려야 합니다 (아래 블록에 포함). ServerLimit 변경은 graceful reload가 아니라 전체 재시작이 필요합니다.'; },
-    wThreadLimit: function (t, l) { return 'ThreadsPerChild(' + t + ') 값이 ThreadLimit(' + l + ')보다 큽니다. 이대로면 Apache가 ThreadsPerChild를 ' + l + '(으)로 낮춥니다. 아래 블록은 ThreadLimit을 ' + t + '(으)로 올립니다. ThreadLimit이 크면 공유 메모리도 조금 더 씁니다.'; },
-    wHard: function (s, h) { return 'ServerLimit ' + s + ' 값이 Apache 하드 상한 ' + h + '보다 큽니다. 이만큼의 프로세스는 띄울 수 없습니다.'; },
-    basis: '근거: <a href="' + DOCS + '" target="_blank" rel="noopener">Apache 2.4 mpm_common 문서 (MaxRequestWorkers, ServerLimit, ThreadsPerChild)</a>. 이 값은 출발점입니다. 에러 로그의 "server reached MaxRequestWorkers"와 free -m 메모리를 보며 조정하세요',
-    apacheLabel: function (n, size, threaded, p) { return threaded ? 'Apache 최대 (프로세스 ' + p + '개 × ' + size + 'MB)' : 'Apache 최대 (' + n + ' × ' + size + 'MB)'; },
-    over: function (sum, ram) { return '최대 메모리 ' + sum + 'MB가 RAM ' + ram + 'MB보다 큽니다. 최대 부하에서 스왑이 생기거나 OOM killer가 프로세스를 종료합니다. MaxRequestWorkers를 줄이거나 RAM을 늘리세요.'; },
-    confLabel: function (m) { return 'MPM 설정 (mpm_' + m + '_module)'; },
-    confHead: function (ram, size) { return '# tools.stackfreeks.com 생성 — RAM ' + ram + 'GB, 프로세스당 약 ' + size + 'MB'; },
-    confPathDeb: function (m) { return '# Debian/Ubuntu: /etc/apache2/mods-available/mpm_' + m + '.conf'; },
-    confPathRh: '# RHEL/Alma/Rocky: /etc/httpd/conf.modules.d/ (또는 httpd.conf)',
-    confRaised: '# ThreadLimit을 ThreadsPerChild에 맞춰 올림',
-    confNone: '# Apache 프로세스를 띄울 여유 RAM이 없습니다.\n# 예약 메모리나 프로세스 크기를 줄이거나 RAM을 늘리세요.',
-    confProc: '# 설정을 만들려면 Apache 프로세스 크기(MB)를 입력하세요.',
-    apply: '적용: sudo apachectl configtest 후 sudo systemctl restart apache2 (RHEL은 httpd). ServerLimit·ThreadLimit은 전체 재시작해야 바뀝니다.',
-    revNeed: '필요한 최소 총 RAM',
-    revDetailPrefork: function (t, mb) { return '프로세스 ' + t + '개 × 프로세스 크기 ÷ (1 − 여유분) + 예약 메모리 = ' + mb + ' MB'; },
-    revDetailThreaded: function (t, p, tpc, mb) { return 'ceil(' + t + ' ÷ ' + tpc + ') = 프로세스 ' + p + '개 × 프로세스 크기 ÷ (1 − 여유분) + 예약 메모리 = ' + mb + ' MB'; },
-    revFits: function (cur, max) { return '현재 ' + cur + 'GB로 충분합니다 (최대 ' + max + '개 요청까지 가능).'; },
-    revShort: function (cur) { return '현재 ' + cur + 'GB보다 더 필요합니다.'; },
-    ctaText: function (need, plan) { return '최소 ' + need + 'GB 이상 필요 — ' + plan + 'GB Vultr 인스턴스를 배포하세요.'; },
-    ctaBtn: function (plan) { return 'Vultr ' + plan + 'GB 배포 →'; },
-    revInvalid: '1 이상의 목표값을 입력하세요.',
-    revTooBig: function (max) { return 'Vultr Cloud Compute 단일 인스턴스 최대 크기(' + max + 'GB)보다 큽니다. 프로세스 크기나 목표값을 줄이거나 트래픽을 여러 서버로 나누세요.'; },
-    copied: '복사됨'
-  }
+// Compiled-in ServerLimit ceilings, Apache 2.4 mpm_common docs
+var HARD = { prefork: 200000, worker: 20000, event: 20000 };
+// [min, max, whole number, may be empty]
+var FIELDS = {
+  ramGb: [0.25, 4096], procMb: [0.5, 65536], resOs: [0, 4194304], resDb: [0, 4194304], resPhp: [0, 4194304], resOther: [0, 4194304],
+  bufferPct: [0, 90], tpc: [1, 20000, 1], threadLimit: [1, 20000, 1], currentMrw: [1, 4000000, 1, 1], targetReq: [1, 1000000, 1]
 };
-
-function L() { return (window.sfLang && window.sfLang.current === 'ko') ? DYN.ko : DYN.en; }
-function num(id, fallback) {
-  var el = document.getElementById(id);
-  var v = parseFloat(el.value), max = parseFloat(el.max);
-  // Values above the field's max are written back so huge inputs can't blow up the layout.
-  if (v > max) { if (document.activeElement !== el) el.value = max; v = max; }
-  return isFinite(v) && v >= 0 ? v : fallback;
-}
-function fmt(n) { return (Math.round(n * 10) / 10).toLocaleString('en-US'); }
-function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-function setText(id, s) { document.getElementById(id).textContent = s; }
+var EG = {
+  s4: { mpm: 'prefork', ramGb: 4, procMb: 40, resOs: 512, resDb: 1024, resPhp: 0, resOther: 0, bufferPct: 10, tpc: 25, threadLimit: 64, currentMrw: 150, targetReq: 150 },
+  s1: { mpm: 'prefork', ramGb: 1, procMb: 40, resOs: 256, resDb: 256, resPhp: 0, resOther: 0, bufferPct: 10, tpc: 25, threadLimit: 64, currentMrw: 150, targetReq: 50 },
+  fpm: { mpm: 'event', ramGb: 4, procMb: 20, resOs: 512, resDb: 1024, resPhp: 1536, resOther: 0, bufferPct: 10, tpc: 25, threadLimit: 64, currentMrw: 150, targetReq: 400 },
+  s16: { mpm: 'prefork', ramGb: 16, procMb: 64, resOs: 512, resDb: 4096, resPhp: 0, resOther: 256, bufferPct: 30, tpc: 25, threadLimit: 64, currentMrw: 256, targetReq: 256 }
+};
+var mpm = 'prefork', conf = '';
+var $ = function (id) { return document.getElementById(id); };
+function T(key, o) { return sfT(key).replace(/\{(\w+)\}/g, function (m, k) { return o && k in o ? o[k] : m; }); }
+function fmt(n, d) { return n.toLocaleString('en-US', { maximumFractionDigits: d === undefined ? 0 : d }); }
+function gb(mb) { return mb >= 1024 ? fmt(mb / 1024, 1) + ' GB' : fmt(mb) + ' MB'; }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 function threaded() { return mpm !== 'prefork'; }
 
-function readInputs() {
-  var ramGb = num('ramGb', 0);
-  var db = num('resDb', 0);
-  var other = num('resOs', 0) + num('resPhp', 0) + num('resOther', 0);
-  // Headroom is limited to 0–90%; out-of-range values are written back so the field and formula agree.
-  var bufEl = document.getElementById('bufferPct');
-  var bufRaw = parseFloat(bufEl.value);
-  if (isFinite(bufRaw) && (bufRaw > 90 || bufRaw < 0) && document.activeElement !== bufEl) bufEl.value = bufRaw > 90 ? 90 : 0;
-  var buffer = Math.min(num('bufferPct', 0), 90) / 100;
-  var tpc = Math.max(1, Math.floor(num('tpc', 25)) || 1);
-  var tl = Math.max(1, Math.floor(num('threadLimit', 64)) || 1);
-  return { ramGb: ramGb, ramMb: ramGb * 1024, db: db, other: other, reserved: db + other,
-           buffer: buffer, proc: num('procMb', 0) > 0 ? Math.max(1, num('procMb', 0)) : 0, tpc: tpc, threadLimit: tl };
-}
-
-// Core math.
-//   prefork:      MRW = floor(usable ÷ proc), ServerLimit = MRW (one process per request)
-//   worker/event: raw = usable ÷ proc × TPC, MRW = floor(raw ÷ TPC) × TPC (multiple of TPC),
-//                 ServerLimit = ceil(MRW ÷ TPC)
-//   usable = (RAM − reserved) × (1 − headroom)
-function compute(p) {
-  var r = { mrw: 0, procs: 0, serverLimit: 0, raw: 0, usable: Math.max(0, (p.ramMb - p.reserved) * (1 - p.buffer)) };
-  if (p.proc <= 0) return r;
-  if (!threaded()) {
-    r.raw = r.usable / p.proc;
-    r.mrw = Math.floor(r.raw + 1e-9); // 1e-9: 125.99999999999999 is 126
-    r.procs = r.mrw;
-    r.serverLimit = r.mrw;
-  } else {
-    r.raw = r.usable / p.proc * p.tpc;
-    r.mrw = Math.floor(r.raw / p.tpc + 1e-9) * p.tpc;
-    r.serverLimit = Math.ceil(r.mrw / p.tpc);
-    r.procs = r.serverLimit;
-  }
-  return r;
-}
-
-// Peak Apache memory for a given MaxRequestWorkers value.
-function apachePeak(p, mrw) {
-  return threaded() ? Math.ceil(mrw / p.tpc) * p.proc : mrw * p.proc;
-}
-
-function buildConfig(p, r) {
-  var t = L();
-  if (p.proc <= 0) return t.confProc;
-  if (r.mrw < 1) return t.confNone;
-  var lines = [t.confHead(fmt(p.ramGb), fmt(p.proc)), t.confPathDeb(mpm), t.confPathRh, '', '<IfModule mpm_' + mpm + '_module>'];
-  if (!threaded()) {
-    // prefork directives only: StartServers, Min/MaxSpareServers, ServerLimit, MaxRequestWorkers
-    var start = Math.min(5, r.mrw);
-    lines.push('    StartServers             ' + start);
-    lines.push('    MinSpareServers          ' + Math.min(5, r.mrw));
-    lines.push('    MaxSpareServers          ' + Math.min(10, r.mrw));
-    lines.push('    ServerLimit              ' + r.serverLimit);
-    lines.push('    MaxRequestWorkers        ' + r.mrw);
-    lines.push('    MaxConnectionsPerChild   0');
-  } else {
-    var tl = Math.max(p.threadLimit, p.tpc);
-    lines.push('    StartServers             ' + Math.min(3, r.serverLimit));
-    lines.push('    ServerLimit              ' + r.serverLimit);
-    // Apache has no end-of-line comments: the note needs its own line.
-    if (tl > p.threadLimit) lines.push('    ' + t.confRaised);
-    lines.push('    ThreadLimit              ' + tl);
-    lines.push('    ThreadsPerChild          ' + p.tpc);
-    lines.push('    MaxRequestWorkers        ' + r.mrw);
-    lines.push('    MaxConnectionsPerChild   0');
-  }
-  lines.push('</IfModule>');
-  return lines.join('\n');
-}
-
-function nextPlan(needGb) {
-  for (var i = 0; i < PLAN_SIZES_GB.length; i++) if (PLAN_SIZES_GB[i] >= needGb) return PLAN_SIZES_GB[i];
-  return null; // bigger than any single instance: never invent a size
-}
-
-function renderWarnings(p, r) {
-  var t = L();
-  var list = [];
-  if (r.mrw >= 1 && !threaded() && r.mrw > PREFORK_DEFAULT_LIMIT) list.push(t.wPrefork256(r.mrw));
-  if (threaded() && p.tpc > p.threadLimit) list.push(t.wThreadLimit(p.tpc, p.threadLimit));
-  if (r.serverLimit > HARD_LIMIT[mpm]) list.push(t.wHard(r.serverLimit, HARD_LIMIT[mpm]));
-  document.getElementById('warnList').innerHTML = list.map(function (w) {
-    return '<div class="warn-item"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg><span>' + esc(w) + '</span></div>';
-  }).join('');
-}
-
-function renderBreakdown(p, r) {
-  var t = L();
-  var cur = Math.floor(num('currentMrw', 0));
-  var mrw = cur >= 1 ? cur : r.mrw;
-  var peak = p.proc > 0 ? apachePeak(p, mrw) : 0;
-  var sum = peak + p.reserved;
-  var scale = Math.max(sum, p.ramMb) || 1;
-  document.getElementById('barApache').style.width = (peak / scale * 100) + '%';
-  document.getElementById('barDb').style.width = (p.db / scale * 100) + '%';
-  document.getElementById('barRes').style.width = (p.other / scale * 100) + '%';
-  setText('bdApacheLabel', t.apacheLabel(mrw, fmt(p.proc), threaded(), Math.ceil(mrw / p.tpc)));
-  setText('bdApache', fmt(peak) + ' MB');
-  setText('bdDb', fmt(p.db) + ' MB');
-  setText('bdRes', fmt(p.other) + ' MB');
-  setText('bdSum', fmt(sum) + ' / ' + fmt(p.ramMb) + ' MB');
-  setText('bdLeft', fmt(p.ramMb - sum) + ' MB');
-  var over = sum > p.ramMb;
-  document.getElementById('overWarn').hidden = !over;
-  if (over) setText('overWarnText', t.over(fmt(sum), fmt(p.ramMb)));
-}
-
-function renderReverse(p, r) {
-  var t = L();
-  var out = document.getElementById('reverseOut');
-  var cta = document.getElementById('reverseCta');
-  var target = Math.floor(num('targetReq', 0));
-  if (p.proc <= 0) { out.textContent = t.noteProc; cta.hidden = true; return; }
-  if (target < 1) { out.textContent = t.revInvalid; cta.hidden = true; return; }
-  // Reverse: RAM = reserved + processes × proc ÷ (1 − headroom); processes = target (prefork) or ceil(target ÷ TPC)
-  var procs = threaded() ? Math.ceil(target / p.tpc) : target;
-  var needMb = p.reserved + procs * p.proc / (1 - p.buffer);
-  var needGb = Math.ceil(needMb / 1024 * 10) / 10; // round up to 0.1 GB
-  var detail = threaded() ? t.revDetailThreaded(target, procs, p.tpc, fmt(needMb)) : t.revDetailPrefork(target, fmt(needMb));
-  var html = '<div class="cmd-label" style="margin-bottom:2px;">' + esc(t.revNeed) + '</div>' +
-             '<div class="reverse-big">' + fmt(needGb) + ' GB</div>' +
-             '<div class="hint" style="margin-bottom:8px;">' + esc(detail) + '</div>';
-  var short = needMb > p.ramMb;
-  html += '<div class="badge ' + (short ? 'badge-danger' : 'badge-success') + '" style="margin-bottom:0;">' +
-          '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-' + (short ? 'circle-x' : 'circle-check') + '"/></svg>' +
-          esc(short ? t.revShort(fmt(p.ramGb)) : t.revFits(fmt(p.ramGb), r.mrw)) + '</div>';
-  var plan = short ? nextPlan(needGb) : null;
-  if (short && plan === null) html += '<p class="hint" style="margin-top:8px;">' + esc(t.revTooBig(PLAN_SIZES_GB[PLAN_SIZES_GB.length - 1])) + '</p>';
-  out.innerHTML = html;
-  if (short && plan !== null) {
-    setText('reverseCtaText', t.ctaText(fmt(needGb), plan));
-    var btn = document.getElementById('reverseCtaBtn');
-    btn.textContent = t.ctaBtn(plan);
-    btn.href = VULTR_REF;
-    cta.hidden = false;
-  } else {
-    cta.hidden = true;
-  }
-}
-
-function calculate() {
-  var t = L();
-  var p = readInputs();
-  var r = compute(p);
-  var noProc = p.proc <= 0;
-  var ok = r.mrw >= 1;
-
-  setText('procLabel', threaded() ? t.procLabelThreaded : t.procLabelPrefork);
-  setText('procHint', threaded() ? t.procHintThreaded : t.procHintPrefork);
-  document.getElementById('threadInputs').hidden = !threaded();
-  document.getElementById('rowTpc').hidden = !threaded();
-
-  setText('resMrw', r.mrw);
-  setText('resServerLimit', ok ? r.serverLimit : '—');
-  setText('resTpc', p.tpc);
-  setText('resStart', ok ? (threaded() ? Math.min(3, r.serverLimit) : Math.min(5, r.mrw)) : '—');
-
-  var badge = document.getElementById('resBadge');
-  var setBadge = function (cls, icon, text) {
-    badge.className = 'badge ' + cls;
-    badge.innerHTML = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-' + icon + '"/></svg>';
-    badge.appendChild(document.createTextNode(text));
-  };
-  if (noProc) setBadge('badge-warn', 'triangle-alert', t.needProc);
-  else if (!ok) setBadge('badge-danger', 'circle-x', t.none);
-  else if (r.mrw < 10) setBadge('badge-warn', 'triangle-alert', t.tight);
-  else setBadge('badge-success', 'check', t.ok);
-  setText('resNote', noProc ? t.noteProc : (!ok ? t.noteNone :
-    (threaded() ? t.noteThreaded(r.mrw, r.procs, fmt(p.proc)) : t.notePrefork(r.mrw, fmt(p.proc)))));
-
-  // Formula with the actual numbers plugged in
-  setText('formulaGeneric', threaded() ? t.genThreaded : t.genPrefork);
-  var raw2 = Math.round(r.raw * 100) / 100;
-  if (noProc) {
-    setText('formulaLive', '');
-  } else if (!threaded()) {
-    setText('formulaLive', '= floor((' + fmt(p.ramMb) + ' − ' + fmt(p.reserved) + ') × ' + (1 - p.buffer).toFixed(2) +
-      ' ÷ ' + fmt(p.proc) + ') = floor(' + raw2 + ') = ' + r.mrw);
-  } else {
-    setText('formulaLive', '= (' + fmt(p.ramMb) + ' − ' + fmt(p.reserved) + ') × ' + (1 - p.buffer).toFixed(2) +
-      ' ÷ ' + fmt(p.proc) + ' × ' + p.tpc + ' = ' + raw2 + ' · ' + t.roundNote(raw2, p.tpc, r.mrw));
-  }
-  setText('formulaLimit', ok ? (threaded() ? t.limitThreaded(r.mrw, p.tpc, r.serverLimit) : t.limitPrefork(r.mrw)) : '');
-  renderWarnings(p, r);
-  document.getElementById('basisNote').innerHTML = t.basis;
-
-  renderBreakdown(p, r);
-  setText('confLabel', t.confLabel(mpm));
-  setText('confBlock', buildConfig(p, r));
-  setText('applyHint', t.apply);
-  renderReverse(p, r);
-}
-
-function setMpm(m) {
-  mpm = m;
-  document.querySelectorAll('.seg-btn').forEach(function (b) {
-    var on = b.getAttribute('data-mpm') === m;
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-checked', on ? 'true' : 'false');
+// Reads every field. A bad one gets its message right below and makes the result null.
+function read() {
+  var v = {}, ok = true;
+  Object.keys(FIELDS).forEach(function (id) {
+    var f = FIELDS[id], el = $(id), s = el.value.trim(), msg = '', n = Number(s);
+    var off = (id === 'tpc' || id === 'threadLimit') && !threaded();
+    if (off) { /* not used by prefork */ }
+    else if (s === '') { if (!f[3]) msg = T('e_empty'); n = null; }
+    else if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) msg = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) ? T('e_comma') : T('e_num');
+    else if (n < f[0]) msg = T('e_min', { n: fmt(f[0], 2) });
+    else if (n > f[1]) msg = T('e_max', { n: fmt(f[1]) });
+    else if (f[2] && n % 1) msg = T('e_int');
+    $('e-' + id).textContent = msg;
+    el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    // The target box only feeds the last card, so it does not blank the main answer.
+    v[id] = msg ? NaN : n;
+    if (msg && id !== 'targetReq' && id !== 'currentMrw') ok = false;
   });
-  calculate();
+  if (!ok) return null;
+  v.ram = v.ramGb * 1024;
+  v.used = v.resOs + v.resDb + v.resPhp + v.resOther;
+  v.left = v.ram - v.used;
+  v.per = threaded() ? v.tpc : 1; // requests one process can serve at once
+  return v;
 }
 
-function copyText(id, btn) {
-  var text = document.getElementById(id).textContent;
-  var done = function () {
-    btn.textContent = L().copied;
-    setTimeout(function () { btn.textContent = (window.sfLang && sfLang.current === 'ko') ? '복사' : 'Copy'; }, 1500);
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
-  } else { fallbackCopy(text); done(); }
-}
-function fallbackCopy(text) {
-  var ta = document.createElement('textarea');
-  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-  document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); } catch (e) {}
-  document.body.removeChild(ta);
+// processes = floor((RAM − other programs) × (1 − keep free) ÷ one process)
+// MaxRequestWorkers = processes (prefork) or processes × ThreadsPerChild (worker, event)
+function compute(v) {
+  var fit = Math.max(0, Math.floor(v.left * (100 - v.bufferPct) / 100 / v.procMb + 1e-9));
+  var p = Math.min(fit, HARD[mpm]);
+  return { p: p, mrw: p * v.per, capped: fit > p };
 }
 
-function toggleFaq(btn) {
-  btn.closest('.faq-item').classList.toggle('open');
+function buildConf(v, r) {
+  var L = [], add = function (k, n) { L.push('    ' + (k + ' '.repeat(24)).slice(0, 24) + n); };
+  L.push('# ' + T('c_head', { ram: fmt(v.ramGb, 2), proc: fmt(v.procMb, 2) }), '<IfModule mpm_' + mpm + '_module>');
+  if (!threaded()) {
+    // MaxSpareServers must stay above MinSpareServers
+    var min = Math.max(1, Math.min(5, Math.floor(r.p / 2)));
+    add('StartServers', min); add('MinSpareServers', min); add('MaxSpareServers', Math.max(min + 1, Math.min(10, r.p)));
+    add('ServerLimit', r.p);
+  } else {
+    var ms = Math.min(75, r.mrw);
+    add('StartServers', Math.min(3, r.p)); add('ServerLimit', r.p); add('ThreadLimit', Math.max(v.threadLimit, v.tpc)); add('ThreadsPerChild', v.tpc);
+    add('MinSpareThreads', ms); add('MaxSpareThreads', Math.max(250, ms + v.tpc));
+  }
+  add('MaxRequestWorkers', r.mrw); add('MaxConnectionsPerChild', 0);
+  L.push('</IfModule>');
+  return L.join('\n');
 }
 
-['ramGb', 'resOs', 'resDb', 'resPhp', 'resOther', 'bufferPct', 'procMb', 'tpc', 'threadLimit', 'currentMrw', 'targetReq'].forEach(function (id) {
-  document.getElementById(id).addEventListener('input', calculate);
-  document.getElementById(id).addEventListener('blur', calculate);
+var FIND = 'if [ -d /etc/apache2/conf-available ]; then\n' +
+  '  f=/etc/apache2/conf-available/zz-mpm-size.conf; main=/etc/apache2/apache2.conf; ctl=apache2ctl; svc=apache2\n' +
+  'elif [ -d /etc/httpd/conf.d ]; then\n' +
+  '  f=/etc/httpd/conf.d/zz-mpm-size.conf; main=/etc/httpd/conf/httpd.conf; ctl=httpd; svc=httpd\n' +
+  'else echo "Apache is not in /etc/apache2 or /etc/httpd. Nothing changed."; exit 1; fi\n';
+function buildScript() {
+  return "sudo bash <<'EOF'\nset -eu\n" + FIND +
+    '$ctl -t || { echo "The config already has an error. Nothing changed."; exit 1; }\n' +
+    '$ctl -V 2>/dev/null | grep -qi "MPM: *' + mpm + '" || { echo "This Apache does not run ' + mpm + '. Nothing changed."; exit 1; }\n' +
+    '# Lines after the last Include would win over the new file\n' +
+    "awk 'tolower($1) ~ /^include/ { n = 0 } tolower($1) ~ /^(serverlimit|threadlimit|threadsperchild|maxrequestworkers|maxclients)$/ { n = 1 } END { exit n }' \"$main\" ||\n" +
+    '  { echo "$main sets these values at its end. Take those lines out first. Nothing changed."; exit 1; }\n' +
+    'b=""; if [ -e "$f" ]; then b="$f.bak-$(date +%Y%m%d-%H%M%S)"; cp -p "$f" "$b"; fi\n' +
+    "cat > \"$f\" <<'CONF'\n" + conf + '\nCONF\n' +
+    'if [ $svc = apache2 ]; then a2enconf -q zz-mpm-size; fi\n' +
+    'if $ctl -t; then echo "OK: $f written. Backup: ${b:-none, the file is new}"\n' +
+    'else\n' +
+    '  if [ -n "$b" ]; then mv "$b" "$f"; else if [ $svc = apache2 ]; then a2disconf -q zz-mpm-size; fi; rm -f "$f"; fi\n' +
+    '  echo "The test failed, so the old state is back."; exit 1\n' +
+    'fi\nEOF';
+}
+var RESTART = "sudo bash <<'EOF'\n" +
+  'if [ -d /etc/apache2 ]; then ctl=apache2ctl; svc=apache2; log=/var/log/apache2/error.log\n' +
+  'else ctl=httpd; svc=httpd; log=/var/log/httpd/error_log; fi\n' +
+  '$ctl -t && systemctl restart $svc && sleep 2 && systemctl is-active $svc && tail -n 5 $log\nEOF';
+var UNDO = "sudo bash <<'EOF'\nset -eu\n" + FIND +
+  'b=$(ls -1 "$f".bak-* 2>/dev/null | tail -n 1)\n' +
+  'if [ -n "$b" ]; then mv "$b" "$f"; echo "Put back $b"\n' +
+  'elif [ -e "$f" ]; then if [ $svc = apache2 ]; then a2disconf -q zz-mpm-size; fi; rm -f "$f"; echo "Removed $f"\n' +
+  'else echo "Nothing to undo."; exit 0; fi\n' +
+  '$ctl -t && systemctl restart $svc && systemctl is-active $svc\nEOF';
+// Children of the oldest Apache process. The parent is small and would pull the average down.
+var PSS = "sudo bash <<'EOF'\n" +
+  "for p in $(pgrep -x 'apache2|httpd' -P \"$(pgrep -o -x 'apache2|httpd')\" 2>/dev/null); do\n" +
+  "  awk '/^Pss:/ { print $2 / 1024 }' /proc/$p/smaps_rollup\n" +
+  "done | sort -n | awk '{ s += $1; m = $1 } END { if (NR) printf \"%d processes, average %.1f MB, largest %.1f MB\\n\", NR, s / NR, m; else print \"No Apache process found\" }'\nEOF";
+
+var PARTS = [['resOs', 'f_os', 'steel'], ['resDb', '', 'water'], ['resPhp', '', 'marker'], ['resOther', 'f_oth', 'border-2']];
+// Two shelves in one scale: what fits, and what the current value would need. The dashed line is the end of the RAM.
+function draw(v, r) {
+  var W = Math.max(260, Math.round($('pic').clientWidth || 340)), H = 34, rows = [[r.p, T('p_fit', { n: fmt(r.mrw) })]];
+  var cp = v.currentMrw > 0 ? Math.ceil(v.currentMrw / v.per) : 0;
+  if (cp) rows.push([cp, T('p_now', { n: fmt(v.currentMrw) })]);
+  var need = Math.max(v.ram, v.used + r.p * v.procMb, cp ? v.used + cp * v.procMb : 0), cut = need > v.ram * 3, max = cut ? v.ram * 3 : need;
+  if (cut && cp) rows[1][1] += ' ' + T('p_cut');
+  var X = function (mb) { return Math.min(W, mb / max * W); }, out = '', group = 1;
+  rows.forEach(function (row, k) {
+    var y = k * 58 + 18, x = 0;
+    out += '<text x="0" y="' + (y - 5) + '">' + esc(row[1]) + '</text><rect x="1" y="' + y + '" width="' + (X(v.ram) - 2) + '" height="' + H + '" fill="var(--surface-2)" stroke="var(--line)" stroke-width="2"/>';
+    PARTS.forEach(function (p) {
+      var w = X(x + v[p[0]]) - X(x); x += v[p[0]];
+      if (w > 0) out += '<rect x="' + X(x - v[p[0]]).toFixed(1) + '" y="' + y + '" width="' + w.toFixed(1) + '" height="' + H + '" fill="var(--' + p[2] + ')"/>';
+    });
+    if (!row[0]) return;
+    var a = X(v.used), n = row[0], end = v.used + n * v.procMb, w2 = X(end) - a;
+    var shown = Math.min(n, (max - v.used) / v.procMb), side = Math.sqrt(w2 * H / shown), g = side < 7 ? Math.ceil(49 / (side * side)) : 1;
+    if (g > 1) g = [2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000].filter(function (q) { return q >= g; })[0] || g;
+    if (k === 0) group = g; else g = group;
+    var m = shown / g, R = Math.max(1, Math.min(5, Math.round(H / Math.sqrt(w2 * H / m)))), cw = v.procMb * g * R / max * W, rh = H / R;
+    for (var i = 0; i < Math.ceil(m - 1e-9); i++) {
+      var tx = a + Math.floor(i / R) * cw, ty = y + (i % R) * rh, over = v.used + (Math.floor(i / R) + 1) * R * g * v.procMb > v.ram * 1.0001 && (i + 1) * g * v.procMb + v.used > v.ram;
+      var tw = Math.min(cw, W - tx);
+      if (tw > 0.5) out += '<rect x="' + (tx + 0.6).toFixed(1) + '" y="' + (ty + 0.6).toFixed(1) + '" width="' + Math.max(0.6, tw - 1.2).toFixed(1) + '" height="' + (rh - 1.2).toFixed(1) + '" fill="var(--' + (over ? 'danger' : 'orange') + ')"/>';
+    }
+  });
+  var h = rows.length * 58 - 4, rx = X(v.ram) - 1;
+  rows.forEach(function (_, k) { out += '<line x1="' + rx + '" x2="' + rx + '" y1="' + (k * 58 + 14) + '" y2="' + (k * 58 + 56) + '" stroke="var(--text-1)" stroke-width="2" stroke-dasharray="4 3"/>'; });
+  var right = W - rx > 90;
+  out += '<text x="' + (right ? rx + 6 : W) + '" y="13" text-anchor="' + (right ? 'start' : 'end') + '">' + esc(T('p_ram', { n: fmt(v.ramGb, 2) })) + '</text>';
+  var s = $('pic'); s.setAttribute('viewBox', '0 0 ' + W + ' ' + h); s.setAttribute('height', h); s.innerHTML = out;
+  s.setAttribute('aria-label', T('p_aria', { ram: gb(v.ram), used: gb(v.used), p: fmt(r.p), a: gb(r.p * v.procMb) }));
+  var c = function (col, t) { return '<span><i style="--c:var(--' + col + ')"></i>' + esc(t) + '</span>'; };
+  $('key').innerHTML = PARTS.filter(function (p) { return v[p[0]] > 0; }).map(function (p) { return c(p[2], (p[1] ? T(p[1]) : p[0] === 'resDb' ? 'MySQL' : 'PHP-FPM') + ' ' + gb(v[p[0]])); }).join('') +
+    c('orange', T(group > 1 ? 'k_tiles' : 'k_tile', { n: fmt(group), t: threaded() ? T('k_thr', { t: fmt(v.tpc * group) }) : '' })) +
+    (v.currentMrw > 0 && v.used + cp * v.procMb > v.ram ? c('danger', T('k_over')) : '') +
+    c('surface-2', T('k_free', { n: gb(Math.max(0, v.left - r.p * v.procMb)) }));
+}
+
+function render() {
+  $('threads').hidden = !threaded();
+  $('cPss').textContent = PSS; $('cRe').textContent = RESTART; $('cUndo').textContent = UNDO;
+  var v = read(), r = v && compute(v), ok = !!r && r.p > 0;
+  conf = ok ? buildConf(v, r) : '';
+  $('ans').textContent = !v ? '—' : ok ? fmt(r.mrw) : T('none');
+  $('ans').className = v && !ok ? 'none' : '';
+  $('copyConf').disabled = $('copyScript').disabled = !ok;
+  $('script').textContent = ok ? buildScript() : T('no_conf');
+  $('pic').style.display = $('key').style.display = v ? '' : 'none';
+  var now = $('now'), notes = [];
+  now.textContent = ''; now.className = '';
+  if (!v) $('sub').textContent = T('fix');
+  else if (!ok) $('sub').textContent = v.left <= 0 ? T('s_over', { used: gb(v.used), ram: gb(v.ram) }) : T('s_small', { left: gb(v.left * (100 - v.bufferPct) / 100), proc: fmt(v.procMb, 1) });
+  else $('sub').textContent = T(threaded() ? 's_thr' : 's_pre', { p: fmt(r.p), proc: fmt(v.procMb, 1), left: gb(v.left), b: fmt(v.bufferPct, 1), t: fmt(v.tpc), n: fmt(r.mrw) });
+  if (v) {
+    draw(v, r);
+    if (v.currentMrw > 0) {
+      var need = v.used + Math.ceil(v.currentMrw / v.per) * v.procMb;
+      now.className = need > v.ram ? 'bad' : '';
+      now.textContent = need > v.ram ? T('n_over', { n: fmt(v.currentMrw), need: gb(need), over: gb(need - v.ram) }) : T(v.currentMrw > r.mrw ? 'n_tight' : 'n_fits', { n: fmt(v.currentMrw), need: gb(need), left: gb(v.ram - need) });
+    }
+    if (ok) {
+      if (mpm === 'prefork' && r.mrw > 256) notes.push(T('w_256', { n: fmt(r.mrw) }));
+      if (threaded() && v.tpc > v.threadLimit) notes.push(T('w_tl', { t: fmt(v.tpc), l: fmt(v.threadLimit) }));
+      if (r.capped) notes.push(T('w_hard', { h: fmt(HARD[mpm]) }));
+      if (threaded()) notes.push(T(v.resPhp > 0 ? 'w_fpm' : 'w_ceil'));
+      if (mpm === 'event') notes.push(T('w_event'));
+      if (r.mrw < 10) notes.push(T('w_few'));
+    }
+  }
+  $('note').innerHTML = notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
+  reverse(v);
+  SFTool.set('MaxRequestWorkers', ok ? fmt(r.mrw) + ' · ServerLimit ' + fmt(r.p) : v ? T('none') : '—', ok);
+}
+
+// RAM = other programs + processes × one process ÷ (1 − keep free)
+function reverse(v) {
+  var out = $('rev'), cta = $('reverseCta'); cta.hidden = true;
+  if (!v || !(v.targetReq > 0)) { out.textContent = v ? '' : T('fix'); return; }
+  var p = Math.ceil(v.targetReq / v.per), need = v.used + p * v.procMb * 100 / (100 - v.bufferPct), g = Math.ceil(need / 1024 * 10 - 1e-9) / 10;
+  if (p > HARD[mpm]) { out.textContent = T('w_hard', { h: fmt(HARD[mpm]) }); return; }
+  out.innerHTML = '<b>' + fmt(g, 1) + ' GB</b>' + esc(T('r_how', { used: gb(v.used), p: fmt(p), proc: fmt(v.procMb, 1), b: fmt(100 - v.bufferPct, 1) })) + ' ' + esc(T(need > v.ram + 1e-6 ? 'r_more' : 'r_ok', { ram: fmt(v.ramGb, 2) }));
+  if (need <= v.ram + 1e-6) return;
+  var plan = PLAN_SIZES_GB.filter(function (q) { return q >= g; })[0];
+  if (!plan) { out.innerHTML += ' ' + esc(T('r_big', { n: PLAN_SIZES_GB[PLAN_SIZES_GB.length - 1] })); return; }
+  $('reverseCtaText').textContent = T('cta_t', { g: fmt(g, 1), n: plan });
+  $('reverseCtaBtn').textContent = T('cta_b', { n: plan });
+  cta.hidden = false;
+}
+
+function press(sel, on) { document.querySelectorAll(sel).forEach(function (b) { b.setAttribute('aria-pressed', on(b) ? 'true' : 'false'); }); }
+function setMpm(m) { mpm = m; press('#mpm button', function (b) { return b.dataset.m === m; }); }
+function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
+
+$('eg').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  var x = EG[b.dataset.e];
+  Object.keys(FIELDS).forEach(function (id) { $(id).value = x[id]; });
+  setMpm(x.mpm); press('#eg button', function (q) { return q === b; }); render();
 });
-document.addEventListener('sfLangChanged', calculate);
-calculate();
+$('mpm').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b || b.dataset.m === mpm) return;
+  setMpm(b.dataset.m); press('#eg button', function () { return false; }); render();
+});
+Object.keys(FIELDS).forEach(function (id) {
+  $(id).addEventListener('input', function () { press('#eg button', function () { return false; }); render(); });
+});
+$('copyConf').addEventListener('click', function () { SFTool.copy(this, conf); });
+$('copyScript').addEventListener('click', function () { if (conf) SFTool.copy(this, buildScript()); });
+document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { SFTool.copy(b, $(b.dataset.copy).textContent); }); });
+window.addEventListener('resize', render);
+document.addEventListener('sfLangChanged', render);
+function start() { SFTool.bar({ watch: '#ans', text: T('b_conf'), copy: function () { return conf; } }); render(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
