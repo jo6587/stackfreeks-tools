@@ -33,15 +33,20 @@
   <style>
     /* 라면 물 맞추기 — 게임 전용. 셸은 /shared/play.css, 색은 토큰만 */
     /* 첫 화면은 게임만: 위 한 줄 바 아래를 무대와 버튼이 꽉 채운다(설명·랭킹·결과는 시트) */
-    .g-main { --ctl: 118px; display: flex; flex-direction: column; gap: 12px; width: min(100%, calc((100dvh - 66px - var(--ctl) - 34px) * .75)); min-width: min(100%, 300px);
+    .g-main { --ctl: 168px; display: flex; flex-direction: column; gap: 12px; width: min(100%, calc((100dvh - 66px - var(--ctl) - 34px) * .75)); min-width: min(100%, 300px);
       min-height: calc(100dvh - 66px); margin-inline: auto; padding: 8px 0 14px; }
-    .stage { position: relative; width: 100%; aspect-ratio: 3 / 4; border: 2px solid var(--line); border-radius: var(--r); box-shadow: var(--shade); overflow: hidden; background: var(--paper-2); }
+    .stage { position: relative; width: 100%; aspect-ratio: 3 / 4; border: 2px solid var(--line); border-radius: var(--r); box-shadow: var(--shade); overflow: hidden; background: var(--paper-2); cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     .stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .stage > svg.scene { position: absolute; inset: 0; width: 100%; height: 100%; }
     .hud { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none; }
     .say { background: var(--paper); border: 2px solid var(--line); border-radius: var(--r); padding: 8px 14px; font-size: 16px; line-height: 1.45; max-width: 74%; }
     .say b { font-family: var(--font-d); font-weight: 400; font-size: 18px; display: block; }
-    .chip { background: var(--ink); color: var(--bg); border-radius: 999px; padding: 4px 12px; font-family: var(--font-d); font-size: 16px; white-space: nowrap; }
+    .say b em { font-style: normal; font-size: 24px; color: var(--accent-text); }
+    /* 목표 세 가지는 판 내내 보인다. 지금 단계만 밝다 */
+    .plan { list-style: none; display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 6px; margin: 0; padding: 0; }
+    .plan li { padding: 3px 4px 5px; border: 2px solid var(--line-2); border-radius: 8px; color: var(--ink-2); font-size: 13px; line-height: 1.3; text-align: center; }
+    .plan b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 18px; line-height: 1.2; }
+    .plan [aria-current] { border-color: var(--line); background: var(--butter); color: var(--camp-ink); }
     .clock { position: absolute; right: 14px; top: 92px; background: var(--paper); border: 2px solid var(--line); border-radius: var(--r); padding: 4px 12px; font-family: var(--font-d); font-size: 26px; transition: filter 400ms, opacity 400ms; }
     .clock.fog { filter: blur(7px); opacity: .7; }
     .meters { position: absolute; left: 14px; bottom: 14px; display: grid; gap: 6px; }
@@ -58,15 +63,20 @@
     .fire button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
     .fire button[aria-pressed="true"] { background: var(--orange); }
     .pour-btn { touch-action: none; }
-    .result-top { display: flex; gap: 16px; align-items: center; }
-    .result-top .ren { width: 84px; height: 100px; object-fit: contain; flex: none; }
-    .big { font-family: var(--font-d); font-size: clamp(34px, 9vw, 48px); line-height: 1.1; }
-    .big small { font-size: .5em; color: var(--ink-2); }
+    .result-top { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: center; }
+    .result-top .ren { width: 72px; height: 86px; object-fit: contain; }
+    .big { font-family: var(--font-d); font-size: clamp(34px, 9vw, 44px); line-height: 1.1; }
+    .big small { margin-left: 4px; font-size: .5em; color: var(--ink-2); }
+    #res-h { font-size: 26px; line-height: 1.2; }
+    #pot { display: block; width: 100%; height: 210px; margin-top: 10px; border: 2px solid var(--line); border-radius: var(--r-s); }
+    .res-line { margin-top: 10px; font-size: 16px; line-height: 1.5; }
+    .res-goal { margin-top: 2px; font-family: var(--font-d); font-size: 17px; line-height: 1.45; }
     .verdict { font-family: var(--font-d); font-size: 20px; }
     .stats { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 0; }
     .stats li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 2px dashed var(--line-2); font-variant-numeric: tabular-nums; }
     .stats b { font-weight: 400; font-family: var(--font-d); font-size: 18px; text-align: right; }
-    .row-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 16px; }
+    .row-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 8px; margin-top: 12px; }
+    .row-btns #again { grid-column: 1 / -1; min-height: 52px; font-size: 20px; }
     .row-btns .btn { padding-inline: 8px; }
     .more { margin-top: 18px; padding-top: 12px; border-top: 2px dashed var(--line-2); }
     .more h3 { font-size: 18px; margin-bottom: 6px; }
@@ -81,11 +91,21 @@
     /* 휴대폰: 무대를 화면 끝까지 */
     @media (max-width: 520px) {
       .g-main { width: 100%; padding-top: 4px; }
-      .stage { border-inline: 0; border-radius: 0; box-shadow: none; }
+      .stage { aspect-ratio: auto; height: min(133.3vw, calc(100dvh - 66px - var(--ctl) - 30px)); min-height: 300px; border-inline: 0; border-radius: 0; box-shadow: none; }
+      .plan { margin-inline: 12px; }
       .controls { padding-inline: 12px; }
     }
     @keyframes hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-26px); } }
     .hop { animation: hop 520ms cubic-bezier(.2, .8, .2, 1) 2; transform-box: fill-box; }
+    /* 잘함은 뛰고 반짝, 보통은 끄덕, 실패는 무대가 흔들린다 */
+    @keyframes nod { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(9deg); } 50% { transform: rotate(-4deg); } }
+    .nod { animation: nod 620ms ease-in-out; transform-box: fill-box; transform-origin: 50% 90%; }
+    @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+    .shake { animation: shake 340ms linear; }
+    @keyframes spark { 0% { opacity: 0; transform: scale(.2); } 35% { opacity: 1; transform: scale(1.15); } 100% { opacity: 0; transform: translateY(-34px) scale(.7); } }
+    #sparks path { opacity: 0; fill: var(--camp-mustard); stroke: var(--camp-ink); stroke-width: 3; transform-box: fill-box; transform-origin: 50% 50%; }
+    .great #sparks path { animation: spark 760ms ease-out both; } .great #sparks path:nth-child(even) { animation-delay: 130ms; }
+    @media (prefers-reduced-motion: reduce) { .hop, .nod, .shake { animation: none; } .great #sparks path { animation: none; opacity: 1; } }
   </style>
 </head>
 <body>
@@ -105,7 +125,7 @@
         <div class="stage" id="stage">
           <img class="light-only" src="/games/ramen/kitchen-day.webp" width="768" height="1024" alt="">
           <img class="dark-only" src="/games/ramen/kitchen-night.webp" width="768" height="1024" alt="" loading="lazy">
-          <svg class="scene" viewBox="0 0 768 1024" aria-hidden="true">
+          <svg class="scene" viewBox="0 0 768 1024" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             <defs>
               <clipPath id="inside"><path d="M94 470H382V676Q382 704 354 704H122Q94 704 94 676Z"/></clipPath>
             </defs>
@@ -115,8 +135,9 @@
             <rect id="stream" x="226" y="0" width="22" height="0" rx="11" style="fill:var(--water);stroke:var(--line)" stroke-width="3" opacity="0"/>
             <!-- 냄비 안: 물, 면, 거품, 기포 -->
             <g clip-path="url(#inside)">
-              <rect id="water" x="80" y="704" width="320" height="0" style="fill:var(--water)" opacity=".85"/>
-              <rect id="foam" x="80" y="704" width="320" height="0" style="fill:var(--camp-ticket)" opacity=".95"/>
+              <path id="water" style="fill:var(--water)" opacity=".85"/>
+              <path id="soup" style="fill:#d2602a" opacity="0"/><!-- content-color -->
+              <g id="foam-g" style="fill:var(--camp-ticket);stroke:var(--camp-ink)" stroke-width="3"><path id="foam"/></g>
               <g id="noodle" opacity="0">
                 <rect x="168" y="600" width="140" height="62" rx="16" style="fill:var(--butter);stroke:var(--line)" stroke-width="3"/>
                 <path id="noodle-wave" d="M178 616q10-10 20 0t20 0t20 0t20 0t20 0t20 0M178 632q10-10 20 0t20 0t20 0t20 0t20 0t20 0M178 648q10-10 20 0t20 0t20 0t20 0t20 0t20 0" style="fill:none;stroke:var(--line)" stroke-width="3" stroke-linecap="round"/>
@@ -133,19 +154,24 @@
             <!-- 넘친 물 -->
             <path id="spill" d="M86 470q-12 60-4 140q6 60-10 100M390 470q12 60 4 140q-6 60 10 100" style="fill:none;stroke:var(--water)" stroke-width="12" stroke-linecap="round" opacity="0"/>
             <!-- 김 -->
-            <g id="steam" opacity="0" style="fill:none;stroke:var(--camp-ticket)" stroke-width="10" stroke-linecap="round">
-              <path d="M170 430q-20-40 0-80t0-80"/><path d="M240 420q-20-40 0-80t0-80"/><path d="M310 430q-20-40 0-80t0-80"/>
+            <g id="steam" opacity="0" style="fill:none;stroke:var(--camp-ink)" stroke-width="16" stroke-linecap="round">
+              <path id="steam-d" d="M170 430q-20-40 0-80t0-80M240 420q-20-40 0-80t0-80M310 430q-20-40 0-80t0-80"/><use href="#steam-d" style="stroke:var(--camp-ticket)" stroke-width="10"/>
             </g>
+            <g id="sparks"><path d="M120 400l8 18 18 8-18 8-8 18-8-18-18-8 18-8z"/><path d="M238 350l10 22 22 10-22 10-10 22-10-22-22-10 22-10z"/><path d="M360 400l8 18 18 8-18 8-8 18-8-18-18-8 18-8z"/><path d="M450 500l8 18 18 8-18 8-8 18-8-18-18-8 18-8z"/><path d="M640 500l10 22 22 10-22 10-10 22-10-22-22-10 22-10z"/></g>
             <!-- 렌: 오른쪽 화구 위에 앉아 있다 -->
             <g id="ren-wrap" transform="translate(480 560)"><image id="ren" href="/shared/scene/ren.webp" width="130" height="156"/></g>
           </svg>
-          <div class="hud"><p class="say" id="say" aria-live="polite"><b>준비됐어요?</b>버튼을 누르고 있는 동안 물이 들어가요.</p><span class="chip" id="chip">1/3 물</span></div>
+          <div class="hud"><p class="say" id="say" aria-live="polite"><b>물 <em>550ml</em>를 부어요</b>아래 버튼이나 냄비를 누르고 있으면 들어가요.</p></div>
           <div class="meters">
             <div class="meter" id="temp" hidden><small>온도</small><span class="bar"><i id="temp-fill"></i></span></div>
             <div class="meter" id="foam-meter" hidden><small>거품</small><span class="bar"><i id="foam-fill"></i></span></div>
           </div>
           <div class="clock num" id="clock" hidden>0:00</div>
         </div>
+
+        <ol class="plan" id="plan" aria-label="목표">
+          <li aria-current="step">물 붓기<b>550ml</b></li><li>끓으면<b>면 넣기</b></li><li>불 끄기<b>4분에</b></li>
+        </ol>
 
         <div class="controls" id="controls">
           <button class="btn pour-btn" id="pour" type="button">꾹 눌러서 물 붓기</button>
@@ -160,10 +186,11 @@
   <section class="guide" aria-labelledby="how-h">
     <h2 id="how-h">이렇게 해요</h2>
           <ol class="steps">
-            <li>버튼을 꾹 누르고 있으면 물이 들어가요. 550ml쯤에서 손을 떼요. 냄비에 눈금은 없어요.</li>
+            <li>버튼을 꾹 누르고 있으면 물이 들어가요. 550ml쯤에서 손을 떼요. 냄비를 직접 눌러도 돼요. 눈금은 없어요.</li>
             <li>불 세기를 고르면 물이 데워져요. 보글보글 끓으면 면을 넣어요.</li>
             <li>시계는 2분까지만 보이고 김이 서려요. 4분이라고 느껴질 때 불을 꺼요.</li>
             <li>센불로 두면 거품이 올라와 넘쳐요. 면을 넣은 뒤엔 불을 줄여요. 왼쪽 아래 막대가 온도와 거품이에요.</li>
+            <li>순위는 물 오차로 정해요. 5ml 안이면 눈대중 장인, 20ml 안이면 거의 정확해요, 60ml 안이면 조금 아쉬워요.</li>
           </ol>
     <p class="note"><a href="/guide/ramen/ko/">공략 보기: 550ml는 냄비 높이 몇 %일까</a></p>
   </section>
@@ -177,30 +204,34 @@
     <div class="sheet-head"><button class="sheet-x g-icon" id="res-x" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg><span class="sr-only">닫기</span></button></div>
     <div class="sheet-body">
           <div class="result-top">
-            <img class="ren" id="res-ren" src="/shared/scene/ren.webp" alt="렌" width="84" height="100">
+            <img class="ren" id="res-ren" src="/shared/scene/ren.webp" alt="렌" width="72" height="86">
             <div>
               <h2 class="verdict" id="res-h">결과</h2>
               <p class="big num" id="res-err">0<small>ml 오차</small></p>
               <p class="verdict num" id="res-pct"></p>
             </div>
           </div>
+          <canvas id="pot" role="img"></canvas>
+          <p class="res-line" id="res-line"></p>
+          <p class="res-goal num" id="res-goal"></p>
+          <div class="row-btns">
+            <button class="btn" id="again" type="button">한 번 더</button>
+            <button class="btn btn-2 btn-s" id="share" type="button" data-share>공유</button>
+            <button class="btn btn-2 btn-s" id="save" type="button">그림 저장</button>
+            <button class="btn btn-2 btn-s" id="to-rank" type="button">랭킹</button>
+          </div>
+          <p class="note" id="note" aria-live="polite"></p>
+          <form class="submit" id="submit-form" hidden>
+            <label class="sr-only" for="nick">닉네임</label>
+            <input id="nick" name="nick" maxlength="12" autocomplete="nickname" placeholder="닉네임 (한글·영문·숫자 12자)" required>
+            <button class="btn btn-s" type="submit">랭킹에 올리기</button>
+          </form>
           <ul class="stats">
             <li><span>부은 물</span><b class="num" id="st-water"></b></li>
             <li><span>면 익힌 시간</span><b class="num" id="st-cook"></b></li>
             <li><span>끓어 넘침</span><b class="num" id="st-foam"></b></li>
             <li><span>내 최고 오차</span><b class="num" id="st-best"></b></li>
           </ul>
-          <form class="submit" id="submit-form" hidden>
-            <label class="sr-only" for="nick">닉네임</label>
-            <input id="nick" name="nick" maxlength="12" autocomplete="nickname" placeholder="닉네임 (한글·영문·숫자 12자)" required>
-            <button class="btn btn-s" type="submit">랭킹에 올리기</button>
-          </form>
-          <p class="note" id="note" aria-live="polite"></p>
-          <div class="row-btns">
-            <button class="btn btn-s" id="again" type="button">한 번 더</button>
-            <button class="btn btn-2 btn-s" id="share" type="button" data-share>결과 공유</button>
-            <button class="btn btn-2 btn-s" id="to-rank" type="button">랭킹</button>
-          </div>
           <div class="more">
             <h3>다른 놀이</h3>
             <ul><li><a href="/test/reaction-time/ko/">반응 속도 테스트</a></li><li><a href="/test/click-speed/ko/">클릭 속도 테스트</a></li><li><a href="/test/aim-trainer/ko/">에임 트레이너</a></li><li><a href="/games/ko/">게임 모두 보기</a></li></ul>
@@ -248,10 +279,27 @@
   function fresh() {
     return { phase: 'pour', ml: 0, flow: 0, holding: false, held: 0, poured: false, spilled: false,
              temp: R.START_C, level: 0, noodleIn: false, noodleAtC: 0, cook: 0, clock: 0, foam: 0, foamOver: 0,
-             t0: performance.now(), token: null };
+             t0: performance.now(), token: null,
+             streak: 0, slosh: 0, gulp: 0 };  // 뒤 셋은 소리와 그림에만 쓴다
   }
 
   function say(title, text) { $('say').innerHTML = '<b></b>'; $('say').firstChild.textContent = title; $('say').append(text); }
+  function sfx(n) { if (window.SFX) SFX.play(n); }
+  function step(n) { [...$('plan').children].forEach((li, i) => i === n ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current')); }
+  // 몸짓 셋: 아주 잘함(렌이 뛰고 반짝), 보통(끄덕), 실패(흔들). 붙였다 떼어 다시 걸리게 한다
+  function react(kind) {
+    const st = $('stage'), g = $('ren');
+    st.classList.remove('great', 'shake'); g.classList.remove('hop', 'nod'); void st.offsetWidth;
+    if (kind === 'great') { st.classList.add('great'); g.classList.add('hop'); } else g.classList.add('nod');
+    if (kind === 'bad') st.classList.add('shake');
+  }
+  // 한 판에서 잘한 단계가 이어질수록 소리가 커진다: ok → perfect → perfect 뒤에 result
+  function cheer() {
+    S.streak++;
+    sfx(S.streak > 1 ? 'perfect' : 'ok');
+    if (S.streak > 2) setTimeout(() => sfx('result'), 280);
+    react('great');
+  }
   const REN = { normal: '/shared/scene/ren.webp', joy: '/games/ramen/ren/joy.webp', fail: '/games/ramen/ren/fail.webp', revive: '/games/ramen/ren/revive.webp' };
   Object.values(REN).forEach(u => { new Image().src = u; });  // 표정 바꿀 때 깜빡이지 않게 미리 받아 둔다
   function ren(face) { $('ren').setAttribute('href', REN[face]); }
@@ -278,7 +326,7 @@
     for (let i = 0; i < n; i++) {
       const c = document.createElementNS(NS, 'circle');
       c.setAttribute('r', 4 + Math.random() * 7);
-      c.setAttribute('style', 'fill:var(--paper);stroke:var(--line)');
+      c.setAttribute('style', 'fill:var(--camp-ticket);stroke:var(--camp-ink)');
       c.setAttribute('stroke-width', '2');
       c.dataset.x = 110 + Math.random() * 256; c.dataset.y = POT.bottom - 6; c.dataset.v = 60 + Math.random() * 90;
       $('bubbles').append(c); bubbles.push(c);
@@ -295,9 +343,19 @@
 
   function draw(t) {
     const y = mlToY(S.ml);
-    $('water').setAttribute('y', y); $('water').setAttribute('height', POT.bottom - y + 2);
+    // 물낯: 붓는 동안과 끓을 때 출렁인다(높이는 그대로, 그림만)
+    const amp = Math.min(9, S.slosh * 7 + Math.max(0, S.temp - 88) / 12 * 3), wave = (h, n) => {
+      let d = `M80 ${POT.bottom + 4}V${h}`;
+      for (let x = 80; x <= 400; x += 16) d += `L${x} ${(h + (S.ml ? Math.sin(x / 26 + t * n) * amp : 0)).toFixed(1)}`;
+      return d + `V${POT.bottom + 4}Z`;
+    };
+    $('water').setAttribute('d', wave(y, 9)); $('soup').setAttribute('d', wave(y, 9));
+    $('soup').setAttribute('opacity', S.noodleIn ? Math.min(.88, S.clock * .7) : 0);
+    // 거품: 몽글몽글한 윗면. 높이는 넘칠 때까지 차오른다
     const fh = S.noodleIn ? 6 + S.foam * 0.9 : 0;
-    $('foam').setAttribute('y', y - fh); $('foam').setAttribute('height', fh);
+    let fd = fh ? `M76 ${y + 5}V${y - fh}` : '';
+    if (fh) { for (let x = 76; x < 400; x += 36) fd += `a18 ${Math.min(18, 7 + fh * .2)} 0 0 1 36 0`; fd += `V${y + 5}Z`; for (let i = 0; i < fh / 5; i++) { const q = 5 + i % 4 * 2; fd += `M${96 + i * 113 % 270} ${(y - i * 5).toFixed(1)}a${q} ${q} 0 1 0 ${q * 2} 0a${q} ${q} 0 1 0-${q * 2} 0`; } }
+    $('foam').setAttribute('d', fd);
     $('stream').setAttribute('opacity', S.flow > 1 ? 1 : 0);
     $('stream').setAttribute('height', y);
     $('stream').setAttribute('width', 8 + 14 * (S.flow / R.FLOW)); $('stream').setAttribute('x', 238 - (4 + 7 * (S.flow / R.FLOW)));
@@ -315,7 +373,7 @@
       const loose = Math.min(1, S.cook / R.COOK_MIN);
       $('noodle').setAttribute('opacity', 1);
       $('noodle').firstElementChild.setAttribute('opacity', 1 - loose * 0.85);
-      $('noodle').setAttribute('transform', `translate(0 ${Math.max(0, y - 590) * 0.6})`);
+      $('noodle').setAttribute('transform', `translate(0 ${Math.max(0, y - 590) * 0.6 - Math.max(0, 1 - S.clock * 4) * 190})`);
     } else $('noodle').setAttribute('opacity', 0);
   }
 
@@ -326,18 +384,20 @@
       if (S.holding) { S.held += dt; S.flow = R.FLOW * Math.min(1, S.held / R.RAMP); }
       else S.flow = Math.max(0, S.flow - R.FLOW * dt / R.TAIL);
       S.ml += S.flow * dt;
-      if (S.ml >= R.CAP && !S.spilled) { S.ml = R.CAP; S.spilled = true; if (window.SFX) SFX.play('miss'); S.holding = false; S.flow = 0; ren('fail'); say('앗, 넘쳤어요!', '냄비 가득 찼어요. 이대로 끓여요.'); }
+      if (S.ml >= R.CAP && !S.spilled) { S.ml = R.CAP; S.spilled = true; sfx('miss'); react('bad'); S.holding = false; S.flow = 0; ren('fail'); say('앗, 넘쳤어요!', '냄비 가득 찼어요. 이대로 끓여요.'); }
+      if (S.holding && (S.gulp -= dt) <= 0) { S.gulp = .34; sfx('purr'); }  // 붓는 동안 졸졸 이어진다
+      S.slosh = Math.max(S.slosh - dt * 1.4, S.flow / R.FLOW);
       if (S.ml > 0 && !S.poured) { S.poured = true; $('pour-done').disabled = false; }
     } else if (S.phase === 'boil' || S.phase === 'cook') {
       const was = S.temp;
       S.temp = Math.min(100, S.temp + R.HEAT[S.level] * (R.TARGET / Math.max(S.ml, 100)) * dt);
       if (S.temp >= 90 && Math.random() < dt * (S.temp - 85) * 1.2) bubble(1);
-      if (was < 100 && S.temp >= 100 && !S.noodleIn) { say('보글보글!', '지금 면을 넣어요.'); hop(); }
+      if (was < 100 && S.temp >= 100 && !S.noodleIn) { say('보글보글!', '지금 면을 넣어요.'); sfx('tap'); hop(); $('act').classList.remove('btn-2'); }
       if (S.noodleIn) {
         S.clock += dt;                                            // 사람이 보는 시계(면 넣은 뒤)
         if (S.temp >= 100) S.cook += R.COOK_RATE[S.level] * dt;   // 실제로 익은 정도: 끓을 때만
         S.foam = Math.max(0, S.foam + R.FOAM[S.level] * dt * (S.temp >= 100 ? 1 : 0));
-        if (S.foam >= 100) { S.foamOver++; if (window.SFX) SFX.play('miss'); S.foam = 55; ren('fail'); say('넘쳤어요!', '불을 줄여요.'); setTimeout(() => S.phase === 'cook' && ren('normal'), 900); }
+        if (S.foam >= 100) { S.foamOver++; sfx('miss'); react('bad'); S.foam = 55; ren('fail'); say('넘쳤어요!', '불을 줄여요.'); setTimeout(() => S.phase === 'cook' && ren('normal'), 900); }
         if (S.clock > 12) finish();                               // 12분: 시간 초과
       }
     }
@@ -348,8 +408,8 @@
 
   // 1단계: 물 붓기
   function hold(on) {
-    if (S.phase !== 'pour' || S.spilled) return;
-    S.holding = on; if (on) { S.held = 0; if (window.SFX) SFX.play('tap'); }
+    if (S.phase !== 'pour' || S.spilled || S.holding === on) return;
+    S.holding = on; if (on) { S.held = 0; S.gulp = .12; sfx('tap'); }
     $('pour').classList.toggle('is-down', on);
   }
   // 한 판마다 버튼을 새로 만들므로 이벤트도 그때 단다
@@ -363,35 +423,41 @@
     $('pour-done').addEventListener('click', pourDone);
   }
 
+  // 냄비(무대)를 직접 눌러도 붓는다
+  $('stage').addEventListener('pointerdown', e => { if (S.phase !== 'pour') return; e.preventDefault(); $('stage').setPointerCapture(e.pointerId); hold(true); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => $('stage').addEventListener(ev, () => hold(false)));
+  $('stage').addEventListener('contextmenu', e => e.preventDefault());
+
   // 2단계: 불
   function fireControls() {
     $('controls').innerHTML = `<div class="fire" role="group" aria-label="불 세기">
       <button type="button" data-l="1" aria-pressed="false">약불</button><button type="button" data-l="2" aria-pressed="false">중불</button><button type="button" data-l="3" aria-pressed="false">센불</button></div>
-      <button class="btn" id="act" type="button">면 넣기</button>`;
+      <button class="btn btn-2" id="act" type="button">면 넣기</button>`;
     $('controls').querySelectorAll('.fire button').forEach(b => b.addEventListener('click', () => setLevel(+b.dataset.l)));
     $('act').addEventListener('click', act);
   }
   function setLevel(l) {
-    if (l) if (window.SFX) SFX.play('tap');
+    if (l) sfx('tap');
     S.level = l;
     $('controls').querySelectorAll('.fire button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.l === l)));
   }
   function pourDone() {
     if (S.phase !== 'pour') return;
     S.holding = false; S.flow = 0; S.phase = 'boil';
-    if (!S.spilled) if (window.SFX) SFX.play('ok');
-    $('chip').textContent = '2/3 불'; $('temp').hidden = false;
+    const off = Math.abs(Math.round(S.ml) - R.TARGET), feel = off <= 20 ? 0 : off <= 60 ? 1 : 2;  // 물은 이제 못 바꾸니 느낌만 알려 준다(많은지 적은지는 결과에서)
+    if (!feel) cheer(); else if (!S.spilled) { sfx(feel === 1 ? 'ok' : 'miss'); react(feel === 1 ? 'soso' : 'bad'); }
+    step(1); $('temp').hidden = false;
     fireControls(); setLevel(0);
     if (!S.spilled) ren('normal');
-    say('불을 켜요', '불 세기를 고르고, 끓으면 면을 넣어요.');
+    say(['느낌이 아주 좋아요!', '나쁘지 않아요', '음, 괜찮을까요?'][feel], '불을 켜요. 끓으면 면을 넣어요.');
   }
 
   // 3단계: 면 넣기 → 불 끄기
   function act() {
     if (S.phase === 'boil') {
       S.noodleIn = true; S.noodleAtC = Math.round(S.temp); S.phase = 'cook';
-      if (window.SFX) SFX.play(S.temp >= 100 ? 'ok' : 'miss');
-      $('chip').textContent = '3/3 면'; $('clock').hidden = false; $('foam-meter').hidden = false;
+      if (S.temp >= 100) cheer(); else { S.streak = 0; sfx('miss'); react('bad'); }
+      step(2); $('act').classList.remove('btn-2'); $('clock').hidden = false; $('foam-meter').hidden = false;
       $('act').textContent = '불 끄기 (4분이다 싶을 때)';
       say(S.temp >= 100 ? '면 넣었어요' : '아직 안 끓었는데…', S.temp >= 100 ? '4분 세어 봐요. 2분 뒤엔 김이 서려요.' : '끓기 전엔 면이 안 익어요. 시계는 가요.');
     } else if (S.phase === 'cook') finish();
@@ -405,18 +471,19 @@
     const cookSec = Math.round(S.cook * 60), diff = cookSec - R.COOK_MIN * 60;
     const noodleMs = Math.round((S.cook - R.COOK_MIN) * 1000);
     const good = err <= 15 && Math.abs(diff) <= 20 && !S.foamOver && !S.spilled;
-    const bad = err > 80 || S.foamOver > 1 || S.spilled;
+    const bad = err > 60 || S.foamOver > 1 || S.spilled;
     const face = good ? 'joy' : bad ? 'fail' : 'normal';
-    if (window.SFX) SFX.play(good ? 'perfect' : bad ? 'miss' : 'result');
-    ren(face); $('res-ren').src = REN[face]; if (good) hop();
+    ren(face); $('res-ren').src = REN[face];
+    if (good) cheer(); else { sfx(bad ? 'miss' : 'result'); react(bad ? 'bad' : 'soso'); }
     $('res-h').textContent = err <= 5 ? '눈대중 장인' : err <= 20 ? '거의 정확해요' : err <= 60 ? '조금 아쉬워요' : '눈대중 실패';
-    if (bad && err <= 20) $('res-h').textContent = '물은 장인, 라면은 실패';  // 물은 맞췄는데 넘치거나 쏟은 판
+    if (bad && err <= 20) $('res-h').textContent = `물은 ${err <= 5 ? '장인' : '거의 정확'}, 라면은 실패`;  // 물은 맞췄는데 두 번 이상 넘친 판
     $('res-err').innerHTML = `${err}<small>ml 오차</small>`;
     $('res-pct').textContent = '';
     $('st-water').textContent = `${ml}ml (목표 ${R.TARGET}ml)`;
     $('st-cook').textContent = `${Math.floor(cookSec / 60)}분 ${String(cookSec % 60).padStart(2, '0')}초 · ` +
       (Math.abs(diff) <= 20 ? '딱 좋아요' : diff < 0 ? '꼬들(덜 익음)' : '퍼짐');
     $('st-foam').textContent = S.foamOver ? `${S.foamOver}번` : '없음';
+    let prev = null; try { prev = localStorage.getItem('sf-best-ramen'); } catch (e) { /* 저장이 막힌 브라우저 */ }
     const best = SFRank.best('ramen', err);
     $('st-best').textContent = `${best}ml`;
     say(good ? '맛있겠다!' : bad ? '다음엔 잘할 거예요' : '먹을 만해요', `물 오차 ${err}ml`);
@@ -424,8 +491,16 @@
     $('controls').innerHTML = '<button class="btn" id="again2" type="button">한 번 더</button><button class="btn btn-2 btn-s" id="res-open" type="button">결과 보기</button>';
     $('again2').addEventListener('click', start);
     $('res-open').addEventListener('click', openResult);
-    setTimeout(() => S.phase === 'done' && openResult(), 700);
-    S.out = { water_ml: ml, noodle_ms: Math.max(-60000, Math.min(60000, noodleMs)), err, cookSec };
+    S.out = { water_ml: ml, noodle_ms: Math.max(-60000, Math.min(60000, noodleMs)), err, cookSec, name: $('res-h').textContent, foam: S.foamOver, over: S.foamOver > 0 || S.spilled, good };
+    const now = S; setTimeout(() => S === now && openResult(), 900);
+    // 무엇이 달랐는지 한 줄, 다음에 넘을 것 한 줄
+    const side = ml - R.TARGET, clean = Math.abs(diff) <= 20 && !S.foamOver && !S.spilled;
+    $('res-line').textContent = (S.foamOver > 1 ? `국물이 ${S.foamOver}번 끓어 넘쳤어요. ` : '') + (S.spilled ? '냄비가 넘칠 때까지 부었어요. ' : !side ? '물이 1ml도 안 틀렸어요! ' : !clean && err <= 20 ? `물은 ${err}ml ${side > 0 ? '많았어요' : '적었어요'}. ` : `물이 ${err}ml ${err <= 20 ? (side > 0 ? '많았을 뿐이에요' : '적었을 뿐이에요') : side > 0 ? '많아서 싱거워요' : '적어서 짭짤해요'}. `) +
+      (Math.abs(diff) <= 20 ? '면은 딱 좋게 익었어요.' : `면은 ${Math.abs(diff)}초 ${diff < 0 ? '덜 익었어요' : '더 익었어요'}.`) + (S.foamOver === 1 ? ' 국물이 한 번 넘쳤어요.' : '');
+    const next = err > 60 ? [60, '조금 아쉬워요'] : err > 20 ? [20, '거의 정확해요'] : err > 5 ? [5, '눈대중 장인'] : null, had = prev !== null && isFinite(prev);
+    $('res-goal').textContent = [had && err < +prev ? `${bad ? '물 오차는 ' : ''}최고 기록! 지난 최고 ${+prev}ml` : had && err > +prev ? `내 최고(${+prev}ml)까지 ${err - prev}ml` : had ? '내 최고와 같아요' : '첫 기록이에요',
+      S.foamOver > 1 && err <= 20 ? `국물만 안 넘치면 ‘${err <= 5 ? '눈대중 장인' : '거의 정확해요'}’ 등급` :
+      next ? `${S.foamOver > 1 && err <= 60 ? '국물 안 넘치고 ' : ''}‘${next[1]}’까지 ${err - next[0]}ml` : good ? '가장 높은 등급이에요' : '물은 가장 높은 등급이에요'].join(' · ');
     $('note').textContent = ''; $('note').className = 'note';
     $('submit-form').hidden = !S.token;
     if (!S.token) $('note').textContent = '지금은 랭킹 서버에 닿지 않아 기록은 이 기기에만 남아요.';
@@ -447,14 +522,82 @@
 
   $('share').addEventListener('click', async () => {
     const o = S.out, url = 'https://tools.stackfreeks.com/games/ramen/ko/';
-    const text = `라면 물 맞추기: 물 오차 ${o.err}ml${o.pct ? `, 상위 ${o.pct}%` : ''}! 면은 ${Math.floor(o.cookSec / 60)}분 ${o.cookSec % 60}초. 눈대중으로 550ml 맞출 수 있어요?`;
+    const text = `라면 물 맞추기에서 ‘${o.name}’! 물 오차 ${o.err}ml${o.pct ? `, 상위 ${o.pct}%` : ''}, 면은 ${Math.floor(o.cookSec / 60)}분 ${o.cookSec % 60}초${o.foam ? `, 국물은 ${o.foam}번 넘쳤어요` : ''}. 눈금 없이 550ml, 나보다 잘 맞출 수 있어요?`;
     if (navigator.share) { try { await navigator.share({ title: '라면 물 맞추기', text, url }); return; } catch (err) { if (err.name === 'AbortError') return; } }
     try { await navigator.clipboard.writeText(text + ' ' + url); $('note').className = 'note ok'; $('note').textContent = '결과 문구를 복사했어요. 붙여 넣어 자랑해요.'; }
     catch (err) { $('note').textContent = text + ' ' + url; }
   });
 
+  // ── 내 라면 그림: 물 높이, 국물 진하기, 면 익은 정도가 이번 판 그대로다 ──
+  function drawPot(c, w, h, o) {
+    const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+    const ink = col('--camp-ink'), paper = col('--camp-ticket'), brick = col('--camp-brick'), must = col('--camp-mustard'), ml = o.water_ml;
+    const txt = (s, x, y, size, al) => { c.font = `${size}px ${col('--font-d')}`; c.textAlign = al || 'left'; c.textBaseline = 'middle'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = paper; c.strokeText(s, x, y); c.fillStyle = ink; c.fillText(s, x, y); };
+    c.fillStyle = col('--camp-sand'); c.fillRect(0, 0, w, h);
+    c.fillStyle = col('--camp-kraft'); c.fillRect(0, h - 26, w, 26); c.fillStyle = ink; c.fillRect(0, h - 27, w, 2);
+    const pw = Math.min(210, w * .46), x = Math.max(26, Math.min(w * .42 - pw / 2, w - pw - 135)), top = 44, bot = h - 34, H = bot - top, Y = v => bot - H * Math.min(v, R.CAP) / R.CAP, y = Y(ml);
+    const body = () => { c.beginPath(); c.moveTo(x, top); c.lineTo(x, bot - 20); c.quadraticCurveTo(x, bot, x + 20, bot); c.lineTo(x + pw - 20, bot); c.quadraticCurveTo(x + pw, bot, x + pw, bot - 20); c.lineTo(x + pw, top); };
+    // 손잡이와 냄비
+    c.fillStyle = col('--steel') || '#b9c2c9'; c.strokeStyle = ink; c.lineWidth = 3; /* content-color */
+    [[x - 24, 26], [x + pw - 2, 26]].forEach(a => { c.beginPath(); c.rect(a[0], top + 14, a[1], 13); c.fill(); c.stroke(); });
+    c.save(); body(); c.fillStyle = paper; c.fill(); c.clip();
+    // 국물: 물이 적으면 진하고 많으면 옅다
+    const k = Math.max(0, Math.min(1, (ml - 250) / 700)), mix = (a, b) => Math.round(a + (b - a) * k);
+    c.fillStyle = `rgb(${mix(176, 240)},${mix(58, 176)},${mix(22, 104)})`; /* content-color */
+    c.beginPath(); c.moveTo(x, bot + 2); c.lineTo(x, y); for (let i = 0; i <= pw; i += 6) c.lineTo(x + i, y + Math.sin(i / 11) * 2); c.lineTo(x + pw, bot + 2); c.fill();
+    // 면: 덜 익으면 네모난 덩어리, 딱 좋으면 물결, 퍼지면 굵다
+    const d = o.cookSec - R.COOK_MIN * 60, fat = d > 20 ? Math.min(11, 7 + d / 60) : 5, rows = 4, ny = Math.min(bot - 14, Math.max(y + 12, bot - 44));
+    const line = (yy, a, b, amp) => { c.beginPath(); for (let i = a; i <= b; i += 3) c.lineTo(i, yy + Math.sin((i - a) / 6) * amp); [[fat + 3, ink], [fat, must]].forEach(q => { c.lineWidth = q[0]; c.strokeStyle = q[1]; c.lineCap = 'round'; c.stroke(); }); };
+    if (d < -20) { c.fillStyle = must; c.strokeStyle = ink; c.lineWidth = 3; c.beginPath(); c.rect(x + pw * .24, bot - 42, pw * .52, 34); c.fill(); c.stroke(); for (let i = 0; i < 3; i++) { c.beginPath(); for (let q = x + pw * .28; q < x + pw * .72; q += 2) c.lineTo(q, bot - 34 + i * 9 + Math.sin(q / 3) * 2.5); c.lineWidth = 1.6; c.stroke(); } }
+    else for (let i = 0; i < rows; i++) line(ny + i * (bot - 10 - ny) / (rows - 1 || 1), x + 14 + (i % 2) * 8, x + pw - 16 - (i % 2) * 6, 3.5);
+    if (o.good) { // 잘 끓인 판에만 고명이 올라간다
+      c.lineWidth = 2.5; c.strokeStyle = ink; c.fillStyle = paper; c.beginPath(); c.ellipse(x + pw * .36, y + 3, 24, 11, 0, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = must; c.beginPath(); c.ellipse(x + pw * .36, y + 1, 10, 6, 0, 0, 7); c.fill(); c.stroke();
+      [[.6, 0], [.7, 4], [.79, -1]].forEach(a => { c.fillStyle = '#6fae4e'; c.beginPath(); c.ellipse(x + pw * a[0], y + a[1], 7, 4.5, 0, 0, 7); c.fill(); c.stroke(); }); /* content-color */
+    }
+    c.restore();
+    body(); c.strokeStyle = ink; c.lineWidth = 4; c.stroke();
+    c.fillStyle = col('--steel') || '#b9c2c9'; c.lineWidth = 3; c.beginPath(); c.rect(x - 7, top - 5, pw + 14, 10); c.fill(); c.stroke(); /* content-color */
+    if (o.over) { c.strokeStyle = ink; [[10, ink], [6, '#e0843e']].forEach(q => { c.lineWidth = q[0]; c.strokeStyle = q[1]; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 4, top + 2); c.quadraticCurveTo(x - 12, top + H * .4, x - 5, bot - 4); c.moveTo(x + pw + 4, top + 2); c.quadraticCurveTo(x + pw + 12, top + H * .5, x + pw + 5, bot + 2); c.stroke(); }); } /* content-color */
+    for (let i = 0; i < 3; i++) { const sx = x + pw * (.3 + i * .2); [[8, ink], [5, paper]].forEach(q => { c.lineWidth = q[0]; c.strokeStyle = q[1]; c.lineCap = 'round'; c.beginPath(); c.moveTo(sx, top - 12); c.quadraticCurveTo(sx - 9, top - 20, sx, top - 26); c.quadraticCurveTo(sx + 7, top - 31, sx, top - 37); c.stroke(); }); }
+    // 목표선과 내 물 높이
+    const ty = Y(R.TARGET), rx = x + pw + 18, same = Math.abs(ty - y) < 20, up = ml > R.TARGET;
+    c.setLineDash([7, 5]); c.lineWidth = 3; c.strokeStyle = brick; c.beginPath(); c.moveTo(x + 3, ty); c.lineTo(rx, ty); c.stroke(); c.setLineDash([]);
+    c.lineWidth = 3; c.strokeStyle = ink; c.beginPath(); c.moveTo(x + pw - 14, y); c.lineTo(rx, y); c.stroke();
+    const mid = (ty + y) / 2, a = same ? mid + (up ? 12 : -12) : ty, b = same ? mid + (up ? -12 : 12) : y;
+    txt(`목표 ${R.TARGET}ml`, rx + 5, a, 14); txt(`내 물 ${ml}ml`, rx + 5, Math.min(bot, b), 16);
+  }
+  // 글꼴 파일은 글자 묶음마다 나뉘어 있다. 한 번 그려 쓰는 글자를 모으고, 그 글자의 글꼴을 받은 뒤에 진짜로 그린다
+  function withFonts(draw) {
+    const c = document.createElement('canvas').getContext('2d'); let seen = '';
+    c.fillText = s => { seen += s; }; draw(c);
+    const f = document.fonts ? document.fonts.load('16px ' + getComputedStyle(document.documentElement).getPropertyValue('--font-d'), seen).catch(() => {}) : null;
+    return Promise.race([f, new Promise(ok => setTimeout(ok, 3000))]);
+  }
+  function paintPot() { const o = S.out; if (!o) return; potNow(); withFonts(c => drawPot(c, 320, 210, o)).then(() => S.out === o && potNow()); }
+  function potNow() {
+    const cv = $('pot'), w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, devicePixelRatio || 1); if (!w || !S.out) return;
+    cv.width = w * d; cv.height = h * d; const c = cv.getContext('2d'); c.scale(d, d); drawPot(c, w, h, S.out);
+    cv.setAttribute('aria-label', `내 냄비: 물 ${S.out.water_ml}ml, 목표 ${R.TARGET}ml. ${$('res-line').textContent}`);
+  }
+  addEventListener('resize', () => sheet.open && paintPot());
+  $('save').addEventListener('click', () => {
+    const o = S.out, why = $('res-line').textContent, cv = document.createElement('canvas'), css = getComputedStyle(document.documentElement), W = 360, col = n => css.getPropertyValue(n).trim();
+    const draw = c => {
+    c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, W); c.strokeStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(8, 8, W - 16, W - 16);
+    const line = (s, size, y) => { c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = col('--camp-ink'); do { c.font = `${size}px ${col('--font-d')}`; size--; } while (c.measureText(s).width > W - 40 && size > 9); c.fillText(s, W / 2, y); };
+    line('라면 물 맞추기', 14, 32); line(`${o.name} · 오차 ${o.err}ml`, 25, 62);
+    c.save(); c.beginPath(); c.rect(16, 76, W - 32, 216); c.clip(); c.translate(16, 76); drawPot(c, W - 32, 216, o); c.restore();
+    line(why, 14, 316); line('tools.stackfreeks.com/games/ramen/ko', 12, 339);
+    };
+    withFonts(draw).then(() => {
+    const c = cv.getContext('2d'); cv.width = cv.height = 1080; c.scale(3, 3); draw(c);
+    cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `ramen-${o.err}ml.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('note').className = 'note ok'; $('note').textContent = '그림을 PNG 파일로 저장했어요.'; });
+    });
+  });
+
   const sheet = $('resultSheet');
-  function openResult() { if (!sheet.open) sheet.showModal(); }
+  function openResult() { if (!sheet.open) sheet.showModal(); paintPot(); }
   $('res-x').addEventListener('click', () => sheet.close());
   sheet.addEventListener('click', e => { if (e.target === sheet) sheet.close(); });  // 바깥 어두운 곳을 누르면 닫힌다
   $('again').addEventListener('click', start);
@@ -469,9 +612,9 @@
     $('controls').innerHTML = '<button class="btn pour-btn" id="pour" type="button">꾹 눌러서 물 붓기</button><button class="btn btn-2 btn-s" id="pour-done" type="button" disabled>다 부었어요</button>';
     bindPour();
     ['temp', 'foam-meter', 'clock'].forEach(id => $(id).hidden = true);
-    $('chip').textContent = '1/3 물';
+    $('stage').classList.remove('great', 'shake'); step(0);
     ren(retry ? 'revive' : 'normal'); if (retry) { hop(); setTimeout(() => S.phase === 'pour' && ren('normal'), 1400); }
-    say(retry ? '다시 해 봐요!' : '준비됐어요?', '버튼을 누르고 있는 동안 물이 들어가요.');
+    say('', '아래 버튼이나 냄비를 누르고 있으면 들어가요.'); $('say').firstChild.innerHTML = '물 <em>550ml</em>를 부어요';
     SFRank.start('ramen').then(t => { S.token = t; });
     last = performance.now(); raf = requestAnimationFrame(tick);
   }
