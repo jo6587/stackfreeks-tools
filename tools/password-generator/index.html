@@ -31,53 +31,77 @@
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
 
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
   <style>
-    /* Password Generator — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-    .bulk-btn-wrap { grid-column: 1 / -1; }
-
-    .pw-display {
-      width: 100%; font-family: var(--font-mono); font-size: 20px; letter-spacing: 0.02em;
-      background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s);
-      padding: 14px 16px; color: var(--text-1); text-align: center; text-overflow: ellipsis;
+    /* Password generator: tool-specific only; the shell lives in /shared/sf.css */
+    .tool { padding-bottom: 8px; }
+    .tool > .card { display: block; padding: 18px; }
+    .tool > .card:hover { transform: none; }
+    .tool > .card + .card { margin-top: 16px; }
+    .tool h2 { margin-bottom: 8px; font-size: var(--fs-l); }
+    .calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 14px 28px; align-items: start; }
+    .calc > * { min-width: 0; }
+    .grp { grid-column: 2; }
+    #pw { min-height: 44px; font-family: var(--font-mono); font-size: 30px; line-height: 1.35; word-break: break-all; user-select: all; }
+    #pw.long { font-size: 20px; }
+    #pw i { font-style: normal; border-radius: 4px; background: var(--butter); color: var(--camp-ink); }
+    #pw i.s { background: var(--water); }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .key { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; border: 1px solid var(--camp-ink); border-radius: 3px; background: var(--butter); vertical-align: -1px; }
+    .key i.s { background: var(--water); }
+    #verdict { font-family: var(--font-d); font-size: 20px; line-height: 1.3; }
+    #verdict.bad { color: var(--danger); }
+    #pic { display: block; width: 100%; margin: 4px 0 2px; }
+    #pic text { fill: var(--text-1); font-family: var(--font); font-size: 13px; }
+    #pic .t { fill: var(--text-2); font-size: 12px; }
+    .hint { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .f label, .lab { display: block; margin-bottom: 4px; font-size: var(--fs-s); }
+    .f input { width: 100%; }
+    .f input[aria-invalid="true"] { border-color: var(--danger); }
+    .error-text { margin-top: 4px; font-size: var(--fs-s); }
+    .error-text:empty, #note:empty { display: none; }
+    .len { display: grid; grid-template-columns: auto minmax(0, 1fr) 76px; gap: 12px; align-items: center; }
+    .len input { width: 100%; margin: 0; }
+    #len { font-variant-numeric: tabular-nums; }
+    .kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+    .kinds label { display: flex; align-items: center; justify-content: center; gap: 6px; border: 2px solid var(--line-2); border-radius: 8px; font-size: 16px; cursor: pointer; }
+    .kinds label:has(:checked) { border-color: var(--line); background: var(--surface-2); }
+    .chk { display: flex; align-items: center; gap: 8px; font-size: var(--fs-s); cursor: pointer; }
+    .grp input[type="checkbox"] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent-strong); }
+    #note { margin: 8px 0 0; padding-left: 18px; font-size: var(--fs-s); line-height: 1.55; list-style: disc; }
+    .facts { width: 100%; border-collapse: collapse; font-size: var(--fs-s); }
+    .facts :is(th, td) { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); font-weight: 400; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    .facts th { width: 38%; color: var(--text-2); }
+    .many { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: end; margin-top: 10px; }
+    .many:has(.error-text:not(:empty)) { align-items: start; }
+    .seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: hidden; border: 2px solid var(--line); border-radius: 8px; }
+    .seg button { padding: 4px; border: 0; border-right: 1px solid var(--line); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .seg button:last-child { border-right: 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    #fmtHint { margin-top: 8px; }
+    pre { margin: 8px 0 0; padding: 12px 14px; overflow: auto; border-radius: 8px; background: var(--surface-2); color: var(--text-1); font-family: var(--font-mono); font-size: 14px; line-height: 1.7; white-space: pre; }
+    #list { max-height: 320px; }
+    @media (max-width: 760px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 8px; padding-bottom: 10px; }
+      .tool-head .tool-head-text :is(h1, .h1) { font-size: 25px; line-height: 1.15; }
+      .tool > .card { padding: 12px; }
+      .calc { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .grp { grid-column: 1; }
+      .more { order: 1; }
+      .eg-row { flex-wrap: nowrap; margin-bottom: 8px; overflow-x: auto; }
+      .eg-row button { flex: none; }
+      #pw { font-size: 26px; }
+      .btns .btn { flex: 1; padding-inline: 8px; }
+      .many { grid-template-columns: minmax(0, 1fr); }
     }
-    .pw-display:hover { border-color: var(--border); }
-    .strength-bar-wrap { height: 6px; background: var(--surface-2); outline: 1px solid var(--border); outline-offset: -1px; border-radius: 999px; margin: 14px 0 6px; overflow: hidden; }
-    .strength-bar { height: 100%; border-radius: 999px; transition: width 0.3s var(--ease), background-color 0.3s var(--ease); }
-    .strength-label { font-size: 13px; font-weight: 600; min-height: 20px; }
-    .btn-row { display: flex; gap: 8px; margin-top: 14px; }
-    .btn-row .btn-primary { flex: 1; }
-    .btn-icon { width: 38px; padding: 0; flex-shrink: 0; }
-    .btn-copy-success, .btn-copy-success:hover { background: var(--success) !important; color: var(--success-fg) !important; }
-
-    .slider-row { margin-bottom: 12px; }
-    .slider-label { font-size: 14px; color: var(--text-2); margin-bottom: 8px; }
-    .slider-label .length-val { font-weight: 650; color: var(--text-1); font-size: 16px; font-variant-numeric: tabular-nums; }
-    input[type="range"] { width: 100%; padding: 0; border: 0; accent-color: var(--accent); cursor: pointer; }
-    .option-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
-    .option-row:last-child { border-bottom: none; padding-bottom: 0; }
-    .option-row label { font-size: 14px; color: var(--text-1); flex: 1; cursor: pointer; user-select: none; }
-    .option-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
-
-    .btn-bulk { width: 100%; }
-    .bulk-results { display: none; margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 16px; }
-    .bulk-results.visible { display: block; }
-    .bulk-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
-    .bulk-item:last-child { border-bottom: none; }
-    .bulk-pw { font-family: var(--font-mono); font-size: 14px; color: var(--text-1); flex: 1; word-break: break-all; }
-    .btn-copy-sm { background: var(--surface); border: 1px solid var(--border-2); color: var(--text-2); font: 600 13px var(--font); padding: 4px 10px; border-radius: var(--radius-s); cursor: pointer; flex-shrink: 0; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .btn-copy-sm:hover { color: var(--text-1); border-color: var(--text-3); }
-    .btn-copy-sm.copied { background: var(--success); color: var(--success-fg); border-color: var(--success); }
-
-    @media (max-width: 768px) {
-      .tool { grid-template-columns: minmax(0, 1fr); }
-      .pw-display { --input-fs: 18px; }
-    }
-  </style>  <script type="application/ld+json">
+  </style>
+  <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Password Generator","description":"Generate strong random passwords free. Customize length and character types. Generated in your browser — never stored or sent anywhere.","url":"https://tools.stackfreeks.com/tools/password-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How long should a strong password be?","acceptedAnswer":{"@type":"Answer","text":"Security experts recommend at least 16 characters for a strong password. Shorter passwords (under 12 characters) can be cracked much faster with modern hardware. For critical accounts like banking or email, aim for 20+ characters."}},{"@type":"Question","name":"Is this password generator safe to use?","acceptedAnswer":{"@type":"Answer","text":"Yes. All passwords are generated entirely in your browser using the crypto.getRandomValues() Web Crypto API — a cryptographically secure random number generator. No data is ever sent to a server, logged, or stored. You can even use this tool offline."}},{"@type":"Question","name":"What characters should a strong password include?","acceptedAnswer":{"@type":"Answer","text":"A strong password should include all four character types: uppercase letters (A–Z), lowercase letters (a–z), digits (0–9), and special symbols (!@#$%^&*). Combining all four character sets dramatically increases the number of possible combinations, making brute-force attacks infeasible."}},{"@type":"Question","name":"What is the most secure random password generator?","acceptedAnswer":{"@type":"Answer","text":"The most secure generators use cryptographically secure pseudorandom number generators (CSPRNG) — which is exactly what this tool uses ( crypto.getRandomValues() ). Avoid password generators that rely on Math.random() , as it is not cryptographically secure."}},{"@type":"Question","name":"Should I use a password manager?","acceptedAnswer":{"@type":"Answer","text":"Absolutely. Password managers like Bitwarden, 1Password, or KeePass let you store unique, strong passwords for every account without memorizing them. Since you only need to remember one master password, you can use long, complex passwords everywhere else."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How long should a strong password be?","acceptedAnswer":{"@type":"Answer","text":"NIST asks for at least 15 characters when a password is the only thing protecting a login (SP 800-63B-4). We start at 20, because a password manager types it for you. Length helps more than symbols: 20 lowercase letters give 94 bits, while 12 characters of all types give about 77. A PIN of 4 to 6 digits is only fine on a device that locks after a few wrong tries."}},{"@type":"Question","name":"Is this password generator safe to use?","acceptedAnswer":{"@type":"Answer","text":"The password is made on your device with crypto.getRandomValues(), the random source your browser also uses for encryption. It is not sent, not saved, and never put in the page address. You can check: open the page, turn off the internet, and press New one. It still works. Two things are outside our control: what you copy stays in your clipboard until something replaces it, and a bad browser extension can read any page."}},{"@type":"Question","name":"What characters should a strong password include?","acceptedAnswer":{"@type":"Answer","text":"For a random password, any types are fine if it is long enough. NIST tells sites not to force a mix of types. Many sites still ask for one of each, so “At least one of each type” is on from the start. If a site refuses a symbol, take it out of the symbol box and add a character or two of length. The picture shows what the change costs."}},{"@type":"Question","name":"What is the most secure random password generator?","acceptedAnswer":{"@type":"Answer","text":"One that uses a cryptographic random source, picks every character with the same chance, and does not send the result anywhere. The generator inside your password manager does this and saves the password too, so use that when you can. This page is for the other times: a server, a Wi-Fi router, a config file, or a site with odd rules."}},{"@type":"Question","name":"Should I use a password manager?","acceptedAnswer":{"@type":"Answer","text":"Yes. Nobody can remember a different 20-character password for every site, and using one password twice is the bigger risk: when one site leaks it, attackers try it everywhere else. Bitwarden, 1Password, KeePassXC and the manager built into your browser all work with passwords made here."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -122,63 +146,85 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-    <!-- Password output -->
-    <div class="card-box">
-      <input type="text" class="pw-display" id="pwDisplay" readonly aria-label="Generated password"  data-i18n-aria="x_generated_password"/>
-
-      <!-- Strength meter -->
-      <div class="strength-bar-wrap">
-        <div class="strength-bar" id="strengthBar"></div>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card" id="calc">
+      <div class="eg-row" id="eg" role="group" aria-label="Examples" data-i18n-aria="x_eg">
+        <button type="button" data-e="web" aria-pressed="true" data-i18n="eg_web">Website</button>
+        <button type="button" data-e="wifi" aria-pressed="false" data-i18n="eg_wifi">Wi-Fi</button>
+        <button type="button" data-e="srv" aria-pressed="false" data-i18n="eg_srv">Server secret</button>
+        <button type="button" data-e="pin" aria-pressed="false">PIN</button>
+        <button type="button" data-e="old" aria-pressed="false" data-i18n="eg_old">Strict old site</button>
       </div>
-      <div class="strength-label" id="strengthLabel"></div>
-
-      <!-- Copy + Regenerate -->
-      <div class="btn-row">
-        <button class="btn btn-primary" id="copyBtn" onclick="copyPassword()" data-i18n="copy_btn">Copy Password</button>
-        <button class="btn btn-secondary btn-icon" id="regenBtn" onclick="generatePassword()" title="Regenerate" aria-label="Regenerate" data-i18n-title="x_regenerate" data-i18n-aria="x_regenerate"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-refresh-cw"/></svg></button>
-      </div>
-    </div>
-
-    <!-- Options -->
-    <div class="card-box">
-      <!-- Length slider -->
-      <div class="slider-row">
-        <div class="slider-label">
-          <span class="lang-en">Length: <span class="length-val" id="lenDisplay">16</span></span>
-          <span class="lang-ko">길이: <span class="length-val" id="lenDisplayKo">16</span></span>
+      <div class="calc">
+        <div>
+          <p id="pw" translate="no" aria-label="Generated password" data-i18n-aria="x_pw" role="textbox" aria-readonly="true" tabindex="0"></p>
+          <div class="btns">
+            <button class="btn btn-primary" id="copyBtn" type="button"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-copy"/></svg> <span data-i18n="b_copy">Copy password</span></button>
+            <button class="btn btn-secondary" id="newBtn" type="button"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-refresh-cw"/></svg> <span data-i18n="b_new">New one</span></button>
+          </div>
         </div>
-        <input type="range" id="lengthSlider" min="8" max="64" value="16"
-               oninput="onLengthChange(this.value)" aria-label="Password length"  data-i18n-aria="x_password_length"/>
-      </div>
-
-      <!-- Checkboxes -->
-      <div class="option-row">
-        <input type="checkbox" id="optUpper" checked onchange="generatePassword()" />
-        <label for="optUpper" data-i18n="uppercase_label">Uppercase (A–Z)</label>
-      </div>
-      <div class="option-row">
-        <input type="checkbox" id="optLower" checked onchange="generatePassword()" />
-        <label for="optLower" data-i18n="lowercase_label">Lowercase (a–z)</label>
-      </div>
-      <div class="option-row">
-        <input type="checkbox" id="optNumbers" checked onchange="generatePassword()" />
-        <label for="optNumbers" data-i18n="numbers_label">Numbers (0–9)</label>
-      </div>
-      <div class="option-row">
-        <input type="checkbox" id="optSymbols" checked onchange="generatePassword()" />
-        <label for="optSymbols" data-i18n="symbols_label">Symbols (!@#$%^&amp;*…)</label>
-      </div>
-      <div class="option-row">
-        <input type="checkbox" id="optNoAmbig" onchange="generatePassword()" />
-        <label for="optNoAmbig" data-i18n="exclude_ambiguous_label">Exclude look-alike characters (0 O o 1 I i l |)</label>
+        <div class="grp">
+          <div class="len">
+            <label for="len" data-i18n="f_len">Length</label>
+            <input type="range" id="lenR" min="4" max="64" value="20" aria-label="Length slider" data-i18n-aria="x_len">
+            <input id="len" inputmode="numeric" autocomplete="off" value="20" aria-describedby="e-len">
+          </div>
+          <p class="error-text" id="e-len" role="alert"></p>
+          <div class="kinds" role="group" aria-label="Character types" data-i18n-aria="x_kinds">
+            <label><input type="checkbox" id="kU" checked>A–Z</label>
+            <label><input type="checkbox" id="kL" checked>a–z</label>
+            <label><input type="checkbox" id="kD" checked>0–9</label>
+            <label><input type="checkbox" id="kS" checked>#$&amp;</label>
+          </div>
+          <p class="error-text" id="e-kinds" role="alert"></p>
+        </div>
+        <div>
+          <p id="verdict" role="status"></p>
+          <svg id="pic" role="img"></svg>
+          <p class="hint" data-i18n="p_who">Average time for 1,000 top graphics cards</p>
+          <p class="key"><span><i></i><span data-i18n="k_d">digit</span></span><span><i class="s"></i><span data-i18n="k_s">symbol</span></span><span data-i18n="priv">Made on your device. Not saved, not sent.</span></p>
+          <ul id="note"></ul>
+        </div>
+        <div class="grp more">
+          <label class="chk"><input type="checkbox" id="each" checked><span data-i18n="f_each">At least one of each type</span></label>
+          <label class="chk"><input type="checkbox" id="noAmb"><span data-i18n="f_amb">Leave out look-alikes: 0 O o 1 I i l |</span></label>
+          <div class="f"><label for="syms" data-i18n="f_syms">Symbols to use (change them if a site refuses some)</label><input id="syms" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="e-syms"><p class="error-text" id="e-syms" role="alert"></p></div>
+        </div>
       </div>
     </div>
 
-    <!-- Bulk generate -->
-    <div class="bulk-btn-wrap">
-      <button class="btn btn-secondary btn-bulk" onclick="generateBulk()" data-i18n="bulk_btn">Generate 10 Passwords</button>
-      <div class="bulk-results" id="bulkResults"></div>
+    <div class="card">
+      <h2 data-i18n="t_facts">Where the strength comes from</h2>
+      <table class="facts"><tbody id="facts"></tbody></table>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="t_many">Several at once, or ready to paste into a file</h2>
+      <p class="hint" data-i18n="h_many">The first line is the password above. Same settings for all of them.</p>
+      <div class="many">
+        <div class="f"><label for="count" data-i18n="f_count">How many</label><input id="count" inputmode="numeric" autocomplete="off" value="5" aria-describedby="e-count"><p class="error-text" id="e-count" role="alert"></p></div>
+        <div><span class="lab" data-i18n="f_fmt">Written for</span>
+          <div class="seg" id="fmt" role="group" aria-label="Format" data-i18n-aria="f_fmt">
+            <button type="button" data-f="plain" aria-pressed="true" data-i18n="m_plain">Plain</button>
+            <button type="button" data-f="sh" aria-pressed="false">Shell</button>
+            <button type="button" data-f="url" aria-pressed="false">URL</button>
+            <button type="button" data-f="json" aria-pressed="false">JSON</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint" id="fmtHint"></p>
+      <pre id="list" translate="no" tabindex="0"></pre>
+      <div class="btns">
+        <button class="btn btn-secondary" id="copyAll" type="button"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-copy"/></svg> <span data-i18n="b_all">Copy all</span></button>
+        <button class="btn btn-secondary" id="dl" type="button"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-download"/></svg> <span data-i18n="b_dl">Save as a file</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="t_cmd">Make it on the server instead</h2>
+      <p class="hint" data-i18n="h_cmd">Same length and characters, made by Linux or macOS itself. This command cannot promise one of each type, so look at the result once.</p>
+      <pre id="cmd" translate="no" tabindex="0"></pre>
+      <div class="btns"><button class="btn btn-secondary" id="copyCmd" type="button"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-copy"/></svg> <span data-i18n="b_cmd">Copy command</span></button></div>
     </div>
   </main>
 
@@ -202,20 +248,20 @@
       <h2 class="guide-title">How to use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Choose your length</h3>
-          <p>Use the slider to set password length. 16+ characters is recommended for strong security.</p>
+          <h3>1. Pick what it is for</h3>
+          <p>Choose Website, Wi-Fi, Server secret, PIN or Strict old site. The password and the picture change right away.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Select character types</h3>
-          <p>Enable uppercase, lowercase, numbers, and symbols. More variety equals a stronger password.</p>
+          <h3>2. Change what the site refuses</h3>
+          <p>Move the length, turn a type off, or edit the symbol box if a site only takes some symbols.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Copy your password</h3>
-          <p>Click the Copy Password button to instantly copy the generated password to your clipboard.</p>
+          <h3>3. Read the picture</h3>
+          <p>Each bar shows how long 1,000 top graphics cards would need. The top bar is the worst case: a site that was hacked and stored passwords badly.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Store it safely</h3>
-          <p>Save your password in a password manager. Never reuse passwords across different accounts.</p>
+          <h3>4. Copy it into a password manager</h3>
+          <p>Copy it, save it in your password manager, then paste it into the site. We keep no copy, so a lost one cannot be brought back.</p>
         </div>
       </div>
     </div>
@@ -223,22 +269,75 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 길이 선택</h3>
-          <p>슬라이더로 비밀번호 길이를 설정하세요. 강력한 보안을 위해 16자 이상을 권장합니다.</p>
+          <h3>1. 쓸 곳을 골라요</h3>
+          <p>웹사이트, 와이파이, 서버 비밀값, PIN, 까다로운 옛 사이트 중에서 골라요. 비밀번호와 그림이 바로 바뀌어요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 문자 유형 선택</h3>
-          <p>대문자, 소문자, 숫자, 기호를 활성화하세요. 다양할수록 더 강력한 비밀번호가 됩니다.</p>
+          <h3>2. 사이트가 거절하는 것을 바꿔요</h3>
+          <p>길이를 옮기거나, 종류를 끄거나, 일부 기호만 받는 사이트라면 기호 칸을 고쳐요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 비밀번호 복사</h3>
-          <p>비밀번호 복사 버튼을 클릭하면 생성된 비밀번호가 즉시 클립보드에 복사됩니다.</p>
+          <h3>3. 그림을 읽어요</h3>
+          <p>막대마다 최고급 그래픽카드 1,000장으로 얼마나 걸리는지 보여 줘요. 맨 위 막대는 비밀번호를 허술하게 보관한 사이트가 털린 최악의 경우예요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 안전하게 저장</h3>
-          <p>비밀번호 관리자에 저장하세요. 같은 비밀번호를 여러 계정에서 재사용하지 마세요.</p>
+          <h3>4. 비밀번호 관리자에 넣어요</h3>
+          <p>복사해서 비밀번호 관리자에 먼저 저장하고 사이트에 붙여 넣어요. 저희는 남겨 두지 않아서 잃어버리면 되찾을 수 없어요.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">What this is based on</h2>
+      <p>Without the “at least one” rule there are <code>N = characters ^ length</code> passwords, all equally likely. With the rule we take away the ones that miss a type: <code>N = Σ (−1)^|S| × (characters − size of S)^length</code>, over every group S of missing types. Bits = log2(N). Average time to guess = N ÷ 2 ÷ guesses per second.</p>
+      <p>Example: 8 characters, all four types, 26 symbols. The rule removes 51.6% of the mixes, so 51.7 bits become 50.6. At 20 characters it removes 9.2%, which costs 0.1 bits.</p>
+      <h3>Speed of the attacker</h3>
+      <p>We use 1,000 cards of this kind, measured with hashcat 6.2.6.</p>
+      <div class="tbl"><table>
+        <tr><th>Attack</th><th>One RTX 4090</th><th>Used for</th></tr>
+        <tr><td>MD5</td><td>164.1 GH/s</td><td>old, badly built sites</td></tr>
+        <tr><td>WPA2</td><td>2,533.3 kH/s</td><td>home Wi-Fi</td></tr>
+        <tr><td>bcrypt (cost 5)</td><td>184.0 kH/s</td><td>sites that store passwords well</td></tr>
+      </table></div>
+      <p>The names Weak (under 1 day), Fair (under 10 years), Strong (under 1 million years) and Very strong are our own cuts, always for the MD5 row. The bcrypt speed is for cost 5. Real sites often use cost 10 or more, and each step doubles the time.</p>
+      <h3>How the characters are picked</h3>
+      <p>Every character comes from <code>crypto.getRandomValues()</code>. A byte that would favour the first characters of the set is thrown away and drawn again. If a type is missing, the whole password is drawn again, so every allowed password stays equally likely. Slipping one character in by hand would not do that.</p>
+      <h3>Sources, read on 2026-12-24</h3>
+      <ul>
+        <li><a href="https://pages.nist.gov/800-63-4/sp800-63b.html" target="_blank" rel="noopener">NIST SP 800-63B-4</a>: 15 characters or more when the password is the only login step, no forced mix of types, at most 100 wrong tries in a row.</li>
+        <li><a href="https://gist.github.com/Chick3nman/32e662a5bb63bc4f51b847bb422222fd" target="_blank" rel="noopener">hashcat 6.2.6 on an RTX 4090</a>: the speeds above.</li>
+        <li><a href="https://www.w3.org/TR/webcrypto/" target="_blank" rel="noopener">W3C Web Cryptography</a>: getRandomValues.</li>
+        <li><a href="https://w1.fi/cgit/hostap/plain/hostapd/hostapd.conf" target="_blank" rel="noopener">hostapd.conf</a>: a WPA2 passphrase has 8 to 63 characters. <a href="https://www.php.net/manual/en/function.password-hash.php" target="_blank" rel="noopener">PHP password_hash</a>: bcrypt reads only the first 72 bytes.</li>
+      </ul>
+      <h3>When the number does not hold</h3>
+      <p>It is only true for a random password that you use in one place. A password you made up, changed by hand or used twice is much weaker than its length says. A fake login page or a virus on your device gets past any length. Faster cards will make the times shorter.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>무엇을 기준으로 하나요</h2>
+      <p>“종류마다 하나 이상” 규칙이 없으면 나올 수 있는 비밀번호는 <code>N = 글자 수 ^ 길이</code>개이고 모두 같은 확률이에요. 규칙이 있으면 종류가 빠진 것을 빼요: <code>N = Σ (−1)^|S| × (글자 수 − S의 크기)^길이</code>. S는 빠진 종류의 모든 묶음이에요. 비트 = log2(N), 맞히는 데 걸리는 평균 시간 = N ÷ 2 ÷ 1초에 시도하는 횟수예요.</p>
+      <p>예: 8자, 네 종류 모두, 기호 26개. 규칙이 조합의 51.6%를 없애서 51.7비트가 50.6비트가 돼요. 20자에서는 9.2%를 없애고 0.1비트만 줄어요.</p>
+      <h3>공격하는 쪽의 속도</h3>
+      <p>아래 그래픽카드 1,000장을 기준으로 해요. hashcat 6.2.6으로 잰 값이에요.</p>
+      <div class="tbl"><table>
+        <tr><th>공격 대상</th><th>RTX 4090 한 장</th><th>어디에 쓰나</th></tr>
+        <tr><td>MD5</td><td>164.1 GH/s</td><td>허술한 옛 사이트</td></tr>
+        <tr><td>WPA2</td><td>2,533.3 kH/s</td><td>가정용 와이파이</td></tr>
+        <tr><td>bcrypt (cost 5)</td><td>184.0 kH/s</td><td>제대로 보관하는 사이트</td></tr>
+      </table></div>
+      <p>약함(1일 미만), 보통(10년 미만), 강함(100만 년 미만), 매우 강함은 저희가 나눈 기준이고 늘 MD5 줄로 정해요. bcrypt 속도는 cost 5 기준이에요. 실제 사이트는 cost 10 이상을 많이 쓰고, 한 단계마다 시간이 두 배가 돼요.</p>
+      <h3>글자를 고르는 방법</h3>
+      <p>모든 글자는 <code>crypto.getRandomValues()</code>에서 나와요. 앞쪽 글자가 더 자주 나오게 만드는 바이트는 버리고 다시 뽑아요. 종류가 빠지면 비밀번호 전체를 다시 뽑아서, 허용된 비밀번호가 모두 같은 확률로 나와요. 한 글자를 억지로 끼워 넣으면 그렇게 되지 않아요.</p>
+      <h3>자료, 2026-12-24에 읽음</h3>
+      <ul>
+        <li><a href="https://pages.nist.gov/800-63-4/sp800-63b.html" target="_blank" rel="noopener">NIST SP 800-63B-4</a>: 비밀번호만으로 로그인하면 15자 이상, 종류 섞기를 강요하지 않기, 연속으로 틀리는 것은 100번까지.</li>
+        <li><a href="https://gist.github.com/Chick3nman/32e662a5bb63bc4f51b847bb422222fd" target="_blank" rel="noopener">RTX 4090의 hashcat 6.2.6 측정</a>: 위의 속도.</li>
+        <li><a href="https://www.w3.org/TR/webcrypto/" target="_blank" rel="noopener">W3C Web Cryptography</a>: getRandomValues.</li>
+        <li><a href="https://w1.fi/cgit/hostap/plain/hostapd/hostapd.conf" target="_blank" rel="noopener">hostapd.conf</a>: WPA2 암호는 8~63자. <a href="https://www.php.net/manual/en/function.password-hash.php" target="_blank" rel="noopener">PHP password_hash</a>: bcrypt는 앞의 72바이트만 읽어요.</li>
+      </ul>
+      <h3>이 숫자가 맞지 않는 때</h3>
+      <p>무작위로 만들고 한 곳에만 쓸 때만 맞아요. 직접 지었거나, 손으로 고쳤거나, 두 곳에 쓴 비밀번호는 길이에 비해 훨씬 약해요. 가짜 로그인 화면이나 기기 속 악성 코드는 길이로 막을 수 없어요. 더 빠른 카드가 나오면 시간은 짧아져요.</p>
     </div>
   </section>
 
@@ -246,59 +345,48 @@
   <section class="faq">
     <div class="lang-en">
       <h2 class="faq-title">Frequently Asked Questions</h2>
-
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How long should a strong password be?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Security experts recommend at least 16 characters for a strong password. Shorter passwords (under 12 characters) can be cracked much faster with modern hardware. For critical accounts like banking or email, aim for 20+ characters.</div>
+        <div class="faq-a">NIST asks for at least 15 characters when a password is the only thing protecting a login (SP 800-63B-4). We start at 20, because a password manager types it for you. Length helps more than symbols: 20 lowercase letters give 94 bits, while 12 characters of all types give about 77. A PIN of 4 to 6 digits is only fine on a device that locks after a few wrong tries.</div>
       </div>
-
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Is this password generator safe to use?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes. All passwords are generated entirely in your browser using the <code>crypto.getRandomValues()</code> Web Crypto API — a cryptographically secure random number generator. No data is ever sent to a server, logged, or stored. You can even use this tool offline.</div>
+        <div class="faq-a">The password is made on your device with crypto.getRandomValues(), the random source your browser also uses for encryption. It is not sent, not saved, and never put in the page address. You can check: open the page, turn off the internet, and press New one. It still works. Two things are outside our control: what you copy stays in your clipboard until something replaces it, and a bad browser extension can read any page.</div>
       </div>
-
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What characters should a strong password include?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">A strong password should include all four character types: uppercase letters (A–Z), lowercase letters (a–z), digits (0–9), and special symbols (!@#$%^&amp;*). Combining all four character sets dramatically increases the number of possible combinations, making brute-force attacks infeasible.</div>
+        <div class="faq-a">For a random password, any types are fine if it is long enough. NIST tells sites not to force a mix of types. Many sites still ask for one of each, so “At least one of each type” is on from the start. If a site refuses a symbol, take it out of the symbol box and add a character or two of length. The picture shows what the change costs.</div>
       </div>
-
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is the most secure random password generator?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">The most secure generators use cryptographically secure pseudorandom number generators (CSPRNG) — which is exactly what this tool uses (<code>crypto.getRandomValues()</code>). Avoid password generators that rely on <code>Math.random()</code>, as it is not cryptographically secure.</div>
+        <div class="faq-a">One that uses a cryptographic random source, picks every character with the same chance, and does not send the result anywhere. The generator inside your password manager does this and saves the password too, so use that when you can. This page is for the other times: a server, a Wi-Fi router, a config file, or a site with odd rules.</div>
       </div>
-
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Should I use a password manager?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Absolutely. Password managers like Bitwarden, 1Password, or KeePass let you store unique, strong passwords for every account without memorizing them. Since you only need to remember one master password, you can use long, complex passwords everywhere else.</div>
+        <div class="faq-a">Yes. Nobody can remember a different 20-character password for every site, and using one password twice is the bigger risk: when one site leaks it, attackers try it everywhere else. Bitwarden, 1Password, KeePassXC and the manager built into your browser all work with passwords made here.</div>
       </div>
     </div>
-
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
-
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>강력한 비밀번호는 얼마나 길어야 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">보안 전문가들은 강력한 비밀번호로 최소 16자를 권장합니다. 12자 미만의 짧은 비밀번호는 현대 하드웨어로 훨씬 빠르게 해독될 수 있습니다. 은행이나 이메일 같은 중요한 계정은 20자 이상을 목표로 하세요.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>강한 비밀번호는 몇 자여야 하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">비밀번호 하나로만 로그인을 지킨다면 NIST는 15자 이상을 요구해요(SP 800-63B-4). 비밀번호 관리자가 대신 입력해 주니 이 도구는 20자로 시작해요. 기호보다 길이가 더 도움이 돼요. 소문자 20자는 94비트이고, 모든 종류를 섞은 12자는 약 77비트예요. 숫자 4~6자리 PIN은 몇 번 틀리면 잠기는 기기에서만 괜찮아요.</div>
       </div>
-
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>이 비밀번호 생성기는 안전한가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네. 모든 비밀번호는 암호학적으로 안전한 난수 생성기인 <code>crypto.getRandomValues()</code> Web Crypto API를 사용하여 브라우저에서만 생성됩니다. 데이터는 서버로 전송되거나 기록·저장되지 않습니다. 오프라인에서도 사용 가능합니다.</div>
+        <div class="faq-a">비밀번호는 내 기기에서 crypto.getRandomValues()로 만들어요. 브라우저가 암호화에도 쓰는 무작위 값이에요. 보내지 않고, 저장하지 않고, 페이지 주소에도 넣지 않아요. 직접 확인할 수 있어요. 페이지를 연 뒤 인터넷을 끄고 새로 만들기를 눌러도 그대로 돼요. 저희가 막을 수 없는 것도 두 가지 있어요. 복사한 내용은 다른 것을 복사할 때까지 클립보드에 남고, 나쁜 브라우저 확장 프로그램은 어떤 페이지든 읽을 수 있어요.</div>
       </div>
-
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>강력한 비밀번호에는 어떤 문자가 포함되어야 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">강력한 비밀번호는 대문자(A–Z), 소문자(a–z), 숫자(0–9), 특수기호(!@#$%^&amp;*)의 네 가지 문자 유형을 모두 포함해야 합니다. 모든 문자 집합을 조합하면 가능한 조합 수가 크게 늘어나 무차별 대입 공격이 사실상 불가능해집니다.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>강한 비밀번호에는 어떤 문자를 넣어야 하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">무작위로 만든 비밀번호라면 충분히 길 때 어떤 종류든 괜찮아요. NIST는 사이트가 종류 섞기를 강요하지 말라고 해요. 그래도 종류마다 하나씩 요구하는 사이트가 많아서 “종류마다 하나 이상”을 처음부터 켜 뒀어요. 사이트가 어떤 기호를 거절하면 기호 칸에서 빼고 한두 자를 늘리세요. 그 차이는 그림에서 바로 보여요.</div>
       </div>
-
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>가장 안전한 랜덤 비밀번호 생성기는?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">가장 안전한 생성기는 암호학적으로 안전한 의사난수 생성기(CSPRNG)를 사용합니다. 이 도구가 바로 그렇습니다(<code>crypto.getRandomValues()</code>). <code>Math.random()</code>에 의존하는 생성기는 암호학적으로 안전하지 않으므로 피하세요.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>가장 안전한 비밀번호 생성기는 무엇인가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">암호용 무작위 값을 쓰고, 모든 글자를 같은 확률로 고르고, 결과를 어디에도 보내지 않는 생성기예요. 비밀번호 관리자 안의 생성기가 그렇게 하고 저장까지 해 주니, 쓸 수 있으면 그걸 쓰세요. 이 페이지는 그 밖의 경우에 맞아요. 서버, 와이파이 공유기, 설정 파일, 규칙이 까다로운 사이트 같은 때예요.</div>
       </div>
-
       <div class="faq-item">
-        <button class="faq-q" onclick="toggleFaq(this)"><span>비밀번호 관리자를 사용해야 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">물론입니다. Bitwarden, 1Password, KeePass 같은 비밀번호 관리자를 사용하면 모든 계정에 고유하고 강력한 비밀번호를 외울 필요 없이 저장할 수 있습니다. 마스터 비밀번호 하나만 기억하면 되므로 다른 곳에서는 길고 복잡한 비밀번호를 자유롭게 사용할 수 있습니다.</div>
+        <button class="faq-q" onclick="toggleFaq(this)"><span>비밀번호 관리자를 써야 하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">네. 사이트마다 다른 20자 비밀번호를 외울 수는 없어요. 같은 비밀번호를 두 번 쓰는 게 더 위험해요. 한 사이트에서 새면 공격자가 다른 곳에도 다 넣어 봐요. Bitwarden, 1Password, KeePassXC, 브라우저에 든 관리자 모두 여기서 만든 비밀번호를 그대로 쓸 수 있어요.</div>
       </div>
     </div>
   </section>
@@ -351,244 +439,389 @@
     </div>
   </footer>
 
+<script>
+window.SF_PAGE_I18N = {
+  en: {
+    x_eg: "Examples",
+    x_pw: "Generated password",
+    x_len: "Length slider",
+    x_kinds: "Character types",
+    eg_web: "Website",
+    eg_wifi: "Wi-Fi",
+    eg_srv: "Server secret",
+    eg_old: "Strict old site",
+    b_copy: "Copy password",
+    b_new: "New one",
+    b_all: "Copy all",
+    b_dl: "Save as a file",
+    b_cmd: "Copy command",
+    f_len: "Length",
+    f_each: "At least one of each type",
+    f_amb: "Leave out look-alikes: 0 O o 1 I i l |",
+    f_syms: "Symbols to use (change them if a site refuses some)",
+    p_who: "Average time for 1,000 top graphics cards",
+    k_d: "digit",
+    k_s: "symbol",
+    priv: "Made on your device. Not saved, not sent.",
+    t_facts: "Where the strength comes from",
+    t_many: "Several at once, or ready to paste into a file",
+    h_many: "The first line is the password above. Same settings for all of them.",
+    f_count: "How many",
+    f_fmt: "Written for",
+    m_plain: "Plain",
+    h_plain: "One per line, exactly as it is.",
+    h_sh: "In single quotes, so bash and zsh take every symbol as it is.",
+    h_url: "For addresses like postgres://user:PASSWORD@host. Symbols are changed to %-codes.",
+    h_json: "A JSON list, with \" and \\ escaped.",
+    t_cmd: "Make it on the server instead",
+    h_cmd: "Same length and characters, made by Linux or macOS itself. This command cannot promise one of each type, so look at the result once.",
+    g0: "Weak",
+    g1: "Fair",
+    g2: "Strong",
+    g3: "Very strong",
+    v_line: "{g} · {b} bits",
+    p_md5: "Hacked site, bad storage (MD5)",
+    p_wpa: "Wi-Fi (WPA2)",
+    p_bc: "Hacked site, good storage (bcrypt)",
+    p_aria: "Average time for 1,000 graphics cards: MD5 {a}, WPA2 {b}, bcrypt {c}.",
+    a_s: "1 sec",
+    a_y: "1 year",
+    a_m: "1M years",
+    a_u: "age of the universe",
+    t_0: "less than a second",
+    t_s: "{n} seconds",
+    t_mi: "{n} minutes",
+    t_h: "{n} hours",
+    t_d: "{n} days",
+    t_y: "{n} years",
+    u_m: "{n} million",
+    u_b: "{n} billion",
+    u_t: "{n} trillion",
+    r_set: "Characters to pick from",
+    r_set_v: "{n} different ones",
+    r_n: "Possible passwords",
+    r_bits: "Strength",
+    r_bits_v: "{b} bits. One more bit means twice the guesses.",
+    r_rule: "Cost of “at least one of each”",
+    r_rule_v: "Removes {p}% of the mixes, {d} bits less",
+    r_rule_0: "Off, or only one type: nothing is removed",
+    r_lock: "Site that locks after 100 wrong tries",
+    r_lock_v: "An attacker gets in 1 time out of {n}",
+    r_who: "Attacker in the picture",
+    r_who_v: "1,000 RTX 4090 cards that hold a stolen copy, average time",
+    n_15: "NIST asks for 15 characters or more when the password is the only login step.",
+    n_pin: "Digits only at this length is for devices and cards that lock after a few wrong tries. Do not use it for a website.",
+    n_wifi: "Wi-Fi (WPA2) takes at most 63 characters.",
+    n_72: "Sites that use bcrypt read only the first 72 characters.",
+    n_w8: "Wi-Fi (WPA2) needs at least 8 characters.",
+    e_len: "Type a whole number from 4 to 128.",
+    e_kinds: "Turn on at least one type.",
+    e_syms: "Type at least one symbol, or turn #$& off.",
+    e_symbad: "Only keyboard symbols fit here. Take out: {c}",
+    e_symamb: "Only | is left, and look-alikes are off. Add another symbol.",
+    e_count: "Type a whole number from 1 to 100.",
+    e_fix: "Fix the field with the red message.",
+    space: "space",
+    l_bar: "{g}, {n} characters",
+    cat_converters: "Converters & Encoders",
+    more_tools: "More converters",
+    all_in_cat: "All Converters & Encoders tools",
+    prev_tool: "Previous tool",
+    next_tool: "Next tool",
+    badge_free: "Free",
+    badge_signup: "No sign-up",
+    badge_browser: "Runs in your browser",
+    nav_back: "← All Tools",
+    vultr_label: "Sponsor",
+    vultr_title: "Get started on Vultr",
+    vultr_sub: "Get $300 free credit — valid for 30 days",
+    vultr_cta: "Claim your credit →",
+    footer_copy: "© 2026 StackFreeks"
+  },
+  ko: {
+    x_eg: "예시",
+    x_pw: "만든 비밀번호",
+    x_len: "길이 조절",
+    x_kinds: "글자 종류",
+    eg_web: "웹사이트",
+    eg_wifi: "와이파이",
+    eg_srv: "서버 비밀값",
+    eg_old: "까다로운 옛 사이트",
+    b_copy: "비밀번호 복사",
+    b_new: "새로 만들기",
+    b_all: "모두 복사",
+    b_dl: "파일로 저장",
+    b_cmd: "명령 복사",
+    f_len: "길이",
+    f_each: "종류마다 하나 이상",
+    f_amb: "헷갈리는 글자 빼기: 0 O o 1 I i l |",
+    f_syms: "쓸 기호(사이트가 거절하면 고치세요)",
+    p_who: "최고급 그래픽카드 1,000장으로 걸리는 평균 시간",
+    k_d: "숫자",
+    k_s: "기호",
+    priv: "내 기기에서 만들어요. 저장도 전송도 안 해요.",
+    t_facts: "세기가 나온 근거",
+    t_many: "여러 개 만들기, 파일에 바로 붙여 넣기",
+    h_many: "첫 줄은 위에 나온 비밀번호예요. 모두 같은 설정으로 만들어요.",
+    f_count: "몇 개",
+    f_fmt: "어디에 쓰나요",
+    m_plain: "그대로",
+    h_plain: "한 줄에 하나씩, 있는 그대로예요.",
+    h_sh: "작은따옴표로 감싸서 bash와 zsh가 모든 기호를 그대로 받아요.",
+    h_url: "postgres://user:비밀번호@host 같은 주소에 넣는 모양이에요. 기호를 %코드로 바꿔요.",
+    h_json: "JSON 목록이에요. \"와 \\ 앞에 \\를 붙여요.",
+    t_cmd: "서버에서 직접 만들기",
+    h_cmd: "같은 길이와 글자로 리눅스나 macOS가 직접 만들어요. 이 명령은 종류마다 하나씩 넣는 것까지는 보장하지 못하니 결과를 한 번 보세요.",
+    g0: "약함",
+    g1: "보통",
+    g2: "강함",
+    g3: "매우 강함",
+    v_line: "{g} · {b}비트",
+    p_md5: "허술한 사이트가 털렸을 때 (MD5)",
+    p_wpa: "와이파이 (WPA2)",
+    p_bc: "잘 보관한 사이트가 털렸을 때 (bcrypt)",
+    p_aria: "그래픽카드 1,000장으로 걸리는 평균 시간: MD5 {a}, WPA2 {b}, bcrypt {c}.",
+    a_s: "1초",
+    a_y: "1년",
+    a_m: "100만 년",
+    a_u: "우주의 나이",
+    t_0: "1초 안",
+    t_s: "{n}초",
+    t_mi: "{n}분",
+    t_h: "{n}시간",
+    t_d: "{n}일",
+    t_y: "{n}년",
+    u_m: "{n}만",
+    u_b: "{n}억",
+    u_t: "{n}조",
+    r_set: "고를 수 있는 글자",
+    r_set_v: "서로 다른 {n}개",
+    r_n: "나올 수 있는 비밀번호",
+    r_bits: "세기",
+    r_bits_v: "{b}비트. 1비트 늘 때마다 두 배로 시도해야 해요.",
+    r_rule: "“종류마다 하나 이상”의 대가",
+    r_rule_v: "조합의 {p}%가 빠져서 {d}비트 줄어요",
+    r_rule_0: "꺼져 있거나 한 종류뿐이라 빠지는 것이 없어요",
+    r_lock: "100번 틀리면 잠기는 사이트",
+    r_lock_v: "공격자가 {n}번에 한 번꼴로 뚫어요",
+    r_who: "그림 속 공격자",
+    r_who_v: "훔친 사본을 가진 RTX 4090 1,000장, 평균 시간",
+    n_15: "비밀번호만으로 로그인하는 곳이라면 NIST는 15자 이상을 요구해요.",
+    n_pin: "이 길이의 숫자만 쓴 비밀번호는 몇 번 틀리면 잠기는 기기나 카드용이에요. 웹사이트에는 쓰지 마세요.",
+    n_wifi: "와이파이(WPA2)는 63자까지만 받아요.",
+    n_72: "bcrypt를 쓰는 사이트는 앞의 72자만 읽어요.",
+    n_w8: "와이파이(WPA2)는 8자 이상이어야 해요.",
+    e_len: "4부터 128 사이의 정수를 적어 주세요.",
+    e_kinds: "종류를 하나 이상 켜 주세요.",
+    e_syms: "기호를 하나 이상 적거나 #$&를 꺼 주세요.",
+    e_symbad: "여기에는 키보드 기호만 넣을 수 있어요. 빼 주세요: {c}",
+    e_symamb: "헷갈리는 글자를 빼면 기호가 남지 않아요. |가 아닌 기호를 더해 주세요.",
+    e_count: "1부터 100 사이의 정수를 적어 주세요.",
+    e_fix: "빨간 글씨가 나온 칸을 고쳐 주세요.",
+    space: "빈칸",
+    l_bar: "{g}, {n}자",
+    cat_converters: "변환 & 인코딩",
+    more_tools: "변환 툴 더 보기",
+    all_in_cat: "변환 & 인코딩 전체",
+    prev_tool: "이전 툴",
+    next_tool: "다음 툴",
+    badge_free: "무료",
+    badge_signup: "가입 없음",
+    badge_browser: "브라우저에서 실행",
+    nav_back: "← 전체 툴",
+    vultr_label: "스폰서",
+    vultr_title: "Vultr로 시작하세요",
+    vultr_sub: "$300 무료 크레딧 — 가입 후 30일 유효",
+    vultr_cta: "크레딧 받기 →",
+    footer_copy: "© 2026 StackFreeks"
+  }
+};
+</script>
+<script src="/shared/i18n.js?v=20261223b"></script>
+<script src="/shared/tool-ui.js?v=20261223a"></script>
+<script>
+var SYMS = '!@#$%^&*()-_=+[]{}|;:,.<>?', AMB = '0Oo1Iil|';
+var KINDS = [['kU', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'A-Z'], ['kL', 'abcdefghijklmnopqrstuvwxyz', 'a-z'], ['kD', '0123456789', '0-9'], ['kS', '', '']];
+// Guesses per second: 1,000 RTX 4090 cards, hashcat 6.2.6 (source in the page)
+var RATES = [['p_md5', 164.1e12], ['p_wpa', 2533.3e6], ['p_bc', 184.0e6]];
+var YEAR = 31557600;
+// length, types on, one of each, no look-alikes, symbols
+var EG = {
+  web: [20, 'kU kL kD kS', 1, 0, SYMS], wifi: [16, 'kL kD', 1, 1, SYMS], srv: [48, 'kU kL kD', 1, 0, SYMS],
+  pin: [6, 'kD', 1, 0, SYMS], old: [12, 'kU kL kD kS', 1, 0, '!@#$']
+};
+var S = null, list = [], fmt = 'plain'; // passwords live only in this variable
+var $ = function (id) { return document.getElementById(id); };
+function T(key, o) { return sfT(key).replace(/\{(\w+)\}/g, function (m, k) { return o && k in o ? o[k] : m; }); }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+function ko() { return document.documentElement.lang === 'ko'; }
 
-  <!-- i18n page-specific keys -->
-  <script>
-    window.SF_PAGE_I18N = {
-      en: {
-        cat_converters: 'Converters & Encoders',
-        more_tools: 'More converters',
-        all_in_cat: 'All Converters & Encoders tools',
-        prev_tool: 'Previous tool',
-        next_tool: 'Next tool',
-        badge_free: 'Free',
-        badge_signup: 'No sign-up',
-        badge_browser: 'Runs in your browser',
-        nav_back: '← All Tools',
-        copy_btn: 'Copy Password',
-        copied_btn: 'Copied!',
-        regenerate_btn: '↺',
-        length_label: 'Length',
-        uppercase_label: 'Uppercase (A–Z)',
-        lowercase_label: 'Lowercase (a–z)',
-        numbers_label: 'Numbers (0–9)',
-        symbols_label: 'Symbols (!@#$%^&*…)',
-        exclude_ambiguous_label: 'Exclude look-alike characters (0 O o 1 I i l |)',
-        x_bits: 'bits',
-        x_pick_type: 'Pick at least one character type.',
-        strength_weak: 'Weak',
-        strength_fair: 'Fair',
-        strength_strong: 'Strong',
-        strength_very_strong: 'Very Strong',
-        bulk_btn: 'Generate 10 Passwords',
-        vultr_label: 'Sponsor',
-        vultr_title: 'Get started on Vultr',
-        vultr_sub: 'Get $300 free credit — valid for 30 days',
-        vultr_cta: 'Claim your credit →',
-        footer_copy: '© 2026 StackFreeks',
-        x_generated_password: "Generated password",
-        x_password_length: "Password length",
-        x_regenerate: "Regenerate"
-      },
-      ko: {
-        cat_converters: '변환 & 인코딩',
-        more_tools: '변환 툴 더 보기',
-        all_in_cat: '변환 & 인코딩 전체',
-        prev_tool: '이전 툴',
-        next_tool: '다음 툴',
-        badge_free: '무료',
-        badge_signup: '가입 없음',
-        badge_browser: '브라우저에서 실행',
-        nav_back: '← 전체 툴',
-        copy_btn: '비밀번호 복사',
-        copied_btn: '복사됨!',
-        regenerate_btn: '↺',
-        length_label: '길이',
-        uppercase_label: '대문자 (A–Z)',
-        lowercase_label: '소문자 (a–z)',
-        numbers_label: '숫자 (0–9)',
-        symbols_label: '기호 (!@#$%^&*…)',
-        exclude_ambiguous_label: '헷갈리는 문자 제외 (0 O o 1 I i l |)',
-        x_bits: '비트',
-        x_pick_type: '문자 종류를 하나 이상 고르세요.',
-        strength_weak: '약함',
-        strength_fair: '보통',
-        strength_strong: '강함',
-        strength_very_strong: '매우 강함',
-        bulk_btn: '비밀번호 10개 생성',
-        vultr_label: '스폰서',
-        vultr_title: 'Vultr로 시작하세요',
-        vultr_sub: '$300 무료 크레딧 — 가입 후 30일 유효',
-        vultr_cta: '크레딧 받기 →',
-        footer_copy: '© 2026 StackFreeks',
-        x_generated_password: "생성된 비밀번호",
-        x_password_length: "비밀번호 길이",
-        x_regenerate: "다시 생성"
-      }
-    };
-  </script>
+// One uniform character: bytes above the last full multiple of n are thrown away.
+function pick(set) {
+  var n = set.length, top = 256 - 256 % n, b = new Uint8Array(1);
+  do { crypto.getRandomValues(b); } while (b[0] >= top);
+  return set[b[0] % n];
+}
+// Redrawing the whole password keeps every allowed password equally likely.
+function make(s) {
+  for (;;) {
+    var p = '';
+    while (p.length < s.len) p += pick(s.set);
+    if (!s.each || s.groups.every(function (g) { return [].some.call(p, function (c) { return g.indexOf(c) >= 0; }); })) return p;
+  }
+}
+// Exact number of allowed passwords (inclusion-exclusion over the missing types)
+function count(s) {
+  var L = BigInt(s.len), all = BigInt(s.set.length) ** L, N = 0n, k = s.groups.length;
+  if (!s.each) return { all: all, N: all };
+  for (var m = 0; m < 1 << k; m++) {
+    var left = s.set.length, bits = 0;
+    for (var i = 0; i < k; i++) if (m >> i & 1) { left -= s.groups[i].length; bits++; }
+    N += (bits % 2 ? -1n : 1n) * BigInt(left) ** L;
+  }
+  return { all: all, N: N };
+}
+function lg(N) { var t = N.toString(); return t.length - 1 + Math.log10(Number(t[0] + '.' + t.slice(1, 17))); }
 
-  <!-- Tool logic -->
-  <script>
-    // Character sets
-    const CHARS = {
-      upper:   'ABCDEFGHJKLMNPQRSTUVWXYZ',      // ambiguous removed: I
-      upperFull: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-      lower:   'abcdefghjkmnpqrstuvwxyz',         // ambiguous removed: l
-      lowerFull: 'abcdefghijklmnopqrstuvwxyz',
-      numbers: '23456789',                         // ambiguous removed: 0, 1
-      numbersFull: '0123456789',
-      symbols: '!@#$%^&*()-_=+[]{}|;:,.<>?',
-    };
+function err(id, msg, box) { $('e-' + id).textContent = msg; if (box !== 0) $(id).setAttribute('aria-invalid', msg ? 'true' : 'false'); return !msg; }
+function whole(id, a, b) { var t = $(id).value.trim(), n = /^\d{1,4}$/.test(t) ? Number(t) : NaN; return n >= a && n <= b ? n : NaN; }
 
-    function buildCharset() {
-      const noAmbig = document.getElementById('optNoAmbig').checked;
-      let charset = '';
-      if (document.getElementById('optUpper').checked)
-        charset += noAmbig ? CHARS.upper : CHARS.upperFull;
-      if (document.getElementById('optLower').checked)
-        charset += noAmbig ? CHARS.lower : CHARS.lowerFull;
-      if (document.getElementById('optNumbers').checked)
-        charset += noAmbig ? CHARS.numbers : CHARS.numbersFull;
-      if (document.getElementById('optSymbols').checked)
-        charset += noAmbig ? CHARS.symbols.replace('|', '') : CHARS.symbols;
-      return charset;
-    }
+function read() {
+  var len = whole('len', 4, 128), amb = $('noAmb').checked, sy = $('syms').value, on = $('kS').checked, ok = err('len', len ? '' : T('e_len')), m = '';
+  var drop = function (t) { return amb ? t.split('').filter(function (c) { return AMB.indexOf(c) < 0; }).join('') : t; };
+  var uniq = Array.from(new Set(Array.from(sy))), bad = uniq.filter(function (c) { return !/^[!-\/:-@\[-`{-~]$/.test(c); });
+  if (on && !uniq.length) m = T('e_syms');
+  else if (on && bad.length) m = T('e_symbad', { c: bad.slice(0, 8).map(function (c) { return /\s/.test(c) ? T('space') : c; }).join(' ') });
+  else if (on && !drop(uniq.join(''))) m = T('e_symamb');
+  ok = err('syms', m) && ok;
+  var use = KINDS.filter(function (k) { return $(k[0]).checked; });
+  ok = err('kinds', use.length ? '' : T('e_kinds'), 0) && ok;
+  if (!ok) return null;
+  var groups = use.map(function (k) { return drop(k[0] === 'kS' ? uniq.join('') : k[1]); });
+  return { len: len, groups: groups, set: groups.join(''), each: $('each').checked && groups.length > 1, digits: use.length === 1 && use[0][0] === 'kD' };
+}
 
-    const TYPES = { optUpper: /[A-Z]/, optLower: /[a-z]/, optNumbers: /[0-9]/, optSymbols: /[^A-Za-z0-9]/ };
+var SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+// A number given by its log10, in words people use
+function big(l) {
+  var n = Math.pow(10, l), f = function (x) { return x.toLocaleString('en-US', { maximumFractionDigits: x < 10 ? 1 : 0 }); };
+  if (l < (ko() ? 4 : 6)) return f(n);
+  var U = ko() ? [[12, 'u_t'], [8, 'u_b'], [4, 'u_m']] : [[12, 'u_t'], [9, 'u_b'], [6, 'u_m']];
+  if (l < 15) for (var i = 0; i < 3; i++) if (l >= U[i][0]) return T(U[i][1], { n: f(Math.pow(10, l - U[i][0])) });
+  var e = Math.floor(l), a = Math.pow(10, l - e).toFixed(1);
+  if (a === '10.0') { a = '1.0'; e++; }
+  return a + ' × 10' + String(e).split('').map(function (d) { return SUP[d]; }).join('');
+}
+function time(l) { // l = log10(seconds)
+  var s = Math.pow(10, l), n1 = function (x) { return x.toLocaleString('en-US', { maximumFractionDigits: x < 10 ? 1 : 0 }); };
+  if (s < 1) return T('t_0');
+  if (s < 60) return T('t_s', { n: n1(s) });
+  if (s < 3600) return T('t_mi', { n: n1(s / 60) });
+  if (s < 86400) return T('t_h', { n: n1(s / 3600) });
+  if (s < YEAR) return T('t_d', { n: n1(s / 86400) });
+  return T('t_y', { n: big(l - Math.log10(YEAR)) });
+}
 
-    // Draw again until every checked type appears, so all allowed passwords stay equally likely
-    function generateRandom(charset, length) {
-      if (!charset) return '';
-      const need = Object.keys(TYPES).filter(id => document.getElementById(id).checked).map(id => TYPES[id]);
-      let pw;
-      do { pw = drawRandom(charset, length); } while (!need.every(re => re.test(pw)));
-      return pw;
-    }
+function draw(ls) {
+  var W = Math.max(260, Math.round($('pic').clientWidth || 340)), MAX = 34, out = '', marks = '', X = function (l) { return Math.max(4, Math.min(1, l / MAX) * W); };
+  var ticks = [[0, 'a_s'], [Math.log10(YEAR), 'a_y'], [6 + Math.log10(YEAR), 'a_m'], [Math.log10(13.8e9 * YEAR), 'a_u']];
+  ticks.forEach(function (t, i) {
+    var x = i ? X(t[0]) : 1;
+    out += '<text class="t" x="' + x + '" y="12" text-anchor="' + (i === 1 || i === 2 ? 'middle' : 'start') + '">' + esc(T(t[1])) + '</text>';
+    for (var k = 0; k < 3 && i; k++) marks += '<line x1="' + x + '" x2="' + x + '" y1="' + (35 + k * 36) + '" y2="' + (51 + k * 36) + '" stroke="var(--text-1)" stroke-width="1"/>';
+  });
+  RATES.forEach(function (r, i) {
+    var top = 20 + i * 36, s = Math.pow(10, ls[i]), c = s < 86400 ? 'danger' : s < 10 * YEAR ? 'orange' : 'butter', w = X(ls[i]);
+    out += '<text x="4" y="' + (top + 12) + '"><tspan>' + esc(T(r[0])) + '</tspan></text><text x="' + W + '" y="' + (top + 12) + '" text-anchor="end" font-weight="700">' + esc(time(ls[i])) + '</text>' +
+      '<rect x="1" y="' + (top + 17) + '" width="' + (W - 2) + '" height="12" rx="3" fill="var(--surface-2)"/><rect x="1" y="' + (top + 17) + '" width="' + (w - 2).toFixed(1) + '" height="12" rx="3" fill="var(--' + c + ')" stroke="var(--line)"/>';
+  });
+  var p = $('pic'); p.setAttribute('viewBox', '0 0 ' + W + ' 130'); p.setAttribute('height', 130); p.innerHTML = out + marks;
+  p.setAttribute('aria-label', T('p_aria', { a: time(ls[0]), b: time(ls[1]), c: time(ls[2]) }));
+}
 
-    function drawRandom(charset, length) {
-      const arr = new Uint32Array(length);
-      crypto.getRandomValues(arr);
-      let result = '';
-      for (let i = 0; i < length; i++) {
-        result += charset[arr[i] % charset.length];
-      }
-      return result;
-    }
+var FMT = {
+  plain: function (p) { return p; },
+  sh: function (p) { return "'" + p.replace(/'/g, "'\\''") + "'"; },
+  url: function (p) { return encodeURIComponent(p).replace(/[!'()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); }); }
+};
+function listText() { return !list.length ? '' : fmt === 'json' ? JSON.stringify(list, null, 2) : list.map(FMT[fmt]).join('\n'); }
 
-    function getStrength(bits) {
-      const t = window.SF_PAGE_I18N
-        ? (localStorage.getItem('sf-lang') === 'ko' ? window.SF_PAGE_I18N.ko : window.SF_PAGE_I18N.en)
-        : {};
-      const labels = {
-        weak:       t.strength_weak       || 'Weak',
-        fair:       t.strength_fair       || 'Fair',
-        strong:     t.strength_strong     || 'Strong',
-        veryStrong: t.strength_very_strong || 'Very Strong',
-      };
+// tr set: "[" and "-" go last so they are taken as plain characters
+function command() {
+  var full = KINDS.slice(0, 3).filter(function (k) { return S.set.indexOf(k[1]) >= 0; }), rest = S.set;
+  full.forEach(function (k) { rest = rest.replace(k[1], ''); });
+  var tail = ['[', '-'].filter(function (c) { return rest.indexOf(c) >= 0; }).join('');
+  rest = rest.replace(/[\[-]/g, '').replace(/\\/g, '\\\\');
+  return "LC_ALL=C tr -dc '" + (full.map(function (k) { return k[2]; }).join('') + rest + tail).replace(/'/g, "'\\''") + "' </dev/urandom | head -c " + S.len + '; echo';
+}
 
-      if (bits < 45) return { label: labels.weak, color: 'var(--danger)', width: '15%' };
-      if (bits < 65) return { label: labels.fair, color: 'var(--warning)', width: '35%' };
-      if (bits < 90) return { label: labels.strong, color: 'var(--accent-text)', width: '65%' };
-      return { label: labels.veryStrong, color: 'var(--success-fg)', width: '100%' };
-    }
+function show() {
+  var ok = !!S, p = ok ? list[0] : '';
+  $('pw').innerHTML = ok ? p.split('').map(function (c) { return /\d/.test(c) ? '<i>' + c + '</i>' : /[a-z]/i.test(c) ? c : '<i class="s">' + esc(c) + '</i>'; }).join('') : '—';
+  $('pw').className = p.length > 64 ? 'long' : '';
+  $('copyBtn').disabled = $('newBtn').disabled = $('copyCmd').disabled = !ok;
+  $('pic').style.display = ok ? '' : 'none';
+  $('verdict').className = ''; $('facts').innerHTML = ''; $('note').innerHTML = '';
+  $('cmd').textContent = ok ? command() : T('e_fix');
+  if (!ok) { $('verdict').textContent = T('e_fix'); SFTool.set(T('x_pw'), '—', false); showList(); return; }
+  var c = count(S), l = lg(c.N), bits = l / Math.log10(2), lost = lg(c.all) / Math.log10(2) - bits, ls = RATES.map(function (r) { return l - Math.log10(2 * r[1]); });
+  var sec = Math.pow(10, ls[0]), g = sec < 86400 ? 0 : sec < 10 * YEAR ? 1 : sec < 1e6 * YEAR ? 2 : 3;
+  $('verdict').textContent = T('v_line', { g: T('g' + g), b: bits.toFixed(1) }); $('verdict').className = g ? '' : 'bad';
+  draw(ls);
+  var pct = 100 - Number(c.N * 1000000n / c.all) / 10000;
+  var rows = [['r_set', T('r_set_v', { n: S.set.length })], ['r_n', big(l)], ['r_bits', T('r_bits_v', { b: bits.toFixed(1) })],
+    ['r_rule', S.each ? T('r_rule_v', { p: pct < 0.05 ? '<0.1' : pct.toFixed(1), d: lost < 0.05 ? '<0.1' : lost.toFixed(1) }) : T('r_rule_0')], ['r_lock', T('r_lock_v', { n: big(l - 2) })], ['r_who', T('r_who_v')]];
+  $('facts').innerHTML = rows.map(function (r) { return '<tr><th scope="row">' + esc(T(r[0])) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('');
+  var notes = [];
+  if (S.digits && S.len < 15) notes.push('n_pin'); else if (S.len < 15) notes.push('n_15');
+  if (S.len < 8) notes.push('n_w8');
+  if (S.len > 63) notes.push('n_wifi');
+  if (S.len > 72) notes.push('n_72');
+  $('note').innerHTML = notes.map(function (n) { return '<li>' + esc(T(n)) + '</li>'; }).join('');
+  SFTool.set(T('l_bar', { g: T('g' + g), n: S.len }), p, true);
+  showList();
+}
+function showList() {
+  var n = whole('count', 1, 100), ok = err('count', n ? '' : T('e_count')) && !!S;
+  if (S) { list.length = Math.min(list.length, n || 1); while (ok && list.length < n) list.push(make(S)); }
+  $('list').textContent = ok ? listText() : T('e_fix');
+  $('copyAll').disabled = $('dl').disabled = !ok;
+  $('fmtHint').textContent = T('h_' + fmt);
+}
+function fresh() { S = read(); list = S ? [make(S)] : []; show(); }
 
-    function updateStrength(length, pool) {
-      const sfT = window.sfT || (k => window.SF_PAGE_I18N.en[k]);   // the first run is before i18n.js loads
-      const bits = pool ? length * Math.log2(pool) : 0;   // number of equally likely passwords, as a power of 2
-      const s = getStrength(bits);
-      const bar = document.getElementById('strengthBar');
-      const lbl = document.getElementById('strengthLabel');
-      bar.style.width = s.width;
-      bar.style.background = s.color;
-      lbl.textContent = pool ? s.label + ' · ' + Math.floor(bits) + ' ' + sfT('x_bits') : sfT('x_pick_type');
-      lbl.style.color = s.color;
-    }
+function press(sel, on) { document.querySelectorAll(sel).forEach(function (b) { b.setAttribute('aria-pressed', on(b) ? 'true' : 'false'); }); }
+function setLenRange() { var n = whole('len', 4, 128); if (n) { $('lenR').max = n > 64 ? 128 : 64; $('lenR').value = n; } }
+function edited() { press('#eg button', function () { return false; }); fresh(); }
+function preset(k) {
+  var x = EG[k];
+  $('len').value = x[0]; setLenRange(); $('syms').value = x[4];
+  KINDS.forEach(function (q) { $(q[0]).checked = x[1].indexOf(q[0]) >= 0; });
+  $('each').checked = !!x[2]; $('noAmb').checked = !!x[3];
+  press('#eg button', function (b) { return b.dataset.e === k; }); fresh();
+}
+function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
 
-    function generatePassword() {
-      const length = parseInt(document.getElementById('lengthSlider').value, 10);
-      const charset = buildCharset();
-      const pw = charset ? generateRandom(charset, length) : '';
-      document.getElementById('pwDisplay').value = pw;
-      updateStrength(length, charset.length);
-      return pw;
-    }
-
-    function onLengthChange(val) {
-      document.getElementById('lenDisplay').textContent = val;
-      document.getElementById('lenDisplayKo').textContent = val;
-      generatePassword();
-    }
-
-    function copyPassword() {
-      const val = document.getElementById('pwDisplay').value;
-      if (!val) return;
-      navigator.clipboard.writeText(val).then(() => {
-        const btn = document.getElementById('copyBtn');
-        const origText = btn.textContent;
-        const lang = localStorage.getItem('sf-lang') || 'en';
-        const copiedLabel = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang] && window.SF_PAGE_I18N[lang].copied_btn) || 'Copied!';
-        btn.textContent = copiedLabel;
-        btn.classList.add('btn-copy-success');
-        setTimeout(() => {
-          btn.textContent = origText;
-          btn.classList.remove('btn-copy-success');
-        }, 1500);
-      });
-    }
-
-    function copyBulkItem(pw, btn) {
-      navigator.clipboard.writeText(pw).then(() => {
-        const orig = btn.innerHTML;
-        btn.innerHTML = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg>';
-        btn.classList.add('copied');
-        setTimeout(() => {
-          btn.innerHTML = orig;
-          btn.classList.remove('copied');
-        }, 1200);
-      });
-    }
-
-    function generateBulk() {
-      const charset = buildCharset();
-      const length = parseInt(document.getElementById('lengthSlider').value, 10);
-      const container = document.getElementById('bulkResults');
-      container.innerHTML = '';
-
-      for (let i = 0; i < 10; i++) {
-        const pw = charset ? generateRandom(charset, length) : sfT('x_pick_type');
-        const item = document.createElement('div');
-        item.className = 'bulk-item';
-
-        const pwSpan = document.createElement('span');
-        pwSpan.className = 'bulk-pw';
-        pwSpan.textContent = pw;
-
-        const copyBtn = document.createElement('button');
-        copyBtn.className = 'btn-copy-sm';
-        copyBtn.textContent = sfT('x_copy');
-        copyBtn.onclick = function() { copyBulkItem(pw, this); };
-
-        item.appendChild(pwSpan);
-        item.appendChild(copyBtn);
-        container.appendChild(item);
-      }
-
-      container.classList.add('visible');
-    }
-
-    // Init on page load
-    generatePassword();
-  </script>
-
-  <!-- 10. i18n -->
-  <script src="/shared/i18n.js?v=20261223b"></script>
-  <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
-    }
-  </script>
+$('eg').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) preset(b.dataset.e); });
+$('lenR').addEventListener('input', function () { $('len').value = this.value; edited(); });
+$('len').addEventListener('input', function () { setLenRange(); edited(); });
+$('syms').addEventListener('input', edited);
+['kU', 'kL', 'kD', 'kS', 'each', 'noAmb'].forEach(function (id) { $(id).addEventListener('change', edited); });
+$('newBtn').addEventListener('click', fresh);
+$('count').addEventListener('input', showList);
+$('fmt').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; fmt = b.dataset.f; press('#fmt button', function (q) { return q === b; }); showList(); });
+$('copyBtn').addEventListener('click', function () { SFTool.copy(this.lastElementChild, list[0]); });
+$('copyAll').addEventListener('click', function () { SFTool.copy(this.lastElementChild, listText()); });
+$('copyCmd').addEventListener('click', function () { SFTool.copy(this.lastElementChild, command()); });
+$('dl').addEventListener('click', function () {
+  var a = document.createElement('a'), u = URL.createObjectURL(new Blob([listText() + '\n'], { type: 'text/plain' }));
+  a.href = u; a.download = fmt === 'json' ? 'passwords.json' : 'passwords.txt'; a.click(); setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
+});
+window.addEventListener('resize', function () { if (S) show(); });
+document.addEventListener('sfLangChanged', function () { if (!S) read(); show(); });
+function start() { SFTool.bar({ watch: '#pw', text: T('b_copy'), copy: function () { return list[0]; } }); preset('web'); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+</script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
 
