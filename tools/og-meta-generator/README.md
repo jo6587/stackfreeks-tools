@@ -1,20 +1,13 @@
-# Open Graph Meta Tag Generator
+# Open Graph Meta Tag Generator — StackFreeks Tools
 
-> Live: https://tools.stackfreeks.com/tools/og-meta-generator/
+Makes Open Graph and X card tags in the browser. Nothing is sent to us; the picture address you type is loaded to read its size.
 
-Generate Open Graph and Twitter Card meta tags with live previews for Google, Facebook, and Twitter. Free, no account required.
+**Live URL:** https://tools.stackfreeks.com/tools/og-meta-generator/
 
-## Features
-- Live preview: Google SERP, Facebook card, Twitter card
-- All OG properties: title, description, URL, image, site name, type, locale
-- Twitter Card types: summary, summary_large_image
-- Copy-ready HTML output
-- No data sent to server
+- Sketches the link card for Facebook, X, LinkedIn, WhatsApp and Google, and says where the title and description are cut.
+- Checks the picture against each app's published size, shape and weight (from its address or a dropped file).
+- Refuses relative, local, spaced and tracking-tagged addresses; offers a fix.
+- Copies HTML tags or a Next.js `metadata` object, escaped.
+- Gives a `curl` check and links to the official refresh tools.
 
-## Tech Stack
-- Pure HTML/CSS/JavaScript
-- No build tools, no dependencies
-- Deployed on Cloudflare Pages
-
-## Part of StackFreeks Tools
-[tools.stackfreeks.com](https://tools.stackfreeks.com)
+The limits and their sources are in the "Where the rules come from" box. `index.html` is the whole tool. Shared parts: `/shared/sf.css`, `/shared/tool-ui.css`, `/shared/tool-ui.js`, `/shared/i18n.js`.
