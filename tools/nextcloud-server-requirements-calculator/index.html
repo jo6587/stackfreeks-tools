@@ -34,80 +34,63 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Nextcloud Server Requirements Calculator — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .tool-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+    [hidden] { display: none !important; }
+    .panel { background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); padding: 14px 16px 16px; margin-bottom: 16px; }
+    .panel h2 { font-size: var(--fs-l); margin-bottom: 4px; }
+    .panel p { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px 16px; margin-top: 10px; }
+    .fld > label { display: block; margin-bottom: 4px; font-weight: 600; font-size: var(--fs-s); line-height: 1.35; }
+    .fld :is(input, select) { width: 100%; }
+    .fld small { display: block; margin-top: 4px; color: var(--text-2); font-size: var(--fs-xs); line-height: 1.45; }
+    .fld .err { margin-top: 4px; color: var(--danger); font-size: var(--fs-s); line-height: 1.4; }
+    .fld [aria-invalid="true"] { border-color: var(--danger); }
+    .chk { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; margin-top: 14px; }
+    .chk label { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); cursor: pointer; font-size: var(--fs-s); line-height: 1.4; }
+    .chk label:has(:checked) { border-color: var(--line); background: var(--accent-soft); }
+    .chk input { width: 18px; height: 18px; accent-color: var(--accent-strong); }
+    .chk small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
 
-    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
-    .card-label { font-size: 15px; font-weight: 600; color: var(--text-1); margin-bottom: 14px; }
+    .ans { margin-top: 12px; }
+    #big { display: block; font-family: var(--font-d); font-weight: 400; font-size: 34px; line-height: 1.15; }
+    #why { margin-top: 2px; }
 
-    .form-group { margin-bottom: 14px; }
-    .form-group:last-child { margin-bottom: 0; }
-    .form-group label { display: block; margin-bottom: 6px; }
-    .form-group input, .form-group select { width: 100%; }
-    input:disabled { opacity: 0.5; cursor: not-allowed; }
+    /* picture: the memory of the server, one box for each PHP worker */
+    .ram { display: flex; height: 62px; margin-top: 10px; overflow: hidden; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); }
+    .ram > * { min-width: 0; border-right: 1px solid var(--line); }
+    .ram > :last-child { border-right: 0; }
+    .php { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-rows: repeat(var(--rows, 1), 1fr); background: var(--line); gap: 1px; }
+    .php i { background: var(--butter); }
+    .c-sys { background: var(--steel); } .c-db { background: var(--water); } .c-redis { background: var(--orange); } .c-app { background: var(--camp-kraft); } .c-free { background: var(--surface-2); }
+    .c-php { background: var(--butter); }
+    .leg { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 2px 18px; margin-top: 8px; padding: 0; list-style: none; font-size: var(--fs-s); }
+    .leg li { display: flex; align-items: baseline; gap: 8px; }
+    .leg i { flex: none; width: 12px; height: 12px; border: 1px solid var(--line); border-radius: 3px; }
+    .leg b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .leg .sum { grid-column: 1 / -1; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); font-weight: 600; }
+    .act { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
+    .act .btn { padding: 6px 10px; }
+    .facts { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .facts li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; color: var(--text-1); font-size: var(--fs-s); line-height: 1.5; }
+    .facts .ico { width: 18px; height: 18px; margin-top: 2px; color: var(--accent-text); }
+    .facts .bad { color: var(--danger); }
+    .panel .eg-row { margin: 14px 0 0; }
 
-    .check-row { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
-    .check-row input { width: 16px; height: 16px; flex-shrink: 0; }
-    .check-row label { margin: 0; font-size: var(--fs-s); font-weight: 500; }
-    .hint { font-size: var(--fs-xs); color: var(--text-3); margin-top: 6px; line-height: 1.5; }
-
-    /* results */
-    .total-row { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 16px 18px; margin-bottom: 12px; }
-    .total-label { font-size: var(--fs-xs); color: var(--text-3); font-weight: 500; margin-bottom: 2px; }
-    .total-val { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .total-unit { font-size: var(--fs-s); color: var(--text-3); margin-left: 4px; }
-
-    .summary-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: var(--radius-s); overflow: hidden; margin-bottom: 12px; }
-    .summary-cell { background: var(--surface); padding: 12px 14px; }
-    .summary-label { font-size: var(--fs-xs); color: var(--text-3); margin-bottom: 2px; }
-    .summary-val { font-size: var(--fs-m); font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .summary-val.accent { color: var(--accent-text); }
-
-    .rec-list { list-style: none; margin: 0 0 12px; }
-    .rec-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-s); color: var(--text-2); padding: 8px 0; border-bottom: 1px solid var(--border); }
-    .rec-list li:last-child { border-bottom: none; }
-    .rec-yes, .rec-no { font-size: var(--fs-xs); font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-    .rec-yes { background: var(--success); color: var(--success-fg); }
-    .rec-no { background: var(--surface-2); color: var(--text-3); }
-
-    .plan-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 16px; }
-    .plan-box-label { font-size: var(--fs-xs); font-weight: 500; color: var(--text-3); margin-bottom: 4px; }
-    .plan-box-title { font-size: var(--fs-m); font-weight: 600; color: var(--text-1); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
-    .plan-box-desc { font-size: var(--fs-xs); color: var(--text-2); line-height: 1.5; margin-bottom: 12px; }
-    .btn-vultr-plan {
-      display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: var(--radius-s);
-      background: var(--accent-strong); color: var(--accent-fg); font-size: var(--fs-s); font-weight: 600; text-decoration: none;
-      transition: background-color var(--t);
-    }
-    .btn-vultr-plan:hover { background: var(--accent-hover); }
-    .disclaimer { font-size: var(--fs-xs); color: var(--text-3); margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); line-height: 1.6; }
-
-    /* about copy + related guides (below the tool) */
-    .about-section { max-width: var(--wrap-tool); margin: 0 auto; padding: 56px 32px 0; }
-    .about-section h2, .related-head { font-size: var(--fs-l); font-weight: 650; letter-spacing: -0.02em; margin-bottom: 16px; }
-    .about-section p { margin-bottom: 12px; color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 72ch; }
-    .related-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    .related .related-card {
-      display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px;
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-1); text-decoration: none;
-      transition: border-color var(--t), box-shadow var(--t);
-    }
-    .related .related-card:hover { border-color: var(--border-2); box-shadow: var(--shadow-lift); }
-    .related-tag { font-size: var(--fs-xs); font-weight: 500; color: var(--text-3); }
-    .related-title { font-size: 15px; font-weight: 600; line-height: 1.4; }
-    .related-arrow { width: 16px; height: 16px; color: var(--accent-text); margin-top: 4px; }
-
-    @media (max-width: 768px) {
-      .tool-grid { grid-template-columns: minmax(0, 1fr); }
-      .panel { padding: 16px; }
-      .about-section { padding: 40px 16px 0; }
-      .related-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-    }
-    @media (max-width: 480px) {
-      .summary-grid { grid-template-columns: minmax(0, 1fr); }
+    .code { position: relative; margin-top: 12px; }
+    .code h3 { margin-bottom: 4px; font-size: var(--fs-s); overflow-wrap: anywhere; }
+    .code .path { font-family: var(--font-mono); font-size: 13px; }
+    .code .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .code pre { margin: 0; padding: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
+    .plain { flex: none; padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .panel .aff-note { margin: 12px 0 6px; font-size: 12px; }
+    @media (max-width: 600px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 14px; padding-bottom: 14px; }
     }
   </style>
 
@@ -115,7 +98,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"Nextcloud Server Requirements Calculator","description":"Estimate Nextcloud server hardware requirements — vCPU, RAM, storage with overhead, PHP-FPM worker count, and whether to add Redis or a dedicated database — from user count, concurrency, and workload profile, with a matching Vultr plan.","url":"https://tools.stackfreeks.com/tools/nextcloud-server-requirements-calculator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What are the Nextcloud system requirements?","acceptedAnswer":{"@type":"Answer","text":"For a minimal single-user install Nextcloud needs about 512 MB of RAM, one CPU core, a supported PHP version (8.3 to 8.6 as of December 2026), a web server (Apache or Nginx), and a database (MariaDB, MySQL, or PostgreSQL; SQLite only for testing). Real deployments need much more: this calculator starts at 2-4 GB RAM for up to 10 users, 6-12 GB for up to 100 users, and 16-32 GB beyond that, plus a memory cache such as APCu and Redis for file locking. This calculator sizes CPU and RAM from concurrent PHP requests rather than raw user count, which is the metric that actually drives load."}},{"@type":"Question","name":"How much RAM does Nextcloud need?","acceptedAnswer":{"@type":"Answer","text":"Nextcloud itself can start in around 512 MB, but each PHP-FPM worker handling a request typically uses 128 MB at minimum and 512 MB is a safe recommended ceiling, so RAM scales with how many requests you serve at once. A rough guide: 2-4 GB for a home or small-team server with up to 10 users, 6-12 GB for up to 100 users, and 16-32 GB or more above 100 users, depending on the workload. Add memory for Redis and, if co-located, the database. This tool adds up the OS baseline, PHP workers, cache, and optional services, then rounds up to the next Vultr plan for headroom."}},{"@type":"Question","name":"What are the Nextcloud requirements for 50 users?","acceptedAnswer":{"@type":"Answer","text":"Fifty users on an office and groupware workload come out at 8 GB of RAM, 2 vCPUs and 4 PHP-FPM workers in this calculator. With around 10% peak concurrency that is about 5 concurrent users and 4 active PHP requests. Enable APCu plus Redis for transactional file locking, and keep the database on the same host unless the workload is heavy. Storage depends on your quota per user: 50 users at 20 GB each is 1 TB of raw data, and you should budget about 30% on top for file versions, trash, and thumbnails."}},{"@type":"Question","name":"Does Nextcloud need Redis?","acceptedAnswer":{"@type":"Answer","text":"Redis is not strictly required for a single-user install, but it is strongly recommended for anything with concurrent users. Nextcloud uses Redis for transactional file locking, which prevents file corruption when multiple clients sync the same file, and as a fast local memory cache alongside APCu. Once you have more than a handful of simultaneous users or run the desktop and mobile sync clients at scale, running without Redis leads to locking errors and slow dashboards. This calculator recommends adding Redis once estimated concurrent PHP requests exceed a low threshold or the user count passes about 20."}},{"@type":"Question","name":"Can I self-host Nextcloud on a VPS?","acceptedAnswer":{"@type":"Answer","text":"Yes. A VPS is one of the most common ways to self-host Nextcloud. A small instance with 2 GB RAM and 1-2 vCPUs comfortably runs a personal or small-team server, while larger plans with 8 GB or more handle dozens of users. The main constraints are RAM for PHP workers, disk space for user files plus roughly 30% overhead, and enough bandwidth for sync traffic. Providers like Vultr let you resize the plan as your user base grows, and block storage can be attached separately so data does not have to live on the boot disk."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What are the Nextcloud system requirements?","acceptedAnswer":{"@type":"Answer","text":"A 64-bit CPU and OS, PHP 8.3 to 8.6 (8.5 is recommended, 8.3 is deprecated), and MariaDB, MySQL or PostgreSQL. SQLite is only for testing and very small servers. For memory Nextcloud asks for at least 128 MB for each PHP process and recommends 512 MB. This is the manual for version 36, checked in December 2026."}},{"@type":"Question","name":"How much RAM does Nextcloud need?","acceptedAnswer":{"@type":"Answer","text":"Count the PHP requests that run at the same moment, not the accounts. This tool takes 512 MB for each, then adds the system, the database, Redis and 10% spare. A family of five without Redis needs about 2.8 GB, so a 4 GB server. An office of 50 with 5 people busy at once needs about 5.4 GB, so an 8 GB server."}},{"@type":"Question","name":"What are the Nextcloud requirements for 50 users?","acceptedAnswer":{"@type":"Answer","text":"With 5 people busy at once and two devices each, this tool plans 6 busy PHP workers, 5.4 GB of RAM and 2 vCPUs. The next Vultr plan is 8 GB with 4 vCPUs. With 20 GB of files per person and 50% extra for versions and trash, the disk is 1,540 GB, so you need extra storage next to the plan."}},{"@type":"Question","name":"Does Nextcloud need Redis?","acceptedAnswer":{"@type":"Answer","text":"Not to start. Nextcloud advises APCu alone for a small home server, and Redis for the shared cache and file locking in any organisation. Without Redis, file locks go to the database and add load there. With the Redis box ticked, the script on this page installs and sets up both. If Nextcloud already has a Redis or another shared cache, the script leaves it alone."}},{"@type":"Question","name":"Can I self-host Nextcloud on a VPS?","acceptedAnswer":{"@type":"Answer","text":"Yes. Memory for PHP workers and disk for the files are the usual limits. Files grow faster than the rest, so you can attach block storage or use S3 storage and keep the plan small. If the numbers go past 96 GB of RAM or 24 vCPUs, this page tells you how many servers to split it into."}}]}
   </script>
 
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
@@ -149,11 +132,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>Nextcloud Server Requirements Calculator</h1>
-        <p>Enter your user count, concurrency, and workload — get recommended vCPU, RAM, storage, PHP-FPM workers, and a matching Vultr plan.</p>
+        <p>Size it by PHP workers, see every MB, and copy the settings.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">Nextcloud 서버 요구사항 계산기</div>
-        <p>사용자 수, 동시 접속자, 워크로드를 입력하면 권장 vCPU, RAM, 스토리지, PHP-FPM 워커 수와 적합한 Vultr 플랜을 알려줍니다.</p>
+        <p>PHP 워커로 크기를 재고, MB마다 까닭을 보고, 설정을 복사해요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -164,108 +147,75 @@
   </header>
 
 <!-- 4. Tool body -->
-<main id="main" tabindex="-1" class="tool wrap-tool">
-      <div class="tool-grid">
+<main id="main" tabindex="-1" class="tool wrap-tool ui44">
 
-      <!-- Input card -->
-      <div class="panel">
-        <p class="card-label" data-i18n="tool_input_label">Deployment</p>
-
-        <div class="form-group">
-          <label data-i18n="tool_users_lbl">Number of users</label>
-          <input type="number" id="users" value="50" min="1" step="1" oninput="recalc()" />
-        </div>
-
-        <div class="check-row">
-          <input type="checkbox" id="autoConc" checked onchange="onAutoConc()" />
-          <label for="autoConc" data-i18n="tool_autoconc_lbl">Auto concurrency (~10% of users)</label>
-        </div>
-
-        <div class="form-group">
-          <label data-i18n="tool_conc_lbl">Expected concurrent users</label>
-          <input type="number" id="concUsers" value="5" min="1" step="1" oninput="recalc()" disabled />
-        </div>
-
-        <div class="form-group">
-          <label data-i18n="tool_storage_lbl">Avg storage per user (GB)</label>
-          <input type="number" id="storagePerUser" value="20" min="0" step="1" oninput="recalc()" />
-        </div>
-
-        <div class="form-group">
-          <label data-i18n="tool_workload_lbl">Workload profile</label>
-          <select id="workload" onchange="recalc()">
-            <option value="light" data-i18n="tool_workload_light">Light file sync</option>
-            <option value="office" selected data-i18n="tool_workload_office">Office + groupware</option>
-            <option value="media" data-i18n="tool_workload_media">Media + heavy apps</option>
-          </select>
-        </div>
-
-        <div class="check-row">
-          <input type="checkbox" id="preview" onchange="recalc()" />
-          <label for="preview" data-i18n="tool_preview_lbl">Enable preview generation (Preview Generator)</label>
-        </div>
-        <div class="check-row">
-          <input type="checkbox" id="fts" onchange="recalc()" />
-          <label for="fts" data-i18n="tool_fts_lbl">Enable full-text search</label>
-        </div>
-
-        <p class="error-text" id="inErr" role="alert" hidden></p>
-        <p class="hint" data-i18n="tool_input_hint">Sizing is keyed to peak concurrent PHP requests, not raw user count. The per-user figures are our own rule of thumb, not an official Nextcloud table.</p>
+    <div class="panel" id="calc">
+      <div class="f2">
+        <div class="fld"><label for="users" data-i18n="n_users">People with an account</label>
+          <input type="number" id="users" inputmode="numeric" value="50" min="1" max="100000" step="1" aria-describedby="e-users"><p class="err" id="e-users" role="alert" hidden></p></div>
+        <div class="fld"><label for="busy" data-i18n="n_busy">Busy at the same time</label>
+          <input type="number" id="busy" inputmode="numeric" min="1" step="1" aria-describedby="e-busy"><p class="err" id="e-busy" role="alert" hidden></p></div>
       </div>
-
-      <!-- Results card -->
-      <div class="panel">
-        <p class="card-label" data-i18n="tool_results_label">Recommended Server</p>
-
-        <div class="total-row">
-          <div class="total-label" data-i18n="tool_total_label">Recommended RAM</div>
-          <div>
-            <span class="total-val" id="totalVal">0</span>
-            <span class="total-unit" id="totalUnit">GB</span>
-          </div>
-        </div>
-
-        <div class="summary-grid">
-          <div class="summary-cell">
-            <div class="summary-label" data-i18n="tool_sum_cpu">vCPU</div>
-            <div class="summary-val" id="sumCpu">2</div>
-          </div>
-          <div class="summary-cell">
-            <div class="summary-label" data-i18n="tool_sum_workers">PHP-FPM workers</div>
-            <div class="summary-val" id="sumWorkers">8</div>
-          </div>
-          <div class="summary-cell">
-            <div class="summary-label" data-i18n="tool_sum_storage">Total storage (with overhead)</div>
-            <div class="summary-val accent" id="sumStorage">0 GB</div>
-          </div>
-          <div class="summary-cell">
-            <div class="summary-label" data-i18n="tool_sum_conc">Peak concurrent requests</div>
-            <div class="summary-val" id="sumConc">0</div>
-          </div>
-        </div>
-
-        <ul class="rec-list">
-          <li><span data-i18n="tool_rec_redis">Add Redis (memory cache + file locking)</span> <span id="recRedis" class="rec-yes" data-i18n="x_yes">Yes</span></li>
-          <li><span data-i18n="tool_rec_db">Dedicated database host</span> <span id="recDb" class="rec-no" data-i18n="x_no">No</span></li>
-        </ul>
-
-        <div class="plan-box">
-          <div class="plan-box-label" data-i18n="tool_plan_label">Suggested Vultr Plan</div>
-          <div class="plan-box-title" id="planTitle">4 GB Cloud Compute</div>
-          <div class="plan-box-desc" id="planDesc" data-i18n="tool_plan_desc">Rounded up on both RAM and vCPU for headroom — Nextcloud also needs memory for background jobs (cron), sync bursts, and preview workers.</div>
-          <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
-          <a href="https://www.vultr.com/?ref=9907834-9J"
-             class="btn-vultr-plan"
-             rel="nofollow sponsored"
-             target="_blank"
-             data-i18n="tool_vultr_cta">Get this plan on Vultr →</a>
-        </div>
-
-        <p class="disclaimer" data-i18n="tool_disclaimer">Estimate only. Actual Nextcloud requirements depend on your PHP-FPM tuning, sync client count, app selection, database engine, and whether object/block storage is external. Load test with your real user pattern before committing to production.</p>
+      <div class="ans">
+        <strong id="big" aria-live="polite">…</strong>
+        <p id="why"></p>
+        <div class="ram" id="ram" role="img"></div>
       </div>
-
+      <div class="act one">
+        <button type="button" class="btn btn-primary" id="cpAll" data-i18n="n_cp">Copy setup script</button>
+      </div>
+      <ul class="leg" id="leg"></ul>
+      <div class="eg-row" id="eg">
+        <span data-i18n="n_eg">Try:</span>
+        <button type="button" data-eg="home" data-i18n="n_eg_home">Family of 5</button>
+        <button type="button" data-eg="team" aria-pressed="true" data-i18n="n_eg_team">Office of 50</button>
+        <button type="button" data-eg="school" data-i18n="n_eg_school">School of 300</button>
+        <button type="button" data-eg="huge" data-i18n="n_eg_huge">Company of 3,000</button>
+      </div>
     </div>
-  
+
+    <div class="panel" id="notes">
+      <h2 data-i18n="n_know">What to know about this size</h2>
+      <ul class="facts" id="facts"></ul>
+      <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
+      <a class="btn btn-secondary" id="cta" href="https://www.vultr.com/?ref=9907834-9J" rel="nofollow sponsored" target="_blank" data-i18n="n_cta">See it on Vultr →</a>
+    </div>
+
+    <div class="panel" id="more">
+      <h2 data-i18n="n_more">Your server</h2>
+      <div class="fields">
+        <div class="fld"><label for="gb" data-i18n="n_gb">Files per person (GB)</label><input type="number" id="gb" inputmode="decimal" value="20" min="0" step="any" aria-describedby="e-gb"><p class="err" id="e-gb" role="alert" hidden></p></div>
+        <div class="fld"><label for="extra" data-i18n="n_extra">Extra for old versions and trash (%)</label><input type="number" id="extra" inputmode="decimal" value="50" min="0" max="200" step="any" aria-describedby="e-extra"><p class="err" id="e-extra" role="alert" hidden></p><small data-i18n="n_extra_s">Our guess. Nextcloud lets trash and versions each use up to half of a person's free quota.</small></div>
+        <div class="fld"><label for="dev" data-i18n="n_dev">Devices that sync, per person</label><input type="number" id="dev" inputmode="decimal" value="2" min="0" max="50" step="any" aria-describedby="e-dev"><p class="err" id="e-dev" role="alert" hidden></p><small data-i18n="n_dev_s">Each one asks the server every 30 seconds.</small></div>
+        <div class="fld"><label for="sec" data-i18n="n_sec">Seconds one sync check takes</label><input type="number" id="sec" inputmode="decimal" value="0.3" min="0.01" max="60" step="any" aria-describedby="e-sec"><p class="err" id="e-sec" role="alert" hidden></p><small data-i18n="n_sec_s">Our guess. Your web server log can tell you.</small></div>
+        <div class="fld"><label for="per" data-i18n="n_per">Memory to buy for each busy worker</label><select id="per"><option value="512" data-i18n="n_per_512">512 MB (recommended)</option><option value="128" data-i18n="n_per_128">128 MB (minimum)</option></select></div>
+        <div class="fld"><label for="rss" data-i18n="n_rss">Memory a worker really uses (MB)</label><input type="number" id="rss" inputmode="decimal" value="100" min="16" max="4096" step="any" aria-describedby="e-rss"><p class="err" id="e-rss" role="alert" hidden></p><small data-i18n="n_rss_s">Nextcloud says 50 to 100 is typical. Measure yours below.</small></div>
+        <div class="fld"><label for="db" data-i18n="n_db">Database</label><select id="db"><option value="same" data-i18n="n_db_same">On this server</option><option value="own" data-i18n="n_db_own">On its own server</option></select></div>
+        <div class="fld"><label for="ver" data-i18n="n_ver">PHP version</label><select id="ver"><option>8.6</option><option value="8.5" selected data-i18n="n_ver_85">8.5 (recommended)</option><option>8.4</option><option value="8.3" data-i18n="n_ver_83">8.3 (deprecated)</option></select></div>
+      </div>
+      <div class="chk">
+        <label><input type="checkbox" id="redis" checked><span><span data-i18n="n_redis">Redis for file locks and cache</span><small data-i18n="n_redis_s">Advised for any organisation. A home server can use APCu only.</small></span></label>
+        <label><input type="checkbox" id="fts"><span><span data-i18n="n_fts">Full-text search</span><small>+1 GB</small></span></label>
+        <label><input type="checkbox" id="clam"><span><span data-i18n="n_clam">Virus scan (ClamAV)</span><small>+1 GB</small></span></label>
+        <label><input type="checkbox" id="rec"><span><span data-i18n="n_rec">Talk recording</span><small>+1 GB, +2 vCPU</small></span></label>
+      </div>
+    </div>
+
+    <div class="panel" id="conf">
+      <h2 data-i18n="n_conf">Settings for this server</h2>
+      <p id="confSay"></p>
+      <div class="code"><div class="row"><h3 class="path" id="p-pool"></h3><button type="button" class="plain" data-cp="pool" data-i18n="copy_btn">Copy</button></div><pre id="pool" tabindex="0"></pre></div>
+      <div class="code"><div class="row"><h3 class="path" id="p-ini"></h3><button type="button" class="plain" data-cp="ini" data-i18n="copy_btn">Copy</button></div><pre id="ini" tabindex="0"></pre></div>
+      <div class="code"><div class="row"><h3 class="path">/var/www/nextcloud/config/config.php</h3><button type="button" class="plain" data-cp="cfg" data-i18n="copy_btn">Copy</button></div><p data-i18n="n_cfg_s">Put these lines inside the $CONFIG list. The script sets them with occ instead.</p><pre id="cfg" tabindex="0"></pre></div>
+    </div>
+
+    <div class="panel" id="measure">
+      <h2 data-i18n="n_meas">Measure it on your own server</h2>
+      <p data-i18n="n_meas_s">Run these on a busy day, then put the numbers in the boxes above.</p>
+      <div class="code"><div class="row"><h3 data-i18n="n_m1">Memory of one worker</h3><button type="button" class="plain" data-cp="m1" data-i18n="copy_btn">Copy</button></div><pre id="m1" tabindex="0"></pre></div>
+      <div class="code"><div class="row"><h3 data-i18n="n_m2">Times the pool was full (should be 0)</h3><button type="button" class="plain" data-cp="m2" data-i18n="copy_btn">Copy</button></div><pre id="m2" tabindex="0"></pre></div>
+      <div class="code"><div class="row"><h3 data-i18n="n_m3">Disk used by files, versions and trash</h3><button type="button" class="plain" data-cp="m3" data-i18n="copy_btn">Copy</button></div><pre id="m3" tabindex="0"></pre></div>
+    </div>
 </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -283,237 +233,162 @@
     </ul>
   </section>
 
-<!-- About / SEO copy -->
-<section class="about-section">
-      <div class="lang-en">
-      <h2>About this Nextcloud server requirements calculator</h2>
-      <p>Nextcloud performance is driven by how many PHP requests the server handles at the same time, not by how many user accounts exist. A server with 500 users where only 20 sync at peak behaves very differently from one with 100 users who are all active in the web UI at once. This calculator estimates hardware requirements — vCPU, RAM in GB, total storage in GB including overhead, PHP-FPM worker count, and whether you should add Redis and a dedicated database — from your user count, expected concurrency, average storage quota, and workload profile.</p>
-      <p>Nextcloud documents 128 MB minimum and 512 MB recommended RAM per PHP process, but no sizes per user count. The user bands here are our own rule of thumb: from 2-4 GB for up to 10 users, 6-12 GB for up to 100 and 16-32 GB above that. It is useful for anyone planning to self-host Nextcloud on a VPS, sizing a family or small-business file server, or right-sizing a Vultr instance before migrating off Dropbox or Google Drive. All constants are tunable in one clearly commented object in the page source.</p>
-    </div>
-    <div class="lang-ko">
-      <h2>Nextcloud 서버 요구사항 계산기 소개</h2>
-      <p>Nextcloud 성능은 등록된 사용자 계정 수가 아니라 서버가 동시에 처리하는 PHP 요청 수에 좌우됩니다. 사용자 500명 중 피크에 20명만 동기화하는 서버는, 사용자 100명이 모두 웹 UI에서 활동하는 서버와 완전히 다르게 동작합니다. 이 계산기는 사용자 수, 예상 동시 접속자, 평균 스토리지 할당량, 워크로드 프로필을 입력받아 하드웨어 요구사항 — vCPU, RAM(GB), 오버헤드 포함 총 스토리지(GB), PHP-FPM 워커 수, Redis 및 전용 데이터베이스 추가 여부 — 를 추정합니다.</p>
-      <p>Nextcloud 문서에는 PHP 프로세스당 최소 128MB, 권장 512MB RAM이 있지만 사용자 수별 크기는 없습니다. 사용자 구간은 이 도구가 정한 어림 기준입니다: 10명 이하 2-4GB, 100명 이하 6-12GB, 그 이상 16-32GB부터. VPS에 Nextcloud를 셀프호스팅하려는 사람, 가정·소기업 파일 서버를 산정하는 사람, Dropbox나 Google Drive에서 이전하기 전에 Vultr 인스턴스를 적정 사이즈로 맞추려는 사람에게 유용합니다. 모든 상수는 페이지 소스의 주석 처리된 객체 하나에서 조정할 수 있습니다.</p>
-    </div>
-  
-</section>
-
 <!-- 5. How-to section -->
 <section class="guide">
-      <div class="lang-en">
-      <h2 class="guide-title">How to use this calculator</h2>
+    <div class="lang-en">
+      <h2 class="guide-title">How to use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Enter user count</h3>
-          <p>Type the total number of Nextcloud accounts you plan to host.</p>
+          <h3>1. Type the people</h3>
+          <p>How many have an account, and how many use it at the same moment. Leave the second box empty for 10%.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Set concurrency</h3>
-          <p>Leave "Auto" on to assume ~10% of users active at peak, or uncheck it and enter your own concurrent-user figure.</p>
+          <h3>2. Read the picture</h3>
+          <p>The bar is the memory of the server. Each yellow box is one PHP worker. The list below it adds up to the total.</p>
         </div>
         <div class="guide-card">
-          <h3>3. Pick workload &amp; storage</h3>
-          <p>Choose light sync, office plus groupware, or media plus heavy apps, set the average GB per user, and toggle preview generation or full-text search.</p>
+          <h3>3. Correct our guesses</h3>
+          <p>Under "Your server" set files, devices and extra apps. Values marked "our guess" are the ones to check first.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Read the recommendation</h3>
-          <p>Get vCPU, RAM, storage with overhead, PHP-FPM workers, Redis and dedicated-DB advice, plus a Vultr plan rounded up for headroom.</p>
+          <h3>4. Copy the script</h3>
+          <p>Read it, then run it on a Debian or Ubuntu server where Nextcloud is already installed.</p>
         </div>
       </div>
     </div>
-
     <div class="lang-ko">
-      <h2 class="guide-title">계산기 사용 방법</h2>
+      <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 사용자 수 입력</h3>
-          <p>호스팅할 Nextcloud 계정의 총 개수를 입력하세요.</p>
+          <h3>1. 사람 수 적기</h3>
+          <p>계정이 있는 사람과 같은 순간에 쓰는 사람을 적으세요. 둘째 칸을 비우면 10%로 봐요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 동시 접속 설정</h3>
-          <p>"자동"을 켜두면 피크에 사용자의 약 10%가 활동한다고 가정하고, 끄면 직접 동시 접속자 수를 입력합니다.</p>
+          <h3>2. 그림 보기</h3>
+          <p>막대가 서버 메모리예요. 노란 칸 하나가 PHP 워커 하나예요. 아래 목록을 더하면 전체가 돼요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 워크로드 &amp; 스토리지 선택</h3>
-          <p>가벼운 동기화, 오피스+그룹웨어, 미디어+무거운 앱 중 선택하고, 사용자당 평균 GB를 설정한 뒤 미리보기 생성이나 전문 검색을 켜세요.</p>
+          <h3>3. 어림값 고치기</h3>
+          <p>"내 서버"에서 파일, 기기, 더 쓰는 앱을 정하세요. "우리 어림"이라고 적힌 값부터 확인하세요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 추천 결과 확인</h3>
-          <p>vCPU, RAM, 오버헤드 포함 스토리지, PHP-FPM 워커 수, Redis·전용 DB 권장 여부와 여유분을 반영한 Vultr 플랜을 확인하세요.</p>
+          <h3>4. 스크립트 복사</h3>
+          <p>읽어 본 뒤, Nextcloud가 이미 깔린 Debian이나 Ubuntu 서버에서 실행하세요.</p>
         </div>
       </div>
     </div>
-
-
-</section>
+  </section>
 
 <!-- 5b. Formula, worked examples, common mistakes -->
-<section class="guide">
-    <div class="lang-en">
-      <h2 class="guide-title">How the numbers are calculated</h2>
-      <div class="guide-grid">
-        <div class="guide-card">
-          <h3>The formula</h3>
-          <ul>
-            <li>Concurrent users (Auto) = ceil(users &times; 0.10), minimum 1.</li>
-            <li>Active PHP requests = concurrent &times; 0.5 (light), 0.8 (office) or 1.0 (media).</li>
-            <li>PHP-FPM workers = max(4, ceil(active requests)). vCPU = ceil(workers / 4), at least 2 above 10 users, +1 if full-text search is on.</li>
-            <li>RAM (MB) = 512 base + workers &times; 96 / 176 / 320 MB by workload, +256 Redis, +512 previews, +640 full-text search, +6 MB per user while the database stays on the same server. The result is raised to a floor of 2/3/4 GB (up to 10 users), 6/8/12 GB (up to 100) or 16/24/32 GB (above 100) for light/office/media, then rounded up.</li>
-            <li>Redis is suggested when active requests exceed 3 or users reach 20. A separate database host is suggested from 100 users, or 50 for media.</li>
-            <li>Storage = ceil(users &times; GB per user &times; 1.30), or &times; 1.45 with preview generation.</li>
-          </ul>
-          <p>Sources: the <a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/system_requirements.html" target="_blank" rel="noopener">system requirements</a> give 128 MB minimum and 512 MB recommended RAM per process; <a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/server_tuning.html" target="_blank" rel="noopener">server tuning</a> notes that the default PHP-FPM pool has pm.max_children = 5 and that setting it too high causes swapping; <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/caching_configuration.html" target="_blank" rel="noopener">memory caching</a> recommends APCu for local cache and Redis for file locking on a single organisation server.</p>
-        </div>
-        <div class="guide-card">
-          <h3>Worked examples (Auto concurrency)</h3>
-          <ul>
-            <li><strong>Family of 5</strong>, light sync, 50 GB each: 1 concurrent user, 4 workers, 1 vCPU, 926 MB raised to the 2 GB floor, 325 GB storage, no Redis. Plan: 2 GB / 1 vCPU.</li>
-            <li><strong>50-person office</strong>, office workload, 20 GB each, previews on: 5 concurrent, 4 active requests, 4 workers, 2 vCPU, 2,284 MB raised to the 8 GB floor, 1,450 GB (1.42 TB) storage, Redis yes. Plan: 8 GB / 4 vCPU.</li>
-            <li><strong>300-user organisation</strong>, office workload, 30 GB each, previews and full-text search on: 30 concurrent, 24 workers, 7 vCPU, 6,144 MB raised to the 24 GB floor, 13,050 GB (12.74 TB) storage, Redis and a separate database host. Plan: 32 GB / 8 vCPU.</li>
-          </ul>
-        </div>
-        <div class="guide-card">
-          <h3>Common mistakes</h3>
-          <ul>
-            <li><strong>SQLite in production.</strong> The <a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/system_requirements.html" target="_blank" rel="noopener">system requirements</a> recommend MariaDB or PostgreSQL and call SQLite suitable only for testing and minimal instances.</li>
-            <li><strong>No memory cache.</strong> Memory caching is not on by default; the <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/caching_configuration.html" target="_blank" rel="noopener">caching guide</a> shows an admin warning until a local memcache such as APCu is set.</li>
-            <li><strong>Leaving background jobs on AJAX.</strong> The <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/background_jobs_configuration.html" target="_blank" rel="noopener">background jobs page</a> calls AJAX the default but least reliable method and recommends system cron every 5 minutes.</li>
-            <li><strong>Sizing disks for files only.</strong> <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_files/file_versioning.html" target="_blank" rel="noopener">Versions</a> may use up to 50% of a user's free space and the <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_files/trashbin_configuration.html" target="_blank" rel="noopener">trash bin</a> keeps deleted files for at least 30 days by default, which is why the tool adds 30% on top of raw data.</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-
-    <div class="lang-ko">
-      <h2 class="guide-title">계산 방식</h2>
-      <div class="guide-grid">
-        <div class="guide-card">
-          <h3>계산 공식</h3>
-          <ul>
-            <li>동시 접속자(자동) = ceil(사용자 수 &times; 0.10), 최소 1명.</li>
-            <li>활성 PHP 요청 = 동시 접속자 &times; 0.5(가벼운 동기화), 0.8(오피스), 1.0(미디어).</li>
-            <li>PHP-FPM 워커 = max(4, ceil(활성 요청)). vCPU = ceil(워커 / 4), 10명을 넘으면 최소 2, 전문 검색을 켜면 +1.</li>
-            <li>RAM(MB) = 기본 512 + 워커 &times; 워크로드별 96 / 176 / 320MB, Redis +256, 미리보기 +512, 전문 검색 +640, 데이터베이스를 같은 서버에 둘 때 사용자당 +6MB. 결과는 가벼운 동기화/오피스/미디어 기준 하한선 2/3/4GB(10명 이하), 6/8/12GB(100명 이하), 16/24/32GB(100명 초과)까지 올린 뒤 올림합니다.</li>
-            <li>Redis는 활성 요청이 3을 넘거나 사용자가 20명 이상일 때 권장합니다. 별도 데이터베이스 서버는 100명부터(미디어는 50명부터) 권장합니다.</li>
-            <li>스토리지 = ceil(사용자 수 &times; 사용자당 GB &times; 1.30), 미리보기 생성을 켜면 &times; 1.45.</li>
-          </ul>
-          <p>출처: <a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/system_requirements.html" target="_blank" rel="noopener">시스템 요구사항</a> 문서는 프로세스당 최소 128MB, 권장 512MB RAM을 제시합니다. <a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/server_tuning.html" target="_blank" rel="noopener">서버 튜닝</a> 문서는 기본 PHP-FPM 풀이 pm.max_children = 5이고, 너무 높게 잡으면 스왑이 생긴다고 설명합니다. <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/caching_configuration.html" target="_blank" rel="noopener">메모리 캐싱</a> 문서는 서버 한 대를 쓰는 조직에 로컬 캐시는 APCu, 파일 잠금은 Redis를 권장합니다.</p>
-        </div>
-        <div class="guide-card">
-          <h3>계산 예시 (동시 접속 자동)</h3>
-          <ul>
-            <li><strong>5인 가족</strong>, 가벼운 동기화, 1인당 50GB: 동시 접속 1명, 워커 4, vCPU 1, RAM 926MB → 하한선 2GB, 스토리지 325GB, Redis 불필요. 플랜: 2GB / 1 vCPU.</li>
-            <li><strong>50인 사무실</strong>, 오피스 워크로드, 1인당 20GB, 미리보기 켬: 동시 접속 5명, 활성 요청 4, 워커 4, vCPU 2, RAM 2,284MB → 하한선 8GB, 스토리지 1,450GB(1.42TB), Redis 권장. 플랜: 8GB / 4 vCPU.</li>
-            <li><strong>300명 조직</strong>, 오피스 워크로드, 1인당 30GB, 미리보기·전문 검색 켬: 동시 접속 30명, 워커 24, vCPU 7, RAM 6,144MB → 하한선 24GB, 스토리지 13,050GB(12.74TB), Redis와 별도 데이터베이스 서버 권장. 플랜: 32GB / 8 vCPU.</li>
-          </ul>
-        </div>
-        <div class="guide-card">
-          <h3>자주 하는 실수</h3>
-          <ul>
-            <li><strong>운영 환경에서 SQLite 사용.</strong> <a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/system_requirements.html" target="_blank" rel="noopener">시스템 요구사항</a> 문서는 MariaDB나 PostgreSQL을 권장하고, SQLite는 테스트와 최소 규모 인스턴스에만 권장합니다.</li>
-            <li><strong>메모리 캐시 미설정.</strong> 메모리 캐싱은 기본으로 꺼져 있고, <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/caching_configuration.html" target="_blank" rel="noopener">캐싱 문서</a>에 따르면 APCu 같은 로컬 memcache를 설정하기 전까지 관리자 페이지에 경고가 뜹니다.</li>
-            <li><strong>백그라운드 작업을 AJAX로 방치.</strong> <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/background_jobs_configuration.html" target="_blank" rel="noopener">백그라운드 작업 문서</a>는 AJAX가 기본값이지만 가장 신뢰도가 낮다고 하며, 5분마다 도는 시스템 cron을 권장합니다.</li>
-            <li><strong>파일 용량만으로 디스크 산정.</strong> <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_files/file_versioning.html" target="_blank" rel="noopener">버전 관리</a>는 사용자 남은 공간의 최대 50%까지 쓰고, <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_files/trashbin_configuration.html" target="_blank" rel="noopener">휴지통</a>은 기본으로 삭제한 파일을 최소 30일 보관합니다. 그래서 이 계산기는 원본 데이터에 30%를 더합니다.</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-</section>
-
 <!-- 6. FAQ -->
-<section class="faq">
-      <div class="lang-en">
-      <h2 class="faq-title">Frequently asked questions</h2>
-              <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>What are the Nextcloud system requirements?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">For a minimal single-user install Nextcloud needs about 512 MB of RAM, one CPU core, a supported PHP version (8.3 to 8.6 as of December 2026), a web server (Apache or Nginx), and a database (MariaDB, MySQL, or PostgreSQL; SQLite only for testing). Real deployments need much more: this calculator starts at 2-4 GB RAM for up to 10 users, 6-12 GB for up to 100 users, and 16-32 GB beyond that, plus a memory cache such as APCu and Redis for file locking. This calculator sizes CPU and RAM from concurrent PHP requests rather than raw user count, which is the metric that actually drives load.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>How much RAM does Nextcloud need?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">Nextcloud itself can start in around 512 MB, but each PHP-FPM worker handling a request typically uses 128 MB at minimum and 512 MB is a safe recommended ceiling, so RAM scales with how many requests you serve at once. A rough guide: 2-4 GB for a home or small-team server with up to 10 users, 6-12 GB for up to 100 users, and 16-32 GB or more above 100 users, depending on the workload. Add memory for Redis and, if co-located, the database. This tool adds up the OS baseline, PHP workers, cache, and optional services, then rounds up to the next Vultr plan for headroom.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>What are the Nextcloud requirements for 50 users?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">Fifty users on an office and groupware workload come out at 8 GB of RAM, 2 vCPUs and 4 PHP-FPM workers in this calculator. With around 10% peak concurrency that is about 5 concurrent users and 4 active PHP requests. Enable APCu plus Redis for transactional file locking, and keep the database on the same host unless the workload is heavy. Storage depends on your quota per user: 50 users at 20 GB each is 1 TB of raw data, and you should budget about 30% on top for file versions, trash, and thumbnails.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>Does Nextcloud need Redis?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">Redis is not strictly required for a single-user install, but it is strongly recommended for anything with concurrent users. Nextcloud uses Redis for transactional file locking, which prevents file corruption when multiple clients sync the same file, and as a fast local memory cache alongside APCu. Once you have more than a handful of simultaneous users or run the desktop and mobile sync clients at scale, running without Redis leads to locking errors and slow dashboards. This calculator recommends adding Redis once estimated concurrent PHP requests exceed a low threshold or the user count passes about 20.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>Can I self-host Nextcloud on a VPS?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">Yes. A VPS is one of the most common ways to self-host Nextcloud. A small instance with 2 GB RAM and 1-2 vCPUs comfortably runs a personal or small-team server, while larger plans with 8 GB or more handle dozens of users. The main constraints are RAM for PHP workers, disk space for user files plus roughly 30% overhead, and enough bandwidth for sync traffic. Providers like Vultr let you resize the plan as your user base grows, and block storage can be attached separately so data does not have to live on the boot disk.</div>
-        </div>
-
-      
+<section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How the size is worked out</h2>
+      <p>Nextcloud publishes no table of users and server sizes. It says memory needs vary greatly, and gives numbers for each PHP process. This tool starts from those and shows every part it adds.</p>
+      <div class="tbl"><table>
+        <tr><th>Part</th><th>Value</th><th>From</th></tr>
+        <tr><td>Busy workers</td><td>people busy at once + devices ÷ 30 × seconds per check, rounded up, at least 2</td><td>Clients ask <a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/server_tuning.html" target="_blank" rel="noopener">every 30 seconds</a>. The 10%, the 2 devices and the 0.3 seconds are our guesses.</td></tr>
+        <tr><td>Each busy worker</td><td>512 MB (lowest 128 MB)</td><td><a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/system_requirements.html" target="_blank" rel="noopener">System requirements</a></td></tr>
+        <tr><td>System</td><td>1,024 MB: 128 MB APCu, the rest for Linux, web server and OPcache</td><td>APCu: <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/caching_configuration.html" target="_blank" rel="noopener">caching guide</a>. The rest is our allowance.</td></tr>
+        <tr><td>Database</td><td>512 MB + 16 MB per busy worker</td><td>Our allowance</td></tr>
+        <tr><td>Redis</td><td>256 MB</td><td>Our allowance</td></tr>
+        <tr><td>Search, ClamAV, Talk recording</td><td>1 GB each; recording also 2 vCPU</td><td><a href="https://github.com/nextcloud/all-in-one/blob/main/php/templates/includes/optional-containers.twig" target="_blank" rel="noopener">Nextcloud All-in-One</a></td></tr>
+        <tr><td>Spare</td><td>10% on top, and never under 2 GB (3 GB with one of the three apps, 5 GB with all)</td><td>10% is ours, the minimum is All-in-One's</td></tr>
+        <tr><td>vCPU</td><td>1 for every 4 busy workers, at least 2 (4 with all three apps)</td><td>Our rule. The minimum is All-in-One's.</td></tr>
+        <tr><td>Disk</td><td>people × GB × (1 + extra) + 40 GB system</td><td>40 GB: All-in-One. <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_files/trashbin_configuration.html" target="_blank" rel="noopener">Trash</a> stays at least 30 days; <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_files/file_versioning.html" target="_blank" rel="noopener">versions</a> are thinned out.</td></tr>
+        <tr><td>pm.max_children</td><td>memory left for PHP ÷ memory a worker really uses, but at most 4 × the busy workers (or 16)</td><td>The division is Nextcloud's <a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/server_tuning.html" target="_blank" rel="noopener">tuning guide</a>. The ceiling is ours.</td></tr>
+        <tr><td>Database connections</td><td>151 in MariaDB, 100 in PostgreSQL, unless you change it</td><td><a href="https://mariadb.com/docs/server/server-management/variables-and-modes/server-system-variables" target="_blank" rel="noopener">MariaDB</a>, <a href="https://www.postgresql.org/docs/current/runtime-config-connection.html" target="_blank" rel="noopener">PostgreSQL</a></td></tr>
+      </table></div>
+      <h3>When it does not fit</h3>
+      <ul>
+        <li><b>Nextcloud Office</b> (Collabora or OnlyOffice) is not included. Give it its own server or add what its maker asks for.</li>
+        <li><b>Photo import:</b> the first round of previews can keep the CPU busy for hours, whatever the size.</li>
+        <li><b>Talk video calls</b> depend on the network and on a separate signalling server, not on PHP workers.</li>
+        <li><b>Backups</b> need their own space in another place. They are not in the disk number.</li>
+        <li>From several hundred people on, test with real users before you buy. Nextcloud gives its large-scale advice to customers only.</li>
+      </ul>
+      <h3>What we ran</h3>
+      <p>We ran the setup script and its undo script on Debian 13 with PHP 8.4 and Nextcloud 35.0.4 in a container: a new install, one with its own Redis, one with its own memory limit, JIT and slow log values, a second run after editing the files, a server with too little memory, no [www] pool, and a Redis that does not answer. Undo brought the settings back each time; added packages stay. Not tried on Ubuntu, with other PHP versions (8.5, the default above, included) or Nextcloud versions, on several web servers, or under real load.</p>
     </div>
+    <div class="lang-ko">
+      <h2>크기를 셈하는 방법</h2>
+      <p>Nextcloud는 사용자 수별 서버 크기 표를 내놓지 않아요. 메모리는 크게 달라진다고 하고, PHP 프로세스 하나의 값만 알려 줘요. 이 도구는 그 값에서 시작하고, 더한 것을 모두 보여 줘요.</p>
+      <div class="tbl"><table>
+        <tr><th>항목</th><th>값</th><th>근거</th></tr>
+        <tr><td>바쁜 워커</td><td>동시에 쓰는 사람 + 기기 수 ÷ 30 × 확인 한 번의 초, 올림, 최소 2</td><td>기기는 <a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/server_tuning.html" target="_blank" rel="noopener">30초마다</a> 물어봐요. 10%, 기기 2대, 0.3초는 우리 어림이에요.</td></tr>
+        <tr><td>바쁜 워커 하나</td><td>512 MB(최소 128 MB)</td><td><a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/system_requirements.html" target="_blank" rel="noopener">시스템 요구사항</a></td></tr>
+        <tr><td>시스템</td><td>1,024 MB: APCu 128 MB, 나머지는 리눅스·웹 서버·OPcache</td><td>APCu는 <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_server/caching_configuration.html" target="_blank" rel="noopener">캐시 문서</a>, 나머지는 우리가 잡은 값</td></tr>
+        <tr><td>데이터베이스</td><td>512 MB + 바쁜 워커마다 16 MB</td><td>우리가 잡은 값</td></tr>
+        <tr><td>Redis</td><td>256 MB</td><td>우리가 잡은 값</td></tr>
+        <tr><td>검색, ClamAV, Talk 녹화</td><td>하나에 1 GB, 녹화는 vCPU 2개도</td><td><a href="https://github.com/nextcloud/all-in-one/blob/main/php/templates/includes/optional-containers.twig" target="_blank" rel="noopener">Nextcloud All-in-One</a></td></tr>
+        <tr><td>여유</td><td>10%를 더하고, 2 GB 밑으로는 안 내려가요(세 앱 중 하나면 3 GB, 모두면 5 GB)</td><td>10%는 우리 값, 최소는 All-in-One</td></tr>
+        <tr><td>vCPU</td><td>바쁜 워커 4개에 1개, 최소 2개(세 앱 모두면 4개)</td><td>우리 규칙. 최소는 All-in-One.</td></tr>
+        <tr><td>디스크</td><td>사람 수 × GB × (1 + 여유) + 시스템 40 GB</td><td>40 GB는 All-in-One. <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_files/trashbin_configuration.html" target="_blank" rel="noopener">휴지통</a>은 최소 30일 두고, <a href="https://docs.nextcloud.com/server/latest/admin_manual/configuration_files/file_versioning.html" target="_blank" rel="noopener">옛 버전</a>은 점점 솎아 내요.</td></tr>
+        <tr><td>pm.max_children</td><td>PHP 몫 메모리 ÷ 워커가 진짜 쓰는 메모리, 단 바쁜 워커의 4배(또는 16)까지</td><td>나눗셈은 Nextcloud <a href="https://docs.nextcloud.com/server/latest/admin_manual/installation/server_tuning.html" target="_blank" rel="noopener">튜닝 문서</a>, 위쪽 한도는 우리 값</td></tr>
+        <tr><td>데이터베이스 연결 수</td><td>따로 안 바꾸면 MariaDB 151, PostgreSQL 100</td><td><a href="https://mariadb.com/docs/server/server-management/variables-and-modes/server-system-variables" target="_blank" rel="noopener">MariaDB</a>, <a href="https://www.postgresql.org/docs/current/runtime-config-connection.html" target="_blank" rel="noopener">PostgreSQL</a></td></tr>
+      </table></div>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li><b>Nextcloud Office</b>(Collabora, OnlyOffice)는 넣지 않았어요. 따로 서버를 두거나 만든 곳이 말하는 만큼 더하세요.</li>
+        <li><b>사진 한꺼번에 올리기:</b> 처음 미리보기를 만들 때는 크기와 상관없이 CPU가 몇 시간 바쁠 수 있어요.</li>
+        <li><b>Talk 영상 통화</b>는 PHP 워커가 아니라 회선과 따로 두는 신호 서버에 달렸어요.</li>
+        <li><b>백업</b>은 다른 곳에 따로 자리가 있어야 해요. 디스크 숫자에 없어요.</li>
+        <li>몇백 명부터는 사기 전에 실제 사용자로 시험하세요. Nextcloud는 큰 규모 안내를 고객에게만 줘요.</li>
+      </ul>
+      <h3>실제로 돌려 본 것</h3>
+      <p>설정 스크립트와 되돌리는 스크립트를 컨테이너 속 Debian 13, PHP 8.4, Nextcloud 35.0.4에서 돌렸어요. 새로 깐 곳, 이미 Redis를 쓰는 곳, 메모리 한도와 JIT, 느린 요청 기록을 정해 둔 곳, 파일을 고친 뒤 두 번째 실행, 메모리가 모자란 서버, [www] 풀이 없는 곳, Redis가 답하지 않는 곳이에요. 되돌리면 설정이 매번 전으로 돌아왔고, 새로 깐 패키지는 남아요. Ubuntu, 다른 PHP 버전(위의 기본값 8.5 포함)이나 Nextcloud 버전, 웹 서버 여러 대, 실제 부하에서는 안 해 봤어요.</p>
+    </div>
+  </section>
 
+  <!-- FAQ -->
+  <section class="faq">
+    <div class="lang-en">
+      <h2 class="faq-title">Frequently Asked Questions</h2>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What are the Nextcloud system requirements?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">A 64-bit CPU and OS, PHP 8.3 to 8.6 (8.5 is recommended, 8.3 is deprecated), and MariaDB, MySQL or PostgreSQL. SQLite is only for testing and very small servers. For memory Nextcloud asks for at least 128 MB for each PHP process and recommends 512 MB. This is the manual for version 36, checked in December 2026.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>How much RAM does Nextcloud need?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Count the PHP requests that run at the same moment, not the accounts. This tool takes 512 MB for each, then adds the system, the database, Redis and 10% spare. A family of five without Redis needs about 2.8 GB, so a 4 GB server. An office of 50 with 5 people busy at once needs about 5.4 GB, so an 8 GB server.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What are the Nextcloud requirements for 50 users?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">With 5 people busy at once and two devices each, this tool plans 6 busy PHP workers, 5.4 GB of RAM and 2 vCPUs. The next Vultr plan is 8 GB with 4 vCPUs. With 20 GB of files per person and 50% extra for versions and trash, the disk is 1,540 GB, so you need extra storage next to the plan.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Does Nextcloud need Redis?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Not to start. Nextcloud advises APCu alone for a small home server, and Redis for the shared cache and file locking in any organisation. Without Redis, file locks go to the database and add load there. With the Redis box ticked, the script on this page installs and sets up both. If Nextcloud already has a Redis or another shared cache, the script leaves it alone.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Can I self-host Nextcloud on a VPS?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Yes. Memory for PHP workers and disk for the files are the usual limits. Files grow faster than the rest, so you can attach block storage or use S3 storage and keep the plan small. If the numbers go past 96 GB of RAM or 24 vCPUs, this page tells you how many servers to split it into.</div>
+      </div>
+    </div>
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
-              <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>Nextcloud 시스템 요구사항은 무엇인가요?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">최소 단일 사용자 설치의 경우 Nextcloud는 약 512MB RAM, CPU 1코어, 지원되는 PHP 버전(2026년 12월 기준 8.3~8.6), 웹 서버(Apache 또는 Nginx), 데이터베이스(MariaDB, MySQL 또는 PostgreSQL, SQLite는 테스트용만)가 필요합니다. 실제 배포에는 훨씬 더 많은 자원이 필요합니다. 이 계산기는 사용자 10명 이하는 2-4GB RAM, 100명 이하는 6-12GB, 그 이상은 16-32GB부터 시작하며, APCu 같은 메모리 캐시와 파일 잠금용 Redis도 필요합니다. 이 계산기는 원시 사용자 수가 아니라 실제 부하를 유발하는 동시 PHP 요청 수를 기준으로 CPU와 RAM을 산정합니다.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>Nextcloud는 RAM이 얼마나 필요한가요?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">Nextcloud 자체는 약 512MB로 시작할 수 있지만, 요청을 처리하는 각 PHP-FPM 워커는 보통 최소 128MB를 사용하고 512MB가 안전한 권장 상한이므로, RAM은 동시에 처리하는 요청 수에 따라 증가합니다. 대략적인 기준: 사용자 10명 이하의 가정·소규모 팀 서버는 2-4GB, 100명 이하는 6-12GB, 100명 초과는 워크로드에 따라 16-32GB 이상. Redis와, 같은 호스트에 있다면 데이터베이스용 메모리도 추가하세요. 이 도구는 OS 기본값, PHP 워커, 캐시, 선택적 서비스를 합산한 뒤 여유분을 위해 다음 Vultr 플랜으로 올림합니다.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>사용자 50명에 대한 Nextcloud 요구사항은?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">오피스·그룹웨어 워크로드의 사용자 50명은 이 계산기에서 RAM 8GB, vCPU 2개, PHP-FPM 워커 4개로 나옵니다. 피크 동시 접속률 약 10%면 동시 사용자 약 5명, 활성 PHP 요청 4개입니다. 트랜잭션 파일 잠금을 위해 APCu와 Redis를 활성화하며, 워크로드가 무겁지 않은 한 데이터베이스는 같은 호스트에 두면 됩니다. 스토리지는 사용자당 할당량에 따라 다릅니다: 사용자 50명 × 20GB는 원시 데이터 1TB이며, 파일 버전·휴지통·썸네일을 위해 약 30%를 추가로 확보해야 합니다.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>Nextcloud에 Redis가 필요한가요?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">단일 사용자 설치에는 Redis가 반드시 필요하지는 않지만, 동시 사용자가 있는 경우에는 강력히 권장됩니다. Nextcloud는 여러 클라이언트가 같은 파일을 동기화할 때 파일 손상을 방지하는 트랜잭션 파일 잠금에 Redis를 사용하고, APCu와 함께 빠른 로컬 메모리 캐시로도 사용합니다. 동시 사용자가 몇 명을 넘거나 데스크톱·모바일 동기화 클라이언트를 대규모로 운영하면, Redis 없이는 잠금 오류와 느린 대시보드가 발생합니다. 이 계산기는 예상 동시 PHP 요청이 낮은 임계값을 넘거나 사용자 수가 약 20명을 넘으면 Redis 추가를 권장합니다.</div>
-        </div>
-
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)">
-            <span>VPS에서 Nextcloud를 셀프호스팅할 수 있나요?</span>
-            <span class="faq-icon">+</span>
-          </button>
-          <div class="faq-a">네. VPS는 Nextcloud를 셀프호스팅하는 가장 일반적인 방법 중 하나입니다. RAM 2GB, vCPU 1-2개의 작은 인스턴스는 개인·소규모 팀 서버를 무리 없이 실행하고, RAM 8GB 이상의 큰 플랜은 수십 명의 사용자를 처리합니다. 주요 제약은 PHP 워커용 RAM, 사용자 파일과 약 30% 오버헤드를 위한 디스크 공간, 동기화 트래픽을 위한 충분한 대역폭입니다. Vultr 같은 제공업체는 사용자가 늘면 플랜을 리사이즈할 수 있고, 블록 스토리지를 별도로 연결해 데이터를 부팅 디스크에 두지 않을 수 있습니다.</div>
-        </div>
-
-      
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Nextcloud 시스템 요구사항은 무엇인가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">64비트 CPU와 운영체제, PHP 8.3~8.6(8.5 권장, 8.3은 곧 빠짐), 그리고 MariaDB, MySQL, PostgreSQL 중 하나예요. SQLite는 시험용이나 아주 작은 서버에만 써요. 메모리는 PHP 프로세스 하나에 최소 128 MB, 권장 512 MB예요. 2026년 12월에 확인한 36 버전 설명서 기준이에요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Nextcloud에는 RAM이 얼마나 필요한가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">계정 수가 아니라 같은 순간에 도는 PHP 요청 수를 세세요. 이 도구는 하나에 512 MB를 잡고 시스템, 데이터베이스, Redis, 여유 10%를 더해요. Redis 없는 다섯 식구는 약 2.8 GB라 4 GB 서버, 5명이 동시에 쓰는 50명 사무실은 약 5.4 GB라 8 GB 서버예요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>사용자 50명이면 어떤 서버가 필요한가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">5명이 동시에 쓰고 기기가 두 대씩이면 바쁜 PHP 워커 6개, RAM 5.4 GB, vCPU 2개예요. 다음 크기의 Vultr 플랜은 8 GB, 4 vCPU예요. 한 사람에 파일 20 GB, 옛 버전과 휴지통 여유 50%면 디스크가 1,540 GB라서 플랜 말고 저장 공간이 더 필요해요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Nextcloud에 Redis가 꼭 필요한가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">시작할 때는 없어도 돼요. Nextcloud는 작은 집 서버에는 APCu만, 조직에는 공유 캐시와 파일 잠금용 Redis를 권해요. Redis가 없으면 파일 잠금이 데이터베이스로 가서 부담이 커져요. Redis 칸을 켜면 이 쪽의 스크립트가 둘 다 깔고 설정해요. Nextcloud에 Redis나 다른 공유 캐시가 이미 있으면 건드리지 않아요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>VPS에 Nextcloud를 직접 설치할 수 있나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">네. 보통 PHP 워커 메모리와 파일 디스크가 먼저 모자라요. 파일이 가장 빨리 늘어서, 플랜은 작게 두고 블록 스토리지를 붙이거나 S3 저장소를 쓰는 방법이 있어요. RAM 96 GB나 vCPU 24개를 넘으면 서버를 몇 대로 나눌지 알려 줘요.</div>
+      </div>
     </div>
-
-  
-</section>
+  </section>
 
 <!-- 7.5. Related tools -->
 <section class="sf-related">
@@ -579,263 +454,378 @@
     </div>
   </footer>
 
-<!-- Page-specific i18n -->
-  <script src="/shared/vultr-plans.js?v=20261223b"></script>
-<script>
-window.SF_PAGE_I18N = {
-  en: {
-    x_err_users: "Enter the number of users as a whole number from 1.",
-    x_err_conc: "Enter the concurrent users as a whole number from 1.",
-    x_err_storage: "Enter the storage per user as 0 GB or more.",
-    cat_vps_server: "VPS & Server",
-    more_tools: "More server tools",
-    all_in_cat: "All VPS & Server tools",
-    prev_tool: "Previous tool",
-    next_tool: "Next tool",
-    badge_free: "Free",
-    badge_signup: "No sign-up",
-    badge_browser: "Runs in your browser",
-    tool_input_label: "Deployment",
-    tool_users_lbl: "Number of users",
-    tool_autoconc_lbl: "Auto concurrency (~10% of users)",
-    tool_conc_lbl: "Expected concurrent users",
-    tool_storage_lbl: "Avg storage per user (GB)",
-    tool_workload_lbl: "Workload profile",
-    tool_workload_light: "Light file sync",
-    tool_workload_office: "Office + groupware",
-    tool_workload_media: "Media + heavy apps",
-    tool_preview_lbl: "Enable preview generation (Preview Generator)",
-    tool_fts_lbl: "Enable full-text search",
-    tool_input_hint: "Sizing is keyed to peak concurrent PHP requests, not raw user count. The per-user figures are our own rule of thumb, not an official Nextcloud table.",
-    tool_results_label: "Recommended Server",
-    tool_total_label: "Recommended RAM",
-    tool_sum_cpu: "vCPU",
-    tool_sum_workers: "PHP-FPM workers",
-    tool_sum_storage: "Total storage (with overhead)",
-    tool_sum_conc: "Peak concurrent requests",
-    tool_rec_redis: "Add Redis (memory cache + file locking)",
-    tool_rec_db: "Dedicated database host",
-    tool_plan_label: "Suggested Vultr Plan",
-    tool_plan_desc: "Rounded up on both RAM and vCPU for headroom — Nextcloud also needs memory for background jobs (cron), sync bursts, and preview workers.",
-    tool_vultr_cta: "Get this plan on Vultr →",
-    tool_disclaimer: "Estimate only. Actual Nextcloud requirements depend on your PHP-FPM tuning, sync client count, app selection, database engine, and whether object/block storage is external. Load test with your real user pattern before committing to production.",
-    yes: "Yes",
-    no: "No",
-    vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)",
-        x_no: "No",
-        x_yes: "Yes"
+<script src="/shared/vultr-plans.js?v=20261223b"></script>
+  <script>
+    window.SF_PAGE_I18N = {
+      en: {
+        cat_vps_server: "VPS & Server", more_tools: "More server tools", all_in_cat: "All VPS & Server tools", prev_tool: "Previous tool", next_tool: "Next tool",
+        badge_free: "Free", badge_signup: "No sign-up", badge_browser: "Runs in your browser", nav_back: "← All Tools", copy_btn: "Copy",
+        vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)",
+        n_users: "People with an account", n_busy: "Busy at the same time", n_cp: "Copy setup script", n_cta: "See it on Vultr →",
+        n_eg: "Try:", n_eg_home: "Family of 5", n_eg_team: "Office of 50", n_eg_school: "School of 300", n_eg_huge: "Company of 3,000",
+        n_know: "What to know about this size", n_more: "Your server", n_gb: "Files per person (GB)", n_extra: "Extra for old versions and trash (%)",
+        n_extra_s: "Our guess. Nextcloud lets trash and versions each use up to half of a person's free quota.",
+        n_dev: "Devices that sync, per person", n_dev_s: "Each one asks the server every 30 seconds.", n_sec: "Seconds one sync check takes", n_sec_s: "Our guess. Your web server log can tell you.",
+        n_per: "Memory to buy for each busy worker", n_per_512: "512 MB (recommended)", n_per_128: "128 MB (minimum)",
+        n_rss: "Memory a worker really uses (MB)", n_rss_s: "Nextcloud says 50 to 100 is typical. Measure yours below.",
+        n_db: "Database", n_db_same: "On this server", n_db_own: "On its own server", n_ver: "PHP version", n_ver_85: "8.5 (recommended)", n_ver_83: "8.3 (deprecated)",
+        n_redis: "Redis for file locks and cache", n_redis_s: "Advised for any organisation. A home server can use APCu only.", n_fts: "Full-text search", n_clam: "Virus scan (ClamAV)", n_rec: "Talk recording",
+        n_conf: "Settings for this server", n_cfg_s: "For setting it by hand: put these inside the $CONFIG list. Keep your own Redis lines if you have them.",
+        n_meas: "Measure it on your own server", n_meas_s: "Run these on a busy day, then put the numbers in the boxes above.", n_m1: "Memory of one worker", n_m2: "Times the pool was full (should be 0)", n_m3: "Disk used by files, versions and trash",
+        big_one: "{r} GB RAM, {c} vCPU", big_many: "{n} servers, {r} GB each",
+        why_one: "{w} PHP workers busy at once need {g} GB. Disk: {d}.",
+        why_many: "One server is not enough. It would need {g} GB and {c} vCPU. The largest plan has 96 GB and 24.",
+        pic: "Memory of a {r} GB server: {l}", l_sys: "System and APCu", l_php: "PHP: {w} × {p} MB", l_db: "Database", l_redis: "Redis", l_app: "Extra apps", l_free: "Spare", l_sum: "Whole server", l_sum_n: "Each of the {n} web servers",
+        f_plan: "Vultr Cloud Compute with {r} GB, {c} vCPU and {s} GB disk: ${p} a month before tax, checked {k}.", f_plan_n: "{n} × Vultr Cloud Compute with {r} GB and {c} vCPU: ${p} a month before tax, checked {k}. The servers below cost extra.",
+        f_ram: "Memory decides this size: {g} GB with 10% spare. Next comes vCPU: {c}.", f_cpu: "vCPU decides this size: {w} busy workers ÷ 4 = {c}. Memory alone needs {g} GB.", f_min: "This is the smallest size Nextcloud All-in-One accepts with these apps.",
+        f_disk_ok: "Disk: {d} is needed. This plan has {s} GB, so it fits.", f_disk_no: "Disk: {d} is needed and this plan has {s} GB. Attach at least {m} of block storage, or keep files in S3 storage.", f_disk_up: "Or take the {r} GB plan with {s} GB disk for ${p} a month.",
+        f_disk_n: "Disk: {d} of files. All web servers need the same files, so use S3 storage or a shared drive.",
+        f_split: "Put the database on its own server with at least {g} GB for this tool's allowance. Redis needs one shared server too.", f_split_app: "The extra apps also need their own server, with at least {g} GB.", f_lb: "A load balancer goes in front. This is a starting point: test with real users before you buy.",
+        f_pool: "The pool lets {m} workers run, more than the {w} we expect. At {p} MB each they use {g} GB, which fits in the PHP part.", f_pool_eq: "The pool lets {m} workers run, the number we expect. At {p} MB each they use {g} GB, which fits in the PHP part.", f_rss: "Your workers use more than the size you chose, so we plan {p} MB each.",
+        f_conn: "Up to {m} workers can each hold a database connection. MariaDB allows 151 and PostgreSQL 100 by default, so raise max_connections above {m}.",
+        f_db: "The database server is not in this number. This tool would give it {g} GB.", f_83: "PHP 8.3 is deprecated in Nextcloud 36. Plan the move to 8.5.", f_noredis: "Without Redis, file locks go to the database. Fine for a family, slow for an office.",
+        c_say: "For Debian and Ubuntu with Nextcloud in /var/www/nextcloud. The setup script keeps the Nextcloud settings you have. It stops if the server has less memory than this size. It prints your PHP values, then sets new worker numbers. It saves a backup and an undo script. Read it before you run it.", c_say_n: "For each web server (Debian or Ubuntu). Change REDIS= at the top, and set CRON=no on all but one. The script keeps the Nextcloud settings you have, stops if the server has less memory than this size, sets new PHP worker numbers, and saves an undo script.",
+        e_fix: "Fix the box marked in red.", e_int: "Enter a whole number from {a} to {b}.", e_num: "Enter a number from {a} to {b}.", e_busy: "More people are busy than have an account. Enter {b} or less.", e_busy0: "Enter a whole number from 1, or leave it empty for 10%.",
+        bar_l: "Server size", bar_none: "Fix the inputs"
       },
-  ko: {
-    x_err_users: "사용자 수는 1 이상의 정수로 입력하세요.",
-    x_err_conc: "동시 접속자는 1 이상의 정수로 입력하세요.",
-    x_err_storage: "사용자당 저장 공간은 0GB 이상으로 입력하세요.",
-    cat_vps_server: "VPS & 서버",
-    more_tools: "서버 툴 더 보기",
-    all_in_cat: "VPS & 서버 전체",
-    prev_tool: "이전 툴",
-    next_tool: "다음 툴",
-    badge_free: "무료",
-    badge_signup: "가입 없음",
-    badge_browser: "브라우저에서 실행",
-    tool_input_label: "배포 규모",
-    tool_users_lbl: "사용자 수",
-    tool_autoconc_lbl: "자동 동시 접속 (사용자의 약 10%)",
-    tool_conc_lbl: "예상 동시 접속자",
-    tool_storage_lbl: "사용자당 평균 스토리지 (GB)",
-    tool_workload_lbl: "워크로드 프로필",
-    tool_workload_light: "가벼운 파일 동기화",
-    tool_workload_office: "오피스 + 그룹웨어",
-    tool_workload_media: "미디어 + 무거운 앱",
-    tool_preview_lbl: "미리보기 생성 활성화 (Preview Generator)",
-    tool_fts_lbl: "전문 검색(full-text search) 활성화",
-    tool_input_hint: "사이징은 원시 사용자 수가 아니라 피크 동시 PHP 요청 수를 기준으로 합니다. 사용자 수별 수치는 Nextcloud 공식 표가 아니라 이 도구의 어림 기준입니다.",
-    tool_results_label: "추천 서버",
-    tool_total_label: "권장 RAM",
-    tool_sum_cpu: "vCPU",
-    tool_sum_workers: "PHP-FPM 워커",
-    tool_sum_storage: "총 스토리지 (오버헤드 포함)",
-    tool_sum_conc: "피크 동시 요청",
-    tool_rec_redis: "Redis 추가 (메모리 캐시 + 파일 잠금)",
-    tool_rec_db: "전용 데이터베이스 호스트",
-    tool_plan_label: "추천 Vultr 플랜",
-    tool_plan_desc: "여유분을 위해 RAM과 vCPU 모두 올림했습니다 — Nextcloud는 백그라운드 작업(cron), 동기화 급증, 미리보기 워커에도 메모리가 필요합니다.",
-    tool_vultr_cta: "Vultr에서 이 플랜 선택 →",
-    tool_disclaimer: "참고용 예상치입니다. 실제 Nextcloud 요구사항은 PHP-FPM 튜닝, 동기화 클라이언트 수, 앱 구성, 데이터베이스 엔진, 오브젝트/블록 스토리지의 외부 여부에 따라 달라집니다. 프로덕션 적용 전 실제 사용자 패턴으로 부하 테스트를 하세요.",
-    yes: "예",
-    no: "아니요",
-    vultr_sub: "최대 $300 무료 크레딧 — 30일 유효 (기간 한정 혜택)",
-        x_no: "아니요",
-        x_yes: "예"
+      ko: {
+        cat_vps_server: "VPS & 서버", more_tools: "서버 툴 더 보기", all_in_cat: "VPS & 서버 전체", prev_tool: "이전 툴", next_tool: "다음 툴",
+        badge_free: "무료", badge_signup: "가입 없음", badge_browser: "브라우저에서 실행", nav_back: "← 모든 툴", copy_btn: "복사",
+        vultr_sub: "최대 $300 무료 크레딧 — 30일 유효 (기간 한정 혜택)",
+        n_users: "계정이 있는 사람", n_busy: "동시에 쓰는 사람", n_cp: "설정 스크립트 복사", n_cta: "Vultr에서 보기 →",
+        n_eg: "예시:", n_eg_home: "다섯 식구", n_eg_team: "50명 사무실", n_eg_school: "300명 학교", n_eg_huge: "3,000명 회사",
+        n_know: "이 크기에서 알아둘 것", n_more: "내 서버", n_gb: "한 사람의 파일(GB)", n_extra: "옛 버전과 휴지통 여유(%)",
+        n_extra_s: "우리 어림이에요. 휴지통과 옛 버전은 각각 남은 할당량의 절반까지 쓸 수 있어요.",
+        n_dev: "한 사람의 동기화 기기 수", n_dev_s: "기기마다 30초에 한 번 서버에 물어봐요.", n_sec: "동기화 확인 한 번의 시간(초)", n_sec_s: "우리 어림이에요. 웹 서버 로그에서 볼 수 있어요.",
+        n_per: "바쁜 워커 하나에 잡을 메모리", n_per_512: "512 MB (권장)", n_per_128: "128 MB (최소)",
+        n_rss: "워커가 진짜 쓰는 메모리(MB)", n_rss_s: "Nextcloud는 50~100이 보통이라고 해요. 아래에서 재 보세요.",
+        n_db: "데이터베이스", n_db_same: "이 서버에", n_db_own: "따로 둔 서버에", n_ver: "PHP 버전", n_ver_85: "8.5 (권장)", n_ver_83: "8.3 (곧 빠짐)",
+        n_redis: "파일 잠금과 캐시용 Redis", n_redis_s: "조직이면 권해요. 집 서버는 APCu만으로 돼요.", n_fts: "전문 검색", n_clam: "바이러스 검사(ClamAV)", n_rec: "Talk 녹화",
+        n_conf: "이 서버의 설정", n_cfg_s: "손으로 넣을 때 써요. $CONFIG 목록 안에 넣고, 이미 있는 Redis 줄은 그대로 두세요.",
+        n_meas: "내 서버에서 재기", n_meas_s: "바쁜 날에 실행하고, 나온 숫자를 위 칸에 넣으세요.", n_m1: "워커 하나의 메모리", n_m2: "워커가 다 찼던 횟수(0이어야 해요)", n_m3: "파일, 옛 버전, 휴지통이 쓰는 디스크",
+        big_one: "RAM {r} GB, vCPU {c}", big_many: "서버 {n}대, 각 {r} GB",
+        why_one: "동시에 바쁜 PHP 워커 {w}개에 {g} GB가 필요해요. 디스크는 {d} 필요해요.",
+        why_many: "한 대로는 안 돼요. {g} GB와 vCPU {c}개가 필요한데, 가장 큰 플랜이 96 GB, 24개예요.",
+        pic: "{r} GB 서버의 메모리: {l}", l_sys: "시스템과 APCu", l_php: "PHP: {w} × {p} MB", l_db: "데이터베이스", l_redis: "Redis", l_app: "더 쓰는 앱", l_free: "여유", l_sum: "서버 전체", l_sum_n: "웹 서버 {n}대가 각각",
+        f_plan: "Vultr Cloud Compute {r} GB, vCPU {c}개, 디스크 {s} GB: 세금 빼고 한 달 ${p}, {k} 확인.", f_plan_n: "Vultr Cloud Compute {r} GB, vCPU {c}개 × {n}대: 세금 빼고 한 달 ${p}, {k} 확인. 아래 서버는 따로 들어요.",
+        f_ram: "메모리가 크기를 정해요: 여유 10%까지 {g} GB. vCPU는 {c}개 필요해요.", f_cpu: "vCPU가 크기를 정해요: 바쁜 워커 {w}개 ÷ 4 = {c}. 메모리만 보면 {g} GB예요.", f_min: "이 앱들로 Nextcloud All-in-One이 받는 가장 작은 크기예요.",
+        f_disk_ok: "디스크: {d} 필요해요. 이 플랜은 {s} GB라 들어가요.", f_disk_no: "디스크: {d} 필요한데 이 플랜은 {s} GB예요. 블록 스토리지를 {m} 이상 붙이거나 파일을 S3 저장소에 두세요.", f_disk_up: "아니면 디스크가 {s} GB인 {r} GB 플랜을 한 달 ${p}에 쓰세요.",
+        f_disk_n: "디스크: 파일이 {d}예요. 모든 웹 서버가 같은 파일을 봐야 하니 S3 저장소나 공유 드라이브를 쓰세요.",
+        f_split: "데이터베이스는 따로 두세요. 이 도구의 셈으로 {g} GB 이상이에요. Redis도 함께 쓰는 서버 하나가 필요해요.", f_split_app: "더 쓰는 앱도 {g} GB 이상의 서버를 따로 두세요.", f_lb: "맨 앞에는 로드 밸런서를 둬요. 시작점일 뿐이니 사기 전에 실제 사용자로 시험하세요.",
+        f_pool: "워커는 {m}개까지 돌 수 있어요. 예상은 {w}개예요. 하나에 {p} MB면 {g} GB라 PHP 몫 안에 들어가요.", f_pool_eq: "워커는 예상한 수와 같은 {m}개까지 돌 수 있어요. 하나에 {p} MB면 {g} GB라 PHP 몫 안에 들어가요.", f_rss: "워커가 고른 크기보다 많이 써서 하나에 {p} MB로 잡았어요.",
+        f_conn: "워커 {m}개가 각각 데이터베이스 연결을 잡을 수 있어요. 기본값은 MariaDB 151, PostgreSQL 100이니 max_connections를 {m}보다 크게 올리세요.",
+        f_db: "데이터베이스 서버는 이 숫자에 없어요. 이 도구의 셈으로는 {g} GB예요.", f_83: "Nextcloud 36에서 PHP 8.3은 곧 빠져요. 8.5로 옮길 준비를 하세요.", f_noredis: "Redis가 없으면 파일 잠금이 데이터베이스로 가요. 가족은 괜찮고 사무실은 느려요.",
+        c_say: "Nextcloud가 /var/www/nextcloud에 있는 Debian과 Ubuntu용이에요. 설정 스크립트는 이미 있는 Nextcloud 설정을 그대로 둬요. 서버 메모리가 이 크기보다 작으면 멈춰요. PHP는 지금 값을 보여 준 뒤 워커 수를 새로 정해요. 백업과 되돌리는 스크립트도 남겨요. 실행하기 전에 읽어 보세요.", c_say_n: "웹 서버마다 쓰는 설정이에요(Debian, Ubuntu). 맨 위의 REDIS=를 바꾸고, 한 대만 빼고 CRON=no로 적으세요. 이미 있는 Nextcloud 설정은 그대로 두고, 서버 메모리가 이 크기보다 작으면 멈춰요. PHP 워커 수를 새로 정하고, 되돌리는 스크립트를 남겨요.",
+        e_fix: "빨간 칸을 고치세요.", e_int: "{a}부터 {b}까지 정수를 적으세요.", e_num: "{a}부터 {b}까지 숫자를 적으세요.", e_busy: "계정 수보다 많아요. {b} 이하로 적으세요.", e_busy0: "1 이상의 정수를 적거나, 비워 두면 10%로 봐요.",
+        bar_l: "서버 크기", bar_none: "입력을 고치세요"
       }
-};
-</script>
+    };
 
-<script>
-// ─────────────────────────────────────────────────────────────────────────────
-// ponytail: rule of thumb. Nextcloud documents only the RAM per PHP process. All numbers
-// below are deliberately conservative round figures and are meant to be tuned —
-// change this one object, nothing else, to re-calibrate the whole calculator.
-// Anchor points baked in:
-//   - PHP process RAM: 128 MB minimum / 512 MB recommended per request
-//   The user bands below are our own rule of thumb.
-// ─────────────────────────────────────────────────────────────────────────────
-const NC = {
-  autoConcurrentRatio: 0.10,   // peak active share of total users when "Auto" is on
+    (function () {
+      var $ = function (id) { return document.getElementById(id); };
+      function t(k, o) { return sfT(k).replace(/\{(\w+)\}/g, function (m, n) { return o && n in o ? o[n] : m; }); }
+      function num(n) { return n.toLocaleString('en-US', { maximumFractionDigits: 1 }); }
+      function up1(mb) { return num(Math.ceil(mb / 1024 * 10 - 1e-9) / 10); }              // MB → GB, never rounded down
+      function disk(gb) { return gb >= 10000 ? num(Math.ceil(gb / 100) / 10) + ' TB' : num(Math.ceil(gb)) + ' GB'; }
 
-  // Fraction of concurrent users holding an ACTIVE PHP request at peak, by workload.
-  // Light sync clients poll infrequently; office/groupware users hit the web UI more;
-  // media + heavy apps (Talk, Office, Photos) keep requests open longest.
-  phpRequestFactor: { light: 0.5, office: 0.8, media: 1.0 },
+      // Nextcloud docs: 512 / 128 MB per process, poll every 30 s, APCu 128 MB. All-in-One: 1024 per app, 2/3/5 GB floors, 40 GB system.
+      // The others (system, database, Redis, spare, workers per vCPU) are our allowances. They are listed on the page.
+      var K = { poll: 30, sys: 1024, db: 512, dbWorker: 16, redis: 256, app: 1024, spare: 1.1, perCpu: 4, osDisk: 40 };
+      var EG = { home: { users: 5, gb: 100, redis: false }, team: { users: 50 }, school: { users: 300, gb: 10 }, huge: { users: 3000 } };
+      var DEF = { users: 50, busy: '', gb: 20, extra: 50, dev: 2, sec: 0.3, per: '512', rss: 100, db: 'same', ver: '8.5', redis: true, fts: false, clam: false, rec: false };
+      var LIM = { users: [1, 100000, 1], busy: [1, 100000, 1], gb: [0, 100000], extra: [0, 200], dev: [0, 50], sec: [0.01, 60], rss: [16, 4096] };
+      var now = null;
 
-  minPhpWorkers: 4,            // never provision fewer than this
-  minVcpuOver10: 2,           // more than 10 users: never a single vCPU
-  workersPerVcpu: 4,          // PHP-FPM workers comfortably served per vCPU
+      function read() {
+        var v = {}, ok = true;
+        Object.keys(LIM).forEach(function (k) {
+          var el = $(k), l = LIM[k], s = el.value.trim(), n = Number(s), msg = '';
+          if (k === 'busy' && !s && !el.validity.badInput) n = null;
+          else if (k === 'busy' && (!s || n < 1 || n % 1)) msg = t('e_busy0');
+          else if (k === 'busy' && v.users && n > v.users) msg = t('e_busy', { b: num(v.users) });
+          else if (!s || !(n >= l[0] && n <= l[1]) || (l[2] && n % 1)) msg = t(l[2] ? 'e_int' : 'e_num', { a: l[0], b: num(l[1]) });
+          el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+          $('e-' + k).textContent = msg; $('e-' + k).hidden = !msg;
+          if (msg) ok = false; else v[k] = n;
+        });
+        $('busy').placeholder = v.users ? Math.ceil(v.users / 10) + ' (10%)' : '';
+        ['per', 'db', 'ver'].forEach(function (k) { v[k] = $(k).value; });
+        ['redis', 'fts', 'clam', 'rec'].forEach(function (k) { v[k] = $(k).checked; });
+        return ok ? v : null;
+      }
 
-  // RAM per PHP-FPM worker (MB). 128 = documented min, 512 = documented ceiling.
-  // Tuned per workload between those bounds.
-  ramPerWorkerMb: { light: 96, office: 176, media: 320 },
+      function size(v) {
+        var r = { v: v }, P = SF_VULTR.plans;
+        r.busy = v.busy === null ? Math.ceil(v.users / 10) : v.busy;
+        r.workers = Math.max(2, Math.ceil(r.busy + v.users * v.dev / K.poll * v.sec - 1e-9));
+        r.per = Math.max(+v.per, v.rss);
+        r.apps = v.fts + v.clam + v.rec;
+        r.dbMb = K.db + K.dbWorker * r.workers;
+        var part = { sys: K.sys, php: r.workers * r.per, db: v.db === 'same' ? r.dbMb : 0, redis: v.redis ? K.redis : 0, app: r.apps * K.app };
+        var floor = (r.apps === 3 ? 5 : r.apps ? 3 : 2) * 1024, sum = part.sys + part.php + part.db + part.redis + part.app;
+        r.mb = Math.max(floor, sum * K.spare); r.atFloor = floor >= sum * K.spare;
+        r.cpuW = Math.ceil(r.workers / K.perCpu);
+        r.cpu = Math.max(r.apps === 3 ? 4 : 2, r.cpuW + (v.rec ? 2 : 0));
+        r.disk = v.users * v.gb * (1 + v.extra / 100) + K.osDisk;
+        r.plan = SF_VULTR.pick(r.mb / 1024, r.cpu); r.n = 1; r.w1 = r.workers;
+        if (!r.plan) { // split: only PHP stays on the web servers; the cheapest of the counts that fit, not far above the fewest
+          var first = 0, best = null;
+          for (var n = 2; !first || n <= first * 2; n++) {
+            var w = Math.ceil(r.workers / n), p = SF_VULTR.pick((K.sys + w * r.per) * K.spare / 1024, Math.max(2, Math.ceil(w / K.perCpu)));
+            if (!p) continue;
+            first = first || n;
+            if (!best || n * p.price < best.n * best.plan.price) best = { n: n, plan: p, w1: w };
+          }
+          r.n = best.n; r.plan = best.plan; r.w1 = best.w1;
+          part = { sys: K.sys, php: r.w1 * r.per, db: 0, redis: 0, app: 0 };
+        }
+        r.redis = v.redis || r.n > 1;
+        var total = r.plan.ram * 1024, rest = part.sys + part.db + part.redis + part.app;
+        part.free = total - rest - part.php; r.part = part;
+        r.room = total / K.spare - rest;
+        r.kids = Math.min(Math.floor(r.room / v.rss), Math.max(16, r.w1 * 4));
+        return r;
+      }
 
-  baseOsMb: 512,              // OS + web server + PHP opcache + APCu baseline
-  redisMb: 256,              // Redis instance when recommended
-  previewRamMb: 512,        // preview / imaginary generation headroom
-  ftsRamMb: 640,           // full-text search backend (OpenSearch/Elasticsearch)
-  dbRamPerUserMb: 6,      // co-located database allowance, per user
+      // Fills in only what is empty, and tests the PHP files before they go live. Tried for real: see the source box.
+      var SETUP = String.raw`sudo bash <<'SCRIPT'
+# @NOTE@. For Debian and Ubuntu.
+# It keeps the Nextcloud settings you have, prints the old and new PHP values, saves a backup, and writes an undo script.
+set -euo pipefail
+NC=/var/www/nextcloud   # where Nextcloud is installed
+V=@V@
+REDIS=@HOST@
+CRON=@CRON@
+GB=@GB@   # memory of the server these numbers are for
 
-  redisConcurrentThreshold: 3,  // recommend Redis once active PHP requests exceed this
-  redisUserThreshold: 20,      // ...or once user count exceeds this
-  dedicatedDbUsers: 100,      // recommend a separate DB host at/above this user count
-  dedicatedDbMediaUsers: 50, // ...or media workload at/above this
-
-  // Storage overhead multipliers on top of raw (users * GB/user)
-  storageOverhead: 1.30,        // file versions + trash + metadata + thumbnails
-  previewStorageExtra: 0.15,    // additional when Preview Generator is enabled
-
-  // RAM floor (GB) by user band and workload — keeps small numbers realistic
-  ramFloorGb: [
-    { maxUsers: 10,       light: 2,  office: 3,  media: 4  },
-    { maxUsers: 100,      light: 6,  office: 8,  media: 12 },
-    { maxUsers: Infinity, light: 16, office: 24, media: 32 },
-  ],
-
-};
-
-function t(key) {
-  const lang = (window.sfLang && sfLang.current) || 'en';
-  return (window.SF_PAGE_I18N[lang] && window.SF_PAGE_I18N[lang][key]) || key;
+stop() { echo "STOPPED: $*" >&2; exit 1; }
+occ() { sudo -E -u www-data php$V "$NC/occ" "$@"; }
+get() { occ config:system:get "$@" 2>/dev/null || true; }
+look() { # copy the PHP-FPM settings without the two files of this script, and read the values
+  rm -rf "$T/fpm"; cp -a $F "$T/fpm"
+  PN=$T/fpm/\${POOL#$F/}; IN=$T/fpm/\${INI#$F/}; rm -f "$PN" "$IN"
+  sed -i "s#$F#$T/fpm#g" "$T/fpm/php-fpm.conf"
+  export PHP_INI_SCAN_DIR=$T/fpm/conf.d
+  TT=$(php-fpm$V -tt -y "$T/fpm/php-fpm.conf" 2>&1 | sed 's/^\[[^]]*\] NOTICE:[[:space:]]*//')
+  INFO=$(php-fpm$V -i)
+  unset PHP_INI_SCAN_DIR
 }
+pool() { awk -v k="$1" '/^\[/ { w = ($0 == "[www]") } w && $1 == k { print $3 }' <<<"$TT"; }
+ini() { sed -n "s/^$1 => \(.*\) => .*/\1/p" <<<"$INFO" | sed 's/^no value$/off/'; }
 
-// null when the box is blank, below min, or not whole where it has to be
-function num(id, min, whole) {
-  const el = document.getElementById(id), v = Number(el.value);
-  const ok = el.value.trim() !== '' && v >= min && (!whole || v % 1 === 0);
-  el.setAttribute('aria-invalid', String(!ok && !el.disabled));
-  return ok ? v : null;
+main() {
+F=/etc/php/$V/fpm
+POOL=$F/pool.d/zz-nextcloud-size.conf
+INI=$F/conf.d/zz-nextcloud-size.ini
+
+# 1. Look first. Nothing is changed here.
+MB=$(awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo)
+[ $MB -ge $((GB * 1024 * 9 / 10)) ] || stop "these numbers are for a $GB GB server, and this one has $MB MB. Use a bigger server, or enter fewer people on the page and copy again. Nothing was changed."
+[ -f "$NC/config/config.php" ] || stop "no Nextcloud in $NC. Change NC= at the top."
+command -v php-fpm$V >/dev/null || stop "PHP-FPM $V is not installed. Change V= at the top."
+php-fpm$V -t 2>/dev/null || stop "your PHP-FPM settings already have an error. Run: php-fpm$V -t"
+grep -lE '^[[:space:]]*\[www\]' $F/pool.d/*.conf | grep -qvxF "$POOL" || stop "there is no [www] pool in $F/pool.d. Put the pm lines into the pool Nextcloud uses."
+[ -n "$(get instanceid)" ] || stop "occ does not work. Run: sudo -u www-data php$V $NC/occ status"
+echo "== Now"
+for k in memcache.local memcache.distributed memcache.locking maintenance_window_start; do echo "$k = $(get $k)"; done
+echo "redis = $(get redis host) $(get redis port)"
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+PMKEYS="pm pm.max_children pm.start_servers pm.min_spare_servers pm.max_spare_servers pm.max_requests slowlog request_slowlog_timeout"
+INIKEYS="memory_limit apc.shm_size opcache.save_comments opcache.jit opcache.jit_buffer_size"
+look
+for k in $PMKEYS; do echo "$k = $(pool $k)"; done
+for k in $INIKEYS; do echo "$k = $(ini $k)"; done
+if [ -e "$POOL" ]; then echo "== Now, from an earlier run of this script"; cat "$POOL" "$INI"; fi
+R=@WANT@
+if [ $R = yes ] && [ -n "$(get redis)$(get redis.cluster)$(get memcache.distributed)$(get memcache.locking)" ]; then
+  R=no; echo "-- Redis or another shared cache is already set. Left as it is."
+fi
+
+LOCAL=no; case "$REDIS" in localhost|127.0.0.1) LOCAL=yes;; esac
+if [ $R = yes ] && [ $LOCAL = no ]; then
+  timeout 5 bash -c "</dev/tcp/$REDIS/6379" 2>/dev/null || stop "no answer at $REDIS:6379. Change REDIS= at the top. Nothing was changed."
+fi
+
+# 2. Packages, only the missing ones
+need=
+php$V -m | grep -qix apcu || need="$need php$V-apcu"
+if [ $R = yes ]; then
+  php$V -m | grep -qix redis || need="$need php$V-redis"
+  [ $LOCAL = no ] || command -v redis-server >/dev/null || need="$need redis-server"
+fi
+if [ -n "$need" ]; then echo "== Installing$need"; apt-get install -y $need; fi
+if [ $R = yes ]; then
+  php$V -r '$r = new Redis; exit($r->connect($argv[1], 6379, 3) && $r->ping() ? 0 : 1);' "$REDIS" 2>/dev/null || stop "no answer from Redis at $REDIS:6379, or it wants a password. Packages may be new, but no setting was changed."
+fi
+
+# 3. Test the PHP files in a temporary copy
+look
+cat > "$PN" <<'EOF'
+@POOL@
+EOF
+cat > "$IN" <<'EOF'
+@INI@
+EOF
+cat "$PN" "$IN" > "$T/ours"
+stays() { sed -i "/^$2 = /d" "$1"; echo "-- $2 = $3 stays."; }
+mine() { grep -RsE "^[[:space:]]*$1[[:space:]]*=" "$T/fpm/php.ini" "$T/fpm/conf.d" | grep -v "^$IN:" | grep -vE '/[0-9]+-opcache\.ini:opcache\.jit=off$'; }   # that line comes with the PHP package
+bytes() { php$V -r 'echo ini_parse_quantity($argv[1]);' -- "\${1:-0}" 2>/dev/null; }
+for k in pm.max_requests slowlog request_slowlog_timeout; do
+  case "$(pool $k)" in ""|0|0s|undefined) ;; *) stays "$PN" $k "$(pool $k)";; esac
+done
+for k in opcache.jit opcache.jit_buffer_size; do
+  if mine $k >/dev/null; then stays "$IN" $k "$(ini $k)"; fi
+done
+for k in memory_limit apc.shm_size opcache.jit_buffer_size; do   # a higher limit of yours stays
+  want=$(sed -n "s/^$k = //p" "$IN"); [ -n "$want" ] || continue
+  now=$(bytes "$(ini $k)")
+  if [ "$now" = -1 ] || [ "$now" -gt "$(bytes $want)" ]; then stays "$IN" $k "$(ini $k)"; fi
+done
+for p in "$POOL|$PN" "$INI|$IN"; do   # lines you edited in the files of an earlier run
+  old=\${p%|*}; new=\${p#*|}; [ -e "$old" ] || continue
+  for k in pm.max_requests slowlog request_slowlog_timeout $INIKEYS; do
+    v=$(sed -n "s/^$k *= *//p" "$old" | tail -1); [ -n "$v" ] || continue
+    if ! grep -qxF "$k = $v" "$T/ours"; then sed -i "/^$k = /d" "$new"; echo "$k = $v" >> "$new"; echo "-- $k = $v is your edit. It stays."; fi
+  done
+done
+echo "== New"; cat "$PN" "$IN"
+PHP_INI_SCAN_DIR="$T/fpm/conf.d" php-fpm$V -t -y "$T/fpm/php-fpm.conf" || stop "PHP-FPM does not accept these settings. No setting was changed."
+
+# 4. Backup and undo script
+B=/root/nextcloud-backup-$(date +%Y%m%d-%H%M%S); mkdir -m 700 "$B"
+cp -p "$NC/config/config.php" "$B/"
+echo "systemctl reload php$V-fpm" > "$B/undo.sh"
+undo() { { echo "$1"; cat "$B/undo.sh"; } > "$B/u"; mv "$B/u" "$B/undo.sh"; }
+trap 'rm -rf "$T"; echo "== Backup: $B"; echo "== To undo: sudo bash $B/undo.sh"' EXIT
+
+# 5. Change
+for f in "$POOL" "$INI"; do
+  if [ -e "$f" ]; then cp -p "$f" "$B/"; undo "cp -p '$B/\${f##*/}' '$f'"
+  else undo "rm -f '$f'"; fi
+  install -m 644 "$T/fpm/\${f#$F/}" "$f"
+done
+systemctl reload php$V-fpm
+add() { # name, value, extra options: only when the setting is empty
+  if [ -n "$(get $1)" ]; then echo "-- $1 is already set. Left as it is."; return; fi
+  undo "sudo -E -u www-data php$V '$NC/occ' config:system:delete $1"
+  occ config:system:set $1 --value="$2" \${3:-}
 }
+add memcache.local '\OC\Memcache\APCu'
+if [ $R = yes ]; then
+  undo "sudo -E -u www-data php$V '$NC/occ' config:system:delete redis"
+  occ config:system:set redis host --value="$REDIS"
+  occ config:system:set redis port --value=6379 --type=integer
+  add memcache.distributed '\OC\Memcache\Redis'
+  add memcache.locking '\OC\Memcache\Redis'
+fi
+add maintenance_window_start 1 --type=integer   # heavy jobs after 01:00 UTC
 
-function ramFloor(users, workload) {
-  for (const band of NC.ramFloorGb) {
-    if (users <= band.maxUsers) return band[workload];
-  }
-  return 32;
+# 6. Background jobs every 5 minutes
+if [ "$CRON" != yes ]; then echo "-- Background jobs: left to the other server."
+elif grep -rqs 'cron\.php' /etc/crontab /etc/cron.d /etc/systemd/system /var/spool/cron; then echo "-- cron.php is already scheduled. Left as it is."
+elif ! command -v crontab >/dev/null; then echo "-- cron is not installed, so background jobs are not set up."
+else
+  mode=$(occ config:app:get core backgroundjobs_mode 2>/dev/null || echo ajax)
+  undo "sudo -E -u www-data php$V '$NC/occ' background:$mode"
+  undo "crontab -u www-data -l | grep -vF '$NC/cron.php' | crontab -u www-data -"
+  { crontab -u www-data -l 2>/dev/null || true; echo "*/5 * * * * php$V -f $NC/cron.php"; } | crontab -u www-data -
+  occ background:cron
+fi
+echo "== Done"
 }
+main </dev/null
+SCRIPT
+`.replace(/\\\$\{/g, '$' + '{');
 
-function onAutoConc() {
-  const auto = document.getElementById('autoConc').checked;
-  document.getElementById('concUsers').disabled = auto;
-  recalc();
-}
+      function conf(r) {
+        var v = r.v, V = v.ver, m = r.kids, q = function (n) { return Math.max(1, Math.floor(m * n / 30)); }, c = {};
+        c.pool = ['[www]', 'pm = dynamic', 'pm.max_children = ' + m, 'pm.start_servers = ' + q(8), 'pm.min_spare_servers = ' + q(4), 'pm.max_spare_servers = ' + q(16), 'pm.max_requests = 500', 'slowlog = /var/log/php-fpm-slow.log', 'request_slowlog_timeout = 5s'].join('\n');
+        c.ini = 'memory_limit = 512M\napc.shm_size = 128M\nopcache.save_comments = 1\nopcache.jit = 1255\nopcache.jit_buffer_size = 8M';
+        var host = r.n > 1 ? '10.0.0.5' : 'localhost';
+        c.cfg = "'memcache.local' => '\\OC\\Memcache\\APCu'," + (r.redis ? "\n'memcache.distributed' => '\\OC\\Memcache\\Redis',\n'memcache.locking' => '\\OC\\Memcache\\Redis',\n'redis' => [\n  'host' => '" + host + "',\n  'port' => 6379,\n]," : '') + "\n'maintenance_window_start' => 1,";
+        var fill = { NOTE: 'Nextcloud on ' + r.plan.ram + ' GB, PHP ' + V + ': ' + m + ' PHP workers', V: V, WANT: r.redis ? 'yes' : 'no', HOST: host + (r.n > 1 ? '   # CHANGE THIS: private address of your Redis server' : ''), GB: r.plan.ram, CRON: 'yes' + (r.n > 1 ? '   # "no" on every web server but one' : ''), POOL: c.pool, INI: c.ini };
+        c.all = SETUP.replace(/@(\w+)@/g, function (x, k) { return fill[k]; });
+        c.m1 = "ps --no-headers -o rss -C php-fpm" + V + " | awk '{sum+=$1; count++} END {if (count>0) print sum/count/1024 \" MiB\"; else print \"No php-fpm processes found\"}'";
+        c.m2 = "sudo grep -c 'max_children' /var/log/php" + V + '-fpm.log';
+        c.m3 = "sudo bash -c 'du -shc /var/www/nextcloud/data/*/{files,files_versions,files_trashbin} 2>/dev/null'";
+        return c;
+      }
 
-function recalc() {
-  const users    = num('users', 1, true);
-  const workload = document.getElementById('workload').value;
-  const gbPerUser = num('storagePerUser', 0);
-  const preview  = document.getElementById('preview').checked;
-  const fts      = document.getElementById('fts').checked;
-  const auto     = document.getElementById('autoConc').checked;
+      function draw() {
+        var v = read(), r = now = v ? size(v) : null, ids = ['pool', 'ini', 'cfg', 'm1', 'm2', 'm3'];
+        ['ram', 'leg', 'cta', 'notes', 'conf', 'measure'].forEach(function (k) { $(k).hidden = !r; });
+        $('cpAll').disabled = !r;
+        if (!r) {
+          $('big').textContent = '—'; $('why').textContent = t('e_fix');
+          ids.forEach(function (k) { $(k).textContent = ''; });
+          SFTool.set(t('bar_l'), t('bar_none'), false); return;
+        }
+        var p = r.plan, many = r.n > 1, head = t(many ? 'big_many' : 'big_one', { r: p.ram, c: p.cpu, n: num(r.n) });
+        $('big').textContent = head;
+        $('why').textContent = t(many ? 'why_many' : 'why_one', { w: num(r.workers), g: up1(r.mb), c: num(r.cpu), d: disk(r.disk) });
+        SFTool.set(t('bar_l'), many ? num(r.n) + ' × ' + p.ram + ' GB' : p.ram + ' GB, ' + p.cpu + ' vCPU', true);
 
-  // ── Concurrency ──
-  let concurrent;
-  if (auto && users === null) {
-    concurrent = 1;
-  } else if (auto) {
-    document.getElementById('concUsers').setAttribute('aria-invalid', 'false');
-    concurrent = Math.max(1, Math.ceil(users * NC.autoConcurrentRatio));
-    document.getElementById('concUsers').value = concurrent;
-  } else {
-    concurrent = num('concUsers', 1, true);
-  }
-  const err = users === null ? 'x_err_users' : concurrent === null ? 'x_err_conc' : gbPerUser === null ? 'x_err_storage' : '';
-  document.getElementById('inErr').hidden = !err;
-  if (err) {
-    document.getElementById('inErr').textContent = t(err);
-    ['totalVal', 'sumCpu', 'sumWorkers', 'sumStorage', 'sumConc', 'recRedis', 'recDb', 'planTitle'].forEach(function (id) { document.getElementById(id).textContent = '—'; });
-    return;
-  }
+        var ram = $('ram'), leg = $('leg'), says = [];
+        ram.textContent = ''; leg.textContent = '';
+        function row(cls, name, mb) { var li = document.createElement('li'), b = document.createElement('b'); if (cls) { var i = document.createElement('i'); i.className = cls; li.append(i); } else li.className = 'sum'; b.textContent = num(Math.round(mb)) + ' MB'; li.append(name, b); leg.append(li); }
+        ['php', 'sys', 'db', 'redis', 'app', 'free'].forEach(function (k) {
+          var mb = r.part[k]; if (!mb) return;
+          var d = document.createElement('div'), name = t('l_' + k, { w: r.w1, p: num(r.per) });
+          d.className = k === 'php' ? 'php' : 'c-' + k; d.style.flex = mb + ' 1 0'; d.title = name;
+          if (k === 'php') { d.style.setProperty('--rows', r.w1 > 60 ? 4 : r.w1 > 24 ? 3 : r.w1 > 10 ? 2 : 1); for (var i = 0; i < r.w1; i++) d.append(document.createElement('i')); }
+          ram.append(d); row('c-' + k, name, mb); says.push(name + ' ' + num(Math.round(mb)) + ' MB');
+        });
+        row('', many ? t('l_sum_n', { n: num(r.n) }) : t('l_sum'), p.ram * 1024);
+        ram.setAttribute('aria-label', t('pic', { r: p.ram, l: says.join(', ') }));
 
-  // ── Concurrent PHP requests -> workers -> vCPU ──
-  const activePhp = concurrent * NC.phpRequestFactor[workload];
-  let phpWorkers  = Math.max(NC.minPhpWorkers, Math.ceil(activePhp));
-  let vcpu        = Math.max(1, Math.ceil(phpWorkers / NC.workersPerVcpu));
-  if (users > 10) vcpu = Math.max(vcpu, NC.minVcpuOver10);
-  if (fts) vcpu += 1; // search indexing is CPU-hungry
+        var facts = $('facts'); facts.textContent = '';
+        function fact(icon, text, bad) { var li = document.createElement('li'); li.innerHTML = '<svg class="ico' + (bad ? ' bad' : '') + '" aria-hidden="true"><use href="/shared/icons.svg#i-' + icon + '"/></svg>'; var s = document.createElement('span'); s.textContent = text; li.append(s); facts.append(li); }
+        var o = { r: p.ram, c: p.cpu, s: num(p.storage), p: num(p.price * r.n), k: SF_VULTR.checked, n: num(r.n) };
+        fact('server', t(many ? 'f_plan_n' : 'f_plan', o));
+        if (many) {
+          fact('hard-drive', t('f_disk_n', { d: disk(r.disk - K.osDisk) }), true);
+          fact('database', t('f_split', { g: up1(r.dbMb * K.spare) }), true);
+          if (r.apps) fact('search', t('f_split_app', { g: r.apps }), true);
+          fact('network', t('f_lb'));
+        } else {
+          var byRam = SF_VULTR.pick(r.mb / 1024, 1).ram;
+          fact('gauge', r.atFloor && p.ram * 1024 === r.mb ? t('f_min') : byRam < p.ram && r.cpuW === r.cpu ? t('f_cpu', { w: r.workers, c: r.cpu, g: up1(r.mb) }) : t('f_ram', { g: up1(r.mb), c: r.cpu }));
+          var fits = r.disk <= p.storage, bigger = !fits && SF_VULTR.pick(r.mb / 1024, r.cpu, r.disk);
+          fact('hard-drive', t(fits ? 'f_disk_ok' : 'f_disk_no', { d: disk(r.disk), s: num(p.storage), m: disk(r.disk - p.storage) }) + (bigger && bigger.price <= p.price * 2 ? ' ' + t('f_disk_up', { r: bigger.ram, s: num(bigger.storage), p: num(bigger.price) }) : ''), !fits);
+          if (v.db === 'own') fact('database', t('f_db', { g: up1(r.dbMb * K.spare) }));
+          if (!v.redis && v.users > 10) fact('triangle-alert', t('f_noredis'), true);
+        }
+        if (v.rss > +v.per) fact('memory-stick', t('f_rss', { p: num(v.rss) }), true);
+        fact('activity', t(r.kids > r.w1 ? 'f_pool' : 'f_pool_eq', { m: r.kids, w: r.w1, p: num(v.rss), g: up1(r.kids * v.rss) }));
+        if (r.kids * r.n >= 90) fact('database', t('f_conn', { m: num(r.kids * r.n) }), true);
+        if (v.ver === '8.3') fact('triangle-alert', t('f_83'), true);
 
-  // ── Redis / dedicated DB recommendations ──
-  const recRedis = activePhp > NC.redisConcurrentThreshold || users >= NC.redisUserThreshold;
-  const recDb    = users >= NC.dedicatedDbUsers ||
-                   (workload === 'media' && users >= NC.dedicatedDbMediaUsers);
+        var c = r.conf = conf(r);
+        ids.forEach(function (k) { $(k).textContent = c[k]; });
+        $('p-pool').textContent = '/etc/php/' + v.ver + '/fpm/pool.d/zz-nextcloud-size.conf'; $('p-ini').textContent = '/etc/php/' + v.ver + '/fpm/conf.d/zz-nextcloud-size.ini';
+        $('confSay').textContent = t(many ? 'c_say_n' : 'c_say');
+      }
 
-  // ── RAM buildup (MB) ──
-  let ramMb = NC.baseOsMb;
-  ramMb += phpWorkers * NC.ramPerWorkerMb[workload];
-  if (recRedis) ramMb += NC.redisMb;
-  if (preview)  ramMb += NC.previewRamMb;
-  if (fts)      ramMb += NC.ftsRamMb;
-  if (!recDb)   ramMb += users * NC.dbRamPerUserMb; // DB lives on this box
+      function press(k) { document.querySelectorAll('[data-eg]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.eg === k)); }); }
+      document.querySelectorAll('[data-eg]').forEach(function (b) {
+        b.onclick = function () {
+          var x = Object.assign({}, DEF, EG[b.dataset.eg]);
+          Object.keys(x).forEach(function (k) { if (typeof x[k] === 'boolean') $(k).checked = x[k]; else $(k).value = x[k]; });
+          press(b.dataset.eg); draw();
+        };
+      });
+      document.querySelectorAll('#calc input, #more input, #more select').forEach(function (el) { el.addEventListener('input', function () { press(''); draw(); }); });
+      document.querySelectorAll('[data-cp]').forEach(function (b) { b.onclick = function () { SFTool.copy(b, $(b.dataset.cp).textContent); }; });
+      function all() { return now ? now.conf.all : ''; }
+      $('cpAll').onclick = function () { SFTool.copy(this, all()); };
+      document.addEventListener('DOMContentLoaded', function () { SFTool.bar({ watch: '#big', text: document.documentElement.lang === 'ko' ? '스크립트 복사' : 'Copy script', copy: all }); draw(); });
+      document.addEventListener('sfLangChanged', draw);
+    })();
 
-  let ramGb = ramMb / 1024;
-  ramGb = Math.max(ramGb, ramFloor(users, workload)); // apply sizing-guide floor
-  const ramGbDisplay = Math.ceil(ramGb);
-
-  // ── Storage ──
-  const overheadMult = NC.storageOverhead + (preview ? NC.previewStorageExtra : 0);
-  const storageGb = Math.ceil(users * gbPerUser * overheadMult);
-
-  // ── Match a Vultr plan (round up on RAM AND vCPU) ──
-  const plan = SF_VULTR.pick(ramGbDisplay, vcpu);
-
-  // ── Render ──
-  document.getElementById('totalVal').textContent = ramGbDisplay;
-  document.getElementById('totalUnit').textContent = 'GB';
-  document.getElementById('sumCpu').textContent = vcpu;
-  document.getElementById('sumWorkers').textContent = phpWorkers;
-  document.getElementById('sumStorage').textContent =
-    storageGb >= 1024 ? (storageGb / 1024).toFixed(2) + ' TB' : storageGb + ' GB';
-  document.getElementById('sumConc').textContent = Math.max(1, Math.ceil(activePhp));
-
-  const rRedis = document.getElementById('recRedis');
-  rRedis.textContent = recRedis ? t('yes') : t('no');
-  rRedis.className = recRedis ? 'rec-yes' : 'rec-no';
-  const rDb = document.getElementById('recDb');
-  rDb.textContent = recDb ? t('yes') : t('no');
-  rDb.className = recDb ? 'rec-yes' : 'rec-no';
-
-  document.getElementById('planTitle').textContent = SF_VULTR.label(plan);
-}
-
-// FAQ accordion
-function toggleFaq(btn) {
-  btn.parentElement.classList.toggle('open');
-}
-
-// Re-render localized Yes/No when language changes
-document.addEventListener('sfLangChanged', recalc);
-
-// Init
-onAutoConc();
-</script>
-
-<!-- 10. i18n -->
-<script src="/shared/i18n.js?v=20261223b"></script>
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
+  </script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
+  <script src="/shared/i18n.js?v=20261223b"></script>
   <script src="/shared/card.js?v=20261209d" defer></script>
 </body>
 </html>
