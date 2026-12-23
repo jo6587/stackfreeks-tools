@@ -39,83 +39,87 @@
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
 
   <style>
-    /* Number Memory Test — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
+    /* Number Memory Test — tool-specific only; the shell lives in /shared/sf.css
+       숫자 기차: 레벨마다 칸이 하나씩 는다. 마당 그림은 낮밤 모두 같은 캠핑 잉크색을 쓴다 */
+    .tool { padding-bottom: 8px; --g-gap: 14px; }
+    .nm { max-width: 420px; margin: 0 auto; text-align: center; }
+    .hud { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-height: 32px; margin-bottom: 6px; font-size: var(--fs-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .hud b { font-family: var(--font-d); font-weight: 400; font-size: 24px; color: var(--text-1); }
+    .yard { position: relative; container-type: inline-size; height: 172px; overflow: hidden; border: 2px solid var(--line); border-radius: var(--radius); background: var(--camp-sand); color: var(--camp-ink); user-select: none; -webkit-user-select: none; }
+    .yard:has(input:focus-visible) { outline: 3px solid var(--orange); outline-offset: 2px; }
+    .hills { position: absolute; left: 0; bottom: 34px; width: 100%; height: 96px; }
+    .yard::before { content: ""; position: absolute; top: 14px; right: 24px; width: 34px; height: 34px; border: 2px solid var(--camp-ink); border-radius: 50%; background: var(--camp-mustard); }
+    .hills path { fill: var(--camp-kraft); opacity: .32; }
+    .rail { position: absolute; left: 0; right: 0; bottom: 34px; height: 5px; background: var(--camp-ink); }
+    .rail::after { content: ""; position: absolute; inset: 5px 0 auto; height: 8px; background: repeating-linear-gradient(90deg, var(--camp-ink-2) 0 10px, transparent 10px 24px); }
+    .count { position: absolute; left: 14px; right: 14px; bottom: 7px; height: 8px; border: 1px solid var(--camp-ink); border-radius: 999px; background: var(--camp-ticket); overflow: hidden; visibility: hidden; }
+    .count i { display: block; height: 100%; background: var(--camp-brick); }
+    .showing .count { visibility: visible; }
+    .train { --c: min(52px, (100cqw - 16px) / (var(--n, 4) + 1.25)); position: absolute; left: 0; right: 0; bottom: 39px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; row-gap: 5px; }
+    .loco { flex: none; width: calc(var(--c) * 1.25); height: calc(var(--c) * 1.25); overflow: visible; }
+    .puff { opacity: 0; fill: var(--camp-ticket); stroke: var(--camp-ink); stroke-width: 1.5; }
+    .car { position: relative; flex: none; width: var(--c); height: calc(var(--c) * 1.16); padding: 0 1px calc(var(--c) * .16); }
+    .car::after { content: ""; position: absolute; left: 12%; right: 12%; bottom: 0; height: calc(var(--c) * .26); background: radial-gradient(circle closest-side, var(--camp-ink) 92%, transparent) 0 0 / calc(var(--c) * .26) 100% no-repeat, radial-gradient(circle closest-side, var(--camp-ink) 92%, transparent) 100% 0 / calc(var(--c) * .26) 100% no-repeat; }
+    .car b { display: grid; place-items: center; height: 100%; border: 2px solid var(--camp-ink); border-radius: calc(var(--c) * .14); background: var(--camp-ticket); color: var(--camp-ink); font-family: var(--font-d); font-weight: 400; font-size: calc(var(--c) * .72); line-height: 1; }
+    .car.blank b { background: none; border-style: dashed; }
+    .car.typed b { background: var(--camp-mustard); }
+    .car.ok b { background: #cfe8c3; /* content-color */ animation: nm-ok .22s ease-out; }
+    .car.bad b { background: #f6cfc4; /* content-color */ border: 3px dashed var(--camp-brick); color: var(--camp-brick); text-decoration: line-through; text-decoration-thickness: 3px; animation: nm-shake .34s ease-out; }
+    .car.bad::before { content: attr(data-want); position: absolute; left: 50%; bottom: calc(100% + 6px); min-width: max(34px, var(--c)); padding: 2px 0; transform: translateX(-50%); border: 2px solid var(--camp-ink); border-radius: 8px; background: #1f4a25; /* content-color */ color: var(--camp-ticket); font-family: var(--font-d); font-size: 24px; line-height: 1.2; }
+    .go .puff { animation: nm-puff .5s ease-out; } .go .puff + .puff { animation-delay: .1s; }
+    .go .train { animation: nm-go .5s .08s ease-in forwards; }
+    /* 진짜 입력칸은 기차 위에 투명하게 덮는다: 자판·붙여넣기·화면 읽기가 그대로 된다 */
+    .yard input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; font-size: 16px; cursor: pointer; }
+    .demo .car b { animation: nm-demo 5s infinite; } .demo .car span { animation: nm-demo-n 5s infinite; }
+    .demo .car:nth-child(3) :is(b, span) { animation-delay: .16s; } .demo .car:nth-child(4) :is(b, span) { animation-delay: .32s; } .demo .car:nth-child(5) :is(b, span) { animation-delay: .48s; }
+    .status { min-height: 28px; margin: 10px 0; font-family: var(--font-d); font-size: 19px; line-height: 1.35; color: var(--text-1); }
+    .pad { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .pad button { min-height: 56px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text-1); box-shadow: 0 4px 0 var(--line); font-family: var(--font-d); font-size: 25px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .pad button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); background: var(--camp-mustard); color: var(--camp-ink); }
+    .pad .ico { width: 24px; height: 24px; margin: auto; }
+    .pad #submitBtn { background: var(--accent-strong); color: var(--accent-fg); font-size: 20px; }
+    .pad.off > button:not(#startBtn) { opacity: .32; cursor: default; box-shadow: none; }
+    .pad #startBtn { position: absolute; left: 8%; right: 8%; top: 50%; min-height: 72px; margin-top: -40px; background: var(--accent-strong); color: var(--accent-fg); font-size: 28px; }
+    .yourbest { min-height: 20px; margin-top: 12px; font-size: var(--fs-xs); color: var(--text-3); }
+    .names { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: 14px; font-size: 12px; line-height: 1.35; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .names span { padding: 4px 1px 0; border-top: 8px solid var(--border); word-break: keep-all; }
+    .names .on { border-color: var(--accent); color: var(--text-1); font-weight: 700; }
 
-    /* Game */
-    .stage {
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      width: 100%;
-      min-height: 340px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text-1);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      gap: 14px;
-      padding: 32px 24px;
-    }
-    .stage-level { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); }
-    .stage-number {
-      font-size: clamp(1.8rem, 7vw, 3.4rem);
-      font-weight: 650; letter-spacing: 0.06em;
-      color: var(--text-1);
-      font-variant-numeric: tabular-nums;
-      word-break: break-all;
-    }
-    .stage-hint { font-size: 15px; color: var(--text-2); max-width: 420px; }
-
-    .countbar-track { width: 100%; max-width: 360px; height: 6px; border-radius: 999px; background: var(--surface); outline: 1px solid var(--border); outline-offset: -1px; overflow: hidden; }
-    .countbar-fill { height: 100%; width: 100%; background: var(--accent); border-radius: 999px; }
-
-    .answer-input {
-      width: 100%; max-width: 320px;
-      font-size: 1.4rem; font-weight: 600;
-      letter-spacing: 0.08em; text-align: center;
-      padding: 12px 14px; font-variant-numeric: tabular-nums;
-    }
-
-    /* buttons are built by the game script as class="btn" */
-    .stage .btn { min-width: 120px; background: var(--accent-strong); color: var(--accent-fg); }
-    .stage .btn:hover { background: var(--accent-hover); }
-
-    #retryBtn, #shareBtn { margin-top: 4px; } /* 결과 글과 버튼 사이 18px 이상 */
-    .start-big { font-size: 1.6rem; font-weight: 650; color: var(--text-1); letter-spacing: -0.02em; }
-
-    /* Game over */
-    .over-title { font-size: 1.9rem; font-weight: 650; color: var(--text-1); letter-spacing: -0.02em; }
-    .over-title span { color: var(--accent-text); }
-    .over-compare { display: flex; gap: 10px; justify-content: center; margin-top: 4px; flex-wrap: wrap; }
-    .over-cell { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 16px; min-width: 120px; }
-    .over-cell.bad { border-color: var(--danger); }
-    .over-cell.good { border-color: var(--success-fg); }
-    .over-cell-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
-    .over-cell-val { font-size: var(--fs-m); font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; word-break: break-all; }
-    .over-context { margin-top: 6px; font-size: var(--fs-xs); color: var(--text-2); max-width: 440px; }
-
-    .progress { margin-top: 14px; font-size: var(--fs-xs); color: var(--text-3); text-align: center; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-    .yourbest { margin-top: 6px; font-size: var(--fs-xs); color: var(--text-3); text-align: center; }
-    .caveat { margin-top: 14px; font-size: 12px; color: var(--text-3); line-height: 1.6; max-width: 620px; margin-left: auto; margin-right: auto; text-align: center; }
+    /* 결과 */
+    .result { max-width: 560px; margin: 0 auto; padding: 12px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: center; }
+    .res-top { font-size: 13px; color: var(--text-2); }
+    .res-name { font-family: var(--font-d); font-size: 26px; line-height: 1.2; }
+    .res-score { font-family: var(--font-d); font-size: 40px; line-height: 1.1; }
+    .res-map { display: block; width: 100%; height: 256px; margin-top: 8px; border-radius: var(--radius-s); background: var(--camp-sand); }
+    .res-line { margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--text-1); }
+    .result .names { margin-top: 10px; }
+    .res-goal { margin-top: 8px; font-size: var(--fs-s); line-height: 1.45; color: var(--text-1); }
+    .res-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 10px; }
+    .res-btns .btn { justify-content: center; padding: 6px 4px; font-size: 16px; background: var(--surface); color: var(--text-1); }
+    .res-btns .btn-primary { grid-column: 1 / -1; min-height: 52px; font-size: 20px; background: var(--accent-strong); color: var(--accent-fg); }
+    .res-btns .btn-primary:hover { background: var(--accent-hover); }
+    .share-note { margin: 8px 0 0; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .share-note:empty { display: none; }
+    .res-src { margin-top: 12px; font-size: 13px; line-height: 1.6; color: var(--text-2); }
+    .res-src a { color: var(--accent-text); }
 
     /* About copy (below the tool) */
     .about-section { max-width: var(--wrap-tool); margin: 0 auto; padding: 56px 32px 0; }
     .about-section h2 { font-size: var(--fs-l); font-weight: 650; letter-spacing: -0.02em; margin-bottom: 12px; }
     .about-section p { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 72ch; }
     .about-section p + p { margin-top: 12px; }
-
+    @keyframes nm-ok { 40% { transform: translateY(-7px); } }
+    @keyframes nm-shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+    @keyframes nm-puff { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(14px, -20px) scale(1.7); } }
+    @keyframes nm-go { to { transform: translateX(-105%); } }
+    @keyframes nm-demo { 0%, 38% { background: var(--camp-ticket); } 42%, 52% { background: transparent; } 55%, 72% { background: var(--camp-mustard); } 76%, 100% { background: #cfe8c3; } } /* content-color */
+    @keyframes nm-demo-n { 0%, 38% { opacity: 1; } 42%, 53% { opacity: 0; } 55%, 100% { opacity: 1; } }
     @media (max-width: 768px) {
-      .stage { min-height: 320px; padding: 28px 16px; }
-      .over-title { font-size: 1.5rem; }
+      .result { padding: 10px 12px 14px; }
       .about-section { padding: 40px 16px 0; }
     }
-      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
-</style>
+    @media (prefers-reduced-motion: reduce) { .yard *, .car b { animation: none !important; } }
+  </style>
 
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Number Memory Test","description":"Free online number memory test. A number appears on screen for a few seconds, then you type it back from memory. Each level adds one more digit, so you can see exactly how many digits you can remember.","url":"https://tools.stackfreeks.com/test/number-memory/","applicationCategory":"GameApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
@@ -164,11 +168,27 @@
 
 <!-- 4. Tool body -->
 <main id="main" tabindex="-1" class="tool wrap-tool">
-      <div id="stage" class="stage"></div>
-    <div class="progress" id="progress"></div>
-    <div class="yourbest" id="yourBest" hidden></div>
-    <p class="caveat" data-i18n="caveat">This measures digit span — the digits you can hold in short-term memory right now. Tiredness, distraction, and stress lower it; practice and chunking raise it. Treat one run as a snapshot.</p>
-  
+    <div class="nm" id="play">
+      <div class="hud"><b id="lvl"></b><span id="cnt"></span></div>
+      <div class="yard demo" id="yard">
+        <svg class="hills" viewBox="0 0 400 96" preserveAspectRatio="none" aria-hidden="true"><path d="M0 96V60Q60 18 130 58Q190 6 270 52Q330 26 400 56V96Z"/></svg>
+        <div class="rail"></div>
+        <div class="train" id="train"></div>
+        <div class="count"><i id="countFill"></i></div>
+        <input id="answerInput" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" data-i18n-aria="input_ph" hidden>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+      <div class="pad off" id="pad">
+        <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+        <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+        <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+        <button type="button" data-k="del" aria-label="Delete" data-i18n-aria="key_del"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-arrow-left"/></svg></button><button type="button" data-k="0">0</button><button type="button" id="submitBtn" data-i18n="submit_btn">Submit</button>
+        <button type="button" id="startBtn" data-i18n="start_btn">Start</button>
+      </div>
+      <div class="names" id="names"></div>
+      <div class="yourbest" id="yourBest"></div>
+    </div>
+    <section class="result" id="result" hidden></section>
 <div class="rank-box" id="rankBox"></div>
   </main>
 
@@ -192,12 +212,12 @@
       <div class="lang-en">
       <h2>About this number memory test</h2>
       <p>This number memory test shows you a number for a few seconds, hides it, and asks you to type it back. Level 1 is a single digit; each level you clear adds one more digit, so level N is an N-digit number. Get it exactly right and you advance; one wrong digit ends the run. The level you reach is your digit span — the number of digits you were able to hold in short-term memory. It is the same idea as the digit-span subtest used in the WAIS intelligence battery, minus the clinician.</p>
-      <p>The classic reference point is the "magic number seven, plus or minus two" that psychologist George Miller described in 1956. The number is shown longer at higher levels (a tunable <code>2000&nbsp;+&nbsp;level&nbsp;&times;&nbsp;1000</code>&nbsp;ms) so that reading speed is not the bottleneck. Your best level is saved in your browser with <code>localStorage</code> so you can try to beat it. There is no signup. The page counts plays (start, finish, share) without any personal information, and if you post a score to the ranking, your nickname, a random device ID and the score go to our ranking server.</p>
+      <p>The classic reference point is the "magic number seven, plus or minus two" that psychologist George Miller described in 1956. The number is shown longer at higher levels: 2 seconds plus 1 second per level, so 3 seconds for one digit and 9 seconds for seven. You cannot change that time, so every run is played under the same conditions. Your best level is saved in your browser with <code>localStorage</code> so you can try to beat it. There is no signup. The page counts plays (start, finish, share) without any personal information, and if you post a score to the ranking, your nickname, a random device ID and the score go to our ranking server.</p>
     </div>
     <div class="lang-ko">
       <h2>숫자 기억력 테스트 소개</h2>
       <p>이 숫자 기억력 테스트는 숫자를 몇 초간 보여준 뒤 감추고, 그것을 다시 입력하도록 해요. 레벨 1은 한 자리 숫자이며, 레벨을 하나 통과할 때마다 자릿수가 하나씩 늘어나 레벨 N은 N자리 숫자예요. 정확히 맞히면 다음 레벨로 넘어가고, 한 자리라도 틀리면 게임이 끝나요. 도달한 레벨이 곧 당신의 숫자 폭(digit span) — 단기 기억에 담을 수 있었던 자릿수예요. WAIS 지능 검사의 숫자 외우기 소검사와 같은 원리예요.</p>
-      <p>고전적인 기준은 1956년 심리학자 조지 밀러가 말한 "매직 넘버 7 ± 2"예요. 높은 레벨일수록 숫자가 더 오래 표시되어(<code>2000&nbsp;+&nbsp;레벨&nbsp;&times;&nbsp;1000</code>&nbsp;ms) 읽는 속도가 병목이 되지 않도록 했어요. 최고 레벨은 <code>localStorage</code>로 브라우저에 저장돼요. 가입은 필요 없어요. 페이지는 개인 정보 없이 판 수(시작·끝·공유)만 세고, 기록을 닉네임으로 랭킹에 올리면 닉네임·무작위 기기 번호·점수가 랭킹 서버로 가요.</p>
+      <p>고전적인 기준은 1956년 심리학자 조지 밀러가 말한 "매직 넘버 7 ± 2"예요. 높은 레벨일수록 숫자를 더 오래 보여 줘요. 2초에 레벨마다 1초를 더해 한 자리는 3초, 일곱 자리는 9초예요. 이 시간은 바꿀 수 없어서 모두 같은 조건으로 해요. 최고 레벨은 <code>localStorage</code>로 브라우저에 저장돼요. 가입은 필요 없어요. 페이지는 개인 정보 없이 판 수(시작·끝·공유)만 세고, 기록을 닉네임으로 랭킹에 올리면 닉네임·무작위 기기 번호·점수가 랭킹 서버로 가요.</p>
     </div>
   
 </section>
@@ -209,7 +229,7 @@
       <div class="guide-grid">
         <div class="guide-card">
           <h3>1. Start the test</h3>
-          <p>Click Start. A one-digit number appears with a shrinking bar showing how long it stays visible.</p>
+          <p>Click Start. A one-digit number appears on a train, with a shrinking bar that shows how long it stays visible.</p>
         </div>
         <div class="guide-card">
           <h3>2. Memorise the number</h3>
@@ -217,11 +237,11 @@
         </div>
         <div class="guide-card">
           <h3>3. Type it back</h3>
-          <p>When the number hides, an input box appears. Type what you remember and press Enter or Submit.</p>
+          <p>When the number hides, the train cars go empty. Fill them with the on-screen keypad or your keyboard, then press Submit or Enter.</p>
         </div>
         <div class="guide-card">
           <h3>4. Climb the levels</h3>
-          <p>Correct answers add a digit and move you up a level. One wrong digit ends the run and shows the level you reached.</p>
+          <p>Each right answer adds one car and one digit. One wrong digit ends the run and shows which car slipped and how many digits you remembered.</p>
         </div>
       </div>
     </div>
@@ -230,7 +250,7 @@
       <div class="guide-grid">
         <div class="guide-card">
           <h3>1. 테스트 시작</h3>
-          <p>시작 버튼을 누르세요. 한 자리 숫자와 함께 표시 시간을 나타내는 줄어드는 막대가 나와요.</p>
+          <p>시작 버튼을 누르세요. 한 자리 숫자를 실은 기차와, 남은 시간을 보여 주는 줄어드는 막대가 나와요.</p>
         </div>
         <div class="guide-card">
           <h3>2. 숫자 외우기</h3>
@@ -238,11 +258,11 @@
         </div>
         <div class="guide-card">
           <h3>3. 다시 입력</h3>
-          <p>숫자가 사라지면 입력창이 나타나요. 기억한 숫자를 입력하고 Enter 또는 제출을 누르세요.</p>
+          <p>숫자가 사라지면 기차 칸이 비어요. 화면 숫자판이나 키보드로 칸을 채우고 제출이나 Enter를 누르세요.</p>
         </div>
         <div class="guide-card">
           <h3>4. 레벨 올리기</h3>
-          <p>정답이면 자릿수가 하나 늘고 레벨이 올라가요. 한 자리라도 틀리면 게임이 끝나고 도달 레벨이 표시돼요.</p>
+          <p>맞히면 기차가 한 칸, 숫자가 한 자리 늘어요. 한 자리라도 틀리면 끝나고, 어느 칸에서 틀렸는지와 기억한 자릿수가 나와요.</p>
         </div>
       </div>
     </div>
@@ -348,8 +368,8 @@
 <script>
 window.SF_PAGE_I18N = {
   en: {
-    share_btn: "Share result",
-    share_line: "Remembered {n} digits",
+    share_btn: "Share",
+    share_line: "{d}, “{g}”. How many digits can your train carry?",
     share_name: "Number Memory Test",
     cat_fun: "Fun & Tests",
     more_tools: "More fun & tests",
@@ -359,32 +379,58 @@ window.SF_PAGE_I18N = {
     badge_free: "Free",
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
-    caveat: "This measures digit span — the digits you can hold in short-term memory right now. Tiredness, distraction, and stress lower it; practice and chunking raise it. Treat one run as a snapshot.",
-    start_big: "Number Memory Test",
-    start_hint: "A number will appear. Memorise it, then type it back when it disappears.",
     start_btn: "Start",
-    show_level: "Level {n} — memorise this",
-    recall_level: "Level {n}",
-    recall_hint: "Type the number you just saw.",
-    input_ph: "Your answer",
     submit_btn: "Submit",
-    progress_tpl: "Level {n} · {d} digits",
-    progress_start: "Level 1 · 1 digit",
-    your_best_tpl: "Your best: level {n}",
-    over_title: "You reached level <span>{n}</span>",
-    over_sub: "You remembered {n} digits.",
-    over_number: "The number",
-    over_you: "You typed",
-    over_context: "Miller (1956) put short-term memory at about 7 ± 2 items. Practice and chunking push it higher.",
-    over_title_zero: "Ended on the first number",
-    over_sub_zero: "No digits this time. Start again from one digit.",
-    over_new_best: "New best!",
+    input_ph: "Your answer",
+    key_del: "Delete last digit",
+    st_start: "Remember the number, then type it back.",
+    st_show: "Remember this number",
+    st_type: "Type the number you just saw",
+    st_check: "Checking…",
+    st_ok: "Right! One more car",
+    st_bad: "Not quite",
+    level_tpl: "Level {n}",
+    digits_1: "1 digit",
+    digits_n: "{n} digits",
+    more_1: "1 more digit",
+    more_n: "{n} more digits",
+    your_best_tpl: "Your best: {d}",
+    n_0: "Still at the station",
+    n_1: "Toy train",
+    n_2: "Local train",
+    n_3: "Express train",
+    n_4: "Freight train",
+    n_5: "Endless train",
+    row_num: "The number",
+    row_you: "You typed",
+    row_more: "+{n} shorter",
+    map_alt: "The numbers you got right as trains, then the last number {a} above what you typed, {b}",
+    empty: "nothing",
+    slip_at: "On the {n}-digit number, digit {k} was the first one off.",
+    slip_none: "You sent the {n}-digit number without typing anything.",
+    slip_one0: "The very first number got away. It had one digit.",
+    slip_swap: "You swapped two neighbors.",
+    slip_1: "The other digits were right.",
+    slip_n: "{m} digits were different.",
+    slip_short: "You typed {m} too few.",
+    slip_long: "You typed {m} too many.",
+    slip_tail_1: "You had all {d} right, then typed 1 more.", slip_tail_n: "You had all {d} right, then typed {n} more.",
+    slip_zero_1: "You had all {d} right, but typed a 0 in front.", slip_zero_n: "You had all {d} right, but typed {n} zeros in front.",
+    slip_stop_1: "Right so far, but the last of {d} was missing.", slip_stop_n: "Right so far, but the last {n} of {d} were missing.",
+    row_cut: "(+{n} more)", map_alt0: "The number {a} above what you typed, {b}",
+    goal_tpl: "{c} to “{g}”",
+    best_first: "First record saved",
+    best_new: "New best! It was {p}",
+    best_old: "{c} to beat your best ({p})",
     retry_btn: "Try again",
-    empty_dash: "(nothing)"
+    save_btn: "Save image",
+    save_done: "Saved the picture as a PNG file.",
+    rank_btn: "Ranking",
+    src: "What the number means: psychologist George Miller put the span of immediate memory at about seven items, plus or minus two (<a href=\"https://psychclassics.yorku.ca/Miller/\" target=\"_blank\" rel=\"noopener\">Miller 1956</a>), so 5 to 9 digits is a common range. Here you see the whole number at once and one miss ends the run, so compare only loosely. The train names are ours."
   },
   ko: {
-    share_btn: "결과 공유",
-    share_line: "{n}자리 기억",
+    share_btn: "공유",
+    share_line: "{d} 기억, ‘{g}’. 이 기차에 숫자를 몇 칸까지 실을 수 있어요?",
     share_name: "숫자 기억력 테스트",
     cat_fun: "재미 & 테스트",
     more_tools: "재미 & 테스트 더 보기",
@@ -394,28 +440,54 @@ window.SF_PAGE_I18N = {
     badge_free: "무료",
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
-    caveat: "이것은 숫자 폭(digit span) — 지금 단기 기억에 담을 수 있는 자릿수를 측정해요. 피로, 산만함, 스트레스는 낮추고 연습과 청킹은 높여요. 한 번의 결과는 스냅숏으로 보세요.",
-    start_big: "숫자 기억력 테스트",
-    start_hint: "숫자가 나타나요. 외운 뒤 사라지면 다시 입력하세요.",
     start_btn: "시작",
-    show_level: "레벨 {n} — 외우세요",
-    recall_level: "레벨 {n}",
-    recall_hint: "방금 본 숫자를 입력하세요.",
-    input_ph: "정답 입력",
     submit_btn: "제출",
-    progress_tpl: "레벨 {n} · {d}자리",
-    progress_start: "레벨 1 · 1자리",
-    your_best_tpl: "최고 기록: 레벨 {n}",
-    over_title: "레벨 <span>{n}</span> 도달",
-    over_sub: "{n}자리를 기억했어요.",
-    over_number: "정답 숫자",
-    over_you: "입력한 숫자",
-    over_context: "밀러(1956)는 단기 기억을 약 7 ± 2개로 봤어요. 연습과 묶어 외우기로 더 늘릴 수 있어요.",
-    over_title_zero: "첫 숫자에서 끝났어요",
-    over_sub_zero: "이번엔 한 자리도 못 맞혔어요. 한 자리부터 다시 해 봐요.",
-    over_new_best: "최고 기록 경신!",
-    retry_btn: "다시 시도",
-    empty_dash: "(입력 없음)"
+    input_ph: "정답 입력",
+    key_del: "마지막 숫자 지우기",
+    st_start: "숫자를 외웠다가 똑같이 눌러요.",
+    st_show: "이 숫자를 외워요",
+    st_type: "방금 본 숫자를 눌러요",
+    st_check: "맞춰 보는 중…",
+    st_ok: "맞았어요! 한 칸 더 달아요",
+    st_bad: "아쉬워요",
+    level_tpl: "레벨 {n}",
+    digits_1: "1자리",
+    digits_n: "{n}자리",
+    more_1: "1자리",
+    more_n: "{n}자리",
+    your_best_tpl: "내 최고 기록: {d}",
+    n_0: "아직 역이에요",
+    n_1: "장난감 기차",
+    n_2: "완행열차",
+    n_3: "급행열차",
+    n_4: "화물열차",
+    n_5: "끝없는 열차",
+    row_num: "정답",
+    row_you: "내가 누른 숫자",
+    row_more: "+{n}대 더",
+    map_alt: "맞힌 숫자를 실은 기차들과, 마지막 정답 {a}, 내가 누른 숫자 {b}",
+    empty: "없음",
+    slip_at: "{n}자리 숫자의 {k}번째 칸에서 처음 틀렸어요.",
+    slip_none: "{n}자리 숫자에서 아무것도 누르지 않고 제출했어요.",
+    slip_one0: "첫 숫자를 놓쳤어요. 한 자리 숫자였어요.",
+    slip_swap: "이웃한 두 숫자의 자리가 바뀌었어요.",
+    slip_1: "나머지는 다 맞았어요.",
+    slip_n: "모두 {m}칸이 달랐어요.",
+    slip_short: "{m}칸을 덜 눌렀어요.",
+    slip_long: "{m}칸을 더 눌렀어요.",
+    slip_tail_1: "{d} 모두 맞히고, 끝에 1칸을 더 눌렀어요.", slip_tail_n: "{d} 모두 맞히고, 끝에 {n}칸을 더 눌렀어요.",
+    slip_zero_1: "{d} 모두 맞았는데, 앞에 0을 1개 더 눌렀어요.", slip_zero_n: "{d} 모두 맞았는데, 앞에 0을 {n}개 더 눌렀어요.",
+    slip_stop_1: "누른 칸은 다 맞았는데, {d} 중 끝 1칸이 비었어요.", slip_stop_n: "누른 칸은 다 맞았는데, {d} 중 끝 {n}칸이 비었어요.",
+    row_cut: "(+{n}칸 더)", map_alt0: "정답 {a}, 내가 누른 숫자 {b}",
+    goal_tpl: "‘{g}’까지 {c}",
+    best_first: "첫 기록을 남겼어요",
+    best_new: "최고 기록! 지난 최고는 {p}",
+    best_old: "내 최고({p})를 넘기까지 {c}",
+    retry_btn: "다시 하기",
+    save_btn: "그림 저장",
+    save_done: "그림을 PNG 파일로 저장했어요.",
+    rank_btn: "랭킹",
+    src: "이 숫자의 뜻: 심리학자 조지 밀러는 바로 외울 수 있는 양을 7 ± 2개쯤으로 봤어요(<a href=\"https://psychclassics.yorku.ca/Miller/\" target=\"_blank\" rel=\"noopener\">Miller 1956</a>). 그래서 5~9자리가 흔한 범위예요. 여기서는 숫자를 한꺼번에 보여 주고 한 번 틀리면 끝나니 대강만 견줘 보세요. 기차 이름은 우리가 지었어요."
   }
 };
 </script>
@@ -426,27 +498,28 @@ window.SF_PAGE_I18N = {
   var rank = SFRank.attach(document.getElementById('rankBox'), 'number', 'Lv');
 (function () {
   // ── Number Memory Test ──
-  // Human Benchmark style: show an N-digit number for a countdown, hide it,
-  // then the player types it back. Right -> level+1 (one more digit). Wrong -> game over.
-  var stage = document.getElementById('stage');
-  var progressEl = document.getElementById('progress');
-  var yourBestEl = document.getElementById('yourBest');
-
+  // 레벨 N은 N자리. 2초 + 레벨×1초 보여 주고 숨긴 뒤 똑같이 누르면 한 자리 늘고, 틀리면 끝. 점수 = 마지막으로 맞힌 자릿수
   var BEST_KEY = 'nummem-best';
-  var state = 'idle';        // idle | showing | recall | over
-  var level = 1;
-  var currentNumber = '';
-  var showTimer = null;
+  var FROM = [1, 5, 7, 10, 13], SPANS = ['1–4', '5–6', '7–9', '10–12', '13+'];
+  var ROW = 16;              // 한 줄에 싣는 칸 수. 넘으면 다음 줄로
+  var $ = function (id) { return document.getElementById(id); };
+  var yard = $('yard'), train = $('train'), input = $('answerInput'), pad = $('pad'), status = $('status'), result = $('result');
+  var state = 'idle';        // idle | showing | recall | check | over
+  var level = 1, currentNumber = '', cleared = [], last = null, timers = [], said = 'st_start';
 
-  function t(key) {
+  function t(key, o) {
     var lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current) || 'en';
     var dict = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang]) || window.SF_PAGE_I18N.en;
-    return dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    var s = dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    return o ? s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }) : s;
   }
-
-  function clearShowTimer() {
-    if (showTimer !== null) { clearTimeout(showTimer); showTimer = null; }
-  }
+  function plural(key, n) { return t(key + (n === 1 ? '_1' : '_n'), { n: n }); }
+  function sfx(name) { if (window.SFX) SFX.play(name); }
+  function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+  function clearTimers() { timers.splice(0).forEach(clearTimeout); }
+  function say(key) { said = key; status.textContent = t(key); }
+  function tier(n) { for (var i = 5; i > 0; i--) if (n >= FROM[i - 1]) return i; return 0; }  // 0 = 아직 역, 1~5
+  function names(on) { return SPANS.map(function (s, i) { return '<span' + (i + 1 === on ? ' class="on"' : '') + '>' + t('n_' + (i + 1)) + '<br>' + s + '</span>'; }).join(''); }
 
   // ponytail: Math.random is fine for a memory game — no security need for a CSPRNG here.
   function makeNumber(digits) {
@@ -454,7 +527,6 @@ window.SF_PAGE_I18N = {
     for (var i = 1; i < digits; i++) s += String(Math.floor(Math.random() * 10));
     return s;
   }
-
   function getBest() {
     try {
       var b = parseInt(localStorage.getItem(BEST_KEY), 10);
@@ -462,142 +534,283 @@ window.SF_PAGE_I18N = {
     } catch (e) { return 0; }
   }
 
-  function showBest() {
+  var LOCO = '<svg class="loco" viewBox="0 0 50 50" aria-hidden="true"><circle class="puff" cx="13" cy="8" r="5"/><circle class="puff" cx="17" cy="4" r="4"/>' +
+    '<path d="M4 41V24h22V12h20v29Z" style="fill:var(--camp-brick);stroke:var(--camp-ink)" stroke-width="2.5" stroke-linejoin="round"/><path d="M8 24v-9H6v-4h13v4h-2v9" style="fill:var(--camp-ink)"/><rect x="31" y="17" width="10" height="10" rx="1.5" style="fill:var(--camp-mustard);stroke:var(--camp-ink)" stroke-width="2"/><path d="M4 41l-3 5h8" style="fill:var(--camp-ink)"/><circle cx="14" cy="42" r="6.5" style="fill:var(--camp-ticket);stroke:var(--camp-ink)" stroke-width="3"/><circle cx="35" cy="42" r="6.5" style="fill:var(--camp-ticket);stroke:var(--camp-ink)" stroke-width="3"/></svg>';
+  function drawTrain(chars, cls) {  // chars: 칸마다 들어갈 글자(빈칸은 '')
+    train.style.setProperty('--n', Math.min(chars.length, ROW));
+    train.innerHTML = LOCO + chars.map(function () { return '<span class="car"><b><span></span></b></span>'; }).join('');
+    Array.prototype.forEach.call(train.querySelectorAll('.car'), function (el, i) {
+      el.firstChild.firstChild.textContent = chars[i];
+      if (cls) el.classList.add(chars[i] ? cls : 'blank');
+    });
+  }
+  function typed() { return input.value.replace(/\s+/g, ''); }
+  function drawTyped() {
+    var g = typed().split('');
+    while (g.length < level) g.push('');
+    drawTrain(g, 'typed');
+  }
+
+  function labels() {
     var b = getBest();
-    if (b > 0) {
-      yourBestEl.hidden = false;
-      yourBestEl.textContent = t('your_best_tpl').replace('{n}', b);
-    } else {
-      yourBestEl.hidden = true;
-    }
+    $('lvl').textContent = t('level_tpl', { n: level });
+    $('cnt').textContent = plural('digits', level);
+    $('names').innerHTML = names(state === 'idle' ? -1 : tier(level));
+    $('yourBest').textContent = b > 0 ? t('your_best_tpl', { d: plural('digits', b) }) : '';
+    status.textContent = t(said);
+  }
+  function lockPad(on) {
+    pad.classList.toggle('off', on);
+    Array.prototype.forEach.call(pad.querySelectorAll('button:not(#startBtn)'), function (b) { b.disabled = on; });
   }
 
-  function updateProgress() {
-    if (state === 'over') { progressEl.textContent = ''; return; }
-    progressEl.textContent = t('progress_tpl')
-      .replace('{n}', level)
-      .replace('{d}', level);
-  }
-
-  function renderIdle() {
-    rank.hide();
-    state = 'idle';
-    level = 1;
-    currentNumber = '';
-    clearShowTimer();
-    stage.innerHTML =
-      '<div class="start-big">' + t('start_big') + '</div>' +
-      '<div class="stage-hint">' + t('start_hint') + '</div>' +
-      '<button class="btn" id="startBtn" type="button">' + t('start_btn') + '</button>';
-    document.getElementById('startBtn').addEventListener('click', startLevel);
-    updateProgress();
+  function startGame() {
+    clearTimers();
+    level = 1; cleared = [];
+    result.hidden = true; $('play').hidden = false; $('startBtn').hidden = true;
+    yard.classList.remove('demo');
+    if (scrollY > 40) window.scrollTo(0, 0);
+    rank.hide(); rank.start();
+    startLevel();
   }
 
   function startLevel() {
     state = 'showing';
-    if (level === 1) rank.start();
+    sfx('next');
     currentNumber = makeNumber(level);
-    // ponytail: tunable display time — classic HB grows the window with level.
     var showMs = 2000 + level * 1000;
-
-    stage.innerHTML =
-      '<div class="stage-level">' + t('show_level').replace('{n}', level) + '</div>' +
-      '<div class="stage-number" id="numDisplay">' + currentNumber + '</div>' +
-      '<div class="countbar-track"><div class="countbar-fill" id="countFill"></div></div>';
-    updateProgress();
-
-    var fill = document.getElementById('countFill');
-    // trigger the shrink animation on the next frame
-    requestAnimationFrame(function () {
-      fill.style.transition = 'width ' + showMs + 'ms linear';
-      fill.style.width = '0%';
-    });
-
-    clearShowTimer();
-    showTimer = setTimeout(function () {
-      showTimer = null;
-      renderRecall();
-    }, showMs);
+    yard.classList.remove('go'); yard.classList.add('showing');
+    input.hidden = true; lockPad(true);
+    drawTrain(currentNumber.split(''));
+    say('st_show'); labels();
+    var fill = $('countFill');
+    fill.style.transition = 'none'; fill.style.width = '100%';
+    void fill.offsetWidth;
+    fill.style.transition = 'width ' + showMs + 'ms linear'; fill.style.width = '0%';
+    clearTimers();
+    later(renderRecall, showMs);
   }
 
   function renderRecall() {
     state = 'recall';
-    stage.innerHTML =
-      '<div class="stage-level">' + t('recall_level').replace('{n}', level) + '</div>' +
-      '<div class="stage-hint">' + t('recall_hint') + '</div>' +
-      '<input class="answer-input" id="answerInput" type="text" inputmode="numeric" ' +
-        'autocomplete="off" autocapitalize="off" spellcheck="false" ' +
-        'aria-label="' + t('input_ph') + '" placeholder="' + t('input_ph') + '" />' +
-      '<button class="btn" id="submitBtn" type="button">' + t('submit_btn') + '</button>';
-    updateProgress();
+    yard.classList.remove('showing');
+    input.value = ''; input.hidden = false; lockPad(false);
+    drawTyped();
+    say('st_type');
+    input.focus({ preventScroll: true });
+  }
 
-    var input = document.getElementById('answerInput');
-    var submitBtn = document.getElementById('submitBtn');
-    input.focus();
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); submitAnswer(); }
-    });
-    submitBtn.addEventListener('click', submitAnswer);
+  function key(k) {
+    if (state !== 'recall') return;
+    sfx('pick');
+    input.value = k === 'del' ? input.value.slice(0, -1) : input.value + k;
+    drawTyped();
   }
 
   function submitAnswer() {
     if (state !== 'recall') return;
-    if (window.SFX) SFX.play('pick');
-    var input = document.getElementById('answerInput');
-    if (!input) return;
-    var guess = input.value.replace(/\s+/g, '');
-    if (guess === currentNumber) {
-      level++;
-      startLevel();
+    state = 'check';
+    var guess = typed(), right = guess === currentNumber;
+    input.hidden = true; lockPad(true);
+    if (!right) endRun(guess);  // 기록은 연출을 기다리지 않고 바로 남긴다
+    say('st_check');
+    // 앞 칸부터 하나씩 맞춰 본다: 맞은 칸은 초록으로 톡 튀고, 처음 틀린 칸에서 멈춘다
+    var cars = train.querySelectorAll('.car'), stop = 0, step = Math.max(55, Math.min(110, 700 / level));
+    while (stop < level && guess[stop] === currentNumber[stop]) stop++;
+    for (var i = 0; i < stop; i++) later((function (el) { return function () { el.className = 'car ok'; sfx('pick'); }; })(cars[i]), i * step);
+    if (right) {
+      cleared.push(currentNumber);
+      later(function () { say('st_ok'); yard.classList.add('go'); }, stop * step + 120);
+      later(function () { level++; startLevel(); }, stop * step + 760);
     } else {
-      gameOver(guess);
+      later(function () { cars[stop].className = 'car bad'; if (currentNumber[stop]) cars[stop].dataset.want = currentNumber[stop]; sfx('next'); say('st_bad'); }, stop * step + 60);  // 틀림 소리는 next(agents/sfx-artist.md §3)
+      later(function () { sfx('reveal'); renderResult(); window.scrollTo(0, 0); }, stop * step + 1100);
     }
   }
 
-  function gameOver(guess) {
-    if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
+  function endRun(guess) {
+    if (window.SFCount) SFCount('done');
+    // 점수 = 마지막으로 맞힌 자릿수 = 틀린 레벨 - 1
+    var score = level - 1, prev = getBest();
+    if (score > prev) { try { localStorage.setItem(BEST_KEY, String(score)); } catch (e) { /* ignore */ } }
+    last = { score: score, num: currentNumber, guess: guess, runs: cleared.slice(), prev: prev };
+    // rank.show는 0.7초 뒤 랭킹 창을 스스로 띄워 결과를 덮는다. 부르는 동안만 창 여는 손잡이를 감추고, 창은 결과의 버튼으로 연다
+    if (score >= 1) { var sh = window.SFSheet; window.SFSheet = null; rank.show(score); window.SFSheet = sh; }
+  }
+
+  // ── 결과 ──
+  function lineText(L) {
+    var n = L.num.length, g = L.guess, k = 0, m = 0, i;
+    if (!g) return n === 1 ? t('slip_one0') : t('slip_none', { n: n });
+    // 길이만 다른 답: 틀린 칸이 없으니 어디가 남거나 모자란지만 말한다
+    if (g.length > n && g.slice(0, n) === L.num) return plural('slip_tail', g.length - n).replace('{d}', plural('digits', n));
+    if (g.length > n && g.slice(-n) === L.num && /^0+$/.test(g.slice(0, -n))) return plural('slip_zero', g.length - n).replace('{d}', plural('digits', n));
+    if (g.length < n && L.num.slice(0, g.length) === g) return plural('slip_stop', n - g.length).replace('{d}', plural('digits', n));
+    if (n === 1 && g.length === 1) return t('slip_one0');
+    while (g[k] === L.num[k]) k++;
+    var a = t('slip_at', { n: n, k: k + 1 }) + ' ';
+    if (g.length !== n) return a + t(g.length < n ? 'slip_short' : 'slip_long', { m: Math.abs(g.length - n) });
+    for (i = 0; i < n; i++) if (g[i] !== L.num[i]) m++;
+    if (m === 2 && g[k] === L.num[k + 1] && g[k + 1] === L.num[k]) return a + t('slip_swap');
+    return a + (m === 1 ? t('slip_1') : t('slip_n', { m: m }));
+  }
+  function goalText(L) {
+    var a = [], g = tier(L.score);
+    if (!L.prev) { if (L.score) a.push(t('best_first')); }
+    else if (L.score > L.prev) a.push(t('best_new', { p: plural('digits', L.prev) }));
+    else a.push(t('best_old', { p: plural('digits', L.prev), c: plural('more', L.prev - L.score + 1) }));
+    if (g < 5) a.push(t('goal_tpl', { g: t('n_' + (g + 1)), c: plural('more', FROM[g] - L.score) }));
+    return a.join(' · ');
+  }
+
+  // 결과 그림: 이번 판에 맞힌 숫자가 한 칸씩 길어지는 기차로 쌓이고, 맨 아래 두 줄에서 정답과 내 숫자를 칸마다 견준다
+  function drawMap(c, w, h, L) {
+    if (w < 60 || h < 60) return;  // 숨겨져 크기가 0이면 칸 크기가 음수가 되어 arc가 오류를 낸다
+    var css = getComputedStyle(document.documentElement), col = function (n) { return css.getPropertyValue(n).trim(); };
+    var ink = col('--camp-ink'), brick = col('--camp-brick'), must = col('--camp-mustard'), kraft = col('--camp-kraft'), paper = col('--camp-ticket'), ok = '#cfe8c3', bad = '#f6cfc4', go = '#1f4a25'; /* content-color */
+    c.fillStyle = col('--camp-sand'); c.fillRect(0, 0, w, h);
+    c.save(); c.globalAlpha = .32; c.fillStyle = kraft; c.beginPath(); c.moveTo(0, h); c.lineTo(0, h * .62); c.quadraticCurveTo(w * .22, h * .3, w * .45, h * .55); c.quadraticCurveTo(w * .72, h * .22, w, h * .5); c.lineTo(w, h); c.fill(); c.restore();
+    function sun() { c.beginPath(); c.arc(w - 30, 26, 14, 0, 7); c.fillStyle = must; c.fill(); c.strokeStyle = ink; c.lineWidth = 2; c.stroke(); }
+    function txt(s, x, y, size, color, al) { c.font = size + 'px ' + col('--font-d'); c.fillStyle = color; c.textAlign = al || 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y); }
+    function box(x, y, z, fill, stroke, lw, dash) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, z, z, z * .16); else c.rect(x, y, z, z); if (fill) { c.fillStyle = fill; c.fill(); } c.strokeStyle = stroke; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]); }
+    function dot(x, y, r) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = ink; c.fill(); }
+    // 기차 한 대: y는 레일 높이, z는 칸 크기
+    function train(x, y, z, cars) {
+      var q = z * .13, len = z * (cars.length + 1.15);
+      c.strokeStyle = ink; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 2, y); c.lineTo(x + len + 2, y); c.stroke();
+      c.fillStyle = brick; c.strokeStyle = ink; c.lineWidth = Math.max(1, z * .06); c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(x, y - q); c.lineTo(x, y - z * .6); c.lineTo(x + z * .55, y - z * .6); c.lineTo(x + z * .55, y - z * .98); c.lineTo(x + z * 1.05, y - z * .98); c.lineTo(x + z * 1.05, y - q); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = ink; c.fillRect(x + z * .12, y - z * .92, z * .18, z * .34);
+      c.fillStyle = must; c.fillRect(x + z * .68, y - z * .82, z * .24, z * .26);
+      dot(x + z * .28, y - q, q * 1.1); dot(x + z * .8, y - q, q * 1.1);
+      cars.forEach(function (r, i) {
+        var cx = x + z * (1.15 + i), s = z * .9;
+        box(cx, y - q - s, s, r.fill, r.stroke || ink, r.lw || Math.max(1, z * .05), r.dash);
+        dot(cx + s * .25, y - q, q); dot(cx + s * .75, y - q, q);
+        if (r.ch) txt(r.ch, cx + s / 2, y - q - s / 2 + 1, Math.round(s * .74), r.color || ink);
+        if (r.x) { c.strokeStyle = brick; c.lineWidth = Math.max(2, z * .09); c.beginPath(); c.moveTo(cx + s * .14, y - q - s * .14); c.lineTo(cx + s * .86, y - q - s * .86); c.stroke(); }
+      });
+    }
+    var n = L.num.length, g = L.guess.slice(0, n + 3), cut = L.guess.length - g.length, most = Math.max(n, g.length), z = Math.min(n < 5 ? 46 : 36, (w - 24) / (most + 1.2)), x0 = 12;
+    // 정답 · 내가 누른 숫자
+    var y2 = h - 10, y1 = y2 - z * 1.04 - 26, miss = 0;
+    while (miss < n && g[miss] === L.num[miss]) miss++;
+    train(x0, y1, z, L.num.split('').map(function (d, i) { return { ch: d, fill: paper, stroke: g[i] === d ? ink : go, lw: g[i] === d ? 0 : 3 }; }));
+    var mine = [];
+    for (var i = 0; i < most; i++) mine.push(!g[i] ? { fill: null, stroke: brick, lw: 2, dash: [4, 3] } : g[i] === L.num[i] ? { ch: g[i], fill: ok } : { ch: g[i], fill: bad, stroke: brick, lw: 2.5, color: brick, x: 1 });
+    train(x0, y2, z, mine);
+    txt(t('row_num'), x0, y1 - z * 1.04 - 10, 13, ink, 'left'); txt(t('row_you') + (cut ? ' ' + t('row_cut', { n: cut }) : ''), x0, y2 - z * 1.04 - 10, 13, ink, 'left');
+    // 맞힌 숫자들: 위에서 아래로 한 칸씩 길어진다. 자리가 모자라면 짧은 것부터 줄인다
+    var top = 8, room = y1 - z * 1.04 - 22 - top, s = L.runs.length;
+    if (!s) { sun(); return; }
+    var a = Math.min(26, (w - 24) / (s + 1.2)), k = Math.min(s, Math.floor(room / (a + 5)));
+    if (k < s) { top += 18; room -= 18; k = Math.max(0, Math.floor(room / (a + 5))); txt(t('row_more', { n: s - k }), x0, top - 11, 13, ink, 'left'); }  // 줄인 기차 수는 맨 윗줄에 따로 적는다
+    if (k === s) a = Math.min(30, (w - 24) / (s + 1.2), room / s - 5);
+    var rows = L.runs.slice(s - k), y0 = top + (room - k * (a + 5)) / 2;
+    rows.forEach(function (r, j) { train(x0, y0 + (j + 1) * (a + 5) - 3, a, r.split('').map(function (d) { return { ch: a >= 14 ? d : '', fill: ok }; })); });
+    if (k === s && w - 48 > 14 + a * (s + 1.2)) sun();
+  }
+  // 글꼴 파일은 글자 묶음마다 나뉘어 있다. 한 번 그려 쓰는 글자를 모으고, 그 글자의 글꼴을 받은 뒤에 진짜로 그린다
+  function withFonts(draw) {
+    var c = document.createElement('canvas').getContext('2d'), seen = '', css = getComputedStyle(document.documentElement);
+    c.fillText = function (s) { seen += s; };
+    draw(c);
+    var all = document.fonts ? ['--font-d', '--font'].map(function (n) { return document.fonts.load('16px ' + css.getPropertyValue(n), seen); }) : [];
+    return Promise.race([Promise.all(all).catch(function () {}), new Promise(function (ok) { setTimeout(ok, 3000); })]);
+  }
+  function paint() {
+    if (!$('map') || result.hidden) return;
+    var L = last;
+    paintNow();
+    withFonts(function (c) { drawMap(c, 320, 256, L); }).then(function () { if (last === L) paintNow(); });
+  }
+  function paintNow() {
+    var cv = $('map'); if (!cv || result.hidden) return;
+    var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = w * d; cv.height = h * d;
+    var c = cv.getContext('2d'); c.scale(d, d); drawMap(c, w, h, last);
+  }
+
+  function renderResult() {
+    var L = last, g = tier(L.score);
     state = 'over';
-    clearShowTimer();
-    var reached = level; // digits remembered = last successful level = level - 1 clears; player "reached" this level
-    // reached level N means: cleared up to N-1, failed on N. Digit span = N-1... but HB reports the level you got to.
-    // We report the count of digits you last got right, which is level-1, unless level===1 (failed at 1 -> reached 0? show 1 attempt).
-    var score = level - 1;
-    if (score < 1) score = 0;
-
-    var best = getBest();
-    var newBest = false;
-    if (score > best) {
-      try { localStorage.setItem(BEST_KEY, String(score)); newBest = true; } catch (e) { /* ignore */ }
-    }
-
-    if (score >= 1) rank.show(score);
-    var shownGuess = guess && guess.length ? guess : t('empty_dash');
-    stage.innerHTML =
-      '<div class="over-title">' + (score ? t('over_title').replace('{n}', score) : t('over_title_zero')) + '</div>' +
-      '<div class="stage-hint">' + (score ? t('over_sub').replace('{n}', score) : t('over_sub_zero')) + (newBest ? ' · ' + t('over_new_best') + ' <svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg>' : '') + '</div>' +
-      '<div class="over-compare">' +
-        '<div class="over-cell good"><div class="over-cell-label">' + t('over_number') + '</div><div class="over-cell-val">' + currentNumber + '</div></div>' +
-        '<div class="over-cell bad"><div class="over-cell-label">' + t('over_you') + '</div><div class="over-cell-val">' + shownGuess + '</div></div>' +
-      '</div>' +
-      '<div class="over-context">' + t('over_context') + '</div>' +
-      '<button class="btn" id="retryBtn" type="button">' + t('retry_btn') + '</button> ' +
-      '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
-      '<p class="share-note" id="shareNote" aria-live="polite"></p>';
-    document.getElementById('retryBtn').addEventListener('click', renderIdle);
-    document.getElementById('shareBtn').addEventListener('click', function () { SFShare(t('share_line').replace('{n}', score), t('share_name'), document.getElementById('shareNote')); });
-    updateProgress();
-    showBest();
+    $('play').hidden = true; result.hidden = false;
+    result.innerHTML =
+      '<div class="res-top">' + t('share_name') + '</div>' +
+      '<div class="res-name">' + t('n_' + g) + '</div>' +
+      '<div class="res-score">' + plural('digits', L.score) + '</div>' +
+      '<canvas class="res-map" id="map" role="img"></canvas>' +
+      '<p class="res-line">' + lineText(L) + '</p>' +
+      '<div class="names">' + names(g) + '</div>' +
+      '<p class="res-goal">' + goalText(L) + '</p>' +
+      '<div class="res-btns"><button class="btn btn-primary" id="retryBtn" type="button">' + t('retry_btn') + '</button>' +
+        '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
+        '<button class="btn" id="saveBtn" type="button">' + t('save_btn') + '</button>' +
+        '<button class="btn" id="rankBtn" type="button">' + t('rank_btn') + '</button></div>' +
+      '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
+      '<p class="res-src">' + t('src') + '</p>';
+    $('map').setAttribute('aria-label', t(L.runs.length ? 'map_alt' : 'map_alt0', { a: L.num, b: L.guess || t('empty') }));
+    paint();
+    if (window.ResizeObserver) new ResizeObserver(paintNow).observe($('map'));  // 크기가 0이었다가 보이면 그때 그린다
+    $('retryBtn').addEventListener('click', startGame);
+    $('shareBtn').addEventListener('click', function () { SFShare(t('share_line', { d: plural('digits', L.score), g: t('n_' + g) }), t('share_name'), $('shareNote')); });
+    $('saveBtn').addEventListener('click', saveImage);
+    $('rankBtn').addEventListener('click', function () { if (window.SFSheet) SFSheet.open('rankSheet'); });
   }
+
+  // 결과 그림 저장: 화면과 같은 그림에 이름·점수·한 줄을 얹은 1080x1080 PNG
+  function saveImage() {
+    var L = last, cv = document.createElement('canvas'), css = getComputedStyle(document.documentElement);
+    var col = function (k) { return css.getPropertyValue(k).trim(); }, W = 360;
+    function draw(c) {
+    c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, W);
+    c.strokeStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(8, 8, W - 16, W - 16);
+    function line(s, size, y, f) {
+      c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillStyle = col('--camp-ink');
+      do { c.font = size + 'px ' + col(f || '--font-d'); size--; } while (c.measureText(s).width > W - 40 && size > 9);
+      c.fillText(s, W / 2, y);
+    }
+    line(t('share_name'), 14, 32); line(t('n_' + tier(L.score)) + ' · ' + plural('digits', L.score), 26, 62);
+    c.save(); c.translate(16, 74); drawMap(c, W - 32, 222, L); c.restore();
+    // 한 줄로 12px 아래가 되면 문장마다 나눠 적는다
+    var why = lineText(L), two = why.match(/^(.+?[.!?]) (.+)$/);
+    c.font = '12px ' + col('--font');
+    if (two && c.measureText(why).width > W - 40) { line(two[1], 13, 311, '--font'); line(two[2], 13, 326, '--font'); }
+    else line(why, 14, 318, '--font');
+    line('tools.stackfreeks.com/test/number-memory', 12, 342, '--font');
+    }
+    withFonts(draw).then(function () {
+    var c = cv.getContext('2d'); cv.width = cv.height = 1080; c.scale(3, 3); draw(c);
+    cv.toBlob(function (bl) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'number-memory-' + L.score + '-digits.png'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      if ($('shareNote')) $('shareNote').textContent = t('save_done');
+    });
+    });
+  }
+
+  pad.addEventListener('pointerdown', function (e) { if (state === 'recall') e.preventDefault(); });  // 입력칸 초점을 지킨다
+  pad.addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (b) key(b.dataset.k); });
+  $('submitBtn').addEventListener('click', submitAnswer);
+  $('startBtn').addEventListener('click', startGame);
+  input.addEventListener('input', function () { if (state === 'recall') { sfx('pick'); drawTyped(); } });
+  input.addEventListener('keydown', function (e) {
+    if (/^(ArrowLeft|ArrowUp|Home)$/.test(e.key)) e.preventDefault();  // 커서가 안 보이니 늘 끝에 둔다
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); submitAnswer(); }
+  });
+  input.addEventListener('click', function () { input.setSelectionRange(input.value.length, input.value.length); });
+  document.addEventListener('keydown', function (e) {  // 초점이 다른 데 있어도 숫자 자판이 듣는다
+    if (state !== 'recall' || e.target === input || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if (/^\d$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('del'); else return;
+    input.focus({ preventScroll: true });
+    e.preventDefault();
+  });
+  window.addEventListener('resize', paint);
+  if (document.fonts) document.fonts.ready.then(paint);
+  document.addEventListener('sfLangChanged', function () { if (state === 'over') renderResult(); else labels(); });
 
   // init
-  renderIdle();
-  showBest();
-  document.addEventListener('sfLangChanged', function () {
-    // Re-render whatever static screen is showing; leave an in-progress number alone.
-    if (state === 'idle') renderIdle();
-    else if (state === 'over') { /* keep result but refresh best label */ showBest(); }
-    updateProgress();
-  });
+  drawTrain(['4', '1', '9', '2']); lockPad(true); labels();
 })();
 
 // FAQ accordion
