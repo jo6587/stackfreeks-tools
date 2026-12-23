@@ -29,91 +29,87 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
-    /* ZFS ARC Size Calculator — tool-specific only; the shell lives in /shared/sf.css */
+    /* ZFS ARC Size Calculator: tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .tool code { color: var(--text-1); }
-    .tool-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-    .tool-grid > *, .conv-grid > * { min-width: 0; }
-    .card-wide { margin-top: 12px; }
-    .card-label { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
-    .form-group { margin-bottom: 14px; }
-    .tool label { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
-    .tool input, .tool select { width: 100%; font-variant-numeric: tabular-nums; }
-    .hint { font-size: 13px; color: var(--text-3); margin-top: 4px; line-height: 1.5; overflow-wrap: anywhere; }
-    .hint a { color: var(--accent-text); }
-
-    /* role selector */
-    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 6px; }
-    .seg-btn { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font: 500 13px var(--font); padding: 9px 6px; cursor: pointer; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .seg-btn:hover { border-color: var(--text-3); color: var(--text-1); }
-    .seg-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
-
-    /* result */
-    .result-main { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-    .result-number { font-size: 40px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--text-1); overflow-wrap: anywhere; min-width: 0; }
-    .result-unit { font-size: 13px; color: var(--text-3); font-family: var(--font-mono); }
-    .result-bytes { font-family: var(--font-mono); font-size: 15px; color: var(--text-1); margin: 4px 0 12px; overflow-wrap: anywhere; min-width: 0; font-variant-numeric: tabular-nums; }
-    .result-bytes .muted { color: var(--text-3); }
-    .left-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius-s); margin-bottom: 12px; flex-wrap: wrap; }
-    .left-row .k { font-size: 14px; color: var(--text-2); }
-    .left-row .v { font-size: 20px; font-weight: 650; color: var(--text-1); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
-    .divider { height: 1px; background: var(--border); margin: 14px 0; }
-    .sub-label { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 8px; }
-    .formula { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 12px; font-family: var(--font-mono); font-size: 13px; color: var(--text-1); line-height: 1.7; overflow-wrap: anywhere; min-width: 0; }
-    .formula .muted { color: var(--text-2); }
-    .alert { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-s); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; min-width: 0; }
-    .alert[hidden] { display: none; }
-    .alert .ico { flex-shrink: 0; margin-top: 2px; }
-    .alert-warn { border: 1px solid var(--warning); background: var(--warning-bg); color: var(--warning); }
-    .alert-danger { border: 1px solid var(--danger); background: var(--danger-bg); color: var(--danger); }
-    .basis { font-size: 13px; color: var(--text-3); margin-top: 12px; line-height: 1.6; overflow-wrap: anywhere; }
-    .basis a { color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; }
-    .basis a:hover { color: var(--text-1); }
-
-    /* comparison */
-    .cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
-    .cmp-row:last-child { border-bottom: none; }
-    .cmp-key { color: var(--text-1); min-width: 0; overflow-wrap: anywhere; }
-    .cmp-key small { display: block; font-size: 13px; color: var(--text-3); }
-    .cmp-val { color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; min-width: 0; }
-    .cmp-val small { display: block; font-weight: 400; font-size: 13px; color: var(--text-3); }
-    .cmp-row.pick .cmp-key, .cmp-row.pick .cmp-val { color: var(--accent-text); }
-
-    /* commands */
-    .cmd-item { margin-top: 14px; }
-    .cmd-item:first-of-type { margin-top: 0; }
-    .cmd-wrap { position: relative; }
-    .cmd-block { margin: 0; padding: 12px 96px 12px 14px; font-size: 13px; color: var(--text-1); line-height: 1.8; white-space: pre; overflow-x: auto; }
-    .copy-btn { position: absolute; top: 7px; right: 7px; display: inline-flex; align-items: center; gap: 5px; min-height: 28px; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius-s); color: var(--text-2); font: 600 13px var(--font); padding: 3px 10px; cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .copy-btn:hover { color: var(--text-1); border-color: var(--text-3); }
-    .copy-btn[data-copied] { color: var(--success-fg); background: var(--success); border-color: var(--success); }
-
-    /* converter */
-    .conv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
-    .conv-out { margin-top: 10px; font-size: 14px; color: var(--text-2); line-height: 1.6; overflow-wrap: anywhere; min-width: 0; }
-    .conv-out strong { color: var(--text-1); font-variant-numeric: tabular-nums; }
-
-    .vultr-inline { margin-top: 12px; border: 1px solid var(--border); background: var(--surface-2); border-radius: var(--radius-s); padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .tool > .card { display: block; padding: 18px; }
+    .tool > .card:hover { transform: none; }
+    .tool > .card + .card { margin-top: 16px; }
+    .tool h2 { margin-bottom: 8px; font-size: var(--fs-l); }
+    .calc { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 12px 28px; align-items: start; }
+    .calc > * { min-width: 0; }
+    .out { grid-column: 2; grid-row: 1 / 3; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+    .f { min-width: 0; }
+    .f label { display: block; margin-bottom: 4px; color: var(--text-1); font-size: var(--fs-s); }
+    .f input { width: 100%; font-variant-numeric: tabular-nums; }
+    .f input[aria-invalid="true"] { border-color: var(--danger); }
+    .f .error-text { margin-top: 4px; font-size: var(--fs-s); }
+    .f .error-text:empty, #note:empty, #now:empty { display: none; }
+    .two:has(.error-text:not(:empty)) { align-items: start; }
+    .hint { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .hint a, .step a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+    .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: hidden; margin-bottom: 10px; border: 2px solid var(--line); border-radius: 8px; }
+    .seg button { padding: 4px; border: 0; border-right: 1px solid var(--line); background: var(--surface); color: var(--text-1); font: inherit; font-size: 16px; cursor: pointer; }
+    .seg button:last-child { border-right: 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    .grp { margin: 0 0 8px; font-size: var(--fs-m); font-weight: 700; }
+    .more .two { margin-bottom: 10px; }
+    .ans-l { color: var(--text-2); font-size: var(--fs-s); }
+    .ans-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    #ans { font-family: var(--font-d); font-size: 46px; line-height: 1.05; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    #ans.none { color: var(--danger); font-size: 30px; }
+    #sub { margin-top: 2px; font-size: var(--fs-s); line-height: 1.5; }
+    #pic { display: block; width: 100%; margin: 8px 0 6px; }
+    #pic text { fill: var(--text-1); font-family: var(--font); font-size: 13px; }
+    .key { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key span { display: inline-flex; align-items: center; gap: 5px; }
+    .key i { width: 12px; height: 12px; border: 1px solid var(--camp-ink); border-radius: 3px; background: var(--c); }
+    #now { margin-top: 8px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 8px; font-size: var(--fs-s); line-height: 1.5; }
+    #now.bad { border-color: var(--danger); }
+    #note { margin: 8px 0 0; padding-left: 18px; font-size: var(--fs-s); line-height: 1.55; list-style: disc; }
+    pre { margin: 6px 0 0; padding: 12px 14px; overflow-x: auto; border-radius: 8px; background: var(--surface-2); color: var(--text-1); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre; }
+    .where { margin-top: 8px; }
+    .step { margin-top: 18px; }
+    .step-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .step-h h3 { font-size: var(--fs-m); }
+    .step-h .btn { flex: none; }
+    .step p { margin-top: 4px; }
+    #script { max-height: 300px; }
+    .rev { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 8px 28px; align-items: start; }
+    #rev { font-size: var(--fs-s); line-height: 1.6; }
+    #rev b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 28px; line-height: 1.2; }
+    .vultr-inline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 12px 14px; border: 2px solid var(--line-2); border-radius: 8px; }
     .vultr-inline[hidden] { display: none; }
-    .vultr-inline p { font-size: 14px; color: var(--text-1); min-width: 0; overflow-wrap: anywhere; }
-
-    @media (max-width: 768px) {
-      .result-number { font-size: 32px; }
-      .tool-grid, .conv-grid { grid-template-columns: minmax(0, 1fr); }
-      .card-box { padding: 16px; }
+    @media (max-width: 760px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 8px; padding-bottom: 10px; }
+      .tool-head .tool-head-text :is(h1, .h1) { font-size: 25px; line-height: 1.15; }
+      .tool > .card { padding: 12px; }
+      .calc { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 8px; }
+      .out { grid-column: 1; grid-row: auto; }
+      .eg-row { flex-wrap: nowrap; margin-bottom: 8px; overflow-x: auto; }
+      .eg-row button { flex: none; }
+      .seg { margin-bottom: 8px; }
+      .rev { grid-template-columns: minmax(0, 1fr); }
     }
-    @media (max-width: 420px) {
-      .seg { grid-template-columns: minmax(0, 1fr); }
-      .cmd-block { font-size: 12px; padding-right: 14px; padding-top: 44px; }
-    }
+    #ans { white-space: nowrap; }
+    .ans-r { flex-wrap: wrap; }
+    #ans.none { white-space: normal; }
+    #ans small { font-size: 24px; }
+    @media (max-width: 480px) { #ans { font-size: 36px; } #ans small { font-size: 19px; } .ans-r { gap: 6px 8px; } .ans-r .btn { padding: 6px 14px; } }
+    .two.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .more .hint + .hint { margin-top: 8px; }
+    .conv { max-width: 480px; }
+    #conv { margin-top: 10px; font-size: var(--fs-s); line-height: 1.6; }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"ZFS ARC Size Calculator","description":"Calculate zfs_arc_max for Proxmox or a ZFS NAS from RAM and pool size. Exact bytes, zfs_arc_min check, copy-ready zfs.conf. No sign-up.","url":"https://tools.stackfreeks.com/tools/zfs-arc-size-calculator/","applicationCategory":"DeveloperApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How much RAM should the ZFS ARC use?","acceptedAnswer":{"@type":"Answer","text":"There is no single right number. The Proxmox VE wiki gives a rule of thumb of at least 2 GiB base plus 1 GiB per TiB of storage, which suits a VM host where guests need the rest of the RAM. A dedicated NAS can give the ARC much more, because nothing else needs the memory. Treat any value as a starting point, then watch the ARC hit rate and memory pressure and adjust."}},{"@type":"Question","name":"What is the default zfs_arc_max?","acceptedAnswer":{"@type":"Answer","text":"The module parameter defaults to 0, which means ZFS picks the limit from installed memory. The OpenZFS 2.2 man page says Linux uses half of system memory. The OpenZFS 2.3 man page says the larger of system memory minus 1 GiB and 5/8 of system memory. Proxmox VE 8.1 and later installers write their own limit to /etc/modprobe.d/zfs.conf: 10% of RAM, clamped to 16 GiB. Run zfs version to see which OpenZFS you have."}},{"@type":"Question","name":"Why is my zfs_arc_max setting ignored?","acceptedAnswer":{"@type":"Answer","text":"The Proxmox wiki explains that zfs_arc_max is ignored when it is lower than or equal to zfs_arc_min, which defaults to the larger of 32 MiB and 1/32 of system memory. In that case also set zfs_arc_min to at most zfs_arc_max minus 1 byte. zfs_arc_max must also be at least 64 MiB. If your root file system is on ZFS, run update-initramfs -u -k all and reboot, or the old value is loaded at boot."}},{"@type":"Question","name":"How do I convert GiB to bytes for zfs_arc_max?","acceptedAnswer":{"@type":"Answer","text":"zfs_arc_max is written in bytes. Multiply the GiB value by 1073741824 (1024 × 1024 × 1024). For example 8 GiB is 8589934592 and 10 GiB is 10737418240. The converter on this page works both ways, so you can also paste the number from an existing zfs.conf to see it in GiB and as a share of your RAM."}},{"@type":"Question","name":"Can I change the ARC size without a reboot?","acceptedAnswer":{"@type":"Answer","text":"Yes. As root, write the byte value to /sys/module/zfs/parameters/zfs_arc_max. The change lasts until the next reboot, so also put it in /etc/modprobe.d/zfs.conf. The OpenZFS man page notes that lowering the limit below the current ARC size does not shrink the ARC until there is memory pressure, and the value cannot be set back to 0 while running."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How much RAM should the ZFS ARC use?","acceptedAnswer":{"@type":"Answer","text":"There is no single right number. The Proxmox VE wiki says at least 2 GiB plus 1 GiB per TiB of storage, which suits a VM host where guests need the rest. A server that only shares files can give the ARC much more. Start there, then watch the hit rate and swap and change it."}},{"@type":"Question","name":"What is the default zfs_arc_max?","acceptedAnswer":{"@type":"Answer","text":"The setting is 0, which means ZFS picks the limit from your RAM. OpenZFS 2.2 and older use half of RAM on Linux. OpenZFS 2.3 and later use the larger of RAM minus 1 GiB and 5/8 of RAM. The installer of Proxmox VE 8.1 and later writes its own limit: 10% of RAM, at most 16 GiB. Run zfs version to see yours."}},{"@type":"Question","name":"Why is my zfs_arc_max setting ignored?","acceptedAnswer":{"@type":"Answer","text":"Most often because it is not above zfs_arc_min, which is the larger of 32 MiB and 1/32 of RAM if you did not set it. Then set zfs_arc_min lower too; this page adds that line when you need it. The value must also be 64 MiB or more. If the system itself is on ZFS, run update-initramfs -u -k all, or the old value comes back at boot."}},{"@type":"Question","name":"How do I convert GiB to bytes for zfs_arc_max?","acceptedAnswer":{"@type":"Answer","text":"Multiply by 1073741824 (1024 × 1024 × 1024). 8 GiB is 8589934592 and 10 GiB is 10737418240. The converter on this page works both ways, so you can also paste the number from your zfs.conf."}},{"@type":"Question","name":"Can I change the ARC size without a reboot?","acceptedAnswer":{"@type":"Answer","text":"Yes. As root, write the bytes to /sys/module/zfs/parameters/zfs_arc_max. That lasts until the next restart, so put it in /etc/modprobe.d/zfs.conf too. The script on this page does both. A lower limit does not shrink a big ARC until memory gets tight, and you cannot go back to 0 while ZFS runs."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -143,11 +139,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>ZFS ARC Size Calculator</h1>
-        <p>Work out zfs_arc_max from your RAM, pool size and server role. Get the exact byte value, a zfs_arc_min check and copy-ready zfs.conf and runtime commands.</p>
+        <p>How much RAM should ZFS cache use?</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">ZFS ARC 크기 계산기</div>
-        <p>RAM, 풀 용량, 서버 용도로 zfs_arc_max를 계산하고 정확한 바이트 값, zfs_arc_min 점검, 바로 복사할 수 있는 zfs.conf·런타임 명령을 확인하세요.</p>
+        <p>ZFS 캐시에 RAM을 얼마나 줄지 봐요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -158,131 +154,92 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-    <div class="tool-grid">
-
-      <!-- Inputs -->
-      <div class="card-box">
-        <p class="card-label" data-i18n="lbl_input">Server &amp; pool</p>
-
-        <p class="sub-label" id="roleLabel" data-i18n="lbl_role">Server role</p>
-        <div class="seg" role="radiogroup" aria-labelledby="roleLabel">
-          <button type="button" class="seg-btn active" data-role="vm" role="radio" aria-checked="true" onclick="setRole('vm')" data-i18n="role_vm">Proxmox / VM host</button>
-          <button type="button" class="seg-btn" data-role="nas" role="radio" aria-checked="false" onclick="setRole('nas')" data-i18n="role_nas">Dedicated NAS</button>
-          <button type="button" class="seg-btn" data-role="mixed" role="radio" aria-checked="false" onclick="setRole('mixed')" data-i18n="role_mixed">Mixed (VMs + shares)</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card" id="calc">
+      <div class="eg-row" id="eg" role="group" aria-label="Examples" data-i18n-aria="x_eg">
+        <button type="button" data-e="vm" aria-pressed="true" data-i18n="eg_vm">32 GiB VM host</button>
+        <button type="button" data-e="nas" aria-pressed="false" data-i18n="eg_nas">64 GiB NAS</button>
+        <button type="button" data-e="home" aria-pressed="false" data-i18n="eg_home">16 GiB home server</button>
+        <button type="button" data-e="big" aria-pressed="false" data-i18n="eg_big">512 GiB VM host</button>
+      </div>
+      <div class="calc">
+        <div>
+          <div class="seg" id="role" role="group" aria-label="What the server does" data-i18n-aria="l_role">
+            <button type="button" data-r="vm" aria-pressed="true" data-i18n="r_vm">VM host</button>
+            <button type="button" data-r="nas" aria-pressed="false" data-i18n="r_nas">NAS only</button>
+            <button type="button" data-r="mixed" aria-pressed="false" data-i18n="r_mixed">VMs + files</button>
+          </div>
+          <div class="two three">
+            <div class="f"><label for="ramGib" data-i18n="f_ram">RAM (GiB)</label><input id="ramGib" inputmode="decimal" autocomplete="off" value="32" aria-describedby="e-ramGib"><p class="error-text" id="e-ramGib" role="alert"></p></div>
+            <div class="f"><label for="poolTib" data-i18n="f_pool">Pools (TiB)</label><input id="poolTib" inputmode="decimal" autocomplete="off" value="8" aria-describedby="e-poolTib h-keep"><p class="error-text" id="e-poolTib" role="alert"></p></div>
+            <div class="f"><label for="reserveGib" data-i18n="f_keep">Keep (GiB)</label><input id="reserveGib" inputmode="decimal" autocomplete="off" value="4" aria-describedby="e-reserveGib h-keep"><p class="error-text" id="e-reserveGib" role="alert"></p></div>
+          </div>
         </div>
-        <p class="hint" id="roleHint" style="margin-bottom:14px;"></p>
-
-        <div class="form-group">
-          <label for="ramGib" data-i18n="lbl_ram">Total RAM (GiB)</label>
-          <input type="number" id="ramGib" value="32" min="1" max="16384" step="1" inputmode="decimal" />
+        <div class="out">
+          <p class="ans-l">zfs_arc_max</p>
+          <div class="ans-r"><p id="ans" role="status">10 <small>GiB</small></p><button class="btn btn-primary" type="button" id="copyConf" data-i18n="b_conf">Copy line</button></div>
+          <p id="sub"></p>
+          <svg id="pic" role="img"></svg>
+          <p class="key" id="key"></p>
+          <ul id="note"></ul>
+          <p class="hint where"><a href="#apply" data-i18n="where">Where the line goes, and how to undo it</a></p>
         </div>
-
-        <div class="form-group">
-          <label for="poolTib" data-i18n="lbl_pool">Total pool size (TiB)</label>
-          <input type="number" id="poolTib" value="8" min="0" max="10000" step="0.5" inputmode="decimal" />
-          <p class="hint" data-i18n="hint_pool">Sum of all pools on this host. zpool list shows SIZE per pool.</p>
-        </div>
-
-        <div class="form-group" style="margin-bottom:0;">
-          <label for="reserveGib" data-i18n="lbl_reserve">Keep free for VMs, containers &amp; OS (GiB)</label>
-          <input type="number" id="reserveGib" value="4" min="0" max="16384" step="1" inputmode="decimal" />
-          <p class="hint" data-i18n="hint_reserve">The ARC is capped so at least this much RAM stays outside it. On a VM host, add up the RAM your guests are given.</p>
+        <div class="more">
+          <p class="hint" id="h-role"></p>
+          <p class="hint" id="h-keep" data-i18n="h_keep">Keep = RAM the ARC must never take: add up what your VMs, containers and the system need. Pools = usable size of all pools.</p>
+          <div id="ramCta" hidden>
+            <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
+            <div class="vultr-inline">
+              <p id="ramCtaText"></p>
+              <a href="https://www.vultr.com/?ref=9907834-9J" class="btn btn-primary btn-vultr-sm" id="ramCtaBtn" rel="nofollow sponsored" target="_blank"></a>
+            </div>
+          </div>
         </div>
       </div>
-
-      <!-- Result -->
-      <div class="card-box">
-        <p class="card-label" data-i18n="lbl_result">Recommended zfs_arc_max</p>
-
-        <div class="result-main">
-          <span class="result-number" id="resGib">10</span>
-          <span class="result-unit">GiB</span>
-        </div>
-        <p class="result-bytes"><span id="resBytes">10737418240</span> <span class="muted" data-i18n="unit_bytes">bytes</span></p>
-
-        <div class="left-row">
-          <span class="k" data-i18n="lbl_left">RAM left for VMs/OS</span>
-          <span class="v" id="resLeft">22 GiB</span>
-        </div>
-
-        <p class="sub-label" data-i18n="lbl_formula">Formula</p>
-        <div class="formula">
-          <div id="formulaRule"></div>
-          <div class="muted" id="formulaCap"></div>
-          <div class="muted" id="formulaBytes"></div>
-        </div>
-
-        <div class="alert alert-warn" id="minWarn" role="status" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg><span id="minWarnText"></span></div>
-        <div class="alert alert-warn" id="capWarn" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-info"/></svg><span id="capWarnText"></span></div>
-        <div class="alert alert-danger" id="noneWarn" role="alert" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-x"/></svg><span id="noneWarnText"></span></div>
-
-        <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
-        <div class="vultr-inline" id="ramCta" hidden>
-          <p id="ramCtaText"></p>
-          <a href="https://www.vultr.com/?ref=9907834-9J" class="btn btn-primary" id="ramCtaBtn" rel="nofollow sponsored" target="_blank"></a>
-        </div>
-
-        <p class="basis" id="basisNote"></p>
-      </div>
-
     </div>
 
-    <!-- Comparison -->
-    <div class="card-box card-wide">
-      <p class="card-label" id="cmpLabel">Same RAM: defaults and rules compared</p>
-      <div id="cmpList"></div>
+    <div class="card">
+      <h2 data-i18n="t_measure">Look at your server first</h2>
+      <p class="hint" data-i18n="h_measure">Run this on the server. It only reads.</p>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_meas">RAM, pools and the ARC now</h3><button class="btn btn-secondary" type="button" data-copy="cMeasure" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_meas">zpool shows the raw size. With RAID-Z that includes parity, so type the smaller, usable size. If hits is low on a busy server and RAM is free, a bigger ARC can help. If the server swaps, make it smaller.</p>
+        <pre id="cMeasure" tabindex="0"></pre>
+      </div>
     </div>
 
-    <!-- Commands -->
-    <div class="card-box card-wide">
-      <p class="card-label" data-i18n="lbl_apply">Apply it</p>
-      <div class="cmd-item">
-        <p class="sub-label" data-i18n="cmd_conf">1. Persistent: /etc/modprobe.d/zfs.conf (add or change the line)</p>
-        <div class="cmd-wrap">
-          <pre class="cmd-block" id="cmdConf"></pre>
-          <button type="button" class="copy-btn" aria-label="Copy zfs.conf lines" onclick="copyText('cmdConf', this)"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-copy"/></svg><span data-i18n="btn_copy">Copy</span></button>
-        </div>
+    <div class="card" id="apply">
+      <h2 data-i18n="t_apply">Put it on the server</h2>
+      <p class="hint" data-i18n="h_apply">Copy line gives you only the options line for /etc/modprobe.d/zfs.conf. The script below does the whole job on Proxmox VE, Debian and Ubuntu. On TrueNAS use its own settings instead.</p>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_write">1. Write it and use it now</h3><button class="btn btn-secondary" type="button" id="copyScript" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_write">Run it as root. It backs up zfs.conf, replaces only the ARC limits and keeps your other options. No restart. If the ARC is bigger than the new limit, it shrinks only when memory gets tight.</p>
+        <pre id="script" tabindex="0"></pre>
       </div>
-      <div class="cmd-item">
-        <p class="sub-label" data-i18n="cmd_initramfs">2. Root on ZFS only: rebuild the initramfs, then reboot</p>
-        <div class="cmd-wrap">
-          <pre class="cmd-block" id="cmdInit">update-initramfs -u -k all</pre>
-          <button type="button" class="copy-btn" aria-label="Copy update-initramfs command" onclick="copyText('cmdInit', this)"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-copy"/></svg><span data-i18n="btn_copy">Copy</span></button>
-        </div>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_init">2. Keep it after a restart</h3><button class="btn btn-secondary" type="button" data-copy="cInit" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_init">Needed when the system itself is on ZFS, because the limit is read very early at boot.</p>
+        <pre id="cInit" tabindex="0"></pre>
       </div>
-      <div class="cmd-item">
-        <p class="sub-label" data-i18n="cmd_runtime">3. Right now, without a reboot (as root, lasts until reboot)</p>
-        <div class="cmd-wrap">
-          <pre class="cmd-block" id="cmdRun"></pre>
-          <button type="button" class="copy-btn" aria-label="Copy runtime command" onclick="copyText('cmdRun', this)"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-copy"/></svg><span data-i18n="btn_copy">Copy</span></button>
-        </div>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_check">3. See that it worked</h3><button class="btn btn-secondary" type="button" data-copy="cCheck" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_check">c_max is the limit ZFS uses now. It should match the answer above.</p>
+        <pre id="cCheck" tabindex="0"></pre>
       </div>
-      <div class="cmd-item">
-        <p class="sub-label" data-i18n="cmd_verify">4. Verify</p>
-        <div class="cmd-wrap">
-          <pre class="cmd-block" id="cmdVerify">cat /sys/module/zfs/parameters/zfs_arc_max
-arc_summary -s arc</pre>
-          <button type="button" class="copy-btn" aria-label="Copy verify commands" onclick="copyText('cmdVerify', this)"><svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-copy"/></svg><span data-i18n="btn_copy">Copy</span></button>
-        </div>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_undo">To undo</h3><button class="btn btn-secondary" type="button" data-copy="cUndo" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_undo">Puts the last backup back, or removes the file if it was new. ZFS cannot go back to its default while it runs, so restart the server after it.</p>
+        <pre id="cUndo" tabindex="0"></pre>
       </div>
-      <span class="sr-only" id="copyStatus" role="status"></span>
     </div>
 
-    <!-- GiB <-> bytes -->
-    <div class="card-box card-wide">
-      <p class="card-label" data-i18n="lbl_conv">GiB ↔ bytes converter</p>
-      <div class="conv-grid">
-        <div class="form-group" style="margin-bottom:0;">
-          <label for="convGib">GiB</label>
-          <input type="number" id="convGib" value="8" min="0" max="16384" step="any" inputmode="decimal" />
-        </div>
-        <div class="form-group" style="margin-bottom:0;">
-          <label for="convBytes" data-i18n="lbl_conv_bytes">Bytes (as in zfs.conf)</label>
-          <input type="number" id="convBytes" value="8589934592" min="0" max="17592186044416" step="1" inputmode="numeric" />
-        </div>
+    <div class="card">
+      <h2 data-i18n="t_conv">GiB ↔ bytes</h2>
+      <div class="two conv">
+        <div class="f"><label for="convGib">GiB</label><input id="convGib" inputmode="decimal" autocomplete="off" value="8" aria-describedby="e-convGib"><p class="error-text" id="e-convGib" role="alert"></p></div>
+        <div class="f"><label for="convBytes" data-i18n="f_bytes">Bytes (as in zfs.conf)</label><input id="convBytes" inputmode="decimal" autocomplete="off" value="8589934592" aria-describedby="e-convBytes"><p class="error-text" id="e-convBytes" role="alert"></p></div>
       </div>
-      <p class="conv-out" id="convOut"></p>
+      <p id="conv" role="status"></p>
     </div>
   </main>
 
@@ -307,20 +264,20 @@ arc_summary -s arc</pre>
     <h2 class="guide-title">How to Use</h2>
     <div class="guide-grid">
       <div class="guide-card">
-        <h3>1. Pick the server role</h3>
-        <p>A Proxmox or VM host needs RAM for guests, so the ARC follows the Proxmox wiki storage rule. A dedicated NAS can give most RAM to the ARC. Mixed sits in between.</p>
+        <h3>1. Say what the server does</h3>
+        <p>A VM host needs RAM for its guests, so the ARC follows the size of the pools. A NAS can give most of its RAM to the ARC. “VMs + files” sits in between.</p>
       </div>
       <div class="guide-card">
-        <h3>2. Enter RAM, pool size and reserve</h3>
-        <p>Use free -g for RAM and zpool list for pool size. The reserve is the RAM that must stay outside the ARC for VMs, containers and the OS; the ARC is never set above RAM minus that reserve.</p>
+        <h3>2. Enter RAM, pools and what to keep</h3>
+        <p>The first command on this page prints the first two. Keep is the RAM your VMs, containers and the system need. The answer never goes into it.</p>
       </div>
       <div class="guide-card">
-        <h3>3. Copy zfs.conf and apply</h3>
-        <p>Put the options line in /etc/modprobe.d/zfs.conf. If root is on ZFS, run update-initramfs -u -k all and reboot. To try a value first, write it to /sys/module/zfs/parameters/zfs_arc_max.</p>
+        <h3>3. Look at the picture</h3>
+        <p>Every shelf is the same RAM. Below the answer you see what ZFS or the Proxmox installer would take if you set nothing.</p>
       </div>
       <div class="guide-card">
-        <h3>4. Verify and watch</h3>
-        <p>cat the parameter to confirm the byte value, then check arc_summary over a few busy days. If the hit rate is low and RAM is free, raise the limit; if the host swaps, lower it.</p>
+        <h3>4. Write it and check</h3>
+        <p>Run the script as root, then the check. c_max should match. Look at hits and swap again after a few busy days.</p>
       </div>
     </div>
   </div>
@@ -328,23 +285,54 @@ arc_summary -s arc</pre>
     <h2 class="guide-title">사용 방법</h2>
     <div class="guide-grid">
       <div class="guide-card">
-        <h3>1. 서버 용도 고르기</h3>
-        <p>Proxmox·VM 호스트는 게스트에 줄 RAM이 필요하므로 Proxmox 위키의 스토리지 기준을 따릅니다. 전용 NAS는 RAM 대부분을 ARC에 줄 수 있고, 혼합은 그 중간입니다.</p>
+        <h3>1. 서버가 하는 일 고르기</h3>
+        <p>VM 호스트는 게스트가 RAM을 써야 해서 ARC를 풀 크기에 맞춰요. NAS는 RAM 대부분을 ARC에 줘도 돼요. “VM + 파일”은 그 사이예요.</p>
       </div>
       <div class="guide-card">
-        <h3>2. RAM·풀 용량·예약 메모리 입력</h3>
-        <p>RAM은 free -g, 풀 용량은 zpool list로 확인하세요. 예약 메모리는 VM·컨테이너·OS를 위해 ARC 밖에 남겨 둘 RAM이며, ARC는 RAM에서 이 값을 뺀 크기를 넘지 않게 잡힙니다.</p>
+        <h3>2. RAM, 풀, 남길 양 넣기</h3>
+        <p>앞의 두 값은 이 페이지의 첫 명령이 알려 줘요. 남길 양은 VM·컨테이너·시스템이 쓰는 RAM이에요. 답은 이 몫을 건드리지 않아요.</p>
       </div>
       <div class="guide-card">
-        <h3>3. zfs.conf 복사 후 적용</h3>
-        <p>options 줄을 /etc/modprobe.d/zfs.conf에 넣으세요. 루트가 ZFS면 update-initramfs -u -k all 후 재부팅합니다. 먼저 시험해 보려면 /sys/module/zfs/parameters/zfs_arc_max에 값을 쓰면 됩니다.</p>
+        <h3>3. 그림 보기</h3>
+        <p>모든 칸이 같은 RAM이에요. 답 아래에는 아무것도 정하지 않았을 때 ZFS나 Proxmox 설치 프로그램이 잡는 크기가 보여요.</p>
       </div>
       <div class="guide-card">
-        <h3>4. 확인하고 지켜보기</h3>
-        <p>파라미터를 cat으로 읽어 바이트 값을 확인하고, 바쁜 날 며칠 동안 arc_summary를 보세요. 적중률이 낮고 RAM이 남으면 올리고, 호스트가 스왑을 쓰면 내리세요.</p>
+        <h3>4. 쓰고 확인하기</h3>
+        <p>스크립트를 root로 실행한 뒤 확인 명령을 돌리세요. c_max가 답과 같아야 해요. 바쁜 며칠이 지나면 hits와 스왑을 다시 보세요.</p>
       </div>
     </div>
   </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">What this is based on</h2>
+      <p><code>zfs_arc_max = min(target, RAM − what you keep)</code>. The target is 2 GiB + 1 GiB per TiB for a VM host, 75% of RAM for a NAS and 50% for both.</p>
+      <p>Example: 32 GiB, 8 TiB, a VM host that keeps 4 GiB: 2 + 8 = 10 GiB, below 32 − 4 = 28, so 10 × 1,073,741,824 = 10,737,418,240 bytes. Docs read on 2026-12-24.</p>
+      <ul>
+        <li><a href="https://pve.proxmox.com/wiki/ZFS_on_Linux#sysadmin_zfs_limit_memory_usage" target="_blank" rel="noopener">Proxmox VE wiki: Limit ZFS Memory Usage</a>: 2 GiB + 1 GiB per TiB (8 TiB gives 10 GiB), the installer value of 10% up to 16 GiB, and the rule that the maximum must be above the minimum.</li>
+        <li><a href="https://openzfs.github.io/openzfs-docs/man/v2.2/4/zfs.4.html" target="_blank" rel="noopener">zfs(4), OpenZFS 2.2</a>: the default on Linux is half of RAM.</li>
+        <li><a href="https://openzfs.github.io/openzfs-docs/man/v2.3/4/zfs.4.html" target="_blank" rel="noopener">zfs(4), OpenZFS 2.3</a>: the default is the larger of RAM − 1 GiB and 5/8 of RAM. <a href="https://openzfs.github.io/openzfs-docs/man/v2.4/4/zfs.4.html" target="_blank" rel="noopener">2.4</a> says the same. At least 64 MiB. The default minimum is the larger of 32 MiB and RAM ÷ 32.</li>
+        <li><a href="https://fdcservers.net/blog/zfs-arc-tuning-caps-limits-and-what-to-measure" target="_blank" rel="noopener">FDC Servers: ZFS ARC tuning</a>: 75–80% for a NAS. It is a hosting company’s advice, not an OpenZFS rule. For a VM host it says 30–40% of RAM.</li>
+      </ul>
+      <h3>When it does not fit</h3>
+      <p>These are starting points, not limits of ZFS. Deduplication and a large L2ARC need extra RAM that is not counted here. VMs that cache their own data gain little from a big ARC. The ARC gives memory back when programs ask, but not always fast enough for a VM that starts, which is why a limit helps. A “32 GiB” server shows a little less in the first command: type the number it prints.</p>
+      <p>The commands were read against the docs and run on stand-in files, not on a live ZFS server.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>무엇을 기준으로 하나요</h2>
+      <p><code>zfs_arc_max = min(목표, RAM − 남길 양)</code>. 목표는 VM 호스트면 2 GiB + TiB마다 1 GiB, NAS면 RAM의 75%, 둘 다면 50%예요.</p>
+      <p>예: 32 GiB, 8 TiB, 4 GiB를 남기는 VM 호스트면 2 + 8 = 10 GiB예요. 32 − 4 = 28보다 작아서 10 × 1,073,741,824 = 10,737,418,240바이트예요. 문서는 2026-12-24에 읽었어요.</p>
+      <ul>
+        <li><a href="https://pve.proxmox.com/wiki/ZFS_on_Linux#sysadmin_zfs_limit_memory_usage" target="_blank" rel="noopener">Proxmox VE 위키: Limit ZFS Memory Usage</a>: 2 GiB + TiB마다 1 GiB(8 TiB면 10 GiB), 설치 값 10%(16 GiB까지), 최댓값이 최솟값보다 커야 한다는 규칙이에요.</li>
+        <li><a href="https://openzfs.github.io/openzfs-docs/man/v2.2/4/zfs.4.html" target="_blank" rel="noopener">zfs(4), OpenZFS 2.2</a>: 리눅스 기본값은 RAM의 절반이에요.</li>
+        <li><a href="https://openzfs.github.io/openzfs-docs/man/v2.3/4/zfs.4.html" target="_blank" rel="noopener">zfs(4), OpenZFS 2.3</a>: 기본값은 RAM − 1 GiB와 RAM의 5/8 가운데 큰 값이에요. <a href="https://openzfs.github.io/openzfs-docs/man/v2.4/4/zfs.4.html" target="_blank" rel="noopener">2.4</a>도 같아요. 최소 64 MiB이고, 기본 최솟값은 32 MiB와 RAM ÷ 32 가운데 큰 값이에요.</li>
+        <li><a href="https://fdcservers.net/blog/zfs-arc-tuning-caps-limits-and-what-to-measure" target="_blank" rel="noopener">FDC Servers: ZFS ARC tuning</a>: NAS에 75~80%예요. OpenZFS 규칙이 아니라 호스팅 회사의 조언이에요. VM 호스트에는 RAM의 30~40%를 말해요.</li>
+      </ul>
+      <h3>맞지 않는 때</h3>
+      <p>이 값은 출발점이고 ZFS의 한계가 아니에요. 중복 제거와 큰 L2ARC에 드는 RAM은 세지 않아요. 스스로 캐시하는 VM은 큰 ARC로 얻는 게 적어요. 프로그램이 달라고 하면 ARC가 메모리를 돌려주지만, 막 켜지는 VM에는 늦을 때가 있어서 한도를 두는 편이 나아요. “32 GiB” 서버는 첫 명령에서 조금 적게 나오니 나온 숫자를 넣으세요.</p>
+      <p>명령은 문서와 맞춰 보고 흉내 낸 파일로 돌려 봤고, 실제 ZFS 서버에서는 돌리지 않았어요.</p>
+    </div>
   </section>
 
   <!-- FAQ -->
@@ -353,46 +341,46 @@ arc_summary -s arc</pre>
     <h2 class="faq-title">Frequently Asked Questions</h2>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>How much RAM should the ZFS ARC use?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">There is no single right number. The Proxmox VE wiki gives a rule of thumb of at least 2 GiB base plus 1 GiB per TiB of storage, which suits a VM host where guests need the rest of the RAM. A dedicated NAS can give the ARC much more, because nothing else needs the memory. Treat any value as a starting point, then watch the ARC hit rate and memory pressure and adjust.</div>
+      <div class="faq-a">There is no single right number. The Proxmox VE wiki says at least 2 GiB plus 1 GiB per TiB of storage, which suits a VM host where guests need the rest. A server that only shares files can give the ARC much more. Start there, then watch the hit rate and swap and change it.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>What is the default zfs_arc_max?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">The module parameter defaults to 0, which means ZFS picks the limit from installed memory. The OpenZFS 2.2 man page says Linux uses half of system memory. The OpenZFS 2.3 man page says the larger of system memory minus 1 GiB and 5/8 of system memory. Proxmox VE 8.1 and later installers write their own limit to /etc/modprobe.d/zfs.conf: 10% of RAM, clamped to 16 GiB. Run zfs version to see which OpenZFS you have.</div>
+      <div class="faq-a">The setting is 0, which means ZFS picks the limit from your RAM. OpenZFS 2.2 and older use half of RAM on Linux. OpenZFS 2.3 and later use the larger of RAM minus 1 GiB and 5/8 of RAM. The installer of Proxmox VE 8.1 and later writes its own limit: 10% of RAM, at most 16 GiB. Run zfs version to see yours.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>Why is my zfs_arc_max setting ignored?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">The Proxmox wiki explains that zfs_arc_max is ignored when it is lower than or equal to zfs_arc_min, which defaults to the larger of 32 MiB and 1/32 of system memory. In that case also set zfs_arc_min to at most zfs_arc_max minus 1 byte. zfs_arc_max must also be at least 64 MiB. If your root file system is on ZFS, run update-initramfs -u -k all and reboot, or the old value is loaded at boot.</div>
+      <div class="faq-a">Most often because it is not above zfs_arc_min, which is the larger of 32 MiB and 1/32 of RAM if you did not set it. Then set zfs_arc_min lower too; this page adds that line when you need it. The value must also be 64 MiB or more. If the system itself is on ZFS, run update-initramfs -u -k all, or the old value comes back at boot.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>How do I convert GiB to bytes for zfs_arc_max?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">zfs_arc_max is written in bytes. Multiply the GiB value by 1073741824 (1024 × 1024 × 1024). For example 8 GiB is 8589934592 and 10 GiB is 10737418240. The converter on this page works both ways, so you can also paste the number from an existing zfs.conf to see it in GiB and as a share of your RAM.</div>
+      <div class="faq-a">Multiply by 1073741824 (1024 × 1024 × 1024). 8 GiB is 8589934592 and 10 GiB is 10737418240. The converter on this page works both ways, so you can also paste the number from your zfs.conf.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>Can I change the ARC size without a reboot?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Yes. As root, write the byte value to /sys/module/zfs/parameters/zfs_arc_max. The change lasts until the next reboot, so also put it in /etc/modprobe.d/zfs.conf. The OpenZFS man page notes that lowering the limit below the current ARC size does not shrink the ARC until there is memory pressure, and the value cannot be set back to 0 while running.</div>
+      <div class="faq-a">Yes. As root, write the bytes to /sys/module/zfs/parameters/zfs_arc_max. That lasts until the next restart, so put it in /etc/modprobe.d/zfs.conf too. The script on this page does both. A lower limit does not shrink a big ARC until memory gets tight, and you cannot go back to 0 while ZFS runs.</div>
     </div>
   </div>
   <div class="lang-ko">
     <h2 class="faq-title">자주 묻는 질문</h2>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>ZFS ARC에 RAM을 얼마나 줘야 하나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">정답은 하나가 아닙니다. Proxmox VE 위키는 최소 기본 2GiB + 스토리지 1TiB당 1GiB를 경험칙으로 제시하며, 게스트가 나머지 RAM을 써야 하는 VM 호스트에 맞습니다. 전용 NAS는 다른 곳에 메모리가 필요 없으니 ARC에 훨씬 많이 줄 수 있습니다. 어떤 값이든 출발점으로 삼고, ARC 적중률과 메모리 압박을 보며 조정하세요.</div>
+      <div class="faq-a">정답은 하나가 아니에요. Proxmox VE 위키는 2 GiB에 저장 공간 1 TiB마다 1 GiB 이상을 말해요. 나머지를 게스트가 써야 하는 VM 호스트에 맞아요. 파일만 나누는 서버라면 ARC에 훨씬 많이 줘도 돼요. 거기서 시작해 적중률과 스왑을 보며 바꾸세요.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>zfs_arc_max 기본값은 얼마인가요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">모듈 파라미터 기본값은 0이며, 이때 ZFS가 설치된 메모리로 한도를 정합니다. OpenZFS 2.2 man 페이지는 리눅스에서 시스템 메모리의 절반을 쓴다고 하고, OpenZFS 2.3 man 페이지는 "시스템 메모리 − 1GiB"와 "시스템 메모리의 5/8" 중 큰 값이라고 합니다. Proxmox VE 8.1 이상 설치 프로그램은 RAM의 10%(최대 16GiB)를 /etc/modprobe.d/zfs.conf에 따로 적습니다. 쓰는 버전은 zfs version으로 확인하세요.</div>
+      <div class="faq-a">설정값은 0이고, ZFS가 RAM을 보고 한도를 정한다는 뜻이에요. 리눅스에서 OpenZFS 2.2 이하는 RAM의 절반을 써요. OpenZFS 2.3 이상은 RAM − 1 GiB와 RAM의 5/8 가운데 큰 값을 써요. Proxmox VE 8.1 이상의 설치 프로그램은 RAM의 10%(16 GiB까지)를 따로 적어 둬요. 버전은 zfs version으로 보세요.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>zfs_arc_max 설정이 무시되는 이유는?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">Proxmox 위키에 따르면 zfs_arc_max가 zfs_arc_min(기본값: 32MiB와 시스템 메모리의 1/32 중 큰 값) 이하이면 무시됩니다. 이때는 zfs_arc_min도 zfs_arc_max − 1바이트 이하로 함께 설정하세요. zfs_arc_max는 최소 64MiB여야 합니다. 루트 파일 시스템이 ZFS라면 update-initramfs -u -k all 후 재부팅해야 부팅 때 새 값이 적용됩니다.</div>
+      <div class="faq-a">zfs_arc_min보다 크지 않을 때가 가장 많아요. 따로 정하지 않은 zfs_arc_min은 32 MiB와 RAM의 1/32 가운데 큰 값이에요. 그럴 때는 zfs_arc_min도 낮추세요. 필요하면 이 페이지가 그 줄을 넣어 줘요. 값은 64 MiB 이상이어야 해요. 시스템이 ZFS에 있으면 update-initramfs -u -k all을 돌려야 부팅 때 옛 값으로 돌아가지 않아요.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>zfs_arc_max용으로 GiB를 바이트로 바꾸려면?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">zfs_arc_max는 바이트 단위로 씁니다. GiB 값에 1073741824(1024 × 1024 × 1024)를 곱하세요. 예: 8GiB = 8589934592, 10GiB = 10737418240. 이 페이지의 변환기는 양방향이라 기존 zfs.conf의 숫자를 넣으면 GiB와 RAM 대비 비율도 바로 보입니다.</div>
+      <div class="faq-a">1073741824(1024 × 1024 × 1024)를 곱하세요. 8 GiB는 8589934592, 10 GiB는 10737418240이에요. 이 페이지의 변환기는 양쪽으로 되니 zfs.conf에 있는 숫자를 넣어 봐도 돼요.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" onclick="toggleFaq(this)"><span>재부팅 없이 ARC 크기를 바꿀 수 있나요?</span><span class="faq-icon">+</span></button>
-      <div class="faq-a">네. root로 /sys/module/zfs/parameters/zfs_arc_max에 바이트 값을 쓰면 됩니다. 재부팅하면 사라지므로 /etc/modprobe.d/zfs.conf에도 넣으세요. OpenZFS man 페이지에 따르면 현재 ARC 크기보다 낮춰도 메모리 압박이 생기기 전까지는 ARC가 줄지 않고, 실행 중에는 0으로 되돌릴 수 없습니다.</div>
+      <div class="faq-a">네. root로 /sys/module/zfs/parameters/zfs_arc_max에 바이트 값을 쓰면 돼요. 다시 켜면 사라지니 /etc/modprobe.d/zfs.conf에도 넣으세요. 이 페이지의 스크립트가 둘 다 해 줘요. 한도를 낮춰도 메모리가 모자랄 때까지는 ARC가 줄지 않고, 도는 동안에는 0으로 되돌릴 수 없어요.</div>
     </div>
   </div>
   </section>
@@ -449,371 +437,349 @@ arc_summary -s arc</pre>
 <script>
 window.SF_PAGE_I18N = {
   en: {
-    cat_vps_server: 'VPS & Server',
-    more_tools: 'More server tools',
-    all_in_cat: 'All VPS & Server tools',
-    prev_tool: 'Previous tool',
-    next_tool: 'Next tool',
-    badge_free: 'Free',
-    badge_signup: 'No sign-up',
-    badge_browser: 'Runs in your browser',
-    lbl_input: 'Server & pool',
-    lbl_role: 'Server role',
-    role_vm: 'Proxmox / VM host',
-    role_nas: 'Dedicated NAS',
-    role_mixed: 'Mixed (VMs + shares)',
-    lbl_ram: 'Total RAM (GiB)',
-    lbl_pool: 'Total pool size (TiB)',
-    hint_pool: 'Sum of all pools on this host. zpool list shows SIZE per pool.',
-    lbl_reserve: 'Keep free for VMs, containers & OS (GiB)',
-    hint_reserve: 'The ARC is capped so at least this much RAM stays outside it. On a VM host, add up the RAM your guests are given.',
-    lbl_result: 'Recommended zfs_arc_max',
-    unit_bytes: 'bytes',
-    lbl_left: 'RAM left for VMs/OS',
-    lbl_formula: 'Formula',
-    lbl_apply: 'Apply it',
-    cmd_conf: '1. Persistent: /etc/modprobe.d/zfs.conf (add or change the line)',
-    cmd_initramfs: '2. Root on ZFS only: rebuild the initramfs, then reboot',
-    cmd_runtime: '3. Right now, without a reboot (as root, lasts until reboot)',
-    cmd_verify: '4. Verify',
-    btn_copy: 'Copy',
-    lbl_conv: 'GiB ↔ bytes converter',
-    lbl_conv_bytes: 'Bytes (as in zfs.conf)'
+    cat_vps_server: "VPS & Server",
+    more_tools: "More server tools",
+    all_in_cat: "All VPS & Server tools",
+    prev_tool: "Previous tool",
+    next_tool: "Next tool",
+    badge_free: "Free",
+    badge_signup: "No sign-up",
+    badge_browser: "Runs in your browser",
+    e_empty: "Enter a number.",
+    e_num: "Use digits only, like 32.",
+    e_comma: "Leave out the comma.",
+    e_min: "Must be {n} or more.",
+    e_max: "Must be {n} or less.",
+    e_int: "Must be a whole number.",
+    fix: "Fix the marked box to see the answer.",
+    b_copy: "Copy",
+    x_eg: "Examples",
+    eg_vm: "32 GiB VM host",
+    eg_nas: "64 GiB NAS",
+    eg_home: "16 GiB home server",
+    eg_big: "512 GiB VM host",
+    l_role: "What the server does",
+    r_vm: "VM host",
+    r_nas: "NAS only",
+    r_mixed: "VMs + files",
+    f_ram: "RAM (GiB)",
+    f_pool: "Pools (TiB)",
+    f_keep: "Keep (GiB)",
+    h_vm: "Proxmox or another VM host: 2 GiB + 1 GiB for each TiB of storage, as the Proxmox wiki says.",
+    h_nas: "Files only: 75% of RAM, the low end of the 75–80% that one hosting company suggests.",
+    h_mixed: "VMs or containers next to file shares: half of RAM, the old OpenZFS default on Linux.",
+    h_keep: "Keep = RAM the ARC must never take: add up what your VMs, containers and the system need. Pools = usable size of all pools.",
+    b_conf: "Copy line",
+    where: "Where the line goes, and how to undo it",
+    none: "No room for the ARC",
+    no_conf: "No commands yet: there is no valid answer above.",
+    s_bytes: "{b} bytes.",
+    s_vm: "That is 2 GiB + 1 GiB × {p} TiB.",
+    s_nas: "That is 75% of {ram}.",
+    s_mixed: "That is half of {ram}.",
+    s_cap: "That is {ram} minus the {k} you keep.",
+    s_none: "You keep {k}, and the server has {ram}. Keep less or add RAM.",
+    s_small: "Only {n} is left, and ZFS wants 64 MiB or more. Keep less or add RAM.",
+    n_cap: "For this kind of server we would give {t}. That does not fit next to what you keep, so the ARC gets the rest.",
+    n_min: "zfs_arc_min comes along. Without it the minimum would be {d}, and ZFS ignores a maximum that is not above the minimum.",
+    n_rule: "The Proxmox rule for {p} TiB is {n}, so the pools are covered.",
+    n_rule_up: "The Proxmox rule for {p} TiB would be {n}. Big pools work with less, but more RAM would help.",
+    n_left: "{n} stays outside the ARC.",
+    p_ans: "This answer: {n}",
+    p_pve: "Proxmox VE 8.1+ installer: {n}",
+    p_22: "OpenZFS 2.2 and older: {n}",
+    p_23: "OpenZFS 2.3 and later: {n}",
+    p_ram: "{n} RAM",
+    p_aria: "{ram} RAM. This answer {a}, you keep {k}. Defaults: Proxmox installer {pve}, OpenZFS 2.2 {o}, OpenZFS 2.3 and later {z}.",
+    k_arc: "ARC, this answer",
+    k_def: "ARC if you set nothing",
+    k_keep: "You keep {n}",
+    k_over: "ARC inside what you keep",
+    cta_t: "Both fit with {n} GiB of RAM or more.",
+    cta_b: "Compare Vultr servers",
+    t_measure: "Look at your server first",
+    h_measure: "Run this on the server. It only reads.",
+    s_meas: "RAM, pools and the ARC now",
+    h_meas: "zpool shows the raw size. With RAID-Z that includes parity, so type the smaller, usable size. If hits is low on a busy server and RAM is free, a bigger ARC can help. If the server swaps, make it smaller.",
+    t_apply: "Put it on the server",
+    h_apply: "Copy line gives you only the options line for /etc/modprobe.d/zfs.conf. The script below does the whole job on Proxmox VE, Debian and Ubuntu. On TrueNAS use its own settings instead.",
+    s_write: "1. Write it and use it now",
+    h_write: "Run it as root. It backs up zfs.conf, replaces only the ARC limits and keeps your other options. No restart. If the ARC is bigger than the new limit, it shrinks only when memory gets tight.",
+    s_init: "2. Keep it after a restart",
+    h_init: "Needed when the system itself is on ZFS, because the limit is read very early at boot.",
+    s_check: "3. See that it worked",
+    h_check: "c_max is the limit ZFS uses now. It should match the answer above.",
+    s_undo: "To undo",
+    h_undo: "Puts the last backup back, or removes the file if it was new. ZFS cannot go back to its default while it runs, so restart the server after it.",
+    t_conv: "GiB ↔ bytes",
+    f_bytes: "Bytes (as in zfs.conf)",
+    v_out: "{b} bytes = {g}.",
+    v_pct: "That is {p}% of {ram}.",
+    v_floor: "ZFS wants 64 MiB (67108864) or more.",
+    v_zero: "0 means ZFS picks the limit itself."
   },
   ko: {
-    cat_vps_server: 'VPS & 서버',
-    more_tools: '서버 툴 더 보기',
-    all_in_cat: 'VPS & 서버 전체',
-    prev_tool: '이전 툴',
-    next_tool: '다음 툴',
-    badge_free: '무료',
-    badge_signup: '가입 없음',
-    badge_browser: '브라우저에서 실행',
-    lbl_input: '서버 & 풀',
-    lbl_role: '서버 용도',
-    role_vm: 'Proxmox / VM 호스트',
-    role_nas: '전용 NAS',
-    role_mixed: '혼합 (VM + 공유)',
-    lbl_ram: '총 RAM (GiB)',
-    lbl_pool: '전체 풀 용량 (TiB)',
-    hint_pool: '이 호스트의 모든 풀 합계. 풀별 SIZE는 zpool list로 확인하세요.',
-    lbl_reserve: 'VM·컨테이너·OS용으로 남길 RAM (GiB)',
-    hint_reserve: 'ARC 밖에 최소 이만큼의 RAM이 남도록 상한을 둡니다. VM 호스트라면 게스트에 배정한 RAM을 더해 넣으세요.',
-    lbl_result: '권장 zfs_arc_max',
-    unit_bytes: '바이트',
-    lbl_left: 'VM·OS에 남는 RAM',
-    lbl_formula: '계산식',
-    lbl_apply: '적용하기',
-    cmd_conf: '1. 영구 설정: /etc/modprobe.d/zfs.conf (줄을 추가하거나 수정)',
-    cmd_initramfs: '2. 루트가 ZFS일 때만: initramfs 다시 만들고 재부팅',
-    cmd_runtime: '3. 재부팅 없이 지금 바로 (root, 재부팅 전까지 유지)',
-    cmd_verify: '4. 확인',
-    btn_copy: '복사',
-    lbl_conv: 'GiB ↔ 바이트 변환기',
-    lbl_conv_bytes: '바이트 (zfs.conf에 쓰는 값)'
+    cat_vps_server: "VPS & 서버",
+    more_tools: "서버 툴 더 보기",
+    all_in_cat: "VPS & 서버 전체",
+    prev_tool: "이전 툴",
+    next_tool: "다음 툴",
+    badge_free: "무료",
+    badge_signup: "가입 없음",
+    badge_browser: "브라우저에서 실행",
+    e_empty: "숫자를 넣으세요.",
+    e_num: "32처럼 숫자만 넣으세요.",
+    e_comma: "쉼표를 빼세요.",
+    e_min: "{n} 이상이어야 해요.",
+    e_max: "{n} 이하여야 해요.",
+    e_int: "정수여야 해요.",
+    fix: "표시된 칸을 고치면 답이 나와요.",
+    b_copy: "복사",
+    x_eg: "예시",
+    eg_vm: "32 GiB VM 호스트",
+    eg_nas: "64 GiB NAS",
+    eg_home: "16 GiB 홈 서버",
+    eg_big: "512 GiB VM 호스트",
+    l_role: "서버가 하는 일",
+    r_vm: "VM 호스트",
+    r_nas: "NAS만",
+    r_mixed: "VM + 파일",
+    f_ram: "RAM (GiB)",
+    f_pool: "풀 (TiB)",
+    f_keep: "남길 (GiB)",
+    h_vm: "Proxmox 같은 VM 호스트: Proxmox 위키대로 2 GiB + 저장 공간 1 TiB마다 1 GiB예요.",
+    h_nas: "파일만 나누는 서버: RAM의 75%예요. 한 호스팅 회사가 권하는 75~80%의 아래쪽이에요.",
+    h_mixed: "VM·컨테이너와 파일 나눔을 함께: RAM의 절반이에요. 리눅스 OpenZFS의 예전 기본값이에요.",
+    h_keep: "남길 양은 ARC가 절대 가져가면 안 되는 RAM이에요. VM·컨테이너·시스템이 쓰는 양을 더하세요. 풀은 모든 풀의 쓸 수 있는 용량이에요.",
+    b_conf: "설정 줄 복사",
+    where: "설정을 넣을 곳과 되돌리는 법",
+    none: "ARC 자리가 없어요",
+    no_conf: "위에 쓸 수 있는 답이 없어서 아직 명령이 없어요.",
+    s_bytes: "{b}바이트예요.",
+    s_vm: "2 GiB + 1 GiB × {p} TiB예요.",
+    s_nas: "{ram}의 75%예요.",
+    s_mixed: "{ram}의 절반이에요.",
+    s_cap: "{ram}에서 남길 {k} 뺀 값이에요.",
+    s_none: "남길 양이 {k}인데 서버에는 {ram} 있어요. 남길 양을 줄이거나 RAM을 늘리세요.",
+    s_small: "남는 건 {n}뿐인데 ZFS는 64 MiB 이상이어야 해요. 남길 양을 줄이거나 RAM을 늘리세요.",
+    n_cap: "이런 서버라면 {t}쯤 주고 싶지만, 남길 양과 함께 들어가지 않아서 나머지만 줬어요.",
+    n_min: "zfs_arc_min도 함께 넣어요. 안 넣으면 최솟값이 {d}라서, 그보다 크지 않은 최댓값을 ZFS가 무시해요.",
+    n_rule: "{p} TiB에 대한 Proxmox 기준은 {n}라서 풀 크기로도 넉넉해요.",
+    n_rule_up: "{p} TiB에 대한 Proxmox 기준은 {n}예요. 이보다 적어도 돌지만 RAM을 늘리면 나아져요.",
+    n_left: "ARC 밖에 {n} 남아요.",
+    p_ans: "이 답: {n}",
+    p_pve: "Proxmox VE 8.1+ 설치 값: {n}",
+    p_22: "OpenZFS 2.2 이하 기본: {n}",
+    p_23: "OpenZFS 2.3 이상 기본: {n}",
+    p_ram: "RAM {n}",
+    p_aria: "RAM {ram}. 이 답 {a}, 남길 양 {k}. 기본값: Proxmox 설치 {pve}, OpenZFS 2.2 {o}, OpenZFS 2.3 이상 {z}.",
+    k_arc: "이 답의 ARC",
+    k_def: "안 정했을 때의 ARC",
+    k_keep: "남길 양 {n}",
+    k_over: "남길 양까지 들어간 ARC",
+    cta_t: "RAM이 {n} GiB 이상이면 둘 다 들어가요.",
+    cta_b: "Vultr 서버 견줘 보기",
+    t_measure: "먼저 내 서버를 보세요",
+    h_measure: "서버에서 실행하세요. 읽기만 해요.",
+    s_meas: "RAM, 풀, 지금 ARC",
+    h_meas: "zpool은 디스크 전체 크기를 보여 줘요. RAID-Z는 패리티도 들어가니 그보다 작은, 쓸 수 있는 크기를 넣으세요. 바쁜 서버에서 hits가 낮고 RAM이 남으면 ARC를 키워 보세요. 스왑을 쓰면 줄이세요.",
+    t_apply: "서버에 넣기",
+    h_apply: "설정 줄 복사는 /etc/modprobe.d/zfs.conf에 넣을 options 줄만 복사해요. 아래 스크립트는 Proxmox VE·Debian·Ubuntu에서 끝까지 해 줘요. TrueNAS에서는 TrueNAS 설정을 쓰세요.",
+    s_write: "1. 쓰고 바로 바꾸기",
+    h_write: "root로 실행하세요. zfs.conf를 백업하고 ARC 한도만 바꿔요. 다른 옵션은 그대로 둬요. 다시 켜지 않아도 돼요. 지금 ARC가 새 한도보다 크면 메모리가 모자랄 때에야 줄어요.",
+    s_init: "2. 다시 켜도 남게 하기",
+    h_init: "시스템이 ZFS에 있으면 꼭 하세요. 부팅 첫머리에 한도를 읽어요.",
+    s_check: "3. 바뀌었는지 보기",
+    h_check: "c_max가 ZFS가 지금 쓰는 한도예요. 위의 답과 같아야 해요.",
+    s_undo: "되돌리기",
+    h_undo: "마지막 백업을 되돌리거나, 새로 만든 파일이면 지워요. ZFS는 도는 동안 기본값으로 돌아갈 수 없으니 그 뒤에 서버를 다시 켜세요.",
+    t_conv: "GiB ↔ 바이트",
+    f_bytes: "바이트 (zfs.conf의 값)",
+    v_out: "{b}바이트 = {g}.",
+    v_pct: "{ram}의 {p}%예요.",
+    v_floor: "ZFS는 64 MiB(67108864) 이상이어야 해요.",
+    v_zero: "0이면 ZFS가 한도를 스스로 정해요."
   }
 };
 </script>
 <script src="/shared/i18n.js?v=20261223b"></script>
-
+<script src="/shared/tool-ui.js?v=20261223a"></script>
 <script>
-var VULTR_REF = 'https://www.vultr.com/?ref=9907834-9J';
-var PVE_WIKI = 'https://pve.proxmox.com/wiki/ZFS_on_Linux';
-var MAN_22 = 'https://openzfs.github.io/openzfs-docs/man/v2.2/4/zfs.4.html';
-var MAN_23 = 'https://openzfs.github.io/openzfs-docs/man/v2.3/4/zfs.4.html';
-var FDC = 'https://fdcservers.net/blog/zfs-arc-tuning-caps-limits-and-what-to-measure';
-var GIB = 1073741824;          // 1024^3 bytes
-var MIB = 1048576;
-var ARC_MAX_FLOOR = 64 * MIB;  // zfs(4): zfs_arc_max "must be at least 67108864B (64 MiB)"
-var role = 'vm';
-
-// Role targets (GiB), each tied to a cited source:
-//   vm    — Proxmox VE wiki rule of thumb: 2 GiB base + 1 GiB per TiB of storage
-//   nas   — 75% of RAM, low end of the NAS range (75–80%) on the fdcservers ARC tuning page (a starting point)
-//   mixed — 50% of RAM, the Linux default in the OpenZFS 2.2 zfs(4) man page
-function roleTarget(r, ram, pool) {
-  if (r === 'nas') return ram * 0.75;
-  if (r === 'mixed') return ram * 0.5;
-  return 2 + pool;
-}
-
-var DYN = {
-  en: {
-    hint: {
-      vm: 'Proxmox VE wiki rule: 2 GiB base + 1 GiB per TiB of storage. Guests get the rest.',
-      nas: 'Nothing else needs much RAM: 75% of RAM, the low end of a published 75–80% NAS starting range.',
-      mixed: 'VMs or containers plus file shares: half of RAM, the old OpenZFS Linux default.'
-    },
-    rule: {
-      vm: function (pool, t) { return '2 GiB + 1 GiB × ' + pool + ' TiB = ' + t + ' GiB'; },
-      nas: function (ram, t) { return '75% × ' + ram + ' GiB RAM = ' + t + ' GiB'; },
-      mixed: function (ram, t) { return '50% × ' + ram + ' GiB RAM = ' + t + ' GiB'; }
-    },
-    capOk: function (ram, res, cap) { return 'cap: RAM − reserve = ' + ram + ' − ' + res + ' = ' + cap + ' GiB (not reached)'; },
-    capHit: function (ram, res, cap) { return 'cap: RAM − reserve = ' + ram + ' − ' + res + ' = ' + cap + ' GiB (used)'; },
-    bytesLine: function (g, b) { return g + ' × 1073741824 = ' + b + ' bytes'; },
-    capWarn: function (t, cap) { return 'The ' + t + ' GiB target does not fit next to your reserve, so zfs_arc_max is lowered to ' + cap + ' GiB.'; },
-    none: 'RAM minus the reserve leaves less than 64 MiB, the minimum zfs_arc_max. Lower the reserve or add RAM.',
-    minWarn: function (max, min) { return 'This value (' + max + ') is not above the default zfs_arc_min (' + min + ', the larger of 32 MiB and RAM/32), so ZFS would ignore it. The commands below also set zfs_arc_min to half of it, which is at most zfs_arc_max − 1 byte.'; },
-    cta: function (left) { return 'With the full target, RAM left for VMs/OS would be ' + left + ' GiB, under your reserve. A server with more RAM fits both.'; },
-    ctaBtn: 'Compare Vultr servers →',
-    basis: 'Basis: <a href="' + PVE_WIKI + '" target="_blank" rel="noopener">Proxmox VE wiki: Limit ZFS Memory Usage</a>, <a href="' + MAN_22 + '" target="_blank" rel="noopener">OpenZFS 2.2</a> and <a href="' + MAN_23 + '" target="_blank" rel="noopener">2.3</a> zfs(4) man pages; NAS range from <a href="' + FDC + '" target="_blank" rel="noopener">fdcservers ARC tuning notes</a>. This is a starting point — watch ARC hit rate and memory pressure (arc_summary, free -g, swap) and adjust.',
-    cmpLabel: function (ram) { return 'Same ' + ram + ' GiB RAM: defaults and rules compared'; },
-    cmp: [
-      ['Your recommended zfs_arc_max', 'role and reserve applied'],
-      ['Storage rule (Proxmox wiki)', '2 GiB + 1 GiB per TiB'],
-      ['Proxmox VE 8.1+ installer default', '10% of RAM, clamped to 16 GiB'],
-      ['OpenZFS 2.2 and older default (Linux)', 'zfs_arc_max=0: half of RAM'],
-      ['OpenZFS 2.3+ default', 'larger of RAM − 1 GiB and 5/8 of RAM'],
-      ['Default zfs_arc_min', 'larger of 32 MiB and RAM/32']
-    ],
-    ofRam: function (p) { return p + '% of RAM'; },
-    confHead: function (g) { return '# /etc/modprobe.d/zfs.conf — ARC max ' + g + ' GiB (tools.stackfreeks.com)'; },
-    confNone: '# Not enough RAM left for the ARC. Lower the reserve or add RAM.',
-    runHead: '# as root; resets on reboot',
-    convOut: function (g, b, pct) { return '<strong>' + g + ' GiB</strong> = <strong>' + b + '</strong> bytes · <strong>' + pct + '%</strong> of your RAM'; },
-    convFloor: ' · below the 64 MiB minimum',
-    convEmpty: 'Enter GiB or bytes.',
-    copied: 'Copied',
-    copyFail: 'Copy failed',
-    copy: 'Copy'
-  },
-  ko: {
-    hint: {
-      vm: 'Proxmox VE 위키 기준: 기본 2GiB + 스토리지 1TiB당 1GiB. 나머지는 게스트 몫입니다.',
-      nas: 'RAM을 쓸 다른 서비스가 거의 없음: RAM의 75% (공개된 NAS 출발 범위 75–80%의 하단).',
-      mixed: 'VM·컨테이너와 파일 공유를 함께: RAM의 절반 (예전 OpenZFS 리눅스 기본값).'
-    },
-    rule: {
-      vm: function (pool, t) { return '2 GiB + 1 GiB × ' + pool + ' TiB = ' + t + ' GiB'; },
-      nas: function (ram, t) { return '75% × RAM ' + ram + ' GiB = ' + t + ' GiB'; },
-      mixed: function (ram, t) { return '50% × RAM ' + ram + ' GiB = ' + t + ' GiB'; }
-    },
-    capOk: function (ram, res, cap) { return '상한: RAM − 예약 = ' + ram + ' − ' + res + ' = ' + cap + ' GiB (도달 안 함)'; },
-    capHit: function (ram, res, cap) { return '상한: RAM − 예약 = ' + ram + ' − ' + res + ' = ' + cap + ' GiB (적용됨)'; },
-    bytesLine: function (g, b) { return g + ' × 1073741824 = ' + b + ' 바이트'; },
-    capWarn: function (t, cap) { return '목표 ' + t + ' GiB를 쓰면 예약 메모리가 모자라서 zfs_arc_max를 ' + cap + ' GiB로 낮췄습니다.'; },
-    none: 'RAM에서 예약 메모리를 빼면 zfs_arc_max 최솟값인 64MiB보다 작습니다. 예약을 줄이거나 RAM을 늘리세요.',
-    minWarn: function (max, min) { return '이 값(' + max + ')이 기본 zfs_arc_min(' + min + ', 32MiB와 RAM/32 중 큰 값)보다 크지 않아서 ZFS가 무시합니다. 아래 명령은 zfs_arc_min도 그 절반으로 설정합니다 (zfs_arc_max − 1바이트 이하).'; },
-    cta: function (left) { return '목표값을 그대로 쓰면 VM·OS에 남는 RAM이 ' + left + ' GiB로 예약 메모리보다 적습니다. RAM이 더 큰 서버라면 둘 다 들어갑니다.'; },
-    ctaBtn: 'Vultr 서버 비교하기 →',
-    basis: '근거: <a href="' + PVE_WIKI + '" target="_blank" rel="noopener">Proxmox VE 위키: Limit ZFS Memory Usage</a>, <a href="' + MAN_22 + '" target="_blank" rel="noopener">OpenZFS 2.2</a>·<a href="' + MAN_23 + '" target="_blank" rel="noopener">2.3</a> zfs(4) man 페이지, NAS 범위는 <a href="' + FDC + '" target="_blank" rel="noopener">fdcservers ARC 튜닝 글</a>. 이 값은 출발점입니다 — ARC 적중률과 메모리 압박(arc_summary, free -g, 스왑)을 보며 조정하세요.',
-    cmpLabel: function (ram) { return '같은 RAM ' + ram + ' GiB 기준: 기본값·기준 비교'; },
-    cmp: [
-      ['권장 zfs_arc_max', '용도·예약 메모리 반영'],
-      ['스토리지 기준 (Proxmox 위키)', '기본 2GiB + TiB당 1GiB'],
-      ['Proxmox VE 8.1+ 설치 기본값', 'RAM의 10%, 최대 16GiB'],
-      ['OpenZFS 2.2 이하 기본값 (리눅스)', 'zfs_arc_max=0: RAM의 절반'],
-      ['OpenZFS 2.3+ 기본값', 'RAM − 1GiB와 RAM의 5/8 중 큰 값'],
-      ['기본 zfs_arc_min', '32MiB와 RAM/32 중 큰 값']
-    ],
-    ofRam: function (p) { return 'RAM의 ' + p + '%'; },
-    confHead: function (g) { return '# /etc/modprobe.d/zfs.conf — ARC 최대 ' + g + ' GiB (tools.stackfreeks.com)'; },
-    confNone: '# ARC에 줄 RAM이 부족합니다. 예약을 줄이거나 RAM을 늘리세요.',
-    runHead: '# root로 실행, 재부팅하면 초기화',
-    convOut: function (g, b, pct) { return '<strong>' + g + ' GiB</strong> = <strong>' + b + '</strong> 바이트 · RAM의 <strong>' + pct + '%</strong>'; },
-    convFloor: ' · 최솟값 64MiB보다 작음',
-    convEmpty: 'GiB나 바이트를 입력하세요.',
-    copied: '복사됨',
-    copyFail: '복사 실패',
-    copy: '복사'
-  }
+var GIB = 1073741824, MIB = 1048576;
+var FLOOR = 64 * MIB; // zfs(4): zfs_arc_max must be at least 64 MiB
+// [min, max]
+var FIELDS = { ramGib: [0.25, 16384], poolTib: [0, 10000], reserveGib: [0.25, 16384], convGib: [0, 16384], convBytes: [0, 17592186044416] };
+var EG = {
+  vm: { role: 'vm', ramGib: 32, poolTib: 8, reserveGib: 4 },
+  nas: { role: 'nas', ramGib: 64, poolTib: 40, reserveGib: 8 },
+  home: { role: 'mixed', ramGib: 16, poolTib: 4, reserveGib: 6 },
+  big: { role: 'vm', ramGib: 512, poolTib: 8, reserveGib: 256 }
 };
+var role = 'vm', conf = '';
+var $ = function (id) { return document.getElementById(id); };
+function T(key, o) { return sfT(key).replace(/\{(\w+)\}/g, function (m, k) { return o && k in o ? o[k] : m; }); }
+function fmt(n, d) { return n.toLocaleString('en-US', { maximumFractionDigits: d === undefined ? 2 : d }); }
+function size(b) { return b < GIB ? fmt(b / MIB, b < MIB ? 4 : 1) + ' MiB' : fmt(b / GIB) + ' GiB'; }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
 
-function L() { return (window.sfLang && window.sfLang.current === 'ko') ? DYN.ko : DYN.en; }
-// Read a number field; values outside min/max are written back so the field and the result agree.
-function num(id) {
-  var el = document.getElementById(id);
-  var v = parseFloat(el.value), max = parseFloat(el.max), min = parseFloat(el.min);
-  if (!isFinite(v)) return null;
-  var typing = document.activeElement === el; // never rewrite a number while it is being typed
-  if (v > max) { if (!typing) el.value = max; v = max; }
-  if (v < min) { if (!typing) el.value = min; v = min; }
-  return v;
+// Reads one field. A bad value gets its message right below and gives NaN; it is never changed for you.
+function field(id) {
+  var f = FIELDS[id], el = $(id), s = el.value.trim(), n = Number(s), msg = '';
+  if (s === '') msg = T('e_empty');
+  else if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) msg = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) ? T('e_comma') : T('e_num');
+  else if (n < f[0]) msg = T('e_min', { n: fmt(f[0]) });
+  else if (n > f[1]) msg = T('e_max', { n: fmt(f[1]) });
+  $('e-' + id).textContent = msg;
+  el.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  return msg ? NaN : n;
 }
-function fmt(n) { return (Math.round(n * 100) / 100).toLocaleString('en-US'); }
-function fmtSize(bytes) { return bytes < GIB ? fmt(bytes / MIB) + ' MiB' : fmt(bytes / GIB) + ' GiB'; }
-function setText(id, s) { document.getElementById(id).textContent = s; }
-function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-
-// Core math. All limits in bytes (integers) so the zfs.conf value is exact.
-function compute(ram, pool, reserve, r) {
-  var ramB = ram * GIB;
-  var target = roleTarget(r, ram, pool);                      // GiB
-  var capB = Math.max(0, Math.floor((ram - reserve) * GIB));  // ARC never above RAM − reserve
-  var targetB = Math.floor(target * GIB);
-  var maxB = Math.min(targetB, capB);
-  var res = {
-    target: target, capB: capB, capped: targetB > capB, ok: maxB >= ARC_MAX_FLOOR,
-    maxB: maxB,
-    defMinB: Math.max(32 * MIB, Math.floor(ramB / 32)),       // zfs(4): larger of 32 MiB and RAM/32
-    pveB: Math.floor(Math.min(ramB * 0.10, 16 * GIB)),        // Proxmox VE 8.1+: 10% of RAM, clamped to 16 GiB
-    z22B: Math.floor(ramB / 2),                               // OpenZFS 2.2 (Linux): half of RAM
-    z23B: Math.floor(Math.max(ramB - GIB, ramB * 5 / 8)),     // OpenZFS 2.3: max(RAM − 1 GiB, 5/8 RAM)
-    ruleB: Math.floor((2 + pool) * GIB)
-  };
-  // Proxmox wiki: zfs_arc_max is ignored unless zfs_arc_min ≤ zfs_arc_max − 1.
-  res.needMin = res.ok && maxB <= res.defMinB;
-  res.minB = res.needMin ? Math.floor(maxB / 2) : 0;          // half of max: ≥ 32 MiB because max ≥ 64 MiB
-  return res;
+function read() {
+  var v = { ram: field('ramGib'), pool: field('poolTib'), keep: field('reserveGib') };
+  return isNaN(v.ram + v.pool + v.keep) ? null : v;
 }
 
-function renderCompare(ram, c) {
-  var t = L();
-  var ramB = ram * GIB;
-  var vals = [c.ok ? c.maxB : 0, c.ruleB, c.pveB, c.z22B, c.z23B, c.defMinB];
-  setText('cmpLabel', t.cmpLabel(fmt(ram)));
-  document.getElementById('cmpList').innerHTML = t.cmp.map(function (row, i) {
-    var b = vals[i];
-    var pct = fmt(b / ramB * 100);
-    return '<div class="cmp-row' + (i === 0 ? ' pick' : '') + '"><span class="cmp-key">' + esc(row[0]) + '<small>' + esc(row[1]) + '</small></span>' +
-           '<span class="cmp-val">' + (i === 0 && !c.ok ? '—' : esc(fmtSize(b))) + '<small>' + (i === 0 && !c.ok ? '' : esc(t.ofRam(pct))) + '</small></span></div>';
-  }).join('');
+// Target by role, never above RAM − what you keep free. Everything in whole bytes, so the config is exact.
+//   vm: Proxmox wiki, 2 GiB + 1 GiB per TiB · nas: 75% of RAM, low end of 75–80% (fdcservers) · mixed: half of RAM
+function compute(v, r) {
+  var ram = v.ram * GIB, want = Math.floor((r === 'nas' ? v.ram * 0.75 : r === 'mixed' ? v.ram / 2 : 2 + v.pool) * GIB);
+  var cap = Math.floor((v.ram - v.keep) * GIB), max = Math.min(want, cap);
+  var c = { ram: ram, want: want, cap: cap, capped: want > cap, max: max >= FLOOR ? max : 0 };
+  c.defMin = Math.max(32 * MIB, Math.floor(ram / 32));        // zfs(4): larger of 32 MiB and RAM/32
+  c.pve = Math.floor(Math.min(ram * 0.1, 16 * GIB));          // Proxmox VE 8.1+ installer
+  c.z22 = Math.floor(ram / 2);                                // OpenZFS 2.2 and older on Linux
+  c.z23 = Math.floor(Math.max(ram - GIB, ram * 5 / 8));       // OpenZFS 2.3 and later
+  // ZFS ignores a max that is not above the min. Half of the max is safe: it is 32 MiB or more.
+  c.min = c.max && c.max <= c.defMin ? Math.floor(c.max / 2) : 0;
+  return c;
 }
 
-function calculate() {
-  var t = L();
-  var ram = num('ramGib');
-  if (ram === null || ram < 1) ram = 1;
-  var pool = num('poolTib'); if (pool === null) pool = 0;
-  var reserve = num('reserveGib'); if (reserve === null) reserve = 0;
-  var c = compute(ram, pool, reserve, role);
-
-  setText('roleHint', t.hint[role]);
-  setText('resGib', c.ok ? fmt(c.maxB / GIB) : '—');
-  setText('resBytes', c.ok ? String(c.maxB) : '—');
-  setText('resLeft', fmt(ram - (c.ok ? c.maxB / GIB : 0)) + ' GiB');
-
-  var ruleArg = role === 'vm' ? fmt(pool) : fmt(ram);
-  setText('formulaRule', t.rule[role](ruleArg, fmt(c.target)));
-  setText('formulaCap', (c.capped ? t.capHit : t.capOk)(fmt(ram), fmt(reserve), fmt(c.capB / GIB)));
-  setText('formulaBytes', c.ok ? t.bytesLine(fmt(c.maxB / GIB), c.maxB) : '');
-
-  document.getElementById('noneWarn').hidden = c.ok;
-  setText('noneWarnText', t.none);
-  document.getElementById('capWarn').hidden = !(c.ok && c.capped);
-  setText('capWarnText', t.capWarn(fmt(c.target), fmt(c.capB / GIB)));
-  document.getElementById('minWarn').hidden = !c.needMin;
-  setText('minWarnText', c.needMin ? t.minWarn(fmtSize(c.maxB), fmtSize(c.defMinB)) : '');
-
-  // In-context CTA: only when the pool's ARC target and the reserve do not both fit in RAM.
-  var cta = document.getElementById('ramCta');
-  cta.hidden = !c.capped;
-  if (c.capped) {
-    setText('ramCtaText', t.cta(fmt(Math.max(0, ram - c.target))));
-    var btn = document.getElementById('ramCtaBtn');
-    btn.textContent = t.ctaBtn;
-    btn.href = VULTR_REF;
-  }
-  document.getElementById('basisNote').innerHTML = t.basis;
-
-  renderCompare(ram, c);
-
-  // Commands
-  if (!c.ok) {
-    setText('cmdConf', t.confNone);
-    setText('cmdRun', t.confNone);
-  } else {
-    var conf = [t.confHead(fmt(c.maxB / GIB)), 'options zfs zfs_arc_max=' + c.maxB];
-    var run = [t.runHead];
-    if (c.needMin) {
-      conf.push('options zfs zfs_arc_min=' + c.minB);
-      run.push('echo ' + c.minB + ' > /sys/module/zfs/parameters/zfs_arc_min'); // lower min first
-    }
-    run.push('echo ' + c.maxB + ' > /sys/module/zfs/parameters/zfs_arc_max');
-    setText('cmdConf', conf.join('\n'));
-    setText('cmdRun', run.join('\n'));
-  }
-  renderConv(null);
+function lines(c) { return (c.min ? 'options zfs zfs_arc_min=' + c.min + '\n' : '') + 'options zfs zfs_arc_max=' + c.max; }
+var HEAD = "bash <<'EOF'\nset -eu\n" + '[ "$(id -u)" = 0 ] || { echo "Run this as root: sudo -i first. Nothing changed."; exit 1; }\n' +
+  'f=/etc/modprobe.d/zfs.conf; p=/sys/module/zfs/parameters\n';
+var LIMIT = "awk '$1 == \"c_max\" { print $3 }' /proc/spl/kstat/zfs/arcstats";
+function buildScript(c) {
+  return HEAD + '[ -e $p/zfs_arc_max ] || { echo "ZFS is not loaded here. Nothing changed."; exit 1; }\n' +
+    "o=$(grep -lE '^[^#]*zfs_arc_(max|min)=' /etc/modprobe.d/*.conf 2>/dev/null | grep -vx \"$f\") || true\n" +
+    '[ -z "$o" ] || { echo "$o sets the ARC too. Take that line out first. Nothing changed."; exit 1; }\n' +
+    'b=""; if [ -e "$f" ]; then b="$f.bak-$(date +%Y%m%d-%H%M%S)"; cp -p "$f" "$b"; else : > "$f"; fi\n' +
+    '# Take out old ARC limits, keep every other option\n' +
+    "t=$(sed -E '/^[[:space:]]*options[[:space:]]+zfs[[:space:]]/ { s/[[:space:]]zfs_arc_(max|min)=[^[:space:]]*//g; /zfs[[:space:]]*$/d; }' \"$f\")\n" +
+    "{ if [ -n \"$t\" ]; then printf '%s\\n' \"$t\"; fi; cat <<'CONF'\n" + lines(c) + '\nCONF\n} > "$f"\n' +
+    'echo "Written: $f. Backup: ${b:-none, the file is new}"\n' +
+    (c.min ? 'echo ' + c.min + ' > $p/zfs_arc_min || true\n' : '') + 'echo ' + c.max + ' > $p/zfs_arc_max || true\n' +
+    'now=$(' + LIMIT + ')\n' +
+    'if [ "$now" = ' + c.max + ' ]; then echo "OK: the limit is ' + size(c.max) + ' now."\n' +
+    'else echo "Saved, but ZFS still uses $now bytes. It changes when the server restarts."; fi\nEOF';
 }
+var INITRAMFS = 'if [ "$(findmnt -n -o FSTYPE /)" = zfs ]; then update-initramfs -u -k all; else echo "Root is not on ZFS. Nothing to do."; fi';
+var CHECK = "awk '$1 ~ /^(size|c_min|c_max)$/ { printf \"%-6s %8.2f GiB\\n\", $1, $3 / 1073741824 }\n" +
+  "  $1 == \"hits\" { h = $3 } $1 == \"misses\" { m = $3 }\n" +
+  "  END { if (h + m) printf \"hits   %8.1f %%\\n\", 100 * h / (h + m) }' /proc/spl/kstat/zfs/arcstats";
+var MEASURE = "awk '/^MemTotal/ { printf \"RAM %.2f GiB\\n\", $2 / 1048576 }' /proc/meminfo\nzpool list -o name,size,allocated\n" + CHECK;
+var UNDO = HEAD + 'b=$(ls -1 "$f".bak-* 2>/dev/null | tail -n 1) || true\n' +
+  'if [ -n "$b" ]; then mv "$b" "$f"; echo "Put back $b"\n' +
+  'elif [ -e "$f" ]; then rm -f "$f"; echo "Removed $f"\n' +
+  'else echo "Nothing to undo."; exit 0; fi\n' +
+  'if [ "$(findmnt -n -o FSTYPE /)" = zfs ]; then update-initramfs -u -k all; fi\n' +
+  'echo "Restart the server to go back to the old limit."\nEOF';
 
-// GiB <-> bytes. `from` is the field the user typed in (null = just refresh the text).
-function renderConv(from) {
-  var t = L();
-  var gEl = document.getElementById('convGib'), bEl = document.getElementById('convBytes');
-  if (from === 'gib') {
-    var g = num('convGib');
-    bEl.value = g === null ? '' : String(Math.floor(g * GIB));
-  } else if (from === 'bytes') {
-    var b = num('convBytes');
-    gEl.value = b === null ? '' : String(Math.round(Math.floor(b) / GIB * 1e6) / 1e6);
-  }
-  var bytes = parseFloat(bEl.value);
-  var out = document.getElementById('convOut');
-  if (!isFinite(bytes)) { out.textContent = t.convEmpty; return; }
-  bytes = Math.floor(bytes);
-  var ram = num('ramGib'); if (ram === null || ram < 1) ram = 1;
-  out.innerHTML = t.convOut(esc(fmt(bytes / GIB)), esc(bytes), esc(fmt(bytes / (ram * GIB) * 100))) +
-                  (bytes > 0 && bytes < ARC_MAX_FLOOR ? esc(t.convFloor) : '');
-}
-
-function setRole(r) {
-  role = r;
-  document.querySelectorAll('.seg-btn').forEach(function (b) {
-    var on = b.getAttribute('data-role') === r;
-    b.classList.toggle('active', on);
-    b.setAttribute('aria-checked', on ? 'true' : 'false');
+// Shelves in one scale, all the same RAM: ARC from the left, what you keep free from the right.
+function draw(v, c) {
+  var W = Math.max(260, Math.round($('pic').clientWidth || 340)), H = 20, S = 39, keep = Math.min(c.ram, v.keep * GIB);
+  var rows = [[c.max, 'p_ans'], [c.pve, 'p_pve'], [c.z22, 'p_22'], [c.z23, 'p_23']], hit = false, out = '';
+  var X = function (b) { return b / c.ram * (W - 2) + 1; };
+  rows.forEach(function (r, k) {
+    var y = k * S + 16, a = X(r[0]), q = X(c.ram - keep), over = r[0] > c.ram - keep + 1;
+    if (over) hit = true;
+    out += '<text x="0" y="' + (y - 4) + '">' + esc(T(r[1], { n: k || r[0] ? size(r[0]) : '—' })) + '</text>' +
+      '<rect x="1" y="' + y + '" width="' + (W - 2) + '" height="' + H + '" fill="var(--surface-2)"/>' +
+      '<rect x="' + q.toFixed(1) + '" y="' + y + '" width="' + (W - 1 - q).toFixed(1) + '" height="' + H + '" fill="var(--steel)"/>' +
+      '<rect x="1" y="' + y + '" width="' + Math.max(0, Math.min(a, q) - 1).toFixed(1) + '" height="' + H + '" fill="var(--' + (k ? 'water' : 'orange') + ')"/>' +
+      (over ? '<rect x="' + q.toFixed(1) + '" y="' + y + '" width="' + (a - q).toFixed(1) + '" height="' + H + '" fill="var(--danger)"/>' : '') +
+      '<rect x="1" y="' + y + '" width="' + (W - 2) + '" height="' + H + '" fill="none" stroke="var(--line)" stroke-width="2"/>';
   });
-  calculate();
+  out += '<text x="' + W + '" y="12" text-anchor="end">' + esc(T('p_ram', { n: size(c.ram) })) + '</text>';
+  var s = $('pic'), h = rows.length * S - 1; s.setAttribute('viewBox', '0 0 ' + W + ' ' + h); s.setAttribute('height', h); s.innerHTML = out;
+  s.setAttribute('aria-label', T('p_aria', { ram: size(c.ram), a: size(c.max), k: size(keep), pve: size(c.pve), o: size(c.z22), z: size(c.z23) }));
+  var key = function (col, t) { return '<span><i style="--c:var(--' + col + ')"></i>' + esc(t) + '</span>'; };
+  $('key').innerHTML = key('orange', T('k_arc')) + key('water', T('k_def')) + key('steel', T('k_keep', { n: size(keep) })) + (hit ? key('danger', T('k_over')) : '');
 }
 
-var copyTimers = new WeakMap();
-function copyText(id, btn) {
-  var text = document.getElementById(id).textContent;
-  var report = function (ok) {
-    var t = L(), label = btn.querySelector('span'), use = btn.querySelector('use');
-    clearTimeout(copyTimers.get(btn));
-    if (ok) btn.setAttribute('data-copied', ''); else btn.removeAttribute('data-copied');
-    use.setAttribute('href', '/shared/icons.svg#i-' + (ok ? 'check' : 'circle-x'));
-    label.textContent = ok ? t.copied : t.copyFail;
-    setText('copyStatus', '');
-    requestAnimationFrame(function () { setText('copyStatus', label.textContent); });
-    copyTimers.set(btn, setTimeout(function () {
-      btn.removeAttribute('data-copied');
-      use.setAttribute('href', '/shared/icons.svg#i-copy');
-      label.textContent = L().copy;
-      setText('copyStatus', '');
-    }, 1500));
-  };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(function () { report(true); }, function () { report(fallbackCopy(text)); });
-  } else { report(fallbackCopy(text)); }
+// A value changed: a button that still says "Copied" goes back to its own words at once.
+function calm() {
+  document.querySelectorAll('main button').forEach(function (b) {
+    if (!b.dataset.t) return;
+    clearTimeout(b._t); delete b.dataset.t; b.textContent = T(b.dataset.i18n || 'b_conf');
+  });
 }
-function fallbackCopy(text) {
-  var ta = document.createElement('textarea');
-  ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
-  document.body.appendChild(ta); ta.select();
-  var ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) {}
-  document.body.removeChild(ta);
-  return ok;
+function render(e) {
+  if (!e || e.type !== 'resize') calm();
+  $('h-role').textContent = T('h_' + role);
+  $('cInit').textContent = INITRAMFS; $('cCheck').textContent = CHECK; $('cMeasure').textContent = MEASURE; $('cUndo').textContent = UNDO;
+  var v = read(), c = v && compute(v, role), ok = !!c && c.max > 0, notes = [];
+  conf = ok ? lines(c) : '';
+  $('ans').innerHTML = !v ? '—' : ok ? size(c.max).replace(/ (\w+)$/, ' <small>$1</small>') : esc(T('none'));
+  $('ans').className = v && !ok ? 'none' : '';
+  $('copyConf').disabled = $('copyScript').disabled = !ok;
+  $('script').textContent = ok ? buildScript(c) : T('no_conf');
+  $('pic').style.display = $('key').style.display = v ? '' : 'none';
+  $('ramCta').hidden = !c || !c.capped;
+  $('ramCtaBtn').textContent = T('cta_b');
+  if (!v) $('sub').textContent = T('fix');
+  else {
+    if (ok) {
+      $('sub').textContent = T('s_bytes', { b: c.max }) + ' ' + (c.capped ? T('s_cap', { ram: size(c.ram), k: size(v.keep * GIB) }) : T('s_' + role, { p: fmt(v.pool), ram: size(c.ram) }));
+      if (c.capped) notes.push(T('n_cap', { t: size(c.want) }));
+      if (c.min) notes.push(T('n_min', { d: size(c.defMin) }));
+      if (role !== 'vm') notes.push(T((2 + v.pool) * GIB > c.max ? 'n_rule_up' : 'n_rule', { p: fmt(v.pool), n: size((2 + v.pool) * GIB) }));
+      notes.push(T('n_left', { n: size(c.ram - c.max) }));
+    } else $('sub').textContent = T(c.cap <= 0 ? 's_none' : 's_small', { k: size(v.keep * GIB), ram: size(c.ram), n: size(Math.max(0, c.cap)) });
+    if (c.capped) $('ramCtaText').textContent = T('cta_t', { n: fmt(Math.ceil((role === 'nas' ? v.keep * 4 : role === 'mixed' ? v.keep * 2 : 2 + v.pool + v.keep) * 10 - 1e-9) / 10) });
+    draw(v, c);
+  }
+  $('note').innerHTML = notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('');
+  convert();
+  SFTool.set('zfs_arc_max', ok ? size(c.max) + ' · ' + c.max : v ? T('none') : '—', ok);
 }
 
-function toggleFaq(btn) {
-  btn.closest('.faq-item').classList.toggle('open');
+// GiB <-> bytes. from: the box that was typed in.
+function convert(from) {
+  if (from) {
+    var n = field(from), other = from === 'convGib' ? 'convBytes' : 'convGib';
+    $(other).value = isNaN(n) ? '' : from === 'convGib' ? String(Math.floor(n * GIB)) : String(Math.round(Math.floor(n) / GIB * 1e6) / 1e6);
+    if (isNaN(n)) { $('e-' + other).textContent = ''; $(other).setAttribute('aria-invalid', 'false'); $('conv').textContent = ''; return; }
+  }
+  var b = field('convBytes'), g = field('convGib'), v = read();
+  if (isNaN(b) || isNaN(g)) { $('conv').textContent = ''; return; }
+  b = Math.floor(b);
+  $('conv').textContent = b === 0 ? T('v_zero') : T('v_out', { b: b, g: size(b) }) + (v ? ' ' + T('v_pct', { p: fmt(b / (v.ram * GIB) * 100, 1), ram: size(v.ram * GIB) }) : '') + (b < FLOOR ? ' ' + T('v_floor') : '');
 }
 
-['ramGib', 'poolTib', 'reserveGib'].forEach(function (id) {
-  document.getElementById(id).addEventListener('input', calculate);
-  document.getElementById(id).addEventListener('blur', calculate);
+function press(sel, on) { document.querySelectorAll(sel).forEach(function (b) { b.setAttribute('aria-pressed', on(b) ? 'true' : 'false'); }); }
+function setRole(r) { role = r; press('#role button', function (b) { return b.dataset.r === r; }); }
+function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
+
+$('eg').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  var x = EG[b.dataset.e];
+  ['ramGib', 'poolTib', 'reserveGib'].forEach(function (id) { $(id).value = x[id]; });
+  setRole(x.role); press('#eg button', function (q) { return q === b; }); render();
 });
-document.getElementById('convGib').addEventListener('input', function () { renderConv('gib'); });
-document.getElementById('convBytes').addEventListener('input', function () { renderConv('bytes'); });
-document.addEventListener('sfLangChanged', calculate);
-calculate();
-
-// Self-check against the brief's worked numbers (console only).
-(function () {
-  var a = compute(32, 8, 4, 'vm');
-  console.assert(a.maxB === 10737418240 && !a.capped && !a.needMin, 'default 32 GiB / 8 TiB / VM = 10 GiB');
-  console.assert(compute(32, 8, 4, 'nas').maxB === 24 * GIB && compute(32, 8, 4, 'mixed').maxB === 16 * GIB, 'roles');
-  var b = compute(512, 8, 4, 'vm');
-  console.assert(b.needMin && b.minB <= b.maxB - 1 && b.defMinB === 16 * GIB, 'min warning at 512 GiB');
-  var c = compute(8, 100, 4, 'vm');
-  console.assert(c.capped && c.maxB === 4 * GIB, 'cap at RAM − reserve');
-  console.assert(compute(32, 8, 4, 'vm').pveB === Math.floor(3.2 * GIB) && compute(256, 0, 0, 'vm').pveB === 16 * GIB, 'PVE default clamp');
-  console.assert(!compute(4, 0, 4, 'vm').ok, '0 left -> not ok');
-})();
+$('role').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b || b.dataset.r === role) return;
+  setRole(b.dataset.r); press('#eg button', function () { return false; }); render();
+});
+['ramGib', 'poolTib', 'reserveGib'].forEach(function (id) {
+  $(id).addEventListener('input', function () { press('#eg button', function () { return false; }); render(); });
+});
+['convGib', 'convBytes'].forEach(function (id) { $(id).addEventListener('input', function () { convert(id); }); });
+$('copyConf').addEventListener('click', function () { SFTool.copy(this, conf); });
+$('copyScript').addEventListener('click', function () { if (conf) SFTool.copy(this, $('script').textContent); });
+document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { SFTool.copy(b, $(b.dataset.copy).textContent); }); });
+window.addEventListener('resize', render);
+document.addEventListener('sfLangChanged', render);
+function start() { SFTool.bar({ watch: '#ans', text: T('b_conf'), copy: function () { return conf; } }); render(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>

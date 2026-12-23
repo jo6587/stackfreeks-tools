@@ -6,14 +6,14 @@ Work out `zfs_arc_max` from RAM, pool size and server role (Proxmox / VM host, d
 
 ## Features
 
-- Recommended `zfs_arc_max` in GiB and exact bytes, with the formula shown using your numbers
-- Proxmox wiki storage rule (2 GiB + 1 GiB per TiB), NAS and mixed starting points
-- ARC capped at RAM minus a reserve for VMs, containers and the OS; "RAM left" shown
-- Same-RAM comparison: Proxmox VE 8.1+ installer default, OpenZFS 2.2 and 2.3+ defaults, default `zfs_arc_min`
-- `zfs_arc_min` warning and extra line when the max would be ignored
-- Copyable `/etc/modprobe.d/zfs.conf`, `update-initramfs`, runtime `/sys/module` and verify commands
+- Answer, copy button and picture on the first screen; four example servers
+- Proxmox wiki storage rule (2 GiB + 1 GiB per TiB) for VM hosts, 75% of RAM for a NAS, half for both, never above RAM minus what you keep
+- Picture in one scale: this answer, the Proxmox VE 8.1+ installer value and the OpenZFS 2.2 and 2.3+ defaults, with the part that eats into what you keep marked
+- Adds `zfs_arc_min` when ZFS would ignore the maximum
+- Script that backs up `zfs.conf`, changes only the ARC limits and applies them without a restart; check and undo commands
+- Command that shows RAM, pools, ARC size and hit rate
 - GiB ↔ bytes converter with share of RAM
-- English / Korean
+- English / Korean text, light and dark mode
 
 ## Sources
 
