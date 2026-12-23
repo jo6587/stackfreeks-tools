@@ -38,23 +38,16 @@
 <link href="/shared/sf.css?v=20261223f" rel="stylesheet">
 <style>
     /* Illusion Check — test-specific only; the shell lives in /shared/sf.css. Colors are tokens only. */
-    .tool { padding-bottom: 8px; }
-    .il-card { max-width: 560px; margin: 0 auto; text-align: center; }
-    .il-ren { display: block; margin: 0 auto 12px; width: 96px; height: auto; }
-    .il-intro-title { font-size: var(--fs-xl); color: var(--text-1); line-height: 1.3; word-break: keep-all; }
-    .il-meta { margin-top: 6px; font-size: var(--fs-s); color: var(--text-2); }
-    .il-intro-sub { margin-top: 10px; font-size: var(--fs-m); color: var(--text-2); line-height: 1.6; word-break: keep-all; }
-    .il-start { margin-top: 22px; min-width: 200px; }
-    /* 문항: 종이 한 장 위에 착시 그림 한 장 + 보기 2~3개 */
-    .il-sheet { padding: 20px 18px 16px; background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: var(--shade); }
-    .il-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--font-d); font-size: var(--fs-m); color: var(--text-2); font-variant-numeric: tabular-nums; margin-bottom: 8px; }
-    .il-area { padding: 2px 10px; border: 2px solid var(--line); border-radius: 999px; background: var(--paper-2); color: var(--text-1); }
-    .il-prog { height: 12px; border-radius: 999px; background: var(--surface-2); border: 2px solid var(--line); overflow: hidden; margin-bottom: 14px; }
-    .il-prog span { display: block; height: 100%; width: 0; background: var(--orange); transition: width 0.25s ease; }
-    .il-scene { border: 2px solid var(--camp-ink); border-radius: var(--radius-s); overflow: hidden; background: var(--camp-sand); }
-    .il-scene svg { display: block; width: 100%; height: auto; }
-    .il-scene.in { animation: il-in .35s ease-out; }
-    @keyframes il-in { from { opacity: 0; transform: scale(.985); } to { opacity: 1; transform: none; } }
+    .tool { padding-bottom: 8px; --g-gap: 14px; }
+    .il { max-width: 560px; margin: 0 auto; }
+    .il-title { font-size: var(--fs-xl); line-height: 1.2; text-align: center; color: var(--text-1); word-break: keep-all; }
+    .il-sub { margin: 4px 0 10px; font-size: var(--fs-s); line-height: 1.45; text-align: center; color: var(--text-2); word-break: keep-all; }
+    .il:not(.first) .il-head { display: none; }
+    /* 착시 그림: 화면의 주인공. 그림 속 물건을 바로 눌러도 답이 된다 */
+    .il-scene, .il-peek { border: 2px solid var(--camp-ink); border-radius: var(--radius); overflow: hidden; background: var(--camp-sand); box-shadow: var(--shade); }
+    .il-scene svg, .il-peek svg, .il-film svg { display: block; width: 100%; height: auto; }
+    .il-scene.in { animation: il-in .3s ease-out; }
+    @keyframes il-in { from { opacity: 0; transform: translateX(26px) rotate(1deg); } to { opacity: 1; transform: none; } }
     /* 그림 색: 포스터 잉크 토큰(낮밤 같은 값) */
     .il-art path, .il-art circle, .il-art rect, .il-art ellipse, .il-art line { stroke: var(--camp-ink); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
     .il-art .ns { stroke: none; }
@@ -89,65 +82,98 @@
     @keyframes il-slide { from { transform: var(--from); } to { transform: none; } }
     @keyframes il-grow-y { from { transform: scaleY(0); } to { transform: none; } }
     @keyframes il-grow-x { from { transform: scaleX(0); } to { transform: none; } }
-    .il-q { margin: 16px 0 12px; font-size: var(--fs-l); color: var(--text-1); line-height: 1.4; text-align: left; word-break: keep-all; }
-    .il-opts { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 10px; }
-    .il-opt { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; width: 100%; padding: 8px 10px; font: inherit; font-size: var(--fs-m); line-height: 1.35; color: var(--text-1);
-      background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius-s); box-shadow: 0 3px 0 var(--line); cursor: pointer; transition: transform 80ms ease-out, box-shadow 80ms ease-out, background-color .15s; word-break: keep-all; }
-    .il-opt:hover:not(:disabled) { background: var(--paper-2); }
-    .il-opt:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+    /* 물음표 두 개가 번갈아 까딱인다: "이쪽? 저쪽?" */
+    .il-art .hit { fill: transparent; stroke: none; cursor: pointer; }
+    .il-art .ask { pointer-events: none; animation: il-ask 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .il-art .ask + .ask { animation-delay: -.7s; }
+    .il-art .ask circle { fill: var(--camp-mustard); stroke-width: 2; }
+    .il-art .ask text { font: 15px var(--font-d); fill: var(--camp-ink); text-anchor: middle; }
+    .il-art.show .ask, .il-art.show .hit { display: none; }
+    @keyframes il-ask { 0%, 45%, 100% { transform: none; } 20% { transform: translateY(-5px) scale(1.18); } }
+    .il-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; font-family: var(--font-d); font-size: var(--fs-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .il-step { color: var(--accent-text); }
+    .il-q { margin: 2px 0 10px; font-size: var(--fs-l); color: var(--text-1); line-height: 1.3; text-align: left; word-break: keep-all; outline: none; }
+    .il-opts { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; }
+    .il-opt { position: relative; display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 84px; width: 100%; padding: 8px 6px; font: inherit; font-family: var(--font-d); font-size: var(--fs-m); line-height: 1.2; color: var(--text-1);
+      background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: 0 4px 0 var(--line); cursor: pointer; touch-action: manipulation; transition: transform 80ms ease-out, box-shadow 80ms ease-out, background-color .15s; word-break: keep-all; }
+    .il-opt > svg { width: 54px; height: 34px; }
+    .il-opt > svg * { stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; }
+    .il-opt > svg .f { fill: currentColor; }
+    .il-opt > svg .h { fill: currentColor; fill-opacity: .3; }
+    @media (hover: hover) { .il-opt:hover:not(:disabled) { background: var(--paper-2); } }
+    .il-opt:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
     .il-opt:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
     .il-opt:disabled { cursor: default; }
-    .il-opt .ico { display: none; flex: none; }
     .il-opt.is-right { background: var(--success); color: var(--success-fg); }
-    .il-opt.is-right .i-ok { display: inline-block; }
     .il-opt.is-wrong { background: var(--danger-bg); color: var(--bad-fg); }
-    .il-opt.is-wrong .i-no { display: inline-block; }
-    .il-opt.is-dim { opacity: .55; }
-    .il-reveal { margin-top: 16px; padding: 14px 14px 16px; text-align: left; background: var(--surface-2); border: 2px dashed var(--line); border-radius: var(--radius-s); }
-    .il-verdict { font-family: var(--font-d); font-size: var(--fs-l); color: var(--text-1); }
-    .il-fact { margin-top: 6px; font-size: var(--fs-m); color: var(--text-2); line-height: 1.6; word-break: keep-all; }
-    .il-next { margin-top: 16px; width: 100%; min-height: 48px; }
-    /* 결과: 캠핑 포스터 한 장(test/year-end와 같은 틀). 종이색은 낮밤 고정 */
-    .il-poster { position: relative; isolation: isolate; padding: 14px 14px 22px; color: var(--camp-ink-2); }
-    .il-poster::before, .il-poster::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--line); border-radius: 8px; }
-    .il-poster::before { z-index: -2; background: var(--camp-kraft); transform: rotate(-1.6deg) translate(-3px, 8px); }
-    .il-poster::after { z-index: -1; background: var(--camp-sand); box-shadow: var(--shade); }
-    .il-res-art { position: relative; aspect-ratio: 4 / 3; border: 2px solid var(--camp-ink); border-radius: 4px; overflow: hidden; background: var(--camp-ticket); }
-    .il-res-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .il-stamp { position: absolute; top: 12px; left: 12px; padding: 4px 12px; font-family: var(--font-d); font-size: var(--fs-l); color: var(--camp-ink); font-variant-numeric: tabular-nums;
-      background: var(--camp-mustard); border: 2px solid var(--camp-ink); border-radius: 4px; transform: rotate(-4deg); }
-    .il-tag { margin: -26px 12px 0; position: relative; padding: 16px; background: var(--camp-ticket); border: 2px solid var(--camp-ink); border-radius: 4px; }
-    .il-score { font-family: var(--font-d); font-size: var(--fs-m); color: var(--camp-ink-2); }
-    .il-name { margin-top: 2px; font-family: var(--font-d); font-size: var(--fs-2xl); color: var(--camp-brick); line-height: 1.2; word-break: keep-all; }
-    .il-line { margin-top: 8px; font-family: var(--font-d); font-size: var(--fs-l); color: var(--camp-ink); line-height: 1.45; word-break: keep-all; }
-    .il-desc { margin: 14px 4px 0; font-size: var(--fs-m); color: var(--camp-ink-2); line-height: 1.7; text-align: left; word-break: keep-all; }
-    .il-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 14px; }
-    .il-box { padding: 12px 14px; text-align: left; background: var(--camp-ticket); border: 2px dashed var(--camp-ink-2); border-radius: 6px; }
-    .il-box h3 { font-size: var(--fs-s); color: var(--camp-brick); margin-bottom: 6px; }
-    .il-box p { font-size: var(--fs-s); color: var(--camp-ink); line-height: 1.55; word-break: keep-all; }
-    .il-marks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; list-style: none; padding: 0; margin: 0; }
-    .il-marks li { display: flex; align-items: center; justify-content: center; gap: 2px; height: 30px; font-family: var(--font-d); font-size: var(--fs-s); color: var(--camp-ink);
-      border: 2px solid var(--camp-ink); border-radius: 4px; background: var(--camp-sand); font-variant-numeric: tabular-nums; }
-    .il-marks li.ok { background: var(--camp-mustard); }
-    .il-marks .ico { width: 14px; height: 14px; }
-    .il-mix { margin-top: 12px; font-size: var(--fs-s); color: var(--camp-ink-2); text-align: left; word-break: keep-all; }
-    .il-actions { margin-top: 30px; display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
-    .il-actions .btn { min-width: 150px; min-height: 44px; }
-    .il-note { margin-top: 16px; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); }
-    .il-fun { margin-top: 10px; font-size: var(--fs-s); color: var(--text-2); word-break: keep-all; }
-    @media (max-width: 768px) {
-      .il-name { font-size: var(--fs-xl); }
+    .il-opt.is-right.mine { animation: il-hop .45s ease-out; }
+    .il-opt.is-wrong { animation: il-shake .35s linear; }
+    .il-opt.is-dim { opacity: .5; }
+    .il-badge { display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--camp-ink); border-radius: 50%; background: var(--camp-ticket); color: var(--camp-ink); }
+    .il-badge .ico { width: 14px; height: 14px; stroke-width: 3; }
+    .il-badge.ok { background: var(--camp-mustard); }
+    .il-badge.no { background: var(--camp-brick); color: var(--camp-ticket); border-radius: 5px; }
+    .il-opt .il-badge { position: absolute; top: -9px; right: -5px; }
+    @keyframes il-hop { 40% { transform: translateY(-9px); } }
+    @keyframes il-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+    .il-reveal { margin-top: 12px; text-align: left; }
+    .il-verdict { font-family: var(--font-d); font-size: var(--fs-l); line-height: 1.2; color: var(--text-1); }
+    .il-fact { margin-top: 2px; font-size: var(--fs-s); color: var(--text-2); line-height: 1.5; word-break: keep-all; }
+    .il-next { margin-top: 10px; width: 100%; min-height: 50px; }
+    /* 필름: 지나온 그림이 ✓·×와 함께 한 칸씩 쌓인다 */
+    .il-film { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
+    .il-cell { position: relative; display: block; width: 100%; min-height: 0; padding: 0; aspect-ratio: 8 / 5; border: 2px solid var(--line); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-3); font-family: var(--font-d); font-size: var(--fs-m); line-height: 1; }
+    .il-cell > span:not(.il-badge) { position: absolute; inset: 0; display: grid; place-items: center; }
+    .il-cell svg.il-art { border-radius: 4px; }
+    .il-cell.now { border-color: var(--accent-text); color: var(--accent-text); background: var(--paper-2); }
+    .il-cell .il-badge { position: absolute; right: -6px; bottom: -6px; width: 20px; height: 20px; }
+    .il-cell .il-badge .ico { width: 11px; height: 11px; }
+    .il-mine .il-cell { border-color: var(--camp-ink); cursor: pointer; }
+    .il-mine .il-cell[aria-pressed="true"] { outline: 3px solid var(--camp-brick); outline-offset: 1px; }
+    .il-mine .il-cell:focus-visible { outline: 3px solid var(--camp-ink); outline-offset: 2px; }
+    /* 결과 카드. 종이색은 낮밤 고정 */
+    .il-card { padding: 12px 14px 14px; background: var(--camp-ticket); color: var(--camp-ink); border: 2px solid var(--camp-ink); border-radius: var(--radius); box-shadow: var(--shade); }
+    .il-who { display: flex; align-items: center; gap: 14px; }
+    .il-who img { flex: none; width: 108px; height: 108px; border: 2px solid var(--camp-ink); border-radius: 50%; object-fit: cover; }
+    .il-score { font-size: var(--fs-s); color: var(--camp-ink-2); }
+    .il-score b { font-family: var(--font-d); font-weight: 400; font-size: var(--fs-2xl); line-height: 1; color: var(--camp-brick); font-variant-numeric: tabular-nums; }
+    .il-name { font-family: var(--font-d); font-size: var(--fs-l); color: var(--camp-ink); line-height: 1.25; word-break: keep-all; outline: none; }
+    .il-line { margin-top: 2px; font-size: var(--fs-s); color: var(--camp-ink-2); line-height: 1.4; word-break: keep-all; }
+    .il-peek { max-width: 264px; margin: 10px auto 0; box-shadow: none; }
+    .il-cap { margin-top: 6px; font-size: var(--fs-s); line-height: 1.4; text-align: center; color: var(--camp-ink); word-break: keep-all; }
+    .il-mine { margin-top: 10px; gap: 9px; }
+    .il-how { margin-top: 14px; font-size: var(--fs-s); line-height: 1.45; color: var(--camp-ink-2); word-break: keep-all; }
+    .il-goal { margin-top: 4px; font-family: var(--font-d); font-size: var(--fs-m); line-height: 1.35; color: var(--camp-brick); word-break: keep-all; }
+    .il-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .il-btns .btn { padding: 6px 8px; }
+    .il-btns .btn-primary { grid-column: 1 / -1; min-height: 50px; }
+    .il-note { margin-top: 8px; font-size: var(--fs-s); color: var(--accent-text); text-align: center; overflow-wrap: anywhere; }
+    .il-note:empty { display: none; }
+    .il-fun { margin-top: 10px; font-size: var(--fs-xs); line-height: 1.5; color: var(--text-3); text-align: center; word-break: keep-all; }
+    .il-more { margin-top: 16px; padding: 16px; background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); }
+    .il-more h3 { margin: 16px 0 6px; font-size: var(--fs-m); color: var(--accent-text); }
+    .il-more h3:first-child { margin-top: 0; }
+    .il-more p { font-size: var(--fs-m); line-height: 1.6; color: var(--text-1); word-break: keep-all; }
+    .il-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .il-list li { display: flex; align-items: center; gap: 10px; font-size: var(--fs-m); line-height: 1.35; color: var(--text-1); text-align: left; }
+    .il-list .il-badge { flex: none; }
+    .il-list small { display: block; font-size: var(--fs-s); color: var(--text-2); }
+    .il-more .il-mix { margin-top: 12px; font-size: var(--fs-s); color: var(--text-2); }
+    @media (min-width: 900px) {
+      .il { max-width: 1040px; }
+      #quiz { display: grid; grid-template-columns: 1.35fr 1fr; gap: 0 32px; align-content: center; min-height: calc(100dvh - 120px); }
+      .il-head { grid-column: 1 / -1; margin-bottom: 8px; }
+      .il-sub { font-size: var(--fs-m); }
+      .il-ask { align-self: center; }
+      #film { grid-column: 1 / -1; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+      .il-opt { min-height: 104px; }
+      .il-fact { font-size: var(--fs-m); }
+      #result:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; align-items: start; }
+      .il-more { margin-top: 0; }
     }
-    @media (max-width: 480px) {
-      .il-sheet { padding: 14px 12px 12px; }
-      .il-q { font-size: var(--fs-m); }
-      .il-opts { gap: 8px; }
-      .il-opt { min-height: 52px; padding: 8px 6px; font-size: var(--fs-s); }
-      .il-row { grid-template-columns: minmax(0, 1fr); }
-      .il-actions .btn { flex: 1 1 100%; }
-    }
+    @media (max-width: 340px) { .il-who img { width: 84px; height: 84px; } .il-title { font-size: var(--fs-l); } }
     @media (prefers-reduced-motion: reduce) {
-      .il-scene.in { animation: none; } .il-prog span { transition: none; }
+      .il-scene.in, .il-art .ask, .il-opt.is-right.mine, .il-opt.is-wrong { animation: none; }
       .il-art.show .slide, .il-art.show .grow, .il-art.show .growx { animation: none; }
     }
     .about p { color: var(--text-2); font-size: var(--fs-m); line-height: 1.7; max-width: 72ch; }
@@ -185,47 +211,58 @@
 </div>
 </header>
 <main class="tool wrap-tool" id="main" tabindex="-1">
-<div class="il-card" id="intro">
-<img alt class="il-ren" height="133" src="/shared/scene/ren.webp" width="96">
-<h2 class="il-intro-title" data-i18n="x_intro_title">Can you trust your eyes?</h2>
-<p class="il-meta" data-i18n="x_intro_meta">10 pictures &middot; 1 to 2 minutes</p>
-<p class="il-intro-sub" data-i18n="x_intro_sub">Bigger, longer, darker or the same? Answer with your first look. Some pairs really are different.</p>
-<button class="btn btn-primary il-start" data-i18n="x_start" id="startBtn" type="button">Start</button>
+<section class="il first" id="quiz">
+<div class="il-head">
+<h2 class="il-title" data-i18n="x_intro_title">Can you trust your eyes?</h2>
+<p class="il-sub" data-i18n="x_intro_sub">10 pictures. Tap the one that looks bigger, longer or darker, or say they are the same. The proof slides in right away.</p>
 </div>
-<div class="il-card il-sheet" hidden id="quiz">
-<div class="il-bar"><span class="il-area" id="qArea"></span><span id="qProgress">1 / 10</span></div>
-<div aria-valuemax="10" aria-valuemin="0" aria-valuenow="0" class="il-prog" id="qProg" role="progressbar"><span id="qProgFill"></span></div>
 <div class="il-scene" id="qScene"></div>
-<h2 class="il-q" id="qText"></h2>
+<div class="il-ask">
+<div class="il-bar"><span class="il-step" id="qStep"></span><span id="qProgress">1 / 10</span></div>
+<h2 class="il-q" id="qText" tabindex="-1"></h2>
 <div class="il-opts" id="qOpts"></div>
-<div aria-live="polite" class="il-reveal" hidden id="qReveal">
-<p class="il-verdict" id="qVerdict"></p>
-<p class="il-fact" id="qFact"></p>
+<div class="il-reveal" hidden id="qReveal">
+<div aria-live="polite"><p class="il-verdict" id="qVerdict"></p><p class="il-fact" id="qFact"></p></div>
 <button class="btn btn-primary il-next" id="nextBtn" type="button"></button>
 </div>
 </div>
-<div class="il-card" hidden id="result">
-<div class="il-poster">
-<div class="il-res-art"><img alt height="768" id="resArt" src="/test/illusion-check/types/t0.webp" width="768"><span class="il-stamp" id="resStamp">0/10</span></div>
-<div class="il-tag">
+<ol class="il-film" id="film"></ol>
+</section>
+<section class="il" hidden id="result">
+<div class="il-left">
+<div class="il-card">
+<div class="il-who">
+<img alt height="108" id="resArt" src="/test/illusion-check/types/t0.webp" width="108">
+<div>
 <p class="il-score" id="resScore"></p>
-<p class="il-name" id="resName"></p>
+<h2 class="il-name" id="resName" tabindex="-1"></h2>
 <p class="il-line" id="resLine"></p>
 </div>
-<p class="il-desc" id="resDesc"></p>
-<div class="il-row">
-<div class="il-box"><h3 data-i18n="x_res_tip">Prescription</h3><p id="resTip"></p></div>
-<div class="il-box"><h3 data-i18n="x_res_marks">All ten at a glance</h3><ul class="il-marks" id="resMarks"></ul></div>
 </div>
-<p class="il-mix" id="resMix"></p>
+<div class="il-peek" id="peek"></div>
+<p aria-live="polite" class="il-cap" id="peekCap"></p>
+<div class="il-film il-mine" id="resMarks"></div>
+<p class="il-how" id="resHow"></p>
+<p class="il-goal" id="resGoal"></p>
 </div>
-<div class="il-actions">
-<button class="btn btn-primary" data-i18n="x_share" data-share id="shareBtn" type="button">Share result</button>
-<button class="btn btn-ghost" data-i18n="x_again" id="againBtn" type="button">Try again</button>
+<div class="il-btns">
+<button class="btn btn-primary" data-i18n="x_again" id="againBtn" type="button">Try again, new order</button>
+<button class="btn btn-ghost" data-i18n="x_share" data-share id="shareBtn" type="button">Dare a friend</button>
+<button class="btn btn-ghost" data-i18n="x_save" id="saveBtn" type="button">Save image</button>
 </div>
 <p aria-live="polite" class="il-note" id="shareNote"></p>
 <p class="il-fun" data-i18n="x_fun">Optical illusions happen to everyone. They have nothing to do with your eyesight.</p>
 </div>
+<div class="il-more">
+<h3 data-i18n="x_about">About this eye</h3>
+<p id="resDesc"></p>
+<h3 data-i18n="x_res_tip">Prescription</h3>
+<p id="resTip"></p>
+<h3 data-i18n="x_res_marks">All ten answers</h3>
+<ul class="il-list" id="resList"></ul>
+<p class="il-mix" id="resMix"></p>
+</div>
+</section>
 </main>
 <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
 <div class="ad-slot"><!-- ADSENSE_SLOT_TOP --></div>
@@ -337,20 +374,43 @@ window.SF_PAGE_I18N = {
     badge_browser: "Runs in your browser",
     test_name: "Illusion Check",
     x_intro_title: "Can you trust your eyes?",
-    x_intro_meta: "10 pictures · 1 to 2 minutes",
-    x_intro_sub: "Bigger, longer, darker or the same? Answer with your first look. Some pairs really are different.",
-    x_start: "Start",
+    x_intro_sub: "10 pictures. Tap the one that looks bigger, longer or darker, or say they are the same. The proof slides in right away.",
+    step_1: "Step 1 · Classic tricks",
+    step_2: "Step 2 · The background lies",
+    step_3: "Step 3 · Look-alikes, mixed",
     x_right: "You got it.",
     x_wrong: "Fooled this time.",
     x_next: "Next picture",
     x_last: "See my result",
-    x_res_score: "{n} of 10 right",
     x_res_tip: "Prescription",
-    x_res_marks: "All ten at a glance",
-    x_res_mix: "{s} of the 10 pairs really were the same, and {d} really were different.",
-    x_share: "Share result",
-    x_again: "Try again",
-    x_fun: "Optical illusions happen to everyone. They have nothing to do with your eyesight."
+    x_res_marks: "All ten answers",
+    x_about: "About this eye",
+    x_res_mix: "{s} of the 10 pairs really were the same, and {d} really were different. The pictures stay the same each round; only the order changes.",
+    x_again: "Try again, new order",
+    x_share: "Dare a friend",
+    x_save: "Save image",
+    x_fun: "Optical illusions happen to everyone. They have nothing to do with your eyesight.",
+    score: "<b>{n}</b> of 10 right",
+    film: "Picture {i}",
+    cap_wrong: "Fooled by “{name}”: I said “{mine}”, the answer is “{ans}”.",
+    cap_right: "“{name}”: “{ans}” is right. Not fooled.",
+    how_all: "Not one picture fooled you.",
+    how: "How I was fooled: {list}.",
+    how_same: "saw a difference in {n} equal",
+    how_diff: "called {n} different “same”",
+    how_flip: "picked the wrong side in {n}",
+    pair_1: "pair",
+    pair_n: "pairs",
+    goal: "{n} more right for “{name}”.",
+    goal_top: "Top title. {n} more for a perfect 10.",
+    goal_max: "A perfect 10. See if a friend can match it.",
+    log: " Last time {last}, best {best}.",
+    row_right: "Right: {ans}",
+    row_wrong: "I said {mine}. Answer: {ans}",
+    share_line: "I got {n} of 10 illusions right: “{name}”. {hit}Tap one picture and see if it fools you",
+    share_hit: "“{pic}” got me. ",
+    save_done: "Saved the image to this device.",
+    save_fail: "Could not make the image. Take a screenshot instead."
   },
   ko: {
     more_tools: "재미 & 테스트 더 보기",
@@ -362,20 +422,43 @@ window.SF_PAGE_I18N = {
     badge_browser: "브라우저에서 실행",
     test_name: "착시 맞히기",
     x_intro_title: "내 눈, 믿을 만할까요?",
-    x_intro_meta: "그림 10장 · 1~2분",
-    x_intro_sub: "더 큰 쪽, 긴 쪽, 진한 쪽, 아니면 똑같을까요? 첫눈에 골라요. 정말 다른 그림도 섞여 있어요.",
-    x_start: "시작하기",
+    x_intro_sub: "그림 10장. 더 크거나 길거나 진해 보이는 쪽을 누르고, 같아 보이면 '똑같아요'. 누르자마자 겹쳐서 증명해요.",
+    step_1: "1단계 · 이름난 착시",
+    step_2: "2단계 · 배경이 속여요",
+    step_3: "3단계 · 닮은 그림이 섞여요",
     x_right: "맞혔어요.",
     x_wrong: "이번엔 속았어요.",
     x_next: "다음 그림",
     x_last: "결과 보기",
-    x_res_score: "10문항 중 {n}개 맞힘",
     x_res_tip: "처방 쪽지",
-    x_res_marks: "열 문항 한눈에",
-    x_res_mix: "10쌍 중 {s}쌍은 정말 똑같았고, {d}쌍은 정말 달랐어요.",
-    x_share: "결과 공유",
-    x_again: "다시 하기",
-    x_fun: "착시는 누구에게나 일어나요. 시력과는 상관없어요."
+    x_res_marks: "내 답 열 개",
+    x_about: "이 눈은요",
+    x_res_mix: "10쌍 중 {s}쌍은 정말 똑같았고, {d}쌍은 정말 달랐어요. 그림은 판마다 같고 나오는 순서만 바뀌어요.",
+    x_again: "순서 바꿔 다시 하기",
+    x_share: "친구도 속여 보기",
+    x_save: "그림 저장",
+    x_fun: "착시는 누구에게나 일어나요. 시력과는 상관없어요.",
+    score: "10장 중 <b>{n}</b>장 맞힘",
+    film: "{i}번째 그림",
+    cap_wrong: "「{name}」에 속았어요. 내 답은 '{mine}', 정답은 '{ans}'.",
+    cap_right: "「{name}」 '{ans}' 정답. 안 속았어요.",
+    how_all: "한 장도 안 속았어요.",
+    how: "이렇게 속았어요: {list}.",
+    how_same: "똑같은데 다르다고 {n}장",
+    how_diff: "다른데 똑같다고 {n}장",
+    how_flip: "반대쪽을 고름 {n}장",
+    pair_1: "",
+    pair_n: "",
+    goal: "{n}장 더 맞히면 「{name}」이에요.",
+    goal_top: "가장 높은 등급이에요. 만점까지 {n}장.",
+    goal_max: "만점이에요. 친구도 되는지 봐요.",
+    log: " 지난번 {last}장, 최고 {best}장.",
+    row_right: "맞힘: {ans}",
+    row_wrong: "내 답 {mine} · 정답 {ans}",
+    share_line: "착시 10장 중 {n}장 맞힌 「{name}」. {hit}너도 속나 한 장만 눌러 봐",
+    share_hit: "나는 「{pic}」에 속았어. ",
+    save_done: "이 기기에 그림을 저장했어요.",
+    save_fail: "그림을 만들지 못했어요. 화면을 캡처해 주세요."
   }
 };
 </script>
@@ -392,7 +475,7 @@ window.SF_PAGE_I18N = {
 // BOARD) so the numbers are equal by construction.
 (function () {
   var TYPES = [
-    { en: { name: "Easily Fooled Eye", line: "My eyes trust the picture.", desc: "You went with what the picture showed you, and the pictures were drawn to play along. The brain guesses size and shade from what sits around a shape, and these tricks pushed that guess every time.", tip: "Next round, measure with your finger before you answer." },
+    { en: { name: "Easily Fooled Eye", line: "My eyes trust the picture.", desc: "You went with what the picture showed you, and the pictures were drawn to play along. The brain guesses size and shade from what sits around a shape, and these tricks kept pushing that guess.", tip: "Next round, measure with your finger before you answer." },
       ko: { name: "속기 쉬운 눈", line: "눈이 그림을 믿어 주는 쪽이에요.", desc: "그림이 보여 주는 대로 믿었고, 그림도 그걸 노리고 그렸어요. 뇌는 모양 주변을 보고 크기와 밝기를 짐작하는데, 이번 그림들이 그 짐작을 계속 흔들었어요.", tip: "다음 판은 답하기 전에 손가락으로 재 보기." } },
     { en: { name: "Half-Fooled Eye", line: "Half the tricks got me, half did not.", desc: "Some pictures you saw straight through, and some pulled you in. You are getting a feel for when to doubt the picture and when to trust it.", tip: "When unsure, hold the screen a little farther away and look again." },
       ko: { name: "반쯤 속는 눈", line: "반은 속고 반은 버텼어요.", desc: "어떤 그림은 바로 꿰뚫었고, 어떤 그림에는 넘어갔어요. 그림을 언제 의심하고 언제 믿을지 감이 잡혀 가는 중이에요.", tip: "헷갈리면 화면을 조금 멀리 두고 다시 보기." } },
@@ -537,37 +620,101 @@ window.SF_PAGE_I18N = {
   var TOTAL = QUESTIONS.length;
   var N_SAME = QUESTIONS.filter(function (q) { return q.ans === 's'; }).length;
 
+  // Mini pictures on the answer buttons: which one is bigger / longer / darker, or "="
+  function miniIcon(id, k) {
+    var c = function (x, r, cls) { return '<circle class="' + (cls || 'f') + '" cx="' + x + '" cy="17" r="' + r + '"/>'; };
+    var b = function (y, w) { return '<path d="M' + (27 - w / 2) + ' ' + y + 'h' + w + '" style="stroke-width:6"/>'; };
+    var eq = '<path d="M22 13h10M22 21h10"/>', s;
+    if (id === 6) s = k === 's' ? '<path d="M6 8h42M6 17h42M6 26h42"/>' : '<path d="M6 5l42 6M6 20l42-6M6 24l42 6"/>';
+    else if (id === 8) s = k === 'a' ? '<path d="M27 4v26" style="stroke-width:6"/><path d="M17 30h20"/>' : k === 'b' ? '<path d="M6 29h42" style="stroke-width:6"/><path d="M27 12v12"/>' : '<path d="M8 6v22" style="stroke-width:5"/>' + eq + '<path d="M38 17h13" style="stroke-width:5"/>';
+    else if (id === 2) s = k === 's' ? c(9, 8, 'h') + eq + c(45, 8, 'h') : c(14, 11, k === 'a' ? 'f' : 'h') + c(40, 11, k === 'b' ? 'f' : 'h');
+    else if (id === 1 || id === 3 || id === 4 || id === 7) s = k === 'a' ? b(9, 40) + b(25, 22) : k === 'b' ? b(9, 22) + b(25, 40) : b(9, 32) + b(25, 32);
+    else s = k === 's' ? c(9, 7) + eq + c(45, 7) : k === 'a' ? c(15, 13) + c(43, 6) : c(11, 6) + c(39, 13);
+    return '<svg viewBox="0 0 54 34" aria-hidden="true">' + s + '</svg>';
+  }
+  // Tap zones [x, y, w, h] and the "?" badge [x, y] per answer, away from the shapes so they do not change the illusion
+  var ZLR = { a: [0, 0, 160, 200, 22, 180], b: [160, 0, 160, 200, 298, 180] };
+  var ZTB = { a: [0, 0, 320, 106, 302, 60], b: [0, 106, 320, 94, 302, 146] };
+  var ZONES = [ZLR, ZTB, ZLR, ZTB, { a: [0, 0, 320, 104, 302, 51], b: [0, 104, 320, 96, 302, 157] }, ZLR, null,
+    { a: [0, 0, 320, 92, 302, 56], b: [0, 92, 320, 108, 302, 132] },
+    { a: [110, 0, 100, 158, 190, 60], b: [0, 158, 320, 42, 262, 184] }, ZLR];
+
+  // Order: three steps, shuffled inside each step. Step 3 holds the look-alikes of earlier pictures with another answer
+  // (ski poles after tent poles, lanterns after campfires), so they always come later. Points and titles do not depend on the order.
+  var STEPS = [[0, 1, 8], [2, 4, 6], [3, 5, 7, 9]];
+  function newOrder(first) {
+    var out = [];
+    STEPS.forEach(function (st) {
+      var a = st.slice();
+      for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; }
+      out = out.concat(a);
+    });
+    if (first) { out.splice(out.indexOf(0), 1); out.unshift(0); }  // very first visit opens with the two campfires
+    return out;
+  }
+  function stepOf(q) { return STEPS[0].indexOf(q) >= 0 ? 0 : STEPS[1].indexOf(q) >= 0 ? 1 : 2; }
+
   var $ = function (id) { return document.getElementById(id); };
-  var introEl = $('intro'), quizEl = $('quiz'), resultEl = $('result');
-  var idx = 0, answers = [], answered = false, score = 0, mode = 'intro';
+  var quizEl = $('quiz'), resultEl = $('result');
+  // answers[q] is kept by picture number (0-9), not by turn, so the score is the same in any order
+  var order = [], turn = 0, answers = [], answered = false, score = 0, mode = 'intro', peeked = 0, before = null;
+  var LOG_KEY = 'illusion-check-log';  // {last, best}: this browser only
+  function readLog() {
+    try {
+      var v = JSON.parse(localStorage.getItem(LOG_KEY)), ok = function (n) { return n === Math.floor(n) && n >= 0 && n <= 10; };
+      return v && ok(v.last) && ok(v.best) ? v : null;
+    } catch (e) { return null; }
+  }
 
   function lang() {
     return document.documentElement.getAttribute('data-force-lang') ||
       (window.sfLang && window.sfLang.current) || 'en';
   }
-  function t(key) {
+  function t(key, v) {
     var dict = window.SF_PAGE_I18N[lang()] || window.SF_PAGE_I18N.en;
-    return dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    var s = dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    for (var k in v) s = s.split('{' + k + '}').join(v[k]);
+    return s;
   }
   function pick(obj) { return obj[lang()] || obj.en; }
-  function icon(id, cls) { return '<svg class="ico ' + cls + '" aria-hidden="true"><use href="/shared/icons.svg#' + id + '"/></svg>'; }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+  function badge(ok) { return '<span class="il-badge ' + (ok ? 'ok' : 'no') + '"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#' + (ok ? 'i-check' : 'i-x') + '"/></svg></span>'; }
+  function optText(q, k) { return pick(q.opts.filter(function (o) { return o.k === k; })[0]); }
+
+  function art(i, open, attrs) {
+    var q = QUESTIONS[i], z = ZONES[i], s = '';
+    if (!open && z) ['a', 'b'].forEach(function (k) {
+      s += '<rect class="hit" data-k="' + k + '" x="' + z[k][0] + '" y="' + z[k][1] + '" width="' + z[k][2] + '" height="' + z[k][3] + '"/>';
+    });
+    if (!open && z) s += '<g>' + ['a', 'b'].map(function (k) {
+      return '<g class="ask"><circle cx="' + z[k][4] + '" cy="' + z[k][5] + '" r="11"/><text x="' + z[k][4] + '" y="' + (z[k][5] + 5.5) + '">?</text></g>';
+    }).join('') + '</g>';
+    return '<svg class="il-art' + (open ? ' show' : '') + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" ' + (attrs || 'aria-hidden="true"') + '>' + q.svg + '<g class="rv">' + q.rv + '</g>' + s + '</svg>';
+  }
+  function altOf(i) { return 'role="img" aria-label="' + esc(pick(QUESTIONS[i].alt)) + '"'; }
 
   function show(which) {
     mode = which;
-    introEl.hidden = which !== 'intro';
-    quizEl.hidden = which !== 'quiz';
+    quizEl.hidden = which === 'result';
     resultEl.hidden = which !== 'result';
+    quizEl.classList.toggle('first', which === 'intro');
+  }
+
+  function film() {
+    $('film').innerHTML = order.map(function (q, n) {
+      var done = answers[q] != null;
+      return '<li class="il-cell' + (n === turn && !done ? ' now' : '') + '">' +
+        (done ? art(q, true) + badge(answers[q] === QUESTIONS[q].ans) : '<span>' + (n + 1) + '</span>') + '</li>';
+    }).join('');
   }
 
   function renderQuestion(animate) {
-    var q = QUESTIONS[idx];
-    $('qArea').textContent = pick(q.name);
-    $('qProgress').textContent = (idx + 1) + ' / ' + TOTAL;
-    $('qProgFill').style.width = (idx / TOTAL * 100) + '%';
-    $('qProg').setAttribute('aria-valuenow', String(idx));
+    var id = order[turn], q = QUESTIONS[id];
+    $('qStep').textContent = t('step_' + (stepOf(id) + 1));
+    $('qProgress').textContent = (turn + 1) + ' / ' + TOTAL;
     $('qText').textContent = pick(q.q);
     var box = $('qScene');
-    box.innerHTML = '<svg class="il-art' + (answered ? ' show' : '') + '" viewBox="0 0 320 200" role="img" aria-label="' + pick(q.alt).replace(/"/g, '&quot;') + '">' + q.svg + '<g class="rv">' + q.rv + '</g></svg>';
+    box.innerHTML = art(id, answered, altOf(id));
     if (animate) { box.classList.remove('in'); void box.offsetWidth; box.classList.add('in'); }
     var opts = $('qOpts');
     opts.innerHTML = '';
@@ -577,100 +724,241 @@ window.SF_PAGE_I18N = {
       b.type = 'button';
       b.className = 'il-opt';
       b.setAttribute('data-k', o.k);
-      b.innerHTML = icon('i-check', 'i-ok') + icon('i-x', 'i-no') + '<span></span>';
+      b.innerHTML = miniIcon(id, o.k) + '<span></span>';
       b.lastChild.textContent = pick(o);
       b.addEventListener('click', function () { choose(o.k); });
       opts.appendChild(b);
     });
+    film();
     if (answered) markOptions(); else $('qReveal').hidden = true;
   }
 
   function markOptions() {
-    var q = QUESTIONS[idx], mine = answers[idx];
+    var id = order[turn], q = QUESTIONS[id], mine = answers[id];
     Array.prototype.forEach.call($('qOpts').children, function (b) {
       var k = b.getAttribute('data-k');
       b.disabled = true;
-      if (k === q.ans) b.classList.add('is-right');
-      else if (k === mine) b.classList.add('is-wrong');
-      else b.classList.add('is-dim');
+      b.classList.add(k === q.ans ? 'is-right' : k === mine ? 'is-wrong' : 'is-dim');
+      if (k === mine) b.classList.add('mine');
+      if (k === q.ans || k === mine) b.insertAdjacentHTML('beforeend', badge(k === q.ans));
     });
     $('qVerdict').textContent = mine === q.ans ? t('x_right') : t('x_wrong');
     $('qFact').textContent = pick(q.fact);
-    $('nextBtn').textContent = idx === TOTAL - 1 ? t('x_last') : t('x_next');
+    $('nextBtn').textContent = turn === TOTAL - 1 ? t('x_last') : t('x_next');
     $('qReveal').hidden = false;
   }
 
   function choose(k) {
-    if (answered) return;
-    if (window.SFX) SFX.play('pick');
+    if (answered || mode === 'result') return;
+    var id = order[turn], q = QUESTIONS[id], ok = k === q.ans;
+    if (mode === 'intro') mode = 'quiz';  // the title stays until the next picture so the scene does not jump
     answered = true;
-    answers[idx] = k;
-    markOptions();
-    var art = $('qScene').querySelector('svg');
-    if (art) art.classList.add('show');      // reveal: guide lines / sliding copy
+    answers[id] = k;
+    // right = two quick ticks, fooled = one tick, then the low "proof" note for both
+    if (window.SFX) { SFX.play('pick'); if (ok) setTimeout(function () { SFX.play('pick'); }, 110); }
     setTimeout(function () { if (window.SFX && mode === 'quiz') SFX.play('next'); }, 380);
-    $('qReveal').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    var svg = $('qScene').querySelector('svg');
+    if (svg) svg.classList.add('show');      // reveal: guide lines / sliding copy
+    markOptions();
+    film();
+    $('nextBtn').focus({ preventScroll: true });
+    var over = $('nextBtn').getBoundingClientRect().bottom - innerHeight;
+    if (over > -8) scrollBy(0, over + 12);
   }
+  $('qScene').addEventListener('click', function (e) {
+    var k = e.target.getAttribute && e.target.getAttribute('data-k');
+    if (!answered) { if (k) choose(k); }
+    else this.innerHTML = art(order[turn], true, altOf(order[turn]));  // tap again to replay the proof
+  });
 
   function next() {
     if (!answered) return;
-    idx++;
+    turn++;
     answered = false;
-    if (idx >= TOTAL) { showResult(); return; }
+    if (turn >= TOTAL) { showResult(); return; }
     if (window.SFX) SFX.play('next');
+    show('quiz');
     renderQuestion(true);
-    quizEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    scrollTo(0, 0);
+    $('qText').focus({ preventScroll: true });
   }
+
+  function scoreOf(list) { return list.reduce(function (n, a, i) { return n + (a === QUESTIONS[i].ans ? 1 : 0); }, 0); }
 
   function showResult() {
     if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
-    score = 0;
-    answers.forEach(function (a, i) { if (a === QUESTIONS[i].ans) score++; });
-    $('qProgFill').style.width = '100%';
+    score = scoreOf(answers);
+    before = readLog();
+    try { localStorage.setItem(LOG_KEY, JSON.stringify({ last: score, best: Math.max(score, before ? before.best : 0) })); } catch (e) { /* the result still shows */ }
+    var fooled = order.filter(function (q) { return answers[q] !== QUESTIONS[q].ans; });
+    peeked = fooled.length ? fooled[fooled.length - 1] : order[TOTAL - 1];
     show('result');
     renderResult();
-    resultEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    scrollTo(0, 0);
+    $('resName').focus({ preventScroll: true });
+  }
+
+  // The same sentences go to the screen, the shared text and the saved image
+  function capOf(i) {
+    var q = QUESTIONS[i], ok = answers[i] === q.ans;
+    return t(ok ? 'cap_right' : 'cap_wrong', { name: pick(q.name), mine: optText(q, answers[i]), ans: optText(q, q.ans) });
+  }
+  function howText() {
+    var n = { same: 0, diff: 0, flip: 0 };
+    answers.forEach(function (a, i) { var k = QUESTIONS[i].ans; if (a !== k) n[k === 's' ? 'same' : a === 's' ? 'diff' : 'flip']++; });
+    var list = ['same', 'diff', 'flip'].filter(function (k) { return n[k]; }).map(function (k) {
+      var unit = t(n[k] === 1 ? 'pair_1' : 'pair_n'), s = t('how_' + k, { n: n[k] });
+      return !unit ? s : k === 'diff' ? s.replace('different', 'different ' + unit) : s + ' ' + unit;
+    });
+    return list.length ? t('how', { list: list.join(lang() === 'ko' ? ' · ' : ', ') }) : t('how_all');
+  }
+  function goalText() {
+    var need = [4, 6, 8][band(score)];
+    return need ? t('goal', { n: need - score, name: pick(TYPES[band(score) + 1]).name }) : score < TOTAL ? t('goal_top', { n: TOTAL - score }) : t('goal_max');
+  }
+
+  function peek(i) {
+    peeked = i;
+    $('peek').innerHTML = art(i, true, altOf(i));
+    $('peekCap').textContent = capOf(i);
+    Array.prototype.forEach.call($('resMarks').children, function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-q') === i)); });
   }
 
   function renderResult() {
     var ti = band(score), r = pick(TYPES[ti]);
-    $('resStamp').textContent = score + '/10';
-    $('resScore').textContent = t('x_res_score').replace('{n}', String(score));
+    $('resScore').innerHTML = t('score', { n: score });
     $('resName').textContent = r.name;
     $('resLine').textContent = r.line;
     $('resDesc').textContent = r.desc;
     $('resTip').textContent = r.tip;
     $('resArt').src = '/test/illusion-check/types/t' + ti + '.webp';
-    $('resArt').alt = r.name;
-    $('resMarks').innerHTML = QUESTIONS.map(function (q, i) {
-      var ok = answers[i] === q.ans;
-      return '<li class="' + (ok ? 'ok' : 'no') + '">' + (i + 1) + icon(ok ? 'i-check' : 'i-x', '') + '</li>';
+    $('resMarks').innerHTML = order.map(function (q) {
+      return '<button type="button" class="il-cell" data-q="' + q + '" aria-label="' + esc(capOf(q)) + '">' + art(q, true) + badge(answers[q] === QUESTIONS[q].ans) + '</button>';
     }).join('');
-    $('resMix').textContent = t('x_res_mix').replace('{s}', String(N_SAME)).replace('{d}', String(TOTAL - N_SAME));
+    peek(peeked);
+    $('resHow').textContent = howText();
+    $('resGoal').textContent = goalText() + (before ? t('log', { last: before.last, best: Math.max(before.best, score) }) : '');
+    $('resList').innerHTML = order.map(function (i) {
+      var q = QUESTIONS[i], ok = answers[i] === q.ans;
+      return '<li>' + badge(ok) + '<span>' + esc(pick(q.name)) + '<small>' + esc(t(ok ? 'row_right' : 'row_wrong', { mine: optText(q, answers[i]), ans: optText(q, q.ans) })) + '</small></span></li>';
+    }).join('');
+    $('resMix').textContent = t('x_res_mix', { s: N_SAME, d: TOTAL - N_SAME });
     $('shareNote').textContent = '';
   }
+  $('resMarks').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-q]');
+    if (b) { if (window.SFX) SFX.play('pick'); peek(+b.getAttribute('data-q')); }
+  });
 
+  function begin(first) { order = newOrder(first); turn = 0; answers = []; answered = false; score = 0; }
   function start() {
-    idx = 0; answers = []; answered = false; score = 0;
+    begin(false);
     show('quiz');
     renderQuestion(true);
-    quizEl.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    scrollTo(0, 0);
+    $('qText').focus({ preventScroll: true });
   }
 
-  $('startBtn').addEventListener('click', start);
   $('againBtn').addEventListener('click', start);
   $('nextBtn').addEventListener('click', next);
+  document.addEventListener('keydown', function (e) {  // keys 1-3 pick an answer
+    if (mode === 'result' || answered || e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || !/^[1-3]$/.test(e.key)) return;
+    var o = QUESTIONS[order[turn]].opts[+e.key - 1];
+    if (o) choose(o.k);
+  });
 
-  // "<N>/10 <title> — <test name>" + Korean page URL (SFShare in game-page.js); data-share counts the share
+  // SFShare (game-page.js) adds " — <test name>" and the page address in the language on screen; data-share counts the share
   $('shareBtn').addEventListener('click', function () {
     if (mode !== 'result') return;
-    SFShare(score + '/10 ' + pick(TYPES[band(score)]).name, t('test_name'), $('shareNote'));
+    var fooled = order.filter(function (q) { return answers[q] !== QUESTIONS[q].ans; });
+    var hit = fooled.length ? t('share_hit', { pic: pick(QUESTIONS[fooled[fooled.length - 1]].name) }) : '';
+    SFShare(t('share_line', { n: score, name: pick(TYPES[band(score)]).name, hit: hit }), t('test_name'), $('shareNote'));
+  });
+
+  // ── save image: 1080x1350 PNG made on this device ──
+  // The pictures use CSS classes, so a copy that stands alone needs the same rules with real colour values
+  function artCss() {
+    var root = getComputedStyle(document.documentElement), css = '';
+    Array.prototype.forEach.call(document.styleSheets, function (s) {
+      if (s.href) return;
+      Array.prototype.forEach.call(s.cssRules, function (r) { if (r.selectorText && r.selectorText.indexOf('.il-art') === 0 && !/animation/.test(r.cssText)) css += r.cssText; });
+    });
+    return css.replace(/transition:[^;}]*;?/g, '').replace(/var\((--[\w-]+)\)/g, function (m, v) { return root.getPropertyValue(v).trim(); });
+  }
+  function load(src) {
+    return new Promise(function (ok, no) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = no; im.src = src; });
+  }
+  $('saveBtn').addEventListener('click', function () {
+    var css = artCss(), ti = band(score), r = pick(TYPES[ti]), note = $('shareNote');
+    var tok = getComputedStyle(document.documentElement), col = function (v) { return tok.getPropertyValue(v).trim(); };
+    var INK = col('--camp-ink'), INK2 = col('--camp-ink-2'), RED = col('--camp-brick');
+    var shown = peeked, words = [t('score', { n: score }).replace(/<[^>]+>/g, ''), r.name, r.line, capOf(shown), howText(), t('test_name') + ' · tools.stackfreeks.com/test/illusion-check'];
+    var jobs = [shown].concat(order).map(function (i) {
+      return load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(art(i, true).replace('viewBox=', 'width="640" height="400" viewBox=').replace('>', '><style>' + css + '</style>')));
+    });
+    // ask for the Korean font pieces with the very letters that will be drawn
+    Promise.all([load('/test/illusion-check/types/t' + ti + '.webp'), document.fonts.load('20px Jua', words.join('')), document.fonts.load('20px "Gowun Dodum"', words.join(''))].concat(jobs)).then(function (got) {
+      var cv = document.createElement('canvas'), c = cv.getContext('2d'), W = 360, H = 450;
+      cv.width = W * 3; cv.height = H * 3; c.scale(3, 3); c.lineJoin = 'round';
+      c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, H);
+      c.strokeStyle = INK; c.lineWidth = 3; c.strokeRect(9, 9, W - 18, H - 18);
+      function fit(s, size, w, o) {  // folds to o.rows lines, then shrinks; measured before anything is placed
+        for (;; size--) {
+          var rows = [''];
+          c.font = size + 'px ' + (o.body ? '"Gowun Dodum"' : 'Jua') + ', sans-serif';
+          s.split(' ').forEach(function (word) {
+            var last = rows[rows.length - 1], nx = last ? last + ' ' + word : word;
+            if (last && c.measureText(nx).width > w) rows.push(word); else rows[rows.length - 1] = nx;
+          });
+          if (size <= 9 || (rows.length <= (o.rows || 1) && rows.every(function (q) { return c.measureText(q).width <= w; }))) return { rows: rows, font: c.font, step: size * 1.3 };
+        }
+      }
+      function put(f, x, y, o) {
+        c.font = f.font; c.fillStyle = o.fill || INK; c.textAlign = o.align || 'left';
+        f.rows.forEach(function (q, i) { c.fillText(q, x, y + i * f.step); });
+      }
+      function text(s, size, x, y, w, o) { put(fit(s, size, w, o), x, y, o); }
+      function pic(im, x, y, w) {
+        var h = w * .625;
+        c.save(); c.beginPath(); c.roundRect(x, y, w, h, w / 26); c.clip(); c.drawImage(im, x, y, w, h); c.restore();
+        c.lineWidth = 2; c.strokeStyle = INK; c.beginPath(); c.roundRect(x, y, w, h, w / 26); c.stroke();
+      }
+      c.save(); c.beginPath(); c.arc(70, 70, 44, 0, 7); c.clip(); c.drawImage(got[0], 26, 26, 88, 88); c.restore();
+      c.lineWidth = 2; c.beginPath(); c.arc(70, 70, 44, 0, 7); c.stroke();
+      text(words[0], 24, 128, 52, 208, { fill: RED });
+      text(r.name, 20, 128, 78, 208, {});
+      text(r.line, 13, 128, 97, 208, { body: 1, rows: 2, fill: INK2 });
+      // from the bottom up: address, how I was fooled, ten small pictures, caption; the big picture takes the room that is left
+      var mid = { body: 1, align: 'center', rows: 2 }, soft = { body: 1, align: 'center', rows: 2, fill: INK2 };
+      var how = fit(words[4], 12, 312, soft), cap = fit(words[3], 13, 312, mid);
+      var howY = 414 - (how.rows.length - 1) * how.step, filmY = howY - 100, capY = filmY - 9 - (cap.rows.length - 1) * cap.step;
+      var bigH = Math.min(150, capY - 16 - 122);
+      pic(got[3], W / 2 - bigH * .8, 122, bigH * 1.6);
+      put(cap, W / 2, capY, mid);
+      order.forEach(function (q, n) {
+        var x = 26 + (n % 5) * 63, y = filmY + Math.floor(n / 5) * 43, ok = answers[q] === QUESTIONS[q].ans;
+        pic(got[4 + n], x, y, 56);
+        c.beginPath(); c.arc(x + 54, y + 32, 7.5, 0, 7); c.fillStyle = ok ? col('--camp-mustard') : RED; c.fill(); c.lineWidth = 1.5; c.strokeStyle = INK; c.stroke();
+        c.beginPath(); c.lineWidth = 2; c.strokeStyle = ok ? INK : col('--camp-ticket');
+        if (ok) { c.moveTo(x + 50.5, y + 32); c.lineTo(x + 53, y + 34.5); c.lineTo(x + 57.5, y + 29.5); }
+        else { c.moveTo(x + 51, y + 29); c.lineTo(x + 57, y + 35); c.moveTo(x + 57, y + 29); c.lineTo(x + 51, y + 35); }
+        c.stroke();
+      });
+      put(how, W / 2, howY, soft);
+      text(words[5], 11, W / 2, 432, 316, { body: 1, align: 'center', fill: INK2 });
+      cv.toBlob(function (bl) {
+        if (!bl) { note.textContent = t('save_fail'); return; }
+        var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'illusion-check-' + score + '.png'; a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+        note.textContent = t('save_done');
+      });
+    }).catch(function () { note.textContent = t('save_fail'); });
   });
 
   document.addEventListener('sfLangChanged', function () {
-    if (mode === 'quiz') renderQuestion(false);
-    else if (mode === 'result') renderResult();
+    if (mode === 'result') renderResult(); else renderQuestion(false);
   });
+  begin(!readLog()); show('intro'); renderQuestion(false);
 })();
 
 // FAQ accordion
