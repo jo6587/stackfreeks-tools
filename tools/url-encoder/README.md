@@ -2,19 +2,18 @@
 
 > Live: https://tools.stackfreeks.com/tools/url-encoder/
 
-Percent-encode URLs and query parameters, or decode encoded strings. Free, works in your browser.
+Percent-encode or decode a link or a single value. The answer changes as you type; everything runs in the browser.
 
 ## Features
-- encodeURI / decodeURI (full URL)
-- encodeURIComponent / decodeURIComponent (query params)
-- Error handling for malformed URIs
-- Percent-encoding cheat sheet
-- No data sent to server
+- Three ways in both directions: One value (`encodeURIComponent`), Whole link (`encodeURI`), Form (`URLSearchParams`, space as `+`)
+- A picture that cuts the input into protocol, host, path, query and hash, with the code under every changed sign
+- "Server reads" line: the text a server gets back, so a cut value shows at once
+- encodeURI next to what the browser sends (Punycode host, codes kept, dots resolved)
+- Points to the exact broken `%`, cut or non-UTF-8 bytes, and half an emoji; warns about double encoding
+- Optional strict RFC 3986 mode, and the same call as JavaScript, Python or curl
 
-## Tech Stack
-- Pure HTML/CSS/JavaScript (native browser APIs only)
-- No build tools, no dependencies
-- Deployed on Cloudflare Pages
+## Checked against
+Python `urllib.parse` (`quote`, `quote_plus`, `unquote`, `urlsplit`) and Node.js (2026-12-23).
 
-## Part of StackFreeks Tools
-[tools.stackfreeks.com](https://tools.stackfreeks.com)
+## Tech
+Plain HTML/CSS/JavaScript, no dependencies, Cloudflare Pages. Part of [tools.stackfreeks.com](https://tools.stackfreeks.com).
