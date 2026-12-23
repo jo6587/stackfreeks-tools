@@ -8,10 +8,11 @@ code, side projects, meetings and after-hours outages, 4 choices each, and one o
 
 ## Features
 
-- One question per screen with a progress bar and a one-step back button
+- Each answer puts one sticker on a laptop lid; every question has its own scene on the laptop screen, plus a one-step back button and number keys 1–4
 - Each choice scores 1–2 of the 8 types; ties go to the earlier type in a fixed order, so the same answers always give the same result
 - Every type can win (checked over all 4^12 answer combinations)
-- Result: nickname, one-liner, description, today's prescription, best-match coworker type, one illustration per type
+- Result: the lid with your 12 stickers, nickname, one-liner, the answers that scored for that type, points for all 8 types, the answer log, description, today's prescription, best-match coworker type and the type illustration
+- Save the lid as a 1080×1350 PNG, drawn in the browser
 - Share button (`navigator.share`, falls back to copying the text + link)
 - Full EN / KO bilingual UI; answers never leave the browser
 
