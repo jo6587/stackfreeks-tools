@@ -38,49 +38,85 @@
 <link href="/shared/sf.css?v=20261223f" rel="stylesheet">
 <style>
     /* Aim Trainer — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
+    .tool { padding-bottom: 8px; --g-gap: 24px; }
     .count-picker { display: flex; gap: 8px; justify-content: center; margin-bottom: 14px; }
-    .count-btn { min-height: 44px; min-width: 44px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); border-radius: var(--radius-s); padding: 6px 16px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: var(--font); transition: border-color 0.15s, color 0.15s; }
-    .count-btn:hover { border-color: var(--border-2); color: var(--text-1); }
-    .count-btn.active { border-color: var(--accent); color: var(--text-1); }
+    .count-btn { min-height: 44px; min-width: 44px; background: var(--surface); border: 1px solid var(--border); color: var(--text-2); border-radius: var(--radius-s); padding: 6px 16px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: var(--font); }
     .count-btn[disabled] { opacity: 0.4; cursor: not-allowed; }
+    /* 판 크기(360/320px)는 과녁이 나오는 범위라 점수 조건이다. 바꾸지 않는다 */
     .playarea { position: relative; overflow: hidden; width: 100%; min-height: 360px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface-2); cursor: crosshair; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    .playarea[hidden] { display: none; }
     .target { position: absolute; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft-2), inset 0 0 0 6px var(--accent-soft-2); cursor: pointer; }
-    .pa-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 32px 24px; color: var(--text-1); }
+    /* 맞힌 자리: 퍼지는 고리와 걸린 시간. 빗나간 자리: X. 둘 다 누르기를 막지 않는다 */
+    .fx { position: absolute; pointer-events: none; transform: translate(-50%, -50%); }
+    .fx-ring { width: 60px; height: 60px; border: 5px solid var(--success-fg); border-radius: 50%; animation: aim-ring .35s ease-out forwards; }
+    .fx-ms { font-family: var(--font-d); font-size: 18px; color: var(--text-1); animation: aim-up .6s ease-out forwards; }
+    .fx-miss { color: var(--danger); animation: aim-miss .9s ease-out forwards; }
+    .fx-miss .ico { display: block; width: 34px; height: 34px; stroke-width: 4; }
+    .playarea.miss { animation: aim-shake .22s ease-out; }
+    .pa-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 14px 16px; color: var(--text-1); }
     .pa-overlay[hidden] { display: none; }
-    .stage-big { font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; }
-    .stage-sub { font-size: 0.9rem; color: var(--text-2); max-width: 420px; }
-    .progress { margin-top: 14px; font-size: 12px; color: var(--text-3); text-align: center; letter-spacing: 0.04em; }
-    .yourbest { margin-top: 6px; font-size: 12px; color: var(--text-3); text-align: center; }
-    /* 결과: 기록 칸과 버튼 사이를 띄우고, 결과가 판보다 길면(휴대폰) 판이 늘어나게 (2026-12-09 렌: 다시 시도가 겹침) */
-    .result-panel .btn { margin-top: 20px; }
-    .result-panel .yourbest { margin-top: 12px; }
-    .playarea:has(.result-panel) .pa-overlay { position: relative; min-height: 360px; }
-    .result-panel { text-align: center; }
-    .result-avg { font-size: 3rem; font-weight: 600; color: var(--text-1); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-    .result-avg span { font-size: 1rem; color: var(--text-3); font-weight: 400; }
-    .result-band { margin-top: 4px; font-size: 0.95rem; font-weight: 500; color: var(--success-fg); }
-    .result-context { margin-top: 10px; font-size: 13px; color: var(--text-2); max-width: 440px; margin-left: auto; margin-right: auto; }
-    .result-stats { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
-    .stat-cell { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 16px; min-width: 96px; }
-    .stat-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
-    .stat-val { font-size: 1rem; font-weight: 500; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .caveat { margin-top: 14px; font-size: 12px; color: var(--text-3); line-height: 1.6; max-width: 620px; margin-left: auto; margin-right: auto; text-align: center; }
+    .stage-sub { font-family: var(--font-d); font-size: 20px; line-height: 1.3; max-width: 420px; }
+    .aim-start { width: min(100%, 340px); min-height: 56px; font-size: 22px; }
+    .yourbest { font-size: var(--fs-xs); color: var(--text-3); text-align: center; }
+    /* 첫 화면 시범: 조준점이 세 과녁을 차례로 맞힌다 */
+    .demo { position: relative; width: 300px; height: 132px; }
+    .demo i { position: absolute; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft-2), inset 0 0 0 6px var(--accent-soft-2); opacity: 0; animation: demo-t 3s infinite; }
+    .demo i:nth-child(1) { left: 45px; top: 88px; } .demo i:nth-child(2) { left: 160px; top: 38px; animation-delay: 1s; } .demo i:nth-child(3) { left: 256px; top: 92px; animation-delay: 2s; }
+    .demo .ico { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; stroke-width: 2.2; color: var(--text-1); animation: demo-c 3s infinite; }
+    .hud { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; min-height: 48px; font-size: var(--fs-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .hud b { font-family: var(--font-d); font-weight: 400; font-size: 22px; color: var(--text-1); }
+    .hud-bars { flex: 1; display: flex; align-items: flex-end; gap: 2px; height: 44px; padding: 0 4px; border-bottom: 2px solid var(--border-2); }
+    .hud-bars i { flex: 0 1 22px; min-width: 2px; border-radius: 3px 3px 0 0; background: var(--border-2); }
+    .hud[hidden] { display: none; }
+
+    /* 결과 */
+    .result { max-width: 640px; margin: 0 auto; padding: 12px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: center; }
+    .res-name { font-family: var(--font-d); font-size: 26px; line-height: 1.2; }
+    .res-score { font-family: var(--font-d); font-size: 42px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .res-score small { font-size: 17px; color: var(--text-2); }
+    .res-map { display: block; width: 100%; height: 196px; margin-top: 8px; border-radius: var(--radius-s); background: var(--camp-ticket); }
+    .res-line { margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--text-1); }
+    .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: 10px; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .scale span { padding-top: 4px; border-top: 8px solid var(--border); white-space: nowrap; }
+    .scale .on { border-color: var(--accent); color: var(--text-1); font-weight: 700; }
+    .result-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .stat-cell { padding: 5px 2px; border: 1px solid var(--border); border-radius: var(--radius-s); }
+    .stat-label { font-size: 12px; color: var(--text-3); }
+    .stat-val { font-size: 16px; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
+    .res-goal { margin-top: 8px; font-size: var(--fs-s); line-height: 1.45; color: var(--text-1); }
+    .res-tp { margin-top: 10px; font-size: var(--fs-xs); line-height: 1.55; color: var(--text-2); }
+    .res-tp a { color: var(--accent-text); }
+    .res-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 10px; }
+    .res-btns.two { grid-template-columns: 1fr 1fr; }
+    .res-btns .btn { justify-content: center; padding: 6px 4px; font-size: 16px; background: var(--surface); color: var(--text-1); }
+    .res-btns .btn-primary { grid-column: 1 / -1; min-height: 50px; font-size: 20px; background: var(--accent-strong); color: var(--accent-fg); }
+    .tool .btn-primary:hover { background: var(--accent-hover); }
+    .share-note { margin: 8px 0 0; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .share-note:empty { display: none; }
+    .caveat { margin: 14px auto 0; font-size: 13px; color: var(--text-3); line-height: 1.6; max-width: 620px; text-align: center; }
+    @keyframes aim-ring { from { transform: translate(-50%, -50%) scale(.5); } to { transform: translate(-50%, -50%) scale(1.5); opacity: 0; border-width: 1px; } }
+    @keyframes aim-up { to { transform: translate(-50%, -190%); opacity: 0; } }
+    @keyframes aim-miss { 0% { transform: translate(-50%, -50%) scale(1.8); } 20% { transform: translate(-50%, -50%); } 70% { opacity: 1; } 100% { transform: translate(-50%, -50%); opacity: 0; } }
+    @keyframes aim-shake { 30% { transform: translateX(-5px); } 65% { transform: translateX(4px); } }
+    @keyframes demo-t { 0% { opacity: 0; transform: scale(.6); } 5%, 26% { opacity: 1; transform: none; } 32%, 100% { opacity: 0; transform: scale(1.7); } }
+    @keyframes demo-c { 0% { transform: translate(256px, 92px); } 16%, 33% { transform: translate(45px, 88px); } 50%, 66% { transform: translate(160px, 38px); } 83%, 100% { transform: translate(256px, 92px); } }
     @media (max-width: 768px) {
+      .tool { --g-gap: 12px; }
       .playarea { min-height: 320px; }
-      .pa-overlay { padding: 28px 16px; }
-      .stage-big { font-size: 1.6rem; }
-      .result-avg { font-size: 2.4rem; }
+      .count-picker { margin-bottom: 10px; }
+      .result { padding: 10px 12px 14px; }
     }
+    @media (prefers-reduced-motion: reduce) {
+      .playarea.miss, .demo i, .demo .ico { animation: none; }
+      .demo i { opacity: 1; } .demo .ico { transform: translate(45px, 88px); }
+      .fx-ring, .fx-ms, .fx-miss { animation: aim-still .7s steps(1) forwards; }
+    }
+    @keyframes aim-still { to { opacity: 0; } }
     .about p { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 72ch; }
     .about p + p { margin-top: 12px; }
-    /* buttons are built by the game script as class="btn" */
-    .tool .btn { background: var(--accent-strong); color: var(--accent-fg); }
-    .tool .btn:hover { background: var(--accent-hover); }
-      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
-</style>
+  </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Aim Trainer", "description": "Free online aim trainer. Click targets as fast as you can across 10, 30 or 50 spawns to measure your average milliseconds per target, accuracy and total time, and see how your mouse aim compares.", "url": "https://tools.stackfreeks.com/test/aim-trainer/ko/", "applicationCategory": "GameApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Organization", "name": "StackFreeks", "url": "https://tools.stackfreeks.com/test/aim-trainer/ko/"}}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "좋은 에임 트레이너 점수는 어느 정도인가요?", "acceptedAnswer": {"@type": "Answer", "text": "타겟 클릭 방식 에임 트레이너에서는 타겟당 평균 시간이 핵심 지표예요. 공식 점수표는 없고 이 페이지의 평균도 따로 재지 않았으니, 같은 타겟 개수로 친 내 기록끼리 비교하세요. 화면 크기, 주사율, 마우스 감도도 숫자를 바꿔요. 속도만이 목표는 아니에요. 놓친 클릭이 많은 빠른 평균보다 깔끔하게 명중한 조금 느린 평균이 나아요."}}, {"@type": "Question", "name": "에임과 마우스 정확도를 어떻게 개선하나요?", "acceptedAnswer": {"@type": "Answer", "text": "한 번에 길게 하기보다 매일 짧게 연습하고, 측정 전 워밍업하세요. 크로스헤어를 크게 움직일 때 마우스패드 대부분을 쓰도록 감도를 낮추세요. 큰 마우스패드와 일관된 책상 세팅을 쓰고, 큰 플릭은 팔꿈치, 작은 보정은 손목으로 하세요. 타겟을 지나쳐 휘두르지 말고 정확히 멈추는 데 집중하며 정확도가 속도를 이끌게 하세요."}}, {"@type": "Question", "name": "DPI나 감도가 에임에 중요한가요?", "acceptedAnswer": {"@type": "Answer", "text": "실효 감도가 중요하며 DPI 자체는 그렇지 않아요. 중요한 것은 360도 회전당 센티미터이며, 이는 DPI에 게임 또는 앱 내 감도를 곱한 값이에요. 감도가 너무 높으면 작은 보정이 예민하고 불안정해지고, 너무 낮으면 마우스패드가 부족해져요. 편안한 실효 감도를 정해 모든 게임과 트레이너에서 동일하게 유지하고, 근육 기억이 자리 잡도록 거의 바꾸지 마세요."}}, {"@type": "Question", "name": "온라인 에임 트레이너가 Aim Lab이나 Kovaak's만큼 좋은가요?", "acceptedAnswer": {"@type": "Answer", "text": "이런 브라우저 에임 트레이너는 빠른 워밍업, 클릭 속도와 정확도라는 단순 지표를 시간에 따라 추적하는 것, 새 마우스나 감도 테스트에 좋아요. Aim Lab이나 Kovaak's 같은 전용 앱은 트래킹, 플리킹, 타겟 전환, 상세 분석을 제공하는데 가벼운 웹 툴에는 없어요. 빠른 매일 반복은 온라인 트레이너를, 체계적인 훈련과 진행 그래프가 필요할 때는 데스크톱 앱을 사용하세요."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "좋은 에임 트레이너 점수는 어느 정도인가요?", "acceptedAnswer": {"@type": "Answer", "text": "점수는 타겟 하나당 평균 시간이고 낮을수록 좋아요. 결과의 다섯 이름은 이 페이지가 정한 선으로 나눠요: 400ms 미만, 500 미만, 650 미만, 850 미만, 850 이상. 실제 이용자의 평균은 재지 않았어요. 결과에는 거리와 타겟 크기까지 셈한 빠르기(비트/초)도 나와요. 연구에서 마우스 평균은 3.7~4.9비트/초예요(MacKenzie 2018, Soukoreff와 MacKenzie 2004 인용). 다만 그 실험은 다음 타겟 자리를 미리 알고 눌러서, 여기서는 보통 더 낮게 나와요."}}, {"@type": "Question", "name": "에임과 마우스 정확도를 어떻게 개선하나요?", "acceptedAnswer": {"@type": "Answer", "text": "한 번에 길게 하기보다 매일 짧게 연습하고, 측정 전 워밍업하세요. 크로스헤어를 크게 움직일 때 마우스패드 대부분을 쓰도록 감도를 낮추세요. 큰 마우스패드와 일관된 책상 세팅을 쓰고, 큰 플릭은 팔꿈치, 작은 보정은 손목으로 하세요. 타겟을 지나쳐 휘두르지 말고 정확히 멈추는 데 집중하며 정확도가 속도를 이끌게 하세요."}}, {"@type": "Question", "name": "DPI나 감도가 에임에 중요한가요?", "acceptedAnswer": {"@type": "Answer", "text": "실효 감도가 중요하며 DPI 자체는 그렇지 않아요. 중요한 것은 360도 회전당 센티미터이며, 이는 DPI에 게임 또는 앱 내 감도를 곱한 값이에요. 감도가 너무 높으면 작은 보정이 예민하고 불안정해지고, 너무 낮으면 마우스패드가 부족해져요. 편안한 실효 감도를 정해 모든 게임과 트레이너에서 동일하게 유지하고, 근육 기억이 자리 잡도록 거의 바꾸지 마세요."}}, {"@type": "Question", "name": "온라인 에임 트레이너가 Aim Lab이나 Kovaak's만큼 좋은가요?", "acceptedAnswer": {"@type": "Answer", "text": "이런 브라우저 에임 트레이너는 빠른 워밍업, 클릭 속도와 정확도라는 단순 지표를 시간에 따라 추적하는 것, 새 마우스나 감도 테스트에 좋아요. Aim Lab이나 Kovaak's 같은 전용 앱은 트래킹, 플리킹, 타겟 전환, 상세 분석을 제공하는데 가벼운 웹 툴에는 없어요. 빠른 매일 반복은 온라인 트레이너를, 체계적인 훈련과 진행 그래프가 필요할 때는 데스크톱 앱을 사용하세요."}}]}</script>
 <!-- Cloudflare Web Analytics --><script data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}' defer src="https://static.cloudflareinsights.com/beacon.min.js"></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -112,20 +148,21 @@
 </header>
 <main class="tool wrap-tool" id="main" tabindex="-1">
 <div class="count-picker" id="countPicker">
-<button class="count-btn active" data-count="10" type="button">10</button>
-<button class="count-btn" data-count="30" type="button">30</button>
-<button class="count-btn" data-count="50" type="button">50</button>
+<button aria-pressed="true" class="count-btn active" data-count="10" type="button">10</button>
+<button aria-pressed="false" class="count-btn" data-count="30" type="button">30</button>
+<button aria-pressed="false" class="count-btn" data-count="50" type="button">50</button>
 </div>
+<div class="hud" id="hud"><span id="progress"><b>0</b> / 10</span><div aria-hidden="true" class="hud-bars" id="bars"></div><span id="missed"></span></div>
 <div class="playarea" id="area">
 <div class="pa-overlay" id="overlay">
-<div class="stage-big" data-i18n="x_aim_trainer" id="ovBig">Aim Trainer</div>
-<div class="stage-sub" data-i18n="x_click_start_then_hit_every_target_as_fast_as" id="ovSub">Click Start, then hit every target as fast as you can.</div>
-<button class="btn" data-i18n="x_start" id="startBtn" type="button">Start</button>
-<div class="yourbest" hidden id="yourBest"></div>
+<div aria-hidden="true" class="demo"><i></i><i></i><i></i><svg class="ico"><use href="/shared/icons.svg#i-crosshair"></use></svg></div>
+<div class="stage-sub" data-i18n="ov_idle_sub">Hit each target the moment it shows up.</div>
+<button class="btn btn-primary aim-start" data-i18n="btn_start" id="startBtn" type="button">Start</button>
+<div class="yourbest" id="yourBest"></div>
 </div>
 </div>
-<div class="progress" id="progress">0 / 10</div>
-<p class="caveat" data-i18n="caveat">Targets spawn at random positions and your time per target includes display and input latency, so treat the score as a relative benchmark for warm-ups and comparing setups, not a lab measurement.</p>
+<section class="result" hidden id="result"></section>
+<p class="caveat" data-i18n="caveat">Targets appear at random places, and your time includes the delay of your screen and mouse. Compare runs made on the same device.</p>
 <div class="rank-box" id="rankBox"></div>
 </main>
 <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -137,7 +174,7 @@
 <a class="sec-link" href="/test/ko/"><span data-i18n="all_in_cat">All Fun & Tests tools</span><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-arrow-right"></use></svg></a>
 </div>
 <ul class="grid grid-2">
-<li><a class="card prev" href="/test/verbal-memory/ko/" rel="prev"><span class="tile"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-message-square-text"></use></svg></span><span class="card-text"><span class="card-name"><span class="lang-ko">단어 기억력 테스트</span></span><span class="card-desc" data-i18n="prev_tool">Previous tool</span></span><svg aria-hidden="true" class="ico card-go"><use href="/shared/icons.svg#i-arrow-left"></use></svg></a></li>
+<li><a class="card prev" href="/test/verbal-memory/ko/" rel="prev"><span class="tile"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-message-square-text"></use></svg></span><span class="card-text"><span class="card-name"><span class="lang-ko">언어 기억력 테스트</span></span><span class="card-desc" data-i18n="prev_tool">Previous tool</span></span><svg aria-hidden="true" class="ico card-go"><use href="/shared/icons.svg#i-arrow-left"></use></svg></a></li>
 <li><a class="card next" href="/test/regex-golf/ko/" rel="next"><span class="tile"><svg aria-hidden="true" class="ico"><use href="/shared/icons.svg#i-flag"></use></svg></span><span class="card-text"><span class="card-name"><span class="lang-ko">정규식 골프</span></span><span class="card-desc" data-i18n="next_tool">Next tool</span></span><svg aria-hidden="true" class="ico card-go"><use href="/shared/icons.svg#i-arrow-right"></use></svg></a></li>
 </ul>
 </section>
@@ -145,7 +182,7 @@
 
 <div class="lang-ko">
 <h2 class="guide-title">에임 트레이너 소개</h2>
-<p>이 에임 트레이너는 "점 클릭" 방식의 고전적인 정확도 테스트의 브라우저 버전이에요. 시작하면 플레이 영역 안 무작위 위치에 원형 타겟이 나타나요. 클릭하거나 탭하면 즉시 다른 곳에 다시 생성돼요. 타이머는 첫 명중에서 시작해 마지막 타겟을 제거하면 멈추며, 핵심 점수는 총 시간을 타겟 수로 나눈 값(밀리초)이에요. 첫 명중은 시계를 켜기만 하므로 명중과 명중 사이의 실제 간격은 조금 더 길어요(총 시간을 하나 적은 수로 나눈 값). 이 값도 결과에 함께 나와요. 총 시간, 놓친 횟수, 정확도도 함께 표시되어 정확도를 속도와 맞바꾸고 있는지 확인할 수 있어요.</p>
+<p>이 에임 트레이너는 얼마나 빠른지와 함께 손이 어느 쪽으로 쏠리는지도 보여 줘요. 시작하면 플레이 영역 안 무작위 위치에 원형 타겟이 나타나요. 클릭하거나 탭하면 즉시 다른 곳에 다시 생성돼요. 타이머는 첫 명중에서 시작해 마지막 타겟을 제거하면 멈추며, 핵심 점수는 총 시간을 타겟 수로 나눈 값(밀리초)이에요. 첫 명중은 시계를 켜기만 하므로 명중과 명중 사이의 실제 간격은 조금 더 길어요(총 시간을 하나 적은 수로 나눈 값). 이 값도 결과에 함께 나와요. 이번 판 지도도 그려 줘요. 타겟이 나온 순서, 맞힌 자리, 빗나간 자리, 모든 클릭을 타겟 하나에 겹친 모습이 나와요.</p>
 <p>매일 짧은 워밍업과 새 마우스, 감도, 마우스패드 테스트에 적합해요. 빠른 확인은 10개, 제대로 된 지구력 테스트는 30~50개를 선택하세요. 타겟 개수별 최고 평균 기록은 브라우저에 저장되어 갱신을 노릴 수 있어요. 가입이 필요 없고, 데스크톱 마우스와 모바일 터치 모두에서 작동해요. 페이지는 개인 정보 없이 판 수(시작&middot;끝&middot;공유)만 세고, 10개 기록을 닉네임으로 랭킹에 올리면 닉네임&middot;무작위 기기 번호&middot;점수가 랭킹 서버로 가요.</p>
 </div>
 </section>
@@ -160,7 +197,7 @@
 </div>
 <div class="guide-card">
 <h3>2. 시작</h3>
-<p>Start를 누르세요. 첫 타겟이 무작위 위치에 나타나요. 타이머는 첫 명중 순간 시작돼요.</p>
+<p>시작을 누르세요. 첫 타겟이 무작위 위치에 나타나요. 타이머는 첫 명중 순간 시작돼요.</p>
 </div>
 <div class="guide-card">
 <h3>3. 모든 타겟 제거</h3>
@@ -168,7 +205,7 @@
 </div>
 <div class="guide-card">
 <h3>4. 결과 확인</h3>
-<p>타겟당 평균 ms, 총 시간, 놓친 횟수, 정확도를 확인하세요. Try again으로 초기화하고 저장된 최고 기록에 도전하세요.</p>
+<p>타겟당 평균 ms, 맞힌 자리와 빗나간 자리 지도, 손이 쏠리는 쪽을 확인하세요. 다시 하기를 누르면 바로 다음 판이에요.</p>
 </div>
 </div>
 </div>
@@ -179,7 +216,7 @@
 <h2 class="faq-title">자주 묻는 질문</h2>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>좋은 에임 트레이너 점수는 어느 정도인가요?</span><span class="faq-icon">+</span></button>
-<div class="faq-a">타겟 클릭 방식 에임 트레이너에서는 타겟당 평균 시간이 핵심 지표예요. 공식 점수표는 없고 이 페이지의 평균도 따로 재지 않았으니, 같은 타겟 개수로 친 내 기록끼리 비교하세요. 화면 크기, 주사율, 마우스 감도도 숫자를 바꿔요. 속도만이 목표는 아니에요. 놓친 클릭이 많은 빠른 평균보다 깔끔하게 명중한 조금 느린 평균이 나아요.</div>
+<div class="faq-a">점수는 타겟 하나당 평균 시간이고 낮을수록 좋아요. 결과의 다섯 이름은 이 페이지가 정한 선으로 나눠요: 400ms 미만, 500 미만, 650 미만, 850 미만, 850 이상. 실제 이용자의 평균은 재지 않았어요. 결과에는 거리와 타겟 크기까지 셈한 빠르기(비트/초)도 나와요. 연구에서 마우스 평균은 3.7~4.9비트/초예요(MacKenzie 2018, Soukoreff와 MacKenzie 2004 인용). 다만 그 실험은 다음 타겟 자리를 미리 알고 눌러서, 여기서는 보통 더 낮게 나와요.</div>
 </div>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>에임과 마우스 정확도를 어떻게 개선하나요?</span><span class="faq-icon">+</span></button>
@@ -229,8 +266,34 @@
 <script>
 window.SF_PAGE_I18N = {
   en: {
-    share_btn: "Share result",
-    share_line: "{n} ms per target ({c} targets)",
+    tp_touch: "Counting distance and target size, your speed is {v} bits/s. In <a href=\"https://www.yorku.ca/mack/hcii2015a.html\" target=\"_blank\" rel=\"noopener\">one study</a> touch averaged 6.95, but there people knew where the next target would be, so expect a lower number here.",
+    tp_mouse: "Counting distance and target size, your speed is {v} bits/s. In <a href=\"https://www.yorku.ca/mack/hhci2018.html\" target=\"_blank\" rel=\"noopener\">studies</a> the mouse averages 3.7–4.9, but there people knew where the next target would be, so expect a lower number here.",
+    map_alt: "Map of this run: targets in order, where you hit and where you missed, and every click laid over one target",
+    cap_all: "All clicks",
+    cap_map0: "Slowest: no. {n}, {s} s",
+    cap_map: "Slowest: no. {n}, {s} s · X = miss",
+    dir_ne: "to the upper right",
+    dir_n: "above",
+    dir_nw: "to the upper left",
+    dir_w: "to the left",
+    dir_sw: "to the lower left",
+    dir_s: "below",
+    dir_se: "to the lower right",
+    dir_e: "to the right",
+    lean_tpl: "Your hits lean {n} px {d} of the centre.",
+    lean_0: "Your hits sit right around the centre of the target.",
+    goal_tpl: "{d} ms to “{g}”",
+    best_old: "{d} ms faster beats your best of {p} ms",
+    best_new: "New best! {d} ms faster than {p} ms",
+    best_first: "First record saved",
+    count_tpl: "{c} targets",
+    go: "Go!",
+    missed_tpl: "Missed {n}",
+    rank_btn: "Ranking",
+    save_done: "Saved the picture as a PNG file.",
+    save_btn: "Save image",
+    share_btn: "Share",
+    share_line: "{n} ms per target over {c} targets, “{g}”, {m} missed. Can you beat it?",
     share_name: "Aim Trainer",
     cat_fun: "Fun & Tests",
     more_tools: "More fun & tests",
@@ -240,33 +303,51 @@ window.SF_PAGE_I18N = {
     badge_free: "Free",
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
-    caveat: "Targets spawn at random positions and your time per target includes display and input latency, so treat the score as a relative benchmark for warm-ups and comparing setups, not a lab measurement.",
-    ov_idle_big: "Aim Trainer",
-    ov_idle_sub: "Click Start, then hit every target as fast as you can.",
+    caveat: "Targets appear at random places, and your time includes the delay of your screen and mouse. Compare runs made on the same device.",
+    ov_idle_sub: "Hit each target the moment it shows up.",
     btn_start: "Start",
-    progress_tpl: "{done} / {total}",
-    result_context: "Score = total time ÷ targets. Compare with your own best at the same target count. Clean hits beat fast misses.",
-    stat_total: "Total time",
-    stat_gap: "Between hits",
-    stat_misses: "Misses",
+    stat_total: "Total",
+    stat_gap: "Hit to hit",
+    stat_misses: "Missed",
     stat_accuracy: "Accuracy",
-    stat_avg: "Avg/target",
     btn_retry: "Try again",
     best_tpl: "Your best ({count}): {v} ms",
     band_elite: "Elite aim",
     band_strong: "Strong aim",
     band_solid: "Solid aim",
-    band_casual: "Casual — keep practising",
-    band_slow: "Slow — check sensitivity and grip",
-    ms: "ms",
+    band_casual: "Easygoing aim",
+    band_slow: "Warm-up aim",
     avg_unit: "ms/target",
-        x_aim_trainer: "Aim Trainer",
-        x_click_start_then_hit_every_target_as_fast_as: "Click Start, then hit every target as fast as you can.",
-        x_start: "Start"
       },
   ko: {
-    share_btn: "결과 공유",
-    share_line: "타깃당 {n}ms ({c}개)",
+    tp_touch: "거리와 타겟 크기까지 셈하면 손 빠르기는 {v}비트/초예요. <a href=\"https://www.yorku.ca/mack/hcii2015a.html\" target=\"_blank\" rel=\"noopener\">한 연구의</a> 터치 평균은 6.95인데, 그 실험은 다음 타겟 자리를 미리 알고 눌러서 여기서는 더 낮게 나와요.",
+    tp_mouse: "거리와 타겟 크기까지 셈하면 손 빠르기는 {v}비트/초예요. <a href=\"https://www.yorku.ca/mack/hhci2018.html\" target=\"_blank\" rel=\"noopener\">연구들의</a> 마우스 평균은 3.7~4.9인데, 그 실험은 다음 타겟 자리를 미리 알고 눌러서 여기서는 더 낮게 나와요.",
+    map_alt: "이번 판 지도: 타겟이 나온 순서, 맞힌 자리와 빗나간 자리, 모든 클릭을 타겟 하나에 겹친 그림",
+    cap_all: "누른 자리 모음",
+    cap_map0: "가장 느린 {n}번 {s}초",
+    cap_map: "가장 느린 {n}번 {s}초 · X는 빗나감",
+    dir_ne: "오른쪽 위",
+    dir_n: "위쪽으",
+    dir_nw: "왼쪽 위",
+    dir_w: "왼쪽으",
+    dir_sw: "왼쪽 아래",
+    dir_s: "아래쪽으",
+    dir_se: "오른쪽 아래",
+    dir_e: "오른쪽으",
+    lean_tpl: "맞힌 자리가 타겟 가운데보다 {d}로 {n}px 쏠려요.",
+    lean_0: "맞힌 자리가 타겟 한가운데에 고르게 모였어요.",
+    goal_tpl: "‘{g}’까지 {d}ms",
+    best_old: "내 최고 {p}ms를 넘으려면 {d}ms 더 빠르게",
+    best_new: "최고 기록! 지난 최고 {p}ms보다 {d}ms 빨라요",
+    best_first: "첫 기록을 남겼어요",
+    count_tpl: "타겟 {c}개",
+    go: "출발!",
+    missed_tpl: "빗나감 {n}",
+    rank_btn: "랭킹",
+    save_done: "그림을 PNG 파일로 저장했어요.",
+    save_btn: "그림 저장",
+    share_btn: "공유",
+    share_line: "타겟 {c}개에 한 개당 {n}ms, ‘{g}’, 빗나감 {m}번. 이 기록 깰 수 있어요?",
     share_name: "에임 트레이너",
     cat_fun: "재미 & 테스트",
     more_tools: "재미 & 테스트 더 보기",
@@ -276,36 +357,28 @@ window.SF_PAGE_I18N = {
     badge_free: "무료",
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
-    caveat: "타겟은 무작위 위치에 생성되고 타겟당 시간에는 디스플레이·입력 지연이 포함되므로, 실험실 측정이 아닌 워밍업과 세팅 비교용 상대 지표로 보세요.",
-    ov_idle_big: "에임 트레이너",
-    ov_idle_sub: "Start를 누른 뒤 모든 타겟을 최대한 빠르게 맞히세요.",
+    caveat: "타겟은 무작위 자리에 나오고, 시간에는 화면과 마우스의 지연도 들어가요. 같은 기기에서 한 기록끼리 견줘 보세요.",
+    ov_idle_sub: "타겟이 나타나면 바로 눌러요",
     btn_start: "시작",
-    progress_tpl: "{done} / {total}",
-    result_context: "점수 = 총 시간 ÷ 타겟 수예요. 같은 타겟 개수의 내 최고 기록과 비교해 보세요. 빠르게 놓치기보다 깔끔하게 맞히는 게 나아요.",
     stat_total: "총 시간",
     stat_gap: "명중 사이",
-    stat_misses: "놓침",
+    stat_misses: "빗나감",
     stat_accuracy: "정확도",
-    stat_avg: "타겟당 평균",
-    btn_retry: "다시 시도",
-    best_tpl: "최고 기록 ({count}개): {v} ms",
+    btn_retry: "다시 하기",
+    best_tpl: "내 최고 (타겟 {count}개): {v}ms",
     band_elite: "엘리트 에임",
     band_strong: "강한 에임",
-    band_solid: "견고한 에임",
-    band_casual: "캐주얼 — 계속 연습하세요",
-    band_slow: "느림 — 감도와 그립 확인",
-    ms: "ms",
+    band_solid: "든든한 에임",
+    band_casual: "느긋한 에임",
+    band_slow: "몸 푸는 에임",
     avg_unit: "ms/타겟",
-        x_aim_trainer: "에임 트레이너",
-        x_click_start_then_hit_every_target_as_fast_as: "시작을 누른 뒤 나타나는 표적을 최대한 빠르게 클릭하세요.",
-        x_start: "시작"
       }
 };
 </script>
 <script fetchpriority="low" src="/shared/rank.js?v=20261214a"></script>
 <script fetchpriority="low" src="/shared/card.js?v=20261209d"></script>
 <script>
-  var rank = SFRank.attach(document.getElementById('rankBox'), 'aim', 'ms', ['과녁 10개 모드 기록만 올라가요.', 'Only 10-target runs are ranked.']);
+  var rank = SFRank.attach(document.getElementById('rankBox'), 'aim', 'ms', ['타겟 10개 기록만 올라가요.', 'Only 10-target runs are ranked.']);
 (function () {
   // ── Aim Trainer game ──
   // ponytail: misses are counted only for pointerdowns that land inside the play
@@ -313,49 +386,37 @@ window.SF_PAGE_I18N = {
   // area bounds (minus the target radius) and may occasionally land near the
   // previous target — no min-distance repulsion. Good enough for a warm-up score.
   var COUNTS = [10, 30, 50];
+  var LIMITS = [400, 500, 650, 850], BANDS = ['band_elite', 'band_strong', 'band_solid', 'band_casual', 'band_slow'];
 
-  var area = document.getElementById('area');
-  var overlay = document.getElementById('overlay');
-  var ovBig = document.getElementById('ovBig');
-  var ovSub = document.getElementById('ovSub');
-  var startBtn = document.getElementById('startBtn');
-  var yourBestEl = document.getElementById('yourBest');
-  var progressEl = document.getElementById('progress');
-  var picker = document.getElementById('countPicker');
-
+  var $ = function (id) { return document.getElementById(id); };
+  var area = $('area'), overlay = $('overlay'), result = $('result'), hud = $('hud'), picker = $('countPicker');
   var target = null;
   var count = 10;
-  var played = 10;   // 끝난 판의 과녁 수(결과 화면에서 개수를 바꿔도 공유 글은 이 값)
   var hits = 0;
   var misses = 0;
   var startT = 0;
   var playing = false;
+  var run = [];      // 이번 판 과녁: {x, y, r 가운데와 반지름, hx, hy 맞힌 자리, ms 앞 명중부터 걸린 시간(첫 과녁은 없음), miss: [[x, y]]}
+  var lastHit = 0, touch = 0;
+  var last = null;   // 끝난 판
 
-  function t(key) {
+  function t(key, o) {
     var lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current) || 'en';
     var dict = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang]) || window.SF_PAGE_I18N.en;
-    return dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    var s = dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    return o ? s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }) : s;
   }
 
   function bestKey() { return 'aim-best-' + count; }
+  function readBest() { try { return parseInt(localStorage.getItem(bestKey()), 10) || 0; } catch (e) { return 0; } }
 
   function updateProgress() {
-    progressEl.textContent = t('progress_tpl')
-      .replace('{done}', playing ? hits : 0)
-      .replace('{total}', count);
+    $('progress').innerHTML = '<b>' + (playing ? hits : 0) + '</b> / ' + count;
+    $('missed').textContent = t('missed_tpl', { n: playing ? misses : 0 });
   }
-
   function showBest() {
-    try {
-      var b = localStorage.getItem(bestKey());
-      if (b) {
-        yourBestEl.hidden = false;
-        yourBestEl.textContent = t('best_tpl').replace('{count}', count).replace('{v}', b);
-      } else {
-        yourBestEl.hidden = true;
-        yourBestEl.textContent = '';
-      }
-    } catch (e) { /* localStorage unavailable */ }
+    var b = readBest();
+    $('yourBest').textContent = b ? t('best_tpl', { count: count, v: b }) : '';
   }
 
   function targetSize() {
@@ -378,105 +439,210 @@ window.SF_PAGE_I18N = {
     el.style.top = Math.round(y) + 'px';
     area.appendChild(el);
     target = el;
+    run.push({ x: Math.round(x) + size / 2, y: Math.round(y) + size / 2, r: size / 2, miss: [] });
   }
 
   function start() {
+    rank.hide();
     if (count === 10) rank.start();
     hits = 0;
     misses = 0;
     startT = 0;
+    run = []; touch = 0;
     playing = true;
-    overlay.hidden = true;
+    overlay.hidden = true; result.hidden = true; area.hidden = false; hud.hidden = false;
+    $('bars').innerHTML = '';
+    lockPicker(true);
+    area.querySelectorAll('.fx').forEach(function (f) { f.remove(); });
     updateProgress();
+    if (scrollY > 40) window.scrollTo(0, 0);
     spawnTarget();
   }
+  function lockPicker(on) { picker.querySelectorAll('.count-btn').forEach(function (b) { b.disabled = on; }); }
 
-  function hit() {
+  function fx(cls, x, y, html) {
+    var f = document.createElement('div');
+    f.className = 'fx ' + cls; f.style.left = x + 'px'; f.style.top = y + 'px'; f.innerHTML = html || '';
+    setTimeout(function () { f.remove(); }, 900);  // animationend는 움직임 줄이기에서 안 온다
+    area.appendChild(f);
+  }
+
+  function hit(p) {
     if (window.SFX) SFX.play('pick');
-    if (hits === 0) startT = performance.now();
+    var now = performance.now();
+    if (hits === 0) startT = now;
+    var e = run[run.length - 1];
+    e.hx = p.x; e.hy = p.y;
+    if (hits) e.ms = now - lastHit;
+    lastHit = now;
     hits++;
     updateProgress();
     if (hits >= count) {
       finish();
     } else {
       spawnTarget();
+      fx('fx-ring', e.x, e.y);
+      fx('fx-ms', Math.max(34, Math.min(area.clientWidth - 34, e.x)), Math.max(40, e.y), e.ms ? Math.round(e.ms) + ' ms' : t('go'));
+      drawBars();
     }
   }
-
-  function band(avg) {
-    if (avg < 400) return 'band_elite';
-    if (avg < 500) return 'band_strong';
-    if (avg < 650) return 'band_solid';
-    if (avg < 850) return 'band_casual';
-    return 'band_slow';
+  function drawBars() {  // 명중 사이 시간 막대: 짧을수록 빠르다
+    $('bars').innerHTML = run.filter(function (e) { return e.ms; }).map(function (e) { return '<i style="height:' + Math.max(8, Math.min(100, e.ms / 15)).toFixed(0) + '%"></i>'; }).join('');
   }
+
+  function bandOf(avg) { for (var i = 0; i < LIMITS.length; i++) if (avg < LIMITS[i]) return i; return 4; }
 
   function finish() {
     if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
     playing = false;
     var total = Math.round(performance.now() - startT);
-    played = count;
     var avg = Math.round(total / count);              // 점수(랭킹·최고 기록과 같은 규칙)
     var gap = Math.round(total / (count - 1));        // 시계는 첫 명중부터라 실제 명중 사이는 한 번 적다
     var totalClicks = hits + misses;
     var accuracy = totalClicks > 0 ? Math.round((hits / totalClicks) * 100) : 100;
     if (target) { target.remove(); target = null; }
 
-    var newBest = false;
+    var prev = readBest();
     try {
-      var prev = parseInt(localStorage.getItem(bestKey()), 10);
-      if (!prev || avg < prev) { localStorage.setItem(bestKey(), String(avg)); newBest = true; }
+      if (!prev || avg < prev) localStorage.setItem(bestKey(), String(avg));
     } catch (e) { /* ignore */ }
 
-    updateProgress();
-    if (count === 10) rank.show(avg);
+    if (count === 10) {
+      // rank.show는 0.7초 뒤 랭킹 창을 스스로 띄워 결과를 덮는다. 부르는 동안만 창 여는 손잡이를 감추고, 창은 결과의 버튼으로 연다
+      var sh = window.SFSheet; window.SFSheet = null; rank.show(avg); window.SFSheet = sh;
+    }
+    last = { count: count, total: total, avg: avg, gap: gap, misses: misses, accuracy: accuracy, prev: prev, run: run, w: area.clientWidth, h: area.clientHeight, touch: touch > hits / 2 };
+    lockPicker(false);
+    renderResult();
+    window.scrollTo(0, 0);
+  }
 
-    overlay.hidden = false;
-    overlay.innerHTML =
-      '<div class="result-panel">' +
-        '<div class="result-avg">' + avg + ' <span>' + t('avg_unit') + '</span></div>' +
-        '<div class="result-band">' + t(band(avg)) + (newBest ? ' <svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg>' : '') + '</div>' +
-        '<div class="result-context">' + t('result_context') + '</div>' +
-        '<div class="result-stats">' +
-          '<div class="stat-cell"><div class="stat-label">' + t('stat_total') + '</div><div class="stat-val">' + (total / 1000).toFixed(1) + ' s</div></div>' +
-          '<div class="stat-cell"><div class="stat-label">' + t('stat_gap') + '</div><div class="stat-val">' + gap + ' ms</div></div>' +
-          '<div class="stat-cell"><div class="stat-label">' + t('stat_misses') + '</div><div class="stat-val">' + misses + '</div></div>' +
-          '<div class="stat-cell"><div class="stat-label">' + t('stat_accuracy') + '</div><div class="stat-val">' + accuracy + '%</div></div>' +
-        '</div>' +
-        '<button class="btn" id="retryBtn" type="button">' + t('btn_retry') + '</button> ' +
-        '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
-        '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
-        '<div class="yourbest" id="yourBest"></div>' +
-      '</div>';
-    yourBestEl = document.getElementById('yourBest');
-    showBest();
-    document.getElementById('shareBtn').addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      SFShare(t('share_line').replace('{n}', avg).replace('{c}', played), t('share_name'), document.getElementById('shareNote'));
+  // 모든 클릭을 과녁 가운데 기준으로 겹친다(1 = 과녁 반지름). 지름보다 멀리 벗어난 클릭은 딴 곳을 누른 것으로 보고 뺀다
+  function offsets(rn) {
+    var a = [];
+    rn.forEach(function (e) {
+      a.push({ x: (e.hx - e.x) / e.r, y: (e.hy - e.y) / e.r, r: e.r, ok: true });
+      e.miss.forEach(function (m) { var x = (m[0] - e.x) / e.r, y = (m[1] - e.y) / e.r; if (Math.hypot(x, y) <= 2) a.push({ x: x, y: y, r: e.r }); });
     });
-    document.getElementById('retryBtn').addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      reset();
+    return a;
+  }
+  // 맞힌 자리가 가운데에서 평균 어느 쪽으로 쏠렸나. 빗나간 클릭은 한 번에 평균을 뒤집을 만큼 멀어서 넣지 않는다
+  function lean(rn) {
+    var a = offsets(rn).filter(function (o) { return o.ok; }), x = 0, y = 0;
+    a.forEach(function (o) { x += o.x * o.r / a.length; y += o.y * o.r / a.length; });
+    var d = Math.hypot(x, y), k = Math.round(Math.atan2(y, x) / (Math.PI / 4));
+    return { x: x / a[0].r, y: y / a[0].r, px: Math.round(d), dir: ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'][(k + 8) % 8] };
+  }
+  function leanText(rn) { var l = lean(rn); return l.px < 3 ? t('lean_0') : t('lean_tpl', { d: t('dir_' + l.dir), n: l.px }); }
+  function slowest(rn) { var b = -1; rn.forEach(function (e, i) { if (e.ms && (b < 0 || e.ms > rn[b].ms)) b = i; }); return b; }
+  // 피츠의 법칙 처리량(비트/초): 거리와 과녁 크기로 어려움을 재고 시간으로 나눈다
+  function throughput(rn) {
+    var id = 0, ms = 0;
+    for (var i = 1; i < rn.length; i++) { id += Math.log2(Math.hypot(rn[i].x - rn[i - 1].hx, rn[i].y - rn[i - 1].hy) / (2 * rn[i].r) + 1); ms += rn[i].ms; }
+    return id / ms * 1000;
+  }
+
+  // 결과 그림: 왼쪽은 이번 판 지도(과녁 순서, 맞힌 점, 빗나간 X), 오른쪽은 모든 클릭을 과녁 하나에 겹친 것
+  function drawMap(c, w, h, L) {
+    var css = getComputedStyle(document.documentElement), col = function (n) { return css.getPropertyValue(n).trim(); };
+    var ink = col('--camp-ink'), brick = col('--camp-brick'), kraft = col('--camp-kraft'), must = col('--camp-mustard'), sand = col('--camp-sand');
+    var side = Math.min(118, w * .34), pad = 8, s = Math.min((w - side - pad * 3) / L.w, (h - 34) / L.h);
+    var ox = pad + ((w - side - pad * 3) - L.w * s) / 2, oy = 6 + ((h - 34) - L.h * s) / 2;
+    var X = function (x) { return ox + x * s; }, Y = function (y) { return oy + y * s; };
+    function cross(x, y, r, lw) { c.strokeStyle = brick; c.lineWidth = lw; c.beginPath(); c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); c.stroke(); }
+    function dot(x, y, r, f) { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+    c.lineCap = c.lineJoin = 'round'; c.textAlign = 'center';
+    c.strokeStyle = kraft; c.lineWidth = 1; c.strokeRect(ox, oy, L.w * s, L.h * s);
+    c.beginPath(); L.run.forEach(function (e, i) { c[i ? 'lineTo' : 'moveTo'](X(e.x), Y(e.y)); }); c.globalAlpha = L.count > 10 ? .45 : 1; c.stroke(); c.globalAlpha = 1;
+    var sl = slowest(L.run), few = L.count <= 10;
+    L.run.forEach(function (e, i) {
+      var r = e.r * s; dot(X(e.x), Y(e.y), r, i === sl ? must : sand);
+      c.strokeStyle = i === sl ? ink : kraft; c.lineWidth = i === sl ? 2.5 : 1.2; c.stroke();
+    });
+    L.run.forEach(function (e, i) {
+      dot(X(e.hx), Y(e.hy), few ? 3 : 2, ink);
+      if (few) { c.font = '12px ' + col('--font-d'); var ny = Y(e.y) - e.r * s - 3; if (ny < oy + 10) ny = Y(e.y) + e.r * s + 12; c.strokeStyle = col('--camp-ticket'); c.lineWidth = 3; c.strokeText(i + 1, X(e.x), ny); c.fillStyle = ink; c.fillText(i + 1, X(e.x), ny); }
+      e.miss.forEach(function (m) { cross(X(m[0]), Y(m[1]), 4, 2.5); });
+    });
+    c.font = '12px ' + col('--font'); c.fillStyle = ink;
+    c.fillText(t(L.misses ? 'cap_map' : 'cap_map0', { n: sl + 1, s: (L.run[sl].ms / 1000).toFixed(2) }), ox + L.w * s / 2, h - 9);
+    // 겹친 과녁
+    var R = side / 2 / 1.55, cx = w - pad - side / 2, cy = 6 + (h - 34) / 2;
+    [1, .66, .33].forEach(function (k, i) { dot(cx, cy, R * k, i % 2 ? col('--camp-ticket') : sand); c.strokeStyle = kraft; c.lineWidth = 1; c.stroke(); });
+    c.save(); c.beginPath(); c.rect(cx - side / 2, 4, side, h - 30); c.clip();
+    offsets(L.run).forEach(function (o) { if (o.ok) dot(cx + o.x * R, cy + o.y * R, 2.6, ink); else { var f = Math.min(1, 1.38 / Math.hypot(o.x, o.y)); cross(cx + o.x * f * R, cy + o.y * f * R, 3.5, 2.5); } });
+    c.restore();
+    var l = lean(L.run);
+    if (l.px >= 3) {  // 쏠린 쪽 화살표
+      var len = Math.hypot(l.x, l.y), ax = l.x / len, ay = l.y / len, q = R * 1.46, z = R * .98;
+      c.strokeStyle = ink; c.lineWidth = 6; ar(); c.strokeStyle = must; c.lineWidth = 3; ar();
+      function ar() { var x = cx + ax * q, y = cy + ay * q; c.beginPath(); c.moveTo(cx + ax * z, cy + ay * z); c.lineTo(x, y); c.moveTo(x - ax * 9 - ay * 7, y - ay * 9 + ax * 7); c.lineTo(x, y); c.lineTo(x - ax * 9 + ay * 7, y - ay * 9 - ax * 7); c.stroke(); }
+    }
+    c.fillStyle = ink; c.fillText(t('cap_all'), cx, h - 9);
+  }
+  function paint() {
+    var cv = $('map'); if (!cv || result.hidden) return;
+    var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = w * d; cv.height = h * d;
+    var c = cv.getContext('2d'); c.scale(d, d); drawMap(c, w, h, last);
+  }
+
+  function renderResult() {
+    var L = last, b = bandOf(L.avg);
+    var goal = !L.prev ? t('best_first') : L.avg < L.prev ? t('best_new', { p: L.prev, d: L.prev - L.avg }) : t('best_old', { p: L.prev, d: L.avg - L.prev + 1 });
+    if (b > 0) goal += ' · ' + t('goal_tpl', { g: t(BANDS[b - 1]), d: L.avg - LIMITS[b - 1] + 1 });
+    var cell = function (k, v) { return '<div class="stat-cell"><div class="stat-label">' + t(k) + '</div><div class="stat-val">' + v + '</div></div>'; };
+    area.hidden = true; hud.hidden = true; result.hidden = false;
+    result.innerHTML =
+      '<div class="res-name">' + t(BANDS[b]) + '</div>' +
+      '<div class="res-score">' + L.avg + ' <small>' + t('avg_unit') + '</small></div>' +
+      '<canvas class="res-map" id="map" role="img" aria-label="' + t('map_alt') + '"></canvas>' +
+      '<p class="res-line">' + leanText(L.run) + '</p>' +
+      '<div class="scale">' + ['&lt;400', '400', '500', '650', '850+'].map(function (s, i) { return '<span' + (i === b ? ' class="on"' : '') + '>' + s + '</span>'; }).join('') + '</div>' +
+      '<div class="result-stats">' + cell('stat_total', (L.total / 1000).toFixed(1) + ' s') + cell('stat_gap', L.gap + ' ms') + cell('stat_misses', L.misses) + cell('stat_accuracy', L.accuracy + '%') + '</div>' +
+      '<p class="res-goal">' + goal + '</p>' +
+      '<div class="res-btns' + (L.count === 10 ? '' : ' two') + '"><button class="btn btn-primary" id="retryBtn" type="button">' + t('btn_retry') + '</button>' +
+        '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
+        '<button class="btn" id="saveBtn" type="button">' + t('save_btn') + '</button>' +
+        (L.count === 10 ? '<button class="btn" id="rankBtn" type="button">' + t('rank_btn') + '</button>' : '') + '</div>' +
+      '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
+      '<p class="res-tp">' + t(L.touch ? 'tp_touch' : 'tp_mouse', { v: throughput(L.run).toFixed(1) }) + '</p>';
+    paint();
+    $('shareBtn').addEventListener('click', function () {
+      SFShare(t('share_line', { n: L.avg, c: L.count, g: t(BANDS[b]), m: L.misses }), t('share_name'), $('shareNote'));
+    });
+    $('saveBtn').addEventListener('click', saveImage);
+    if ($('rankBtn')) $('rankBtn').addEventListener('click', function () { if (window.SFSheet) SFSheet.open('rankSheet'); });
+    $('retryBtn').addEventListener('click', start);
+  }
+
+  // 결과 그림 저장: 화면과 같은 그림에 이름·점수·한 줄을 얹은 1080x1080 PNG
+  function saveImage() {
+    var L = last, cv = document.createElement('canvas'), c = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+    var col = function (k) { return css.getPropertyValue(k).trim(); }, W = 360;
+    cv.width = cv.height = 1080; c.scale(3, 3);
+    c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, W);
+    c.strokeStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(8, 8, W - 16, W - 16);
+    function line(s, size, y, f) {
+      c.textAlign = 'center'; c.fillStyle = col('--camp-ink');
+      do { c.font = size + 'px ' + col(f || '--font-d'); size--; } while (c.measureText(s).width > W - 44 && size > 9);
+      c.fillText(s, W / 2, y);
+    }
+    line(t('share_name') + ' · ' + t('count_tpl', { c: L.count }), 15, 36); line(t(BANDS[bandOf(L.avg)]), 26, 66); line(L.avg + ' ' + t('avg_unit'), 34, 102);
+    c.save(); c.translate(14, 112); drawMap(c, W - 28, 176, L); c.restore();
+    line(leanText(L.run), 14, 310, '--font');
+    line('tools.stackfreeks.com/test/aim-trainer', 12, 336, '--font');
+    cv.toBlob(function (bl) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'aim-trainer-' + L.avg + 'ms.png'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      $('shareNote').textContent = t('save_done');
     });
   }
 
-  function reset() {
+  function idle() {
     rank.hide();
-    playing = false;
-    hits = 0;
-    misses = 0;
-    if (target) { target.remove(); target = null; }
-    overlay.hidden = false;
-    overlay.innerHTML =
-      '<div class="stage-big" id="ovBig">' + t('ov_idle_big') + '</div>' +
-      '<div class="stage-sub" id="ovSub">' + t('ov_idle_sub') + '</div>' +
-      '<button class="btn" id="startBtn" type="button">' + t('btn_start') + '</button>' +
-      '<div class="yourbest" id="yourBest" hidden></div>';
-    ovBig = document.getElementById('ovBig');
-    ovSub = document.getElementById('ovSub');
-    startBtn = document.getElementById('startBtn');
-    yourBestEl = document.getElementById('yourBest');
-    startBtn.addEventListener('click', start);
+    result.hidden = true; area.hidden = false; overlay.hidden = false; hud.hidden = false;
+    $('bars').innerHTML = '';
     updateProgress();
     showBest();
   }
@@ -484,10 +650,17 @@ window.SF_PAGE_I18N = {
   area.addEventListener('pointerdown', function (e) {
     if (!playing) return;
     e.preventDefault();
+    var box = area.getBoundingClientRect(), p = { x: e.clientX - box.left - area.clientLeft, y: e.clientY - box.top - area.clientTop };
     if (target && e.target === target) {
-      hit();
+      if (e.pointerType === 'touch') touch++;
+      hit(p);
     } else {
       misses++;
+      if (window.SFX) SFX.play('next');  // 빗나감 소리는 next(agents/sfx-artist.md §3)
+      run[run.length - 1].miss.push([p.x, p.y]);
+      fx('fx-miss', p.x, p.y, '<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg>');
+      area.classList.remove('miss'); void area.offsetWidth; area.classList.add('miss');
+      updateProgress();
     }
   });
 
@@ -499,20 +672,20 @@ window.SF_PAGE_I18N = {
     count = c;
     picker.querySelectorAll('.count-btn').forEach(function (b) {
       b.classList.toggle('active', b === btn);
+      b.setAttribute('aria-pressed', b === btn);
     });
-    updateProgress();
-    showBest();
+    idle();
   });
 
-  startBtn.addEventListener('click', start);
+  $('startBtn').addEventListener('click', start);
+  window.addEventListener('resize', paint);
+  if (document.fonts) document.fonts.ready.then(paint);
 
-  // Render the idle overlay from the i18n dict so the KO prerendered page
-  // (data-force-lang="ko") shows Korean instead of the static English markup.
-  reset();
-
+  idle();
   document.addEventListener('sfLangChanged', function () {
-    if (!playing) reset();
-    else updateProgress();
+    if (playing) updateProgress();
+    else if (last && !result.hidden) renderResult();
+    else idle();
   });
 })();
 
