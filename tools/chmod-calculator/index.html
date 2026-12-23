@@ -431,6 +431,7 @@
         e_owner_r: "The owner needs read, or the command cannot open the folders. Turn on Owner r.",
         e_path: "Type the file or folder to change.",
         e_system: "This would break the system or lock you out. Choose a folder inside it.",
+        e_halt: "This takes r or x from the owner of the folders, so -R would stop halfway. Give files and folders different numbers.",
         e_dot: "You would lock yourself out of the folder you are in, and undo would fail. Go one folder up and type its name.",
         e_umask: "Type 1 to 3 digits from 0 to 7, for example 022.",
         w_lock: "This is a folder the system or your login needs. With this mode, programs and logins can stop working.",
@@ -538,6 +539,7 @@
         e_owner_r: "소유자에게 읽기가 없으면 명령이 폴더를 열지 못해요. 소유자 r을 켜 주세요.",
         e_path: "바꿀 파일이나 폴더를 넣어 주세요.",
         e_system: "시스템이 망가지거나 못 들어가게 될 수 있어요. 그 안의 폴더를 골라 주세요.",
+        e_halt: "폴더에서 소유자의 r이나 x가 빠져서 -R이 중간에 멈추고 일부만 바뀌어요. 폴더와 파일에 다른 숫자를 주세요.",
         e_dot: "지금 있는 폴더를 스스로 잠그게 되고 되돌리기도 안 돼요. 한 단계 위로 가서 폴더 이름을 넣어 주세요.",
         e_umask: "0부터 7까지 숫자 1~3자리를 넣어 주세요. 예: 022",
         w_lock: "시스템이나 로그인에 꼭 필요한 폴더예요. 이 권한이면 프로그램과 로그인이 멈출 수 있어요.",
@@ -632,6 +634,8 @@
     function shell(p) {
       if (p[0] === '-') p = './' + p;
       const q = s => /^[A-Za-z0-9_@%+=:,.\/-]*$/.test(s) ? s : "'" + s.replace(/'/g, "'\\''") + "'";
+      const u = p.match(/^~[a-z_][\w-]*(?=\/|$)/); // ~name is the home of another user
+      if (u) return u[0] + (p.length > u[0].length ? '/' + (p.length > u[0].length + 1 ? q(p.slice(u[0].length + 1)) : '') : '');
       return p === '~' ? '~' : p.startsWith('~/') ? '~/' + (p.length > 2 ? q(p.slice(2)) : '') : q(p);
     }
     function norm(p) {
@@ -645,9 +649,9 @@
 
     function render() {
       const scope = $('scope').value, deep = scope === 'split' || scope === 'keep' || scope === 'all', bad = $('octal').dataset.bad || $('sym').dataset.bad, path = $('path').value.trim();
-      const eMode = bad || (scope === 'keep' && mode > 0o777 ? 'e_keep' : scope === 'split' && mode & 0o4000 ? 'e_suid_tree' : deep && scope !== 'all' && !(mode & 0o400) ? 'e_owner_r' : '');
+      const eMode = bad || (scope === 'keep' && mode > 0o777 ? 'e_keep' : scope === 'split' && mode & 0o4000 ? 'e_suid_tree' : deep && scope !== 'all' && !(mode & 0o400) ? 'e_owner_r' : scope === 'all' && (mode & 0o500) !== 0o500 ? 'e_halt' : '');
       const here = /^(\.\/*)+$/.test(path); // the folder the user is standing in
-      const ePath = !path ? 'e_path' : deep && (SYSTEM.includes(norm(path)) || /^\/home\/[^/]+$|^~(\/\.{0,2})*$|(^|\/)\.\.$/.test(norm(path))) ? 'e_system' : here && !((scope === 'split' ? folderMode(mode) : mode) & 0o100) ? 'e_dot' : '';
+      const ePath = !path ? 'e_path' : deep && (SYSTEM.includes(norm(path)) || /^\/home\/[^/]+$|^~[\w-]*(\/\.{0,2})*$|(^|\/)\.\.$/.test(norm(path))) ? 'e_system' : here && !((scope === 'split' ? folderMode(mode) : mode) & 0o100) ? 'e_dot' : '';
       const ok = !eMode && !ePath, D = folderMode(mode), F = fileMode(mode), q = shell(path || 'file');
       $('mode-err').textContent = eMode ? sfT(eMode) : '';
       $('path-err').textContent = ePath ? sfT(ePath) : '';
@@ -674,7 +678,7 @@
       $('before').textContent = out ? out.before : '';
       $('undo-tree').hidden = !deep; $('undo-one').hidden = deep;
       $('check').textContent = out ? out.check : '';
-      $('copy').disabled = !ok;
+      ['copy', 'copy-before', 'copy-check'].forEach(i => { $(i).disabled = !ok; });
       $('tree').hidden = !(ok && deep);
       $('tree').innerHTML = !(ok && deep) ? '' : [['s_folders', scope === 'all' ? mode : D, 1], ['s_files', scope === 'all' ? mode : F, 0], ...(scope === 'keep' ? [['s_programs', D, 0]] : [])].map(([k, m, d]) => `<div><small>${esc(sfT(k))}</small><b>${oct(m)}</b><code>${d ? 'd' : '-'}${letters(m)}</code></div>`).join('');
 
@@ -685,8 +689,8 @@
         if (sys && !deep) { const need = /^(\/root|\/boot|~.*|\.\.)$/.test(norm(path)) ? 0o700 : /^\/(var\/)?tmp$/.test(norm(path)) ? 0o1777 : 0o755; if ((mode & need) !== need) w.push([sfT('w_lock'), fix(need)]); }
         if (mode & 2 && (!dir || shown & 1)) w.push([say(dir ? (mode & 0o1000 ? 'w_sticky' : 'w_dir') : 'w_file', {}), (mode & 0o1000 && dir) || !(mode & 0o600) ? null : fix(safe)]);
         if (scope === 'all') w.push(mode & 0o111 ? [say('w_allx', {}), fix(mode & 0o3777, 'split')] : [say('w_allnox', { m: oct(mode) }), fix(mode, 'split')]);
-        if (mode & 0o4000 && !dir) w.push([sfT('w_suid')]);
-        if (mode & 0o2000 && !dir) w.push([sfT('w_sgid')]);
+        if (mode & 0o4000 && (!dir || scope === 'all')) w.push([sfT('w_suid')]);
+        if (mode & 0o2000 && (!dir || scope === 'all')) w.push([sfT('w_sgid')]);
         if (!deep && /(^|\/)(id_[a-z0-9_]+|[^/]*\.(pem|key))$/i.test(path) && mode & 0o77) w.push([sfT('w_key'), fix(0o600)]);
         if (((mode >> 3 | mode) & 7) & ~(mode >> 6 & 7)) w.push([sfT('w_owner')]);
         if (scope !== 'file' && scope !== 'all' && !sys && !((scope === 'dir' ? mode : D) & 0o100)) w.push([sfT('w_nox'), fix(safe | (safe & 0o444) >> 2 | 0o500)]);
