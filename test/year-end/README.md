@@ -8,9 +8,11 @@ with a one-line tip for 2027.
 
 ## Features
 
-- One question per screen with a progress bar and a one-step back button
+- Each answer lights one of 12 windows on a snowy night; all 48 choices have their own picture, plus a one-step back button and number keys 1–4
+- "This year" always means 2026, and the page says so, so the wording stays right after New Year
 - Each choice scores 1–2 of the 8 types; ties go to the earlier type in a fixed order, so the same answers always give the same result
-- Result: nickname, one-liner, description, 2027 tip, best-match type
+- Result: a house whose 12 lit windows keep your answers as scenes, your "weather" and "to myself" answers quoted, all 12 answers listed by area, nickname, one-liner, description, 2027 tip, best match and the next closest type
+- Save the house as a 1080×1350 PNG, drawn in the browser
 - Share button (`navigator.share`, falls back to copying the text + link)
 - Full EN / KO bilingual UI; answers never leave the browser
 
