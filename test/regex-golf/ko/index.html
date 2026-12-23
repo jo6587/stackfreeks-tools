@@ -38,69 +38,98 @@
 <link href="/shared/sf.css?v=20261223f" rel="stylesheet">
 <style>
     /* Regex Golf — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
-    .caveat { margin: 16px auto 0; font-size: 13px; color: var(--text-3); line-height: 1.6; max-width: 620px; text-align: center; }
+    .tool { padding-bottom: 8px; --g-gap: 24px; }
+    .tool [hidden] { display: none !important; }
+    .caveat { margin: 14px auto 0; font-size: 13px; color: var(--text-3); line-height: 1.6; max-width: 620px; text-align: center; }
+    .rg-panel { max-width: 720px; margin: 0 auto; padding: 16px 20px 18px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
 
-    /* Result stats */
-    .result-stats { display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
-    .stat-cell { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 10px 16px; min-width: 110px; }
-    .stat-label { font-size: 13px; color: var(--text-3); }
-    .stat-val { font-size: 20px; font-weight: 650; color: var(--text-1); font-variant-numeric: tabular-nums; }
+    /* 첫 화면 */
+    .rg-intro { text-align: center; }
+    .rg-intro h2 { font-family: var(--font-d); font-weight: 400; font-size: 24px; line-height: 1.3; color: var(--text-1); margin: 0; }
+    .rg-demo { width: 100%; max-width: 420px; margin: 10px auto 0; }
+    .rg-demo-pat { display: inline-block; min-width: 150px; padding: 6px 14px; border: 2px solid var(--border-2); border-radius: var(--radius-s); font-family: var(--font-mono); font-size: 22px; color: var(--text-1); background: var(--surface-2); }
+    .rg-demo-words { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; min-height: 26px; }
+    .rg-demo .rg-str { padding: 2px 6px; }
+    .rg-demo-say { min-height: 44px; margin-top: 8px; font-size: var(--fs-s); line-height: 1.5; color: var(--text-2); }
+    .rg-start { width: min(100%, 340px); min-height: 56px; margin-top: 6px; font-size: 22px; justify-content: center; }
+    .rg-best { margin-top: 10px; font-size: var(--fs-xs); color: var(--text-3); text-align: center; }
 
-    /* Regex Golf */
-    .rg-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
-    .rg-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-    #rgLevelNum { font-size: 13px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
-    .rg-diff { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-2); }
-    .rg-diff.d-easy { color: var(--success-fg); background: var(--success); border-color: transparent; }
-    .rg-diff.d-medium { color: var(--warning); background: var(--warning-bg); border-color: transparent; }
-    .rg-diff.d-hard { color: var(--danger); background: var(--danger-bg); border-color: transparent; }
-    .rg-prompt { font-size: 15px; color: var(--text-1); line-height: 1.6; margin-bottom: 16px; }
-    .rg-input-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .rg-slash { color: var(--text-3); font-size: 18px; font-family: var(--font-mono); }
-    #rgInput { flex: 1; min-width: 180px; font-family: var(--font-mono); font-size: 15px; }
-    .rg-flags { display: flex; gap: 4px; }
-    .rg-flag { width: 34px; height: 34px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-2); border-radius: var(--radius-s); font-family: var(--font-mono); font-size: 14px; cursor: pointer; transition: background-color var(--t), border-color var(--t), color var(--t); }
-    .rg-flag:hover { border-color: var(--text-3); }
-    .rg-flag.on { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent); }
-    .rg-status { font-size: 13px; margin-top: 12px; min-height: 20px; color: var(--text-3); }
-    .rg-status.ok { color: var(--success-fg); }
+    /* 한 레벨 */
+    .rg-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .rg-meta b { font-family: var(--font-d); font-weight: 400; font-size: 20px; color: var(--text-1); }
+    .rg-prompt { margin: 6px 0 0; font-size: 16px; line-height: 1.45; color: var(--text-1); min-height: 46px; }
+    .rg-green { display: block; width: 100%; height: 62px; }
+    .rg-green .ball { transition: transform .35s ease-out; }
+    .rg-green .flag { transition: transform .35s ease-out; }
+    .rg-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .rg-col h2 { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+    .rg-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .rg-str { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 2px 6px; border: 1px dashed var(--border-2); border-radius: 8px; color: var(--text-2); }
+    .rg-str code { font-family: var(--font-mono); font-size: 14px; line-height: 1.45; background: none; border: 0; padding: 0; color: var(--text-1); overflow-wrap: anywhere; }
+    .rg-str .ico { flex: none; width: 16px; height: 16px; color: var(--danger); stroke-width: 3; }
+    .rg-str.pass { border: 1px solid var(--success-fg); background: var(--success); }
+    .rg-str.pass .ico { color: var(--success-fg); }
+    .rg-str mark { background: none; color: inherit; border-bottom: 3px solid var(--accent); }
+    .rg-status { min-height: 42px; margin: 8px 0 6px; font-size: var(--fs-s); line-height: 1.45; color: var(--text-2); }
     .rg-status.err { color: var(--danger); }
-    .rg-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
-    .rg-col h2 { font-size: 13px; font-weight: 600; color: var(--text-3); margin-bottom: 8px; }
-    .rg-col ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-    .rg-str { display: flex; align-items: center; gap: 8px; font-size: 14px; padding: 6px 10px; border-radius: var(--radius-s); border: 1px solid var(--border); background: var(--surface); }
-    .rg-str code { background: none; border: 0; padding: 0; color: var(--text-1); word-break: break-all; }
-    .rg-mark { flex-shrink: 0; font-weight: 700; }
-    .rg-str.pass { background: var(--success); border-color: transparent; }
-    .rg-str.pass .rg-mark { color: var(--success-fg); }
-    .rg-str.fail { background: var(--danger-bg); border-color: transparent; }
-    .rg-str.fail .rg-mark { color: var(--danger); }
-    .rg-solved { margin-top: 18px; padding: 16px; background: var(--success); border-radius: var(--radius); text-align: center; }
-    .rg-solved p { color: var(--success-fg); font-size: 15px; font-weight: 600; margin-bottom: 10px; }
-    .rg-totals { margin-top: 14px; font-size: 13px; color: var(--text-3); text-align: center; font-variant-numeric: tabular-nums; }
-    .rg-best { margin-top: 4px; font-size: 13px; color: var(--text-3); text-align: center; font-variant-numeric: tabular-nums; }
-    .rg-summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; text-align: center; }
-    .rg-summary-title { font-size: var(--fs-l); color: var(--text-1); font-weight: 650; margin-bottom: 16px; }
-    .rg-summary-card .btn { margin-top: 18px; }
-    /* hold the room for what the script fills in, so the page does not jump */
-    #rgDiff { min-height: 25px; } #rgPrompt { min-height: 24px; } #rgStatus { min-height: 21px; }
-    #rgMatchList:empty, #rgRejectList:empty { min-height: 206px; }
-    #rgSkip { min-height: 44px; }
-    #rgSkip { margin-top: 16px; }
+    .rg-status.ok { color: var(--text-1); font-weight: 700; }
+    .rg-input-row { display: flex; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: var(--radius-s); padding: 0 10px; background: var(--surface-2); }
+    .rg-input-row:focus-within { outline: 3px solid var(--accent); outline-offset: 1px; }
+    .rg-slash { color: var(--text-3); font-size: 20px; font-family: var(--font-mono); }
+    #rgInput { flex: 1; min-width: 0; height: 48px; padding: 0; border: 0; outline: 0; background: none; font-family: var(--font-mono); font-size: 20px; color: var(--text-1); }
+    #rgInput:focus, #rgInput:focus-visible { outline: 0; box-shadow: none; }
+    #rgInput::placeholder { font-family: var(--font); font-size: 15px; color: var(--text-3); }
+    .rg-len { font-family: var(--font-d); font-size: 20px; color: var(--text-1); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .rg-keys { display: none; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+    .rg-keys button, .rg-flag { min-width: 0; min-height: 44px; padding: 0; border: 1px solid var(--border-2); border-radius: 8px; background: var(--surface-2); color: var(--text-1); font-family: var(--font-mono); font-size: 18px; cursor: pointer; touch-action: manipulation; }
+    .rg-keys button:active { background: var(--accent-soft-2); }
+    .rg-act { display: flex; gap: 8px; margin-top: 10px; }
+    .rg-flags { display: flex; gap: 4px; flex: none; }
+    .rg-flag { width: 44px; min-height: 50px; }
+    .rg-flag[aria-pressed="true"] { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--accent-fg); }
+    .rg-act .btn { flex: 1; min-width: 0; min-height: 50px; padding: 6px 8px; justify-content: center; font-size: 18px; }
+    .rg-act .btn-ghost { background: var(--surface); color: var(--text-1); }
+    .tool .btn-primary { background: var(--accent-strong); color: var(--accent-fg); }
+    .tool .btn-primary:hover { background: var(--accent-hover); }
+    .rg-totals { margin: 10px 0 0; font-size: var(--fs-xs); color: var(--text-3); text-align: center; font-variant-numeric: tabular-nums; }
 
-    .about-section p { color: var(--text-2); font-size: var(--fs-s); line-height: 1.7; max-width: 72ch; }
-    .about-section p + p { margin-top: 12px; }
-
+    /* 결과 */
+    .result { max-width: 640px; margin: 0 auto; padding: 12px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: center; }
+    .res-name { font-family: var(--font-d); font-size: 26px; line-height: 1.2; color: var(--text-1); }
+    .res-score { font-family: var(--font-d); font-size: 42px; line-height: 1.1; color: var(--text-1); font-variant-numeric: tabular-nums; }
+    .res-score small { font-size: 17px; color: var(--text-2); }
+    .res-map { display: block; width: 100%; height: 262px; margin-top: 8px; border-radius: var(--radius-s); background: var(--camp-ticket); }
+    .res-line { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--text-1); }
+    .res-goal { margin: 6px 0 0; font-size: var(--fs-s); line-height: 1.45; color: var(--text-2); }
+    .res-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; margin-top: 10px; }
+    .res-btns .btn { justify-content: center; padding: 6px 4px; font-size: 16px; }
+    .res-btns .btn-ghost { background: var(--surface); color: var(--text-1); }
+    .res-btns .btn-primary { grid-column: 1 / -1; min-height: 50px; font-size: 20px; }
+    .share-note { margin: 8px 0 0; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .share-note:empty { display: none; }
+    .rg-answers { margin-top: 12px; text-align: left; }
+    .rg-answers summary { display: list-item; padding: 11px 0; line-height: 22px; cursor: pointer; font-size: var(--fs-s); color: var(--accent-text); }
+    .rg-answers table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .rg-answers th, .rg-answers td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; color: var(--text-1); }
+    .rg-answers code { overflow-wrap: anywhere; font-family: var(--font-mono); }
+    .rg-answers p { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--text-2); }
+    @media (pointer: coarse), (max-width: 768px) { .rg-keys { display: grid; } }
     @media (max-width: 768px) {
-      .rg-lists { grid-template-columns: 1fr; }
-      .rg-panel { padding: 16px; }
-      #rgInput { min-width: 120px; }
+      .tool { --g-gap: 12px; }
+      .rg-panel { padding: 12px 12px 14px; }
+      .rg-green { height: 54px; }
+      .rg-keys { gap: 3px; margin-left: -9px; margin-right: -9px; }
+      /* 휴대폰 자판이 떠 있는 동안은 위 줄을 붙잡아 두지 않아야 문자열 목록이 다 보인다 */
+      body:has(#rgInput:focus) .g-bar { position: static; }
+      .rg-prompt { font-size: 15px; min-height: 44px; }
+      .result { padding: 10px 12px 14px; }
     }
-      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
-</style>
+    @media (prefers-reduced-motion: reduce) { .rg-green .ball, .rg-green .flag { transition: none; } }
+    .about p { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 72ch; }
+    .about p + p { margin-top: 12px; }
+  </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Regex Golf", "description": "Free online regex golf game. Across 12 levels you write the shortest regular expression that matches one list of strings and rejects another, with live pass/fail feedback as you type.", "url": "https://tools.stackfreeks.com/test/regex-golf/ko/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Organization", "name": "StackFreeks", "url": "https://tools.stackfreeks.com/test/regex-golf/ko/"}}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "정규식 골프가 뭔가요?", "acceptedAnswer": {"@type": "Answer", "text": "정규식 골프는 한 목록의 모든 문자열은 매치하고 두 번째 목록은 하나도 매치하지 않는, 가능한 한 짧은 정규식을 작성하는 퍼즐이에요. 골프처럼 점수가 낮을수록 이기며, 점수는 패턴의 문자 수예요. 각 레벨마다 어떤 기능(앵커, 문자 클래스, 선택, 수량자)이 규칙을 가장 간결하게 표현하는지 고민하게 만들기 때문에 정규식 연습에 인기가 많아요."}}, {"@type": "Question", "name": "정규식을 어떻게 더 잘하게 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "여기 레벨처럼 작고 집중된 문제로 연습하고, 하나를 풀 때마다 더 짧게 만들어 보세요. 핵심 구성 요소를 순서대로 익히세요: 리터럴, 앵커 ^ 와 $, [a-z]·[^aeiou] 같은 문자 클래스, 파이프를 이용한 선택, 수량자 * + ? 와 {n}, 그룹, 룩어헤드, 역참조. 남들의 짧은 풀이를 읽고, 치트 시트를 곁에 두고, 통과해야 하는 문자열뿐 아니라 실패해야 하는 문자열로도 항상 테스트하세요."}}, {"@type": "Question", "name": "주어진 문제의 가장 짧은 정규식은 무엇인가요?", "acceptedAnswer": {"@type": "Answer", "text": "정답이 하나로 정해진 경우는 드물어요. 가장 짧은 정규식은 두 목록에 전적으로 달려 있어요. 매치 목록과 거부 목록을 구분하기만 하면 되므로, 완전히 앵커링된 정밀한 표현보다 단일 리터럴 부분 문자열이 더 나을 때가 많아요. 매치해야 하는 모든 문자열에는 있고 거부해야 하는 문자열에는 없는 문자나 시퀀스를 찾으세요. 골프에서 느슨한 패턴이 엄격한 패턴보다 점수가 좋은 이유예요."}}, {"@type": "Question", "name": "정규식 골프가 실무에 도움이 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "최소 패턴을 찾는 습관은 유용하지만, 골프식 사고방식은 그렇지 않아요. 실무 정규식은 읽기 쉽고, 중요한 곳에 앵커가 있으며, 엣지 케이스와 파국적 백트래킹에 안전해야 해요. 문자 몇 개가 늘더라도 말이죠. 정규식 골프는 각 기능이 무엇을 하고 패턴이 어떻게 결합되는지 배우는 연습장으로 쓰고, 실제 코드에서는 명확하고 주석이 잘 달린 표현을 작성하세요."}}, {"@type": "Question", "name": "어떤 정규식 방언을 쓰나요? (JavaScript)", "acceptedAnswer": {"@type": "Answer", "text": "이 게임은 브라우저에 내장된 JavaScript 정규식 엔진을 RegExp 생성자로 사용해요. 즉 ECMAScript 문법이에요: 문자 클래스, 선택, 탐욕적·게으른 수량자, 캡처 그룹, \\1 같은 역참조, 룩어헤드가 모두 지원되고 최신 브라우저에서는 룩비하인드도 동작해요. 소유 수량자나 재귀 같은 Perl·PCRE 확장은 없어요. i, m, g 플래그를 켤 수 있으며, g 는 매치 테스트 결과를 바꾸지 않지만 참고용으로 표시돼요."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "정규식 골프가 뭔가요?", "acceptedAnswer": {"@type": "Answer", "text": "정규식 골프는 한 목록의 모든 문자열은 매치하고 두 번째 목록은 하나도 매치하지 않는, 가능한 한 짧은 정규식을 작성하는 퍼즐이에요. 골프처럼 점수가 낮을수록 이기며, 점수는 패턴의 문자 수예요. 각 레벨마다 어떤 기능(앵커, 문자 클래스, 선택, 수량자)이 규칙을 가장 간결하게 표현하는지 고민하게 만들기 때문에 정규식 연습에 인기가 많아요."}}, {"@type": "Question", "name": "정규식을 어떻게 더 잘하게 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "여기 레벨처럼 작고 집중된 문제로 연습하고, 하나를 풀 때마다 더 짧게 만들어 보세요. 핵심 구성 요소를 순서대로 익히세요: 리터럴, 앵커 ^ 와 $, [a-z]·[^aeiou] 같은 문자 클래스, 파이프를 이용한 선택, 수량자 * + ? 와 {n}, 그룹, 룩어헤드, 역참조. 남들의 짧은 풀이를 읽고, 치트 시트를 곁에 두고, 통과해야 하는 문자열뿐 아니라 실패해야 하는 문자열로도 항상 테스트하세요."}}, {"@type": "Question", "name": "주어진 문제의 가장 짧은 정규식은 무엇인가요?", "acceptedAnswer": {"@type": "Answer", "text": "정답이 하나로 정해진 경우는 드물어요. 두 목록을 가르기만 하면 되니, 정밀한 표현보다 함께 가진 글자 하나가 더 나을 때가 많아요. 이 페이지의 기준은 규칙을 그대로 옮긴 답의 글자 수이고, 12개를 더하면 95자예요. 또 정규식 조각을 짧은 것부터 이어 붙여 목록에 돌려 보는 프로그램으로 가장 짧은 답을 찾았고, 그 합은 46자예요. 모든 정규식을 다 해 본 것은 아니라 더 짧은 답이 있을 수 있고, 그걸 찾으면 화면에서 알려 줘요."}}, {"@type": "Question", "name": "정규식 골프가 실무에 도움이 되나요?", "acceptedAnswer": {"@type": "Answer", "text": "최소 패턴을 찾는 습관은 유용하지만, 골프식 사고방식은 그렇지 않아요. 실무 정규식은 읽기 쉽고, 중요한 곳에 앵커가 있으며, 엣지 케이스와 파국적 백트래킹에 안전해야 해요. 문자 몇 개가 늘더라도 말이죠. 정규식 골프는 각 기능이 무엇을 하고 패턴이 어떻게 결합되는지 배우는 연습장으로 쓰고, 실제 코드에서는 명확하고 주석이 잘 달린 표현을 작성하세요."}}, {"@type": "Question", "name": "어떤 정규식 방언을 쓰나요? (JavaScript)", "acceptedAnswer": {"@type": "Answer", "text": "이 게임은 브라우저에 내장된 JavaScript 정규식 엔진을 RegExp 생성자로 사용해요. 즉 ECMAScript 문법이에요: 문자 클래스, 선택, 탐욕적·게으른 수량자, 캡처 그룹, \\1 같은 역참조, 룩어헤드가 모두 지원되고 최신 브라우저에서는 룩비하인드도 동작해요. 소유 수량자나 재귀 같은 Perl·PCRE 확장은 없어요. i, m, g 플래그를 켤 수 있으며, g 는 매치 테스트 결과를 바꾸지 않지만 참고용으로 표시돼요."}}]}</script>
 <!-- Cloudflare Web Analytics --><script data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}' defer src="https://static.cloudflareinsights.com/beacon.min.js"></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -132,53 +161,46 @@
 </header>
 <!-- Tool body -->
 <main class="tool wrap-tool" id="main" tabindex="-1">
-<div id="rgGame">
-<div class="rg-panel">
-<div class="rg-meta">
-<span id="rgLevelNum">Level 1 / 12</span>
-<span class="rg-diff d-easy" id="rgDiff"></span>
+<section class="rg-panel rg-intro" id="rgIntro">
+<h2 data-i18n="intro_title">Fewer characters win</h2>
+<div aria-hidden="true" class="rg-demo">
+<span class="rg-demo-pat" id="demoPat"></span>
+<div class="rg-demo-words" id="demoWords"></div>
+<svg class="rg-green" id="demoGreen" viewbox="0 0 420 62"></svg>
+<p class="rg-demo-say" id="demoSay"></p>
 </div>
+<button class="btn btn-primary rg-start" data-i18n="btn_start" id="rgStart" type="button">Start</button>
+<p class="rg-best" hidden id="rgBest"></p>
+</section>
+<section class="rg-panel" hidden id="rgGame">
+<div class="rg-meta"><span id="rgLevelNum"></span><span id="rgPar"></span></div>
 <p class="rg-prompt" id="rgPrompt"></p>
-<div class="rg-input-row">
-<span class="rg-slash">/</span>
-<input aria-label="regular expression" autocapitalize="off" autocomplete="off" autocorrect="off" data-i18n-aria="x_regular_expression" id="rgInput" spellcheck="false" type="text">
-<span class="rg-slash">/</span>
-<span class="rg-flags">
-<button class="rg-flag" data-flag="i" type="button">i</button>
-<button class="rg-flag" data-flag="m" type="button">m</button>
-<button class="rg-flag" data-flag="g" type="button">g</button>
-</span>
-</div>
-<p class="rg-status" id="rgStatus"></p>
+<svg class="rg-green" id="rgGreen" role="img" viewbox="0 0 420 62"></svg>
 <div class="rg-lists">
-<div class="rg-col">
-<h2 data-i18n="x_must_match" id="rgMatchHdr">Must match</h2>
-<ul id="rgMatchList"></ul>
+<div class="rg-col"><h2 data-i18n="x_must_match" id="rgMatchHdr">Must match</h2><ul id="rgMatchList"></ul></div>
+<div class="rg-col"><h2 data-i18n="x_must_reject" id="rgRejectHdr">Must reject</h2><ul id="rgRejectList"></ul></div>
 </div>
-<div class="rg-col">
-<h2 data-i18n="x_must_reject" id="rgRejectHdr">Must reject</h2>
-<ul id="rgRejectList"></ul>
+<p aria-live="polite" class="rg-status" id="rgStatus"></p>
+<div class="rg-input-row">
+<span aria-hidden="true" class="rg-slash">/</span>
+<input aria-label="regular expression" autocapitalize="off" autocomplete="off" autocorrect="off" data-i18n-aria="x_regular_expression" enterkeyhint="next" id="rgInput" spellcheck="false" type="text">
+<span aria-hidden="true" class="rg-slash">/</span>
+<span class="rg-len" id="rgLen"></span>
 </div>
-</div>
+<div class="rg-keys" id="rgKeys"></div>
+<div class="rg-act">
+<span aria-label="flags" class="rg-flags" data-i18n-aria="flags" role="group">
+<button aria-pressed="false" class="rg-flag" data-flag="i" type="button">i</button>
+<button aria-pressed="false" class="rg-flag" data-flag="m" type="button">m</button>
+<button aria-pressed="false" class="rg-flag" data-flag="g" type="button">g</button>
+</span>
 <button class="btn btn-ghost" id="rgSkip" type="button"></button>
-<div class="rg-solved" hidden id="rgSolved">
-<p id="rgSolvedMsg"></p>
-<button class="btn btn-primary" id="rgNext" type="button"></button>
-</div>
+<button class="btn btn-primary" hidden id="rgNext" type="button"></button>
 </div>
 <p class="rg-totals" id="rgTotals"></p>
-<p class="rg-best" hidden id="rgBest"></p>
-</div>
-<div hidden id="rgSummary">
-<div class="rg-summary-card">
-<p class="rg-summary-title" id="rgSumTitle"></p>
-<div class="result-stats" id="rgSumStats"></div>
-<button class="btn btn-primary" id="rgRestart" type="button"></button>
-<button class="btn btn-ghost" data-share id="rgShare" type="button"></button>
-<p aria-live="polite" class="share-note" id="shareNote"></p>
-</div>
-</div>
-<p class="caveat" id="rgCaveat"></p>
+</section>
+<section class="result" hidden id="rgSummary"></section>
+<p class="caveat" data-i18n="caveat"></p>
 </main>
 <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
 <div class="ad-slot"><!-- ADSENSE_SLOT_TOP --></div>
@@ -197,8 +219,8 @@
 
 <div class="lang-ko">
 <h2 class="guide-title">정규식 골프 소개</h2>
-<p>정규식 골프는 고전적인 프로그래밍 퍼즐이에요. 두 개의 문자열 목록이 주어지고, 첫 번째 목록의 모든 항목은 매치하면서 두 번째 목록은 하나도 매치하지 않는 정규식 하나를 작성해야 해요. 핵심은 길이예요. 점수는 패턴의 문자 수이며, 실제 골프처럼 점수가 낮을수록 좋아요. 이 버전은 브라우저의 JavaScript <code>RegExp</code> 엔진으로 완전히 브라우저에서 실행되고, 난이도가 점점 높아지는 12개 레벨을 제공하며, 입력하는 동안 각 테스트 문자열 옆에 초록 체크 또는 빨간 X 를 표시해 어떤 경우가 아직 틀렸는지 바로 확인할 수 있어요.</p>
-<p>레벨은 단순 리터럴 부분 문자열로 시작해 앵커 <code>^</code>&middot;<code>$</code>, <code>[0-9]</code>&middot;<code>[^aeiou]</code> 같은 문자 클래스, 선택(alternation), 수량자 <code>*</code>&middot;<code>+</code>&middot;<code>?</code>&middot;<code>{n}</code>, 룩어헤드, 마지막으로 <code>(.)\1</code> 같은 역참조까지 단계적으로 확장돼요. 정규식을 배우거나 실무에서 까다로운 패턴을 작성하기 전에 몸을 푸는 데 좋은 방법이에요. 가입도, 답안 추적도 없으며, 최고 기록은 본인 브라우저에만 저장돼요.</p>
+<p>정규식 골프는 고전적인 프로그래밍 퍼즐이에요. 두 개의 문자열 목록이 주어지고, 첫 번째 목록의 모든 항목은 매치하면서 두 번째 목록은 하나도 매치하지 않는 정규식 하나를 작성해야 해요. 핵심은 길이예요. 점수는 패턴의 문자 수이며, 실제 골프처럼 점수가 낮을수록 좋아요. 이 버전은 브라우저의 JavaScript <code>RegExp</code> 엔진으로 완전히 브라우저에서 실행되고, 난이도가 점점 높아지는 12개 레벨을 제공하며, 입력하는 동안 패턴이 잡은 부분에 밑줄을 그어요. 레벨마다 평범한 답의 글자 수인 기준과, 프로그램으로 찾은 가장 짧은 글자 수가 함께 나와요.</p>
+<p>레벨은 단순 리터럴 부분 문자열로 시작해 앵커 <code>^</code>&middot;<code>$</code>, <code>[0-9]</code>&middot;<code>[^aeiou]</code> 같은 문자 클래스, 선택(alternation), 수량자 <code>*</code>&middot;<code>+</code>&middot;<code>?</code>&middot;<code>{n}</code>, 마지막으로 <code>(.)\1</code> 같은 역참조까지 단계적으로 확장돼요. 정규식을 배우거나 실무에서 까다로운 패턴을 작성하기 전에 몸을 푸는 데 좋은 방법이에요. 가입도, 답안 추적도 없으며, 최고 기록은 본인 브라우저에만 저장돼요.</p>
 </div>
 </section>
 <section class="guide">
@@ -212,15 +234,15 @@
 </div>
 <div class="guide-card">
 <h3>2. 패턴 입력</h3>
-<p>슬래시 사이에 정규식을 입력하세요. 각 테스트 문자열에 실시간으로 초록 체크 또는 빨간 X 가 표시돼요. 필요하면 i, m, g 플래그를 켜세요.</p>
+<p>슬래시 사이에 정규식을 입력하세요. 휴대폰에서는 입력칸 바로 아래 기호 단추를 쓰면 돼요. 맞게 처리한 문자열이 늘수록 공이 홀에 가까워져요. 필요하면 i, m, g 플래그를 켜세요.</p>
 </div>
 <div class="guide-card">
 <h3>3. 풀고 나서 줄이기</h3>
-<p>매치&middot;거부 항목이 모두 초록이 되면 레벨 통과예요. 점수는 문자 수이므로 넘어가기 전에 최대한 줄여 보세요.</p>
+<p>모든 문자열을 맞게 처리하면 레벨 통과예요. 점수는 글자 수이니 기준과 견줘 보고 넘어가기 전에 줄여 보세요. 레벨마다 가장 짧게 푼 것이 점수로 남아요.</p>
 </div>
 <div class="guide-card">
 <h3>4. 12개 전부 클리어</h3>
-<p>다음 레벨 버튼으로 진행해요. 마지막에 총 사용 문자 수와 레벨당 평균이 표시되고, 최고 완주 기록은 로컬에 저장돼요.</p>
+<p>다음 레벨 단추나 Enter로 넘어가고, 막히면 건너뛰어도 돼요. 결과에는 그린 12개에 내 글자 수와 기준, 찾은 최단이 나와요. 최고 기록은 이 브라우저에 저장돼요.</p>
 </div>
 </div>
 </div>
@@ -240,7 +262,7 @@
 </div>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>주어진 문제의 가장 짧은 정규식은 무엇인가요?</span><span class="faq-icon">+</span></button>
-<div class="faq-a">정답이 하나로 정해진 경우는 드물어요. 가장 짧은 정규식은 두 목록에 전적으로 달려 있어요. 매치 목록과 거부 목록을 구분하기만 하면 되므로, 완전히 앵커링된 정밀한 표현보다 단일 리터럴 부분 문자열이 더 나을 때가 많아요. 매치해야 하는 모든 문자열에는 있고 거부해야 하는 문자열에는 없는 문자나 시퀀스를 찾으세요. 골프에서 느슨한 패턴이 엄격한 패턴보다 점수가 좋은 이유예요.</div>
+<div class="faq-a">정답이 하나로 정해진 경우는 드물어요. 두 목록을 가르기만 하면 되니, 정밀한 표현보다 함께 가진 글자 하나가 더 나을 때가 많아요. 이 페이지의 기준은 규칙을 그대로 옮긴 답의 글자 수이고, 12개를 더하면 95자예요. 또 정규식 조각을 짧은 것부터 이어 붙여 목록에 돌려 보는 프로그램으로 가장 짧은 답을 찾았고, 그 합은 46자예요. 모든 정규식을 다 해 본 것은 아니라 더 짧은 답이 있을 수 있고, 그걸 찾으면 화면에서 알려 줘요.</div>
 </div>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>정규식 골프가 실무에 도움이 되나요?</span><span class="faq-icon">+</span></button>
@@ -295,9 +317,59 @@
 <script>
 window.SF_PAGE_I18N = {
   en: {
-    share_btn: "Share result",
-    skip_btn: "Skip this level",
-    share_line: "Cleared {c}/{t} levels in {n} characters",
+    ans_note: "Par is the length of this plain answer. Where our shortest is lower, we leave the pattern for you to find.",
+    ans_you: "You",
+    ans_best: "Shortest",
+    ans_par: "Par",
+    ans_plain: "Plain answer",
+    ans_lv: "Level",
+    ans_title: "See a plain answer for each level",
+    map_alt: "All 12 greens with your character count, the par and our shortest for each level",
+    goal_done: "Every level at our shortest or better",
+    goal_gap: "Next: level {n} can be {d} shorter",
+    goal_skip: "Next: level {n}, par {p}",
+    ln_over: "{c} cleared, {d} characters over their par of {p}.",
+    ln_even: "{c} cleared, exactly on their par of {p}.",
+    ln_under: "{c} cleared, {d} characters under their par of {p}.",
+    ln_none: "No level cleared this time. Level 1 needs just one idea: what do the left words share?",
+    hole_skip: "skipped",
+    map_legend: "our shortest or better",
+    hole_tpl: "par {p}",
+    score_unit: "characters · {c}/{t} levels",
+    grade_6: "Shortest on the course",
+    grade_5: "Short-game master",
+    grade_4: "Under-par putter",
+    grade_3: "Full-round putter",
+    grade_2: "Past-halfway putter",
+    grade_1: "Warm-up putter",
+    grade_0: "Course walk-through",
+    best_new: "New best!",
+    best_first: "First record saved",
+    sv_more: "It can be {d} shorter.",
+    sv_record: "Shorter than anything we found!",
+    sv_best: "Same length as our shortest!",
+    sv_over: "Solved in {n}, {d} over par.",
+    sv_par: "Solved in {n}, right on par.",
+    sv_under: "Solved in {n}, {d} under par.",
+    green_alt: "{n} of {t} strings handled right",
+    kept_tpl: "Best on this level: {n}",
+    len_tpl: "{n} chars",
+    par_tpl: "Par {p} · our shortest {b}",
+    no_word: "not yet",
+    ok_word: "handled right",
+    flags: "flags",
+    save_done: "Saved the picture as a PNG file.",
+    save_btn: "Save image",
+    dm_3: "Same job, only {n}!",
+    dm_2: "Same job, {n} characters.",
+    dm_1: "Works, in {n} characters.",
+    dm_x: "Not yet: boat gets caught too.",
+    dm_0: "Match tent and toast. Leave boat and lake alone.",
+    intro_title: "Say it in fewer characters",
+    btn_start: "Start",
+    share_btn: "Share",
+    skip_btn: "Skip",
+    share_line: "Cleared {c}/{t} levels in {n} characters, “{g}”. Can you write shorter regexes?",
     share_name: "Regex Golf",
     cat_fun: "Fun & Tests",
     more_tools: "More fun & tests",
@@ -307,38 +379,79 @@ window.SF_PAGE_I18N = {
     badge_free: "Free",
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
-    must_match: "Must match",
-    must_reject: "Must reject",
     ph: "type your regex",
-    level_tpl: "Level {n} / {t}",
+    level_tpl: "{n}/{t}",
     diff_easy: "Easy",
     diff_medium: "Medium",
     diff_hard: "Hard",
-    status_empty: "Type a regex above. Green ✓ = handled correctly, red ✗ = not yet.",
-    status_invalid: "Invalid regex — check your syntax.",
-    status_progress: "{m}/{mt} match, {r}/{rt} reject correct.",
-    status_solved: "Solved in {n} characters. Try to make it shorter!",
-    solved_msg: "Level cleared with a {n}-character regex. Shorter is better.",
-    next_btn: "Next level →",
-    last_next_btn: "See summary →",
-    totals_tpl: "Cleared {c} / {t} levels · {ch} regex characters used",
-    best_full_tpl: "Your best: full clear in {ch} characters",
+    status_empty: "Catch every string on the left and none on the right.",
+    status_invalid: "That is not a valid regex yet. Check the brackets and symbols.",
+    status_progress: "Caught {m} of {mt} on the left, left alone {r} of {rt} on the right.",
+    next_btn: "Next level",
+    last_next_btn: "See result",
+    totals_tpl: "Cleared {c}/{t} · {ch} characters",
+    best_full_tpl: "Your best: all levels in {ch} characters",
     best_partial_tpl: "Your best: {c} levels cleared",
-    sum_title_full: "All 12 levels cleared!",
-    sum_title_partial: "Run finished",
-    sum_cleared: "Levels cleared",
-    sum_chars: "Total characters",
-    sum_avg: "Avg / level",
-    restart: "Play again",
-    caveat: "Scoring is naive: the character count of your raw pattern, with no per-level par and no timing. The regex is built straight from your input with new RegExp(); it runs only in your own browser, but a pathological pattern can still hang your own tab (ReDoS).",
-        x_must_match: "Must match",
-        x_must_reject: "Must reject",
+    restart: "Try again",
+    caveat: "The score is the number of characters; flags are free. Par is the length of a plain answer that follows the rule. “Our shortest” is the best one our search found, so a shorter one may exist. A very heavy pattern can freeze this tab.",
+    x_must_match: "Must match",
+    x_must_reject: "Must reject",
         x_regular_expression: "regular expression"
       },
   ko: {
-    share_btn: "결과 공유",
-    skip_btn: "이 레벨 건너뛰기",
-    share_line: "{c}/{t}레벨 깸, {n}글자",
+    ans_note: "기준은 이 평범한 답의 글자 수예요. 최단이 더 짧은 레벨의 답은 직접 찾도록 남겨 뒀어요.",
+    ans_you: "나",
+    ans_best: "최단",
+    ans_par: "기준",
+    ans_plain: "평범한 답",
+    ans_lv: "레벨",
+    ans_title: "레벨마다 평범한 답 보기",
+    map_alt: "레벨 12개의 그린마다 내 글자 수와 기준, 찾은 최단이 적힌 그림",
+    goal_done: "모든 레벨이 우리가 찾은 최단이거나 더 짧아요",
+    goal_gap: "다음 목표: 레벨 {n}에서 {d}자 더 줄이기",
+    goal_skip: "다음 목표: 레벨 {n}(기준 {p}자)",
+    ln_over: "통과한 {c}개의 기준 합 {p}자보다 {d}자 길어요.",
+    ln_even: "통과한 {c}개의 기준 합 {p}자와 똑같아요.",
+    ln_under: "통과한 {c}개의 기준 합 {p}자보다 {d}자 짧아요.",
+    ln_none: "이번에는 통과한 레벨이 없어요. 레벨 1은 왼쪽 단어에 다 있는 것만 찾으면 돼요.",
+    hole_skip: "건너뜀",
+    map_legend: "찾은 최단과 같거나 더 짧음",
+    hole_tpl: "기준 {p}자",
+    score_unit: "자 · {t}개 중 {c}개",
+    grade_6: "최단 코스 주인",
+    grade_5: "짧게 치는 고수",
+    grade_4: "기준 안에 든 퍼터",
+    grade_3: "한 바퀴 돈 퍼터",
+    grade_2: "반환점 넘은 퍼터",
+    grade_1: "몸 푸는 퍼터",
+    grade_0: "코스 답사",
+    best_new: "최고 기록!",
+    best_first: "첫 기록을 남겼어요",
+    sv_more: "{d}자 더 줄일 수 있어요.",
+    sv_record: "우리가 찾은 것보다 짧아요!",
+    sv_best: "우리가 찾은 최단과 같아요!",
+    sv_over: "{n}자로 해결! 기준보다 {d}자 길어요.",
+    sv_par: "{n}자로 해결! 기준과 같아요.",
+    sv_under: "{n}자로 해결! 기준보다 {d}자 짧아요.",
+    green_alt: "문자열 {t}개 중 {n}개를 맞게 처리",
+    kept_tpl: "이 레벨에서 가장 짧게 {n}자",
+    len_tpl: "{n}자",
+    par_tpl: "기준 {p}자 · 찾은 최단 {b}자",
+    no_word: "아직",
+    ok_word: "맞게 처리됨",
+    flags: "플래그",
+    save_done: "그림을 PNG 파일로 저장했어요.",
+    save_btn: "그림 저장",
+    dm_3: "같은 일을 {n}자로!",
+    dm_2: "같은 일을 {n}자로 해요.",
+    dm_1: "{n}자로 풀었어요.",
+    dm_x: "아직이에요. boat까지 잡혔어요.",
+    dm_0: "tent와 toast는 잡고, boat와 lake는 놔둬요.",
+    intro_title: "같은 뜻을 더 짧게 써 보세요",
+    btn_start: "시작",
+    share_btn: "공유",
+    skip_btn: "건너뛰기",
+    share_line: "{t}레벨 중 {c}개를 정규식 {n}자로 깼어요, ‘{g}’. 더 짧게 쓸 수 있어요?",
     share_name: "정규식 골프",
     cat_fun: "재미 & 테스트",
     more_tools: "재미 & 테스트 더 보기",
@@ -348,32 +461,23 @@ window.SF_PAGE_I18N = {
     badge_free: "무료",
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
-    must_match: "매치해야 함",
-    must_reject: "거부해야 함",
     ph: "정규식을 입력하세요",
-    level_tpl: "레벨 {n} / {t}",
+    level_tpl: "{n}/{t}",
     diff_easy: "쉬움",
     diff_medium: "보통",
     diff_hard: "어려움",
-    status_empty: "위에 정규식을 입력하세요. 초록 ✓ = 올바르게 처리됨, 빨강 ✗ = 아직 아님.",
-    status_invalid: "잘못된 정규식 — 문법을 확인하세요.",
-    status_progress: "매치 {m}/{mt}, 거부 {r}/{rt} 정답.",
-    status_solved: "{n}자로 해결! 더 짧게 만들어 보세요.",
-    solved_msg: "{n}자 정규식으로 레벨 통과. 짧을수록 좋아요.",
-    next_btn: "다음 레벨 →",
-    last_next_btn: "요약 보기 →",
-    totals_tpl: "{t}개 중 {c}개 레벨 클리어 · 정규식 {ch}자 사용",
-    best_full_tpl: "최고 기록: {ch}자로 전체 클리어",
-    best_partial_tpl: "최고 기록: {c}개 레벨 클리어",
-    sum_title_full: "12개 레벨 전부 클리어!",
-    sum_title_partial: "라운드 종료",
-    sum_cleared: "클리어한 레벨",
-    sum_chars: "총 문자 수",
-    sum_avg: "레벨당 평균",
-    restart: "다시 플레이",
-    caveat: "채점은 단순해요. 레벨별 기준 타수도 시간 제한도 없이 입력한 패턴의 문자 수만 세요. 정규식은 new RegExp() 로 입력에서 바로 만들어지며 본인 브라우저에서만 실행되지만, 병적인 패턴은 여전히 본인 탭을 멈추게 할 수 있어요 (ReDoS).",
-        x_must_match: "반드시 일치해야 함",
-        x_must_reject: "반드시 제외해야 함",
+    status_empty: "왼쪽은 모두 잡고, 오른쪽은 하나도 잡지 마세요.",
+    status_invalid: "아직 올바른 정규식이 아니에요. 괄호와 기호를 확인하세요.",
+    status_progress: "왼쪽 {mt}개 중 {m}개를 잡았고, 오른쪽 {rt}개 중 {r}개를 놔뒀어요.",
+    next_btn: "다음 레벨",
+    last_next_btn: "결과 보기",
+    totals_tpl: "{t}개 중 {c}개 통과 · 모두 {ch}자",
+    best_full_tpl: "내 최고: 전부 {ch}자",
+    best_partial_tpl: "내 최고: {c}개 통과",
+    restart: "다시 하기",
+    caveat: "점수는 글자 수이고 플래그는 세지 않아요. 기준은 규칙을 그대로 옮긴 답의 글자 수예요. ‘찾은 최단’은 우리가 프로그램으로 찾은 가장 짧은 답이라, 더 짧은 답이 있을 수도 있어요. 아주 무거운 패턴은 이 탭을 멈추게 할 수 있어요.",
+    x_must_match: "잡아야 함",
+    x_must_reject: "놔둬야 함",
         x_regular_expression: "정규식"
       }
 };
@@ -381,29 +485,27 @@ window.SF_PAGE_I18N = {
 <script>
 (function () {
   // ── Regex Golf ──
-  // ponytail: naive scoring — raw character count of the user's pattern, no per-level
-  // "par", no timing. The RegExp is built straight from user input with new RegExp();
-  // that is safe here because it only ever runs against short client-side strings,
-  // but a catastrophic-backtracking pattern could still freeze the user's own tab.
+  // 점수는 패턴 글자 수(플래그 제외), 시간 제한 없음. 레벨마다 그 판에서 푼 가장 짧은 길이가 남는다.
+  // ponytail: 이용자 입력을 new RegExp()로 바로 돌린다. 짧은 고정 문자열에만 쓰여 안전하지만, 병적인 패턴은 자기 탭을 멈출 수 있다.
   var LEVELS = [
     { d: 'easy',
       en: "Match every string that contains foo.",
-      ko: "foo 를 포함하는 모든 문자열을 매치하세요.",
+      ko: "foo를 포함하는 모든 문자열을 매치하세요.",
       match: ["foo", "football", "barefoot", "foobar", "kungfoo"],
       reject: ["bar", "baz", "fizz", "buzz", "far"] },
     { d: 'easy',
       en: "Match strings that contain cat — but not the near-misses.",
-      ko: "cat 를 포함하는 문자열만 매치하세요 (비슷한 단어는 제외).",
+      ko: "cat을 포함하는 문자열만 매치하세요(비슷한 단어는 제외).",
       match: ["cat", "cats", "scatter", "category", "bobcat"],
       reject: ["cot", "cut", "car", "act", "dog"] },
     { d: 'easy',
       en: "Match only strings that start with the letter a.",
-      ko: "a 로 시작하는 문자열만 매치하세요.",
+      ko: "a로 시작하는 문자열만 매치하세요.",
       match: ["apple", "avocado", "anchor", "army", "atom"],
       reject: ["banana", "grape", "melon", "kiwi", "pear"] },
     { d: 'easy',
       en: "Match only strings that end with ing.",
-      ko: "ing 로 끝나는 문자열만 매치하세요.",
+      ko: "ing로 끝나는 문자열만 매치하세요.",
       match: ["running", "coding", "testing", "boxing", "typing"],
       reject: ["runner", "codes", "tester", "boxer", "typed"] },
     { d: 'medium',
@@ -433,7 +535,7 @@ window.SF_PAGE_I18N = {
       reject: ["apple", "oak", "tree", "dog", "radio"] },
     { d: 'hard',
       en: "Match image filenames ending in .jpg, .jpeg, .png or .gif.",
-      ko: ".jpg, .jpeg, .png, .gif 로 끝나는 이미지 파일명을 매치하세요.",
+      ko: ".jpg, .jpeg, .png, .gif로 끝나는 이미지 파일명을 매치하세요.",
       match: ["a.jpg", "b.png", "c.gif", "d.jpeg", "my.image.png"],
       reject: ["e.txt", "f.svg", "photo.jpg.zip", "g.gif.old", "h.mp4"] },
     { d: 'hard',
@@ -447,53 +549,30 @@ window.SF_PAGE_I18N = {
       match: ["hello", "book", "coffee", "balloon", "seed"],
       reject: ["cat", "dog", "world", "java", "time"] }
   ];
-  // Reference solutions (not shown to the player, kept for verification):
-  //  1 foo   2 cat   3 ^a   4 ing$   5 [0-9]   6 [0-9]{3}   7 yes|no|maybe
-  //  8 ^#[a-fA-F0-9]   9 ^[^aeiou]+$   10 \.(jpe?g|png|gif)$
-  //  11 [a-z].*[0-9]|[0-9].*[a-z]   12 (.)\1
+  // 기준: PAR = 규칙을 그대로 옮긴 답의 글자 수, BEST = 조각을 짧은 것부터 이어 붙이며 찾은 가장 짧은 답의 글자 수.
+  // 둘 다 위 문자열로 돌려 확인했다. 더 짧은 답이 없다는 증명은 아니다. 답 자체는 판이 끝나기 전에 보여 주지 않는다.
+  var PAR = [3, 3, 2, 4, 2, 5, 12, 11, 11, 18, 19, 5], BEST = [1, 2, 2, 1, 2, 5, 3, 6, 5, 6, 9, 4];
+  var PLAIN = 'W1siZm9vIiwgIiJdLCBbImNhdCIsICIiXSwgWyJeYSIsICIiXSwgWyJpbmckIiwgIiJdLCBbIlxcZCIsICIiXSwgWyJcXGR7M30iLCAiIl0sIFsieWVzfG5vfG1heWJlIiwgIiJdLCBbIl4jW1xcZGEtZl0rJCIsICJpIl0sIFsiXlteYWVpb3VdKyQiLCAiIl0sIFsiXFwuKGpwZT9nfHBuZ3xnaWYpJCIsICIiXSwgWyJcXGQuKlthLXpdfFthLXpdLipcXGQiLCAiIl0sIFsiKC4pXFwxIiwgIiJdXQ==';  // 규칙대로 쓴 답(결과의 접힌 표). 소스에서 눈에 띄지 않게만 감싼다
+  var SUM_PAR = 95, SUM_BEST = 46, MID = 70;
+  var KEYS = '^$.\\[]|(){}*+?';
 
-  var idx = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  var intro = $('rgIntro'), game = $('rgGame'), summary = $('rgSummary'), input = $('rgInput');
+  var idx = 0, lastN = 0, wasSolved = false, prevBest = null;
   var flagState = { i: false, m: false, g: false };
-  var scores = [];
-  for (var s = 0; s < LEVELS.length; s++) scores.push(null);
-
-  var rgGame = document.getElementById('rgGame');
-  var rgSummary = document.getElementById('rgSummary');
-  var rgInput = document.getElementById('rgInput');
-  var rgStatus = document.getElementById('rgStatus');
-  var rgSolved = document.getElementById('rgSolved');
-  var rgSolvedMsg = document.getElementById('rgSolvedMsg');
-  var rgNext = document.getElementById('rgNext');
-  var rgLevelNum = document.getElementById('rgLevelNum');
-  var rgDiff = document.getElementById('rgDiff');
-  var rgPrompt = document.getElementById('rgPrompt');
-  var rgMatchHdr = document.getElementById('rgMatchHdr');
-  var rgRejectHdr = document.getElementById('rgRejectHdr');
-  var rgMatchList = document.getElementById('rgMatchList');
-  var rgRejectList = document.getElementById('rgRejectList');
-  var rgTotals = document.getElementById('rgTotals');
-  var rgBest = document.getElementById('rgBest');
-  var rgSumTitle = document.getElementById('rgSumTitle');
-  var rgSumStats = document.getElementById('rgSumStats');
-  var rgRestart = document.getElementById('rgRestart');
-  var rgSkip = document.getElementById('rgSkip');
-  var rgShare = document.getElementById('rgShare');
-  var rgCaveat = document.getElementById('rgCaveat');
+  var scores = LEVELS.map(function () { return null; });
 
   function lang() {
     return document.documentElement.getAttribute('data-force-lang') ||
       (window.sfLang && window.sfLang.current) || 'en';
   }
-  function t(key) {
+  function t(key, o) {
     var d = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang()]) || window.SF_PAGE_I18N.en;
-    return d[key] != null ? d[key] : window.SF_PAGE_I18N.en[key];
+    var s = d[key] != null ? d[key] : window.SF_PAGE_I18N.en[key];
+    return o ? s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }) : s;
   }
-  function fmt(str, map) {
-    return str.replace(/\{(\w+)\}/g, function (m, k) { return map[k] != null ? map[k] : m; });
-  }
-
   function buildRe() {
-    var src = rgInput.value;
+    var src = input.value;
     if (src === '') return { re: null, invalid: false, empty: true };
     var f = '';
     if (flagState.i) f += 'i';
@@ -511,41 +590,51 @@ window.SF_PAGE_I18N = {
     catch (e) { return false; }
   }
 
-  function fillList(ul, arr, wantMatch, re, counter) {
-    ul.innerHTML = '';
-    for (var i = 0; i < arr.length; i++) {
-      var str = arr[i];
-      var hit = testStr(re, str);
-      var pass = wantMatch ? hit : !hit;
-      if (pass) counter.n++;
-      var li = document.createElement('li');
-      li.className = 'rg-str ' + (pass ? 'pass' : 'fail');
-      var mark = document.createElement('span');
-      mark.className = 'rg-mark';
-      mark.innerHTML = '<svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-'
-        + (pass ? 'circle-check' : 'circle-x') + '"/></svg>';
-      var code = document.createElement('code');
-      code.textContent = str === '' ? '(empty string)' : str;
-      li.appendChild(mark);
-      li.appendChild(code);
-      ul.appendChild(li);
-    }
+  // 문자열 한 줄: 맞게 처리되면 실선+체크, 아니면 점선+X. 정규식이 잡은 부분에는 밑줄을 긋는다
+  function row(re, str, pass) {
+    var li = document.createElement('li');
+    li.className = 'rg-str ' + (pass ? 'pass' : 'fail');
+    li.innerHTML = '<svg class="ico" role="img" aria-label="' + t(pass ? 'ok_word' : 'no_word') + '"><use href="/shared/icons.svg#i-' + (pass ? 'check' : 'x') + '"/></svg>';
+    var code = document.createElement('code'), m = null;
+    if (re) { re.lastIndex = 0; m = re.exec(str); }
+    if (m && m[0]) {
+      var k = document.createElement('mark'); k.textContent = m[0];
+      code.append(str.slice(0, m.index), k, str.slice(m.index + m[0].length));
+    } else code.textContent = str;
+    li.appendChild(code);
+    return li;
+  }
+  function fillList(ul, arr, wantMatch, re) {
+    var n = 0;
+    ul.textContent = '';
+    arr.forEach(function (str) {
+      var pass = testStr(re, str) === wantMatch;
+      if (pass) n++;
+      ul.appendChild(row(re, str, pass));
+    });
+    return n;
   }
 
-  function totalChars() {
-    var sum = 0;
-    for (var i = 0; i < scores.length; i++) if (scores[i] != null) sum += scores[i];
-    return sum;
+  // 그린: 맞게 처리한 문자열이 늘수록 공이 홀에 다가간다
+  function greenSvg() {
+    return '<path d="M4 50H416" stroke="var(--border-2)" stroke-width="3" stroke-linecap="round"/>' +
+      [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (i) { return '<path d="M' + (20 + i * 35) + ' 50v6" stroke="var(--border-2)" stroke-width="2"/>'; }).join('') +
+      '<ellipse cx="370" cy="50" rx="17" ry="5" fill="var(--text-1)"/>' +
+      '<g class="flag"><path d="M370 49V8" stroke="var(--text-1)" stroke-width="3" stroke-linecap="round"/><path d="M371 8l26 9-26 9z" fill="var(--accent)" stroke="var(--text-1)" stroke-width="2" stroke-linejoin="round"/></g>' +
+      '<g class="ball"><circle r="8" fill="var(--surface)" stroke="var(--text-1)" stroke-width="2.5"/></g>';
   }
-  function clearedCount() {
-    var c = 0;
-    for (var i = 0; i < scores.length; i++) if (scores[i] != null) c++;
-    return c;
+  function setGreen(svg, p, solved) {  // p = 0..1
+    svg.querySelector('.ball').style.transform = solved ? 'translate(370px, 45px)' : 'translate(' + (20 + p * 315) + 'px, 40px)';
+    svg.querySelector('.flag').style.transform = solved ? 'translateY(-6px)' : '';
   }
+
+  function total(a) { return a.reduce(function (s, v) { return s + (v || 0); }, 0); }
+  function clearedCount() { return scores.filter(function (v) { return v != null; }).length; }
+  function readBest() { try { return JSON.parse(localStorage.getItem('regexgolf-best') || 'null'); } catch (e) { return null; } }
 
   function saveBest() {
     try {
-      var cur = { cleared: clearedCount(), chars: totalChars() };
+      var cur = { cleared: clearedCount(), chars: total(scores) };
       cur.full = cur.cleared === LEVELS.length;
       var prev = JSON.parse(localStorage.getItem('regexgolf-best') || 'null');
       var better = false;
@@ -556,173 +645,231 @@ window.SF_PAGE_I18N = {
       if (better) localStorage.setItem('regexgolf-best', JSON.stringify(cur));
     } catch (e) { /* localStorage unavailable */ }
   }
-  function updateBestLine() {
-    try {
-      var prev = JSON.parse(localStorage.getItem('regexgolf-best') || 'null');
-      if (!prev) { rgBest.hidden = true; return; }
-      rgBest.hidden = false;
-      rgBest.textContent = prev.full
-        ? fmt(t('best_full_tpl'), { ch: prev.chars })
-        : fmt(t('best_partial_tpl'), { c: prev.cleared });
-    } catch (e) { rgBest.hidden = true; }
-  }
-  function updateTotals() {
-    rgTotals.textContent = fmt(t('totals_tpl'), {
-      c: clearedCount(), t: LEVELS.length, ch: totalChars()
-    });
-    updateBestLine();
-  }
+  function bestText(b) { return b.full ? t('best_full_tpl', { ch: b.chars }) : t('best_partial_tpl', { c: b.cleared }); }
 
-  function render() {
-    var lvl = LEVELS[idx];
-    var r = buildRe();
-    var mc = { n: 0 }, rc = { n: 0 };
-    fillList(rgMatchList, lvl.match, true, r.re, mc);
-    fillList(rgRejectList, lvl.reject, false, r.re, rc);
-
-    var solved = !r.invalid && r.re &&
-      mc.n === lvl.match.length && rc.n === lvl.reject.length;
-    var srcLen = rgInput.value.length;
-
-    if (r.invalid) {
-      rgStatus.textContent = t('status_invalid');
-      rgStatus.className = 'rg-status err';
-    } else if (r.empty) {
-      rgStatus.textContent = t('status_empty');
-      rgStatus.className = 'rg-status';
-    } else if (solved) {
-      rgStatus.textContent = fmt(t('status_solved'), { n: srcLen });
-      rgStatus.className = 'rg-status ok';
-    } else {
-      rgStatus.textContent = fmt(t('status_progress'), {
-        m: mc.n, mt: lvl.match.length, r: rc.n, rt: lvl.reject.length
-      });
-      rgStatus.className = 'rg-status';
-    }
-
+  function render(byUser) {
+    var lvl = LEVELS[idx], r = buildRe(), len = input.value.length;
+    var m = fillList($('rgMatchList'), lvl.match, true, r.re), j = fillList($('rgRejectList'), lvl.reject, false, r.re);
+    var solved = !!r.re && m === lvl.match.length && j === lvl.reject.length;
+    var n = r.re ? m + j : 0;
+    var st = $('rgStatus');
+    st.className = 'rg-status' + (r.invalid ? ' err' : solved ? ' ok' : '');
     if (solved) {
-      if (scores[idx] == null || srcLen < scores[idx]) scores[idx] = srcLen;
-      rgSolvedMsg.textContent = fmt(t('solved_msg'), { n: srcLen });
-      rgNext.textContent = (idx >= LEVELS.length - 1) ? t('last_next_btn') : t('next_btn');
-      rgSolved.hidden = false;
-      rgSkip.hidden = true;
+      if (scores[idx] == null || len < scores[idx]) scores[idx] = len;
       saveBest();
-    } else {
-      rgSolved.hidden = true;
-      rgSkip.hidden = false;
+      var b = BEST[idx], p = PAR[idx];
+      st.textContent = t(len < p ? 'sv_under' : len === p ? 'sv_par' : 'sv_over', { n: len, d: Math.abs(len - p) }) + ' ' +
+        t(len < b ? 'sv_record' : len === b ? 'sv_best' : 'sv_more', { d: len - b });
+    } else st.textContent = r.invalid ? t('status_invalid') : r.empty ? t('status_empty') : t('status_progress', { m: m, mt: lvl.match.length, r: j, rt: lvl.reject.length });
+    setGreen($('rgGreen'), n / (lvl.match.length + lvl.reject.length), solved);
+    $('rgGreen').setAttribute('aria-label', t('green_alt', { n: n, t: lvl.match.length + lvl.reject.length }));
+    $('rgLen').textContent = t('len_tpl', { n: len });
+    $('rgNext').hidden = !solved; $('rgSkip').hidden = solved;
+    $('rgTotals').textContent = (scores[idx] != null ? t('kept_tpl', { n: scores[idx] }) + ' · ' : '') + t('totals_tpl', { c: clearedCount(), t: LEVELS.length, ch: total(scores) });
+    if (byUser && window.SFX) {
+      if (solved && !wasSolved) { SFX.play('pick'); setTimeout(function () { SFX.play('pick'); }, 110); }
+      else SFX.play(n < lastN || r.invalid ? 'next' : 'pick');
     }
-    updateTotals();
+    lastN = n; wasSolved = solved;
   }
 
-  function clearFlags() {
-    flagState = { i: false, m: false, g: false };
-    Array.prototype.forEach.call(document.querySelectorAll('.rg-flag'), function (b) {
-      b.classList.remove('on');
-    });
+  function labels() {
+    var lvl = LEVELS[idx], last = idx >= LEVELS.length - 1;
+    $('rgLevelNum').innerHTML = '<b>' + t('level_tpl', { n: idx + 1, t: LEVELS.length }) + '</b> · ' + t('diff_' + lvl.d);
+    $('rgPar').innerHTML = t('par_tpl', { p: '<b>' + PAR[idx] + '</b>', b: '<b>' + BEST[idx] + '</b>' });
+    $('rgPrompt').textContent = lang() === 'ko' ? lvl.ko : lvl.en;
+    input.placeholder = t('ph');
+    $('rgSkip').textContent = t('skip_btn');
+    $('rgNext').textContent = t(last ? 'last_next_btn' : 'next_btn');
   }
-
   function loadLevel(focus) {
-    clearFlags();  // 앞 레벨에서 켠 플래그가 다음 레벨 답에 섞이지 않게
-    var lvl = LEVELS[idx];
-    rgLevelNum.textContent = fmt(t('level_tpl'), { n: idx + 1, t: LEVELS.length });
-    rgDiff.textContent = t('diff_' + lvl.d);
-    rgDiff.className = 'rg-diff d-' + lvl.d;
-    rgPrompt.textContent = lang() === 'ko' ? lvl.ko : lvl.en;
-    rgMatchHdr.textContent = t('must_match');
-    rgRejectHdr.textContent = t('must_reject');
-    rgInput.placeholder = t('ph');
-    rgSkip.textContent = t('skip_btn');
-    rgInput.value = '';
+    flagState = { i: false, m: false, g: false };  // 앞 레벨에서 켠 플래그가 다음 레벨 답에 섞이지 않게
+    document.querySelectorAll('.rg-flag').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
+    input.value = '';
+    labels();
     render();
-    if (focus) rgInput.focus();
+    if (focus) input.focus({ preventScroll: true });
+    seat();
   }
+  // 휴대폰 자판이 올라오면 '다음' 단추 줄이 자판 바로 위에 오게 맞춘다
+  function seat() {
+    var v = window.visualViewport;
+    if (game.hidden || !v || document.activeElement !== input || innerWidth > 768 && innerHeight > 500) return;
+    var over = document.querySelector('.rg-act').getBoundingClientRect().bottom - (v.offsetTop + v.height) + 8;
+    if (over > 0) window.scrollBy(0, over);
+  }
+  if (window.visualViewport) visualViewport.addEventListener('resize', seat);
 
-  function addStat(label, val) {
-    var d = document.createElement('div');
-    d.className = 'stat-cell';
-    var l = document.createElement('div');
-    l.className = 'stat-label';
-    l.textContent = label;
-    var v = document.createElement('div');
-    v.className = 'stat-val';
-    v.textContent = val;
-    d.appendChild(l);
-    d.appendChild(v);
-    rgSumStats.appendChild(d);
+  function start() {
+    idx = 0;
+    scores = LEVELS.map(function () { return null; });
+    prevBest = readBest();
+    clearInterval(demoTimer);
+    intro.hidden = true; summary.hidden = true; game.hidden = false;
+    if (scrollY > 40) window.scrollTo(0, 0);
+    loadLevel(true);
+  }
+  function advance() {
+    if (idx >= LEVELS.length - 1) { showSummary(); return; }
+    if (window.SFX) SFX.play('next');
+    idx++;
+    loadLevel(true);
   }
 
   function showSummary() {
     if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
-    renderSummary();
-  }
-
-  function renderSummary() {
-    rgGame.hidden = true;
-    rgSummary.hidden = false;
-    var c = clearedCount(), ch = totalChars();
-    rgSumTitle.textContent = (c === LEVELS.length) ? t('sum_title_full') : t('sum_title_partial');
-    rgSumStats.innerHTML = '';
-    addStat(t('sum_cleared'), c + ' / ' + LEVELS.length);
-    addStat(t('sum_chars'), String(ch));
-    addStat(t('sum_avg'), c ? String(Math.round(ch / c * 10) / 10) : '—');
-    rgRestart.textContent = t('restart');
-    rgShare.textContent = t('share_btn');
-    shareFill = { c: c, n: ch };
     saveBest();
+    input.blur();
+    renderSummary();
+    window.scrollTo(0, 0);
+  }
+  function grade(c, ch) {
+    if (c === LEVELS.length) return ch <= SUM_BEST ? 6 : ch <= MID ? 5 : ch <= SUM_PAR ? 4 : 3;
+    return c >= 6 ? 2 : c ? 1 : 0;
   }
 
-  var shareFill = { c: 0, n: 0 };
-  rgShare.addEventListener('click', function () { SFShare(t('share_line').replace('{c}', shareFill.c).replace('{t}', LEVELS.length).replace('{n}', shareFill.n), t('share_name'), document.getElementById('shareNote')); });
-  // 막힌 레벨은 건너뛰고 다음으로(점수 없이). 마지막 레벨이면 결과로 간다
-  rgSkip.addEventListener('click', function () {
-    if (idx >= LEVELS.length - 1) { showSummary(); return; }
-    if (window.SFX) SFX.play('next');
-    idx++;
-    loadLevel(true);
-  });
-  rgNext.addEventListener('click', function () {
-    if (idx >= LEVELS.length - 1) { showSummary(); return; }
-    if (window.SFX) SFX.play('next');
-    idx++;
-    loadLevel(true);
-  });
-  rgRestart.addEventListener('click', function () {
-    idx = 0;
-    for (var i = 0; i < scores.length; i++) scores[i] = null;
-    rgSummary.hidden = true;
-    document.getElementById('shareNote').textContent = '';
-    rgGame.hidden = false;
-    loadLevel(true);
-  });
+  // 결과 그림: 12개 레벨의 그린. 깬 곳은 깃발과 내 글자 수, 건너뛴 곳은 점선. 최단이면 노란 그린
+  function drawCourse(c, w, h) {
+    var css = getComputedStyle(document.documentElement), col = function (n) { return css.getPropertyValue(n).trim(); };
+    var ink = col('--camp-ink'), ink2 = col('--camp-ink-2'), kraft = col('--camp-kraft'), must = col('--camp-mustard'), sand = col('--camp-sand'), brick = col('--camp-brick');
+    var cw = w / 4, ch = (h - 20) / 3;
+    c.lineCap = c.lineJoin = 'round'; c.textAlign = 'center';
+    LEVELS.forEach(function (l, i) {
+      var x = cw * (i % 4 + .5), y = ch * Math.floor(i / 4) + ch * .56, v = scores[i], rx = Math.min(cw * .42, 62), ry = ch * .24;
+      c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7);
+      c.setLineDash(v == null ? [4, 4] : []); c.lineWidth = v == null ? 1.5 : 2; c.strokeStyle = v == null ? kraft : ink;
+      if (v != null) { c.fillStyle = v <= BEST[i] ? must : v <= PAR[i] ? sand : col('--camp-ticket'); c.fill(); }
+      c.stroke(); c.setLineDash([]);
+      c.font = '12px ' + col('--font'); c.fillStyle = ink2;
+      c.fillText(t('hole_tpl', { p: PAR[i] }), x, y + ry + 13);
+      c.fillText(i + 1, x - rx + 5, y - ry + 2);
+      if (v == null) { c.fillText(t('hole_skip'), x, y + 4); return; }
+      var fx = x + rx * .52;
+      c.strokeStyle = ink; c.lineWidth = 2; c.beginPath(); c.moveTo(fx, y + 3); c.lineTo(fx, y - ry - 9); c.stroke();
+      c.fillStyle = brick; c.beginPath(); c.moveTo(fx + 1, y - ry - 9); c.lineTo(fx + 14, y - ry - 4); c.lineTo(fx + 1, y - ry + 1); c.closePath(); c.fill();
+      c.font = '24px ' + col('--font-d'); c.fillStyle = ink; c.fillText(v, x - rx * .1, y + 8);
+    });
+    c.font = '12px ' + col('--font'); c.fillStyle = ink2; var lg = t('map_legend'), lw = c.measureText(lg).width;
+    c.fillText(lg, w / 2 + 8, h - 6);
+    c.beginPath(); c.ellipse(w / 2 - lw / 2 - 6, h - 10, 8, 5, 0, 0, 7); c.fillStyle = must; c.fill(); c.strokeStyle = ink; c.lineWidth = 1.5; c.stroke();
+  }
+  function paint() {
+    var cv = $('map'); if (!cv || summary.hidden) return;
+    var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = w * d; cv.height = h * d;
+    var c = cv.getContext('2d'); c.scale(d, d); drawCourse(c, w, h);
+  }
 
-  Array.prototype.forEach.call(document.querySelectorAll('.rg-flag'), function (b) {
+  function parOfCleared() { return scores.reduce(function (s, v, i) { return s + (v == null ? 0 : PAR[i]); }, 0); }
+  function lineText() {
+    var c = clearedCount(), d = parOfCleared() - total(scores);
+    if (!c) return t('ln_none');
+    return t(d > 0 ? 'ln_under' : d < 0 ? 'ln_over' : 'ln_even', { c: c, p: parOfCleared(), d: Math.abs(d) });
+  }
+  function goalText() {
+    var sk = scores.indexOf(null), gap = -1;
+    scores.forEach(function (v, i) { if (v != null && v > BEST[i] && (gap < 0 || v - BEST[i] > scores[gap] - BEST[gap])) gap = i; });
+    var s = sk >= 0 ? t('goal_skip', { n: sk + 1, p: PAR[sk] }) : gap >= 0 ? t('goal_gap', { n: gap + 1, d: scores[gap] - BEST[gap] }) : t('goal_done');
+    var now = readBest();
+    var b = !prevBest || !prevBest.cleared ? (clearedCount() ? t('best_first') : '') : now && JSON.stringify(now) !== JSON.stringify(prevBest) ? t('best_new') + ' (' + bestText(prevBest) + ')' : bestText(prevBest);
+    return (b ? b + ' · ' : '') + s;
+  }
+  function renderSummary() {
+    var c = clearedCount(), ch = total(scores), g = t('grade_' + grade(c, ch));
+    game.hidden = true; intro.hidden = true; summary.hidden = false;
+    var ans = JSON.parse(atob(PLAIN));
+    summary.innerHTML =
+      '<div class="res-name">' + g + '</div>' +
+      '<div class="res-score">' + ch + ' <small>' + t('score_unit', { c: c, t: LEVELS.length }) + '</small></div>' +
+      '<canvas class="res-map" id="map" role="img" aria-label="' + t('map_alt') + '"></canvas>' +
+      '<p class="res-line">' + lineText() + '</p><p class="res-goal">' + goalText() + '</p>' +
+      '<div class="res-btns"><button type="button" class="btn btn-primary" id="rgRestart">' + t('restart') + '</button>' +
+        '<button type="button" class="btn btn-ghost" id="rgShare" data-share>' + t('share_btn') + '</button>' +
+        '<button type="button" class="btn btn-ghost" id="rgSave">' + t('save_btn') + '</button></div>' +
+      '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
+      '<details class="rg-answers"><summary>' + t('ans_title') + '</summary><table><thead><tr><th>' + t('ans_lv') + '</th><th>' + t('ans_plain') + '</th><th>' + t('ans_par') + '</th><th>' + t('ans_best') + '</th><th>' + t('ans_you') + '</th></tr></thead><tbody>' +
+        ans.map(function (a, i) { return '<tr><td>' + (i + 1) + '</td><td><code></code></td><td>' + PAR[i] + '</td><td>' + BEST[i] + '</td><td>' + (scores[i] == null ? '–' : scores[i]) + '</td></tr>'; }).join('') + '</tbody></table><p>' + t('ans_note') + '</p></details>';
+    summary.querySelectorAll('td code').forEach(function (el, i) { el.textContent = '/' + ans[i][0] + '/' + ans[i][1]; });
+    paint();
+    $('rgRestart').addEventListener('click', start);
+    $('rgShare').addEventListener('click', function () { SFShare(t('share_line', { c: c, t: LEVELS.length, n: ch, g: g }), t('share_name'), $('shareNote')); });
+    $('rgSave').addEventListener('click', saveImage);
+  }
+
+  // 결과 그림 저장: 화면과 같은 코스 그림에 이름·점수·한 줄을 얹은 1080x1080 PNG
+  function saveImage() {
+    var cv = document.createElement('canvas'), c = cv.getContext('2d'), css = getComputedStyle(document.documentElement), W = 360, n = clearedCount(), ch = total(scores);
+    var col = function (k) { return css.getPropertyValue(k).trim(); };
+    cv.width = cv.height = 1080; c.scale(3, 3);
+    c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, W);
+    c.strokeStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(8, 8, W - 16, W - 16);
+    function line(s, size, y, f) {
+      c.textAlign = 'center'; c.fillStyle = col('--camp-ink');
+      do { c.font = size + 'px ' + col(f || '--font-d'); size--; } while (c.measureText(s).width > W - 44 && size > 9);
+      c.fillText(s, W / 2, y);
+    }
+    line(t('share_name'), 15, 34); line(t('grade_' + grade(n, ch)), 25, 62); line(ch + ' ' + t('score_unit', { c: n, t: LEVELS.length }), 20, 88);
+    c.save(); c.translate(16, 94); drawCourse(c, W - 32, 208); c.restore();
+    line(lineText(), 13, 322, '--font');
+    line('tools.stackfreeks.com/test/regex-golf', 12, 340, '--font');
+    cv.toBlob(function (bl) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'regex-golf-' + ch + '.png'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      $('shareNote').textContent = t('save_done');
+    });
+  }
+
+  // 첫 화면 시범: 같은 일을 하는 답을 10자, 5자, 4자로 줄이는 모습(문제에 나오지 않는 단어)
+  var DEMO = [['', 'dm_0'], ['t', 'dm_x'], ['tent|toast', 'dm_1'], ['[ns]t', 'dm_2'], ['t.*t', 'dm_3']], dStep = 0, demoTimer;
+  function demo() {
+    var d = DEMO[dStep], re = d[0] ? new RegExp(d[0]) : null, n = 0, box = $('demoWords');
+    $('demoPat').textContent = '/' + d[0] + '/';
+    box.textContent = '';
+    [['tent', 1], ['toast', 1], ['boat', 0], ['lake', 0]].forEach(function (w) { var ok = !!re && testStr(re, w[0]) === !!w[1]; if (ok) n++; box.appendChild(row(re, w[0], ok)); });
+    setGreen($('demoGreen'), n / 4, n === 4);
+    $('demoSay').textContent = t(d[1], { n: d[0].length });
+  }
+  function idle() {
+    game.hidden = true; summary.hidden = true; intro.hidden = false;
+    var b = readBest(); $('rgBest').hidden = !b || !b.cleared; if (b) $('rgBest').textContent = bestText(b);
+    demo();
+  }
+
+  $('demoGreen').innerHTML = $('rgGreen').innerHTML = greenSvg();
+  $('rgKeys').innerHTML = KEYS.split('').map(function (k) { return '<button type="button" tabindex="-1" data-k="' + k + '">' + k + '</button>'; }).join('');
+  // 누르는 동안 입력칸의 초점(휴대폰 자판)이 사라지지 않게 한다
+  document.querySelectorAll('.rg-keys, .rg-flags').forEach(function (el) { el.addEventListener('mousedown', function (e) { e.preventDefault(); }); });
+  $('rgKeys').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    input.setRangeText(b.dataset.k, input.selectionStart, input.selectionEnd, 'end');
+    render(true);
+  });
+  document.querySelectorAll('.rg-flag').forEach(function (b) {
     b.addEventListener('click', function () {
       var k = b.getAttribute('data-flag');
       flagState[k] = !flagState[k];
-      b.classList.toggle('on', flagState[k]);
-      render();
+      b.setAttribute('aria-pressed', flagState[k]);
+      render(true);
     });
   });
-
-  rgInput.addEventListener('input', render);
-
+  input.addEventListener('input', function () { render(true); });
+  input.addEventListener('focus', seat);
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing && wasSolved) { e.preventDefault(); advance(); } });
+  // 막힌 레벨은 건너뛰고 다음으로(점수 없이). 마지막 레벨이면 결과로 간다
+  $('rgSkip').addEventListener('click', advance);
+  $('rgNext').addEventListener('click', advance);
+  $('rgStart').addEventListener('click', start);
+  window.addEventListener('resize', paint);
+  if (document.fonts) document.fonts.ready.then(paint);
   document.addEventListener('sfLangChanged', function () {
-    rgCaveat.textContent = t('caveat');
-    if (!rgSummary.hidden) { renderSummary(); return; }
-    rgLevelNum.textContent = fmt(t('level_tpl'), { n: idx + 1, t: LEVELS.length });
-    rgDiff.textContent = t('diff_' + LEVELS[idx].d);
-    rgPrompt.textContent = lang() === 'ko' ? LEVELS[idx].ko : LEVELS[idx].en;
-    rgMatchHdr.textContent = t('must_match');
-    rgRejectHdr.textContent = t('must_reject');
-    rgInput.placeholder = t('ph');
-    rgSkip.textContent = t('skip_btn');
-    render();
+    if (!summary.hidden) renderSummary();
+    else if (!game.hidden) { labels(); render(); }
+    else idle();
   });
 
-  // init
-  loadLevel(false);
-  rgCaveat.textContent = t('caveat');
-  updateBestLine();
+  idle();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { dStep = DEMO.length - 1; demo(); }
+  else demoTimer = setInterval(function () { dStep = (dStep + 1) % DEMO.length; demo(); }, 1500);
 })();
 
 // FAQ accordion
