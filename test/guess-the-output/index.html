@@ -40,35 +40,100 @@
 
   <style>
     /* Guess the Output — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
-    .quiz-bar { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-3); margin-bottom: 14px; font-variant-numeric: tabular-nums; letter-spacing: 0.03em; }
-    .code-block { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 18px 20px; overflow-x: auto; margin-bottom: 18px; }
-    .code-block code { font-family: var(--font-mono); font-size: 13px; line-height: 1.75; color: var(--text-1); white-space: pre; display: block; }
-    .prompt-line { font-size: 13px; color: var(--text-2); margin-bottom: 12px; }
+    .tool { padding-bottom: 8px; --g-gap: 20px; }
+    .gq { max-width: 640px; margin: 0 auto; }
+    .hud { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-height: 30px; margin-bottom: 8px; font-size: var(--fs-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .hud b { font-family: var(--font-d); font-weight: 400; font-size: 20px; color: var(--text-1); }
+    /* 문항 칸: 맞으면 체크, 틀리면 X, 지금 문제는 굵은 테두리 */
+    .track { display: flex; gap: 3px; margin-bottom: 14px; }
+    .track i { flex: 1 1 0; min-width: 0; max-width: 40px; height: 20px; display: grid; place-items: center; border: 1px solid var(--border-2); border-radius: 4px; background: var(--surface); }
+    .track .now { border: 3px solid var(--accent-text); }
+    .track .ok { background: var(--success); border-color: var(--success-fg); color: var(--success-fg); }
+    .track .no { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
+    .track .ico { width: 100%; max-width: 14px; height: 14px; stroke-width: 4; }
+
+    /* 콘솔 창: 위는 코드, 아래는 출력 자리 */
+    .con { border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+    .con-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; background: var(--surface-2); border-bottom: 2px solid var(--line); font-size: 13px; color: var(--text-2); }
+    .con-bar .file { display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); }
+    .con pre { display: grid; align-items: center; min-height: 168px; padding: 14px 18px; border: 0; border-radius: 0; background: var(--surface-2); overflow-x: auto; margin: 0; }
+    .con pre code { font-family: var(--font-mono); font-size: 17px; line-height: 1.55; color: var(--text-1); white-space: pre; display: block; padding: 0; border: 0; background: none; }
+    .con-out { display: flex; gap: 10px; align-items: center; min-height: 46px; padding: 8px 16px; border-top: 2px dashed var(--border-2); font-family: var(--font-mono); font-size: 15px; color: var(--text-1); overflow-wrap: anywhere; }
+    .con-out > :first-child { color: var(--text-3); }
+    .con-out .cur { display: inline-block; width: 10px; height: 20px; background: var(--accent); animation: gq-blink 1s steps(1) infinite; }
+    .con-out .said { font-weight: 700; animation: gq-print .25s ease-out; }
+    .con-out .err { color: var(--danger); font-weight: 400; font-size: 14px; }
+
+    .prompt-line { margin: 14px 0 10px; font-family: var(--font-d); font-size: 19px; line-height: 1.3; color: var(--text-1); }
     .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .choice { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-s); color: var(--text-1); font-family: var(--font-mono); font-size: 13px; padding: 12px 14px; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s; word-break: break-word; }
-    .choice:hover:not(:disabled) { border-color: var(--border-2); }
-    .choice:disabled { cursor: default; }
-    .choice.correct { border-color: var(--success); background: var(--success); color: var(--success-fg); }
-    .choice.wrong { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
-    .explain { margin-top: 16px; padding: 14px 16px; border-left: 2px solid var(--accent); background: var(--surface); border-radius: 0 var(--radius-s) var(--radius-s) 0; font-size: 13px; color: var(--text-2); line-height: 1.7; }
-    .explain strong { color: var(--text-1); font-weight: 500; }
-    .endscreen { text-align: center; padding: 24px 0 8px; }
-    .end-score { font-size: 3rem; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
-    .end-score span { font-size: 1rem; color: var(--text-3); font-weight: 400; }
-    .end-band { margin-top: 6px; font-size: 0.95rem; font-weight: 500; color: var(--accent-text); }
-    .end-best { margin-top: 8px; font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
-    .endscreen .btn { margin-top: 20px; } /* 결과 글씨와 다시 풀기 버튼 사이 (2026-12-09) */
-    .caveat { margin-top: 18px; font-size: 12px; color: var(--text-3); line-height: 1.6; max-width: 620px; text-align: left; }
-    @media (max-width: 768px) {
-      .choices { grid-template-columns: 1fr; }
-      .choice { width: 100%; }
-      .end-score { font-size: 2.4rem; }
-    }
+    .choice { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px 14px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font-family: var(--font-mono); font-size: 15px; text-align: left; cursor: pointer; word-break: break-word; touch-action: manipulation; transition: border-color 0.12s, transform 0.08s; }
+    .choice > span:nth-child(2) { font-family: var(--font-mono); font-weight: 600; }
+    .choice .key { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; background: var(--surface-2); color: var(--text-2); font-family: var(--font-d); font-size: 14px; }
+    .choice .ico { flex: none; margin-left: auto; width: 22px; height: 22px; stroke-width: 3.5; }
+    .choice:hover:not(:disabled) { border-color: var(--line); }
+    .choice:active:not(:disabled) { transform: translateY(2px); }
+    .choice:disabled { cursor: default; opacity: 1; }
+    .choice.correct { border-color: var(--success-fg); background: var(--success); color: var(--success-fg); }
+    .choice.wrong { border-style: dashed; border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
+    .choice.now.correct { animation: gq-pop .3s ease-out; }
+    .choice.now.wrong { animation: gq-shake .32s ease-out; }
+    .explain { margin-top: 12px; font-size: 15px; color: var(--text-2); line-height: 1.6; }
+    .explain strong { color: var(--text-1); font-weight: 700; }
+    #nextBtn { width: 100%; min-height: 54px; margin-top: 12px; justify-content: center; font-size: 20px; }
+    #nextBtn:hover, .result .btn-primary:hover { background: var(--accent-hover); }
+    .caveat { max-width: 640px; margin: 16px auto 0; font-size: 13px; color: var(--text-3); line-height: 1.6; }
+
+    /* 결과 */
+    .result { max-width: 560px; margin: 0 auto; padding: 12px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: center; }
+    .res-top { font-size: 13px; color: var(--text-2); }
+    .res-name { font-family: var(--font-d); font-size: 26px; line-height: 1.2; }
+    .res-score { font-family: var(--font-d); font-size: 40px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .res-score small { font-size: 18px; color: var(--text-2); }
+    .res-map { display: block; width: 100%; height: 214px; margin-top: 8px; border-radius: var(--radius-s); background: var(--camp-ticket); }
+    .res-line { margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--text-1); }
+    .names { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 10px; font-size: 12px; line-height: 1.35; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .names span { padding-top: 4px; border-top: 8px solid var(--border); word-break: keep-all; }
+    .names .on { border-color: var(--accent); color: var(--text-1); font-weight: 700; }
+    .res-goal { margin-top: 8px; font-size: var(--fs-s); line-height: 1.45; color: var(--text-1); }
+    .res-btns .wide { grid-column: 1 / -1; min-height: 46px; }
+    .miss { margin-top: 18px; text-align: left; }
+    .miss h2 { font-family: var(--font-d); font-weight: 400; font-size: 19px; margin-bottom: 6px; }
+    .miss details { border-top: 1px solid var(--border-2); }
+    .miss summary { display: block; min-height: 44px; padding: 10px 0; cursor: pointer; }
+    .miss summary code { display: block; font-family: var(--font-mono); font-size: 14px; color: var(--text-1); overflow-wrap: anywhere; }
+    .miss summary > span { display: block; margin-top: 3px; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+    .miss summary b { font-family: var(--font-mono); color: var(--text-1); }
+    .miss summary u { white-space: nowrap; color: var(--accent-text); }
+    .miss pre { padding: 10px 12px; border-radius: var(--radius-s); background: var(--surface-2); overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
+    .miss p { margin: 8px 0 12px; font-size: 14px; line-height: 1.6; color: var(--text-2); }
+    .miss p a { display: inline-block; padding: 6px 0; color: var(--accent-text); }
+    .res-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 10px; transition: opacity .2s; }
+    .res-btns.two { grid-template-columns: 1fr 1fr; }
+    .res-btns[inert] { opacity: .35; }
+    .res-btns .btn { justify-content: center; padding: 6px 4px; font-size: 16px; background: var(--surface); color: var(--text-1); }
+    .res-btns .btn-primary { grid-column: 1 / -1; min-height: 52px; font-size: 20px; background: var(--accent-strong); color: var(--accent-fg); }
+    .res-btns .btn-primary:hover { background: var(--accent-hover); }
+    .share-note { margin: 8px 0 0; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .share-note:empty { display: none; }
+    .res-src { margin-top: 12px; font-size: 13px; line-height: 1.6; color: var(--text-2); }
+    .res-src a { color: var(--accent-text); }
+
     .about p { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 72ch; }
     .about p + p { margin-top: 12px; }
-      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
-</style>
+    @keyframes gq-blink { 50% { opacity: 0; } }
+    @keyframes gq-print { 0% { transform: translateX(-8px); opacity: 0; } }
+    @keyframes gq-pop { 40% { transform: scale(1.04); } }
+    @keyframes gq-shake { 25% { transform: translateX(-7px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+    @media (max-width: 768px) {
+      .tool { --g-gap: 12px; }
+      .result { padding: 10px 12px 14px; }
+      .con pre { padding: 12px; min-height: 128px; } .con pre code { font-size: 14px; } .con-out { padding: 8px 12px; }
+      .choices { grid-template-columns: 1fr; gap: 8px; }
+      /* 고른 뒤에는 정답과 내 답만 남겨 설명과 다음 단추가 한 화면에 들어온다 */
+      .choices.done .choice:not(.correct):not(.wrong) { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) { .cur, .said, .choice { animation: none !important; } }
+  </style>
 
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Guess the Output — JavaScript Quiz","description":"Free JavaScript quiz. Guess the output of 17 tricky JS snippets covering type coercion, hoisting, the temporal dead zone, var-in-loop closures, this binding, typeof quirks, parseInt radix and microtask ordering, with a plain-English explanation for every answer.","url":"https://tools.stackfreeks.com/test/guess-the-output/","applicationCategory":"EducationalApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
@@ -112,28 +177,22 @@
   </header>
 
   <main id="main" tabindex="-1" class="tool wrap-tool">
-    <div id="quiz">
-      <div class="quiz-bar">
-        <span id="qProgress">Question 1 / 17</span>
-        <span id="qScore">Score 0 &middot; Streak 0</span>
+    <div class="gq" id="quiz">
+      <div class="hud"><b id="qProgress"></b><span id="qScore"></span></div>
+      <div class="track" id="track" aria-hidden="true"></div>
+      <div class="con">
+        <div class="con-bar"><span class="file"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-terminal"/></svg>output.js</span><span id="qRule"></span></div>
+        <pre tabindex="0" id="codeWrap"><code id="codeBlock"></code></pre>
+        <div class="con-out"><span aria-hidden="true">&gt;</span><span id="out"></span></div>
       </div>
-      <p class="prompt-line" id="promptLine" data-i18n="x_what_does_this_log_to_the_console">What does this log to the console?</p>
-      <pre class="code-block"><code id="codeBlock"></code></pre>
+      <p class="prompt-line" id="promptLine" data-i18n="prompt_line">What does this log to the console?</p>
       <div class="choices" id="choices"></div>
-      <div class="explain" id="explain" hidden></div>
-      <button class="btn btn-primary" id="nextBtn" type="button" hidden data-i18n="x_next_question">Next question →</button>
+      <div class="explain" id="explain" aria-live="polite" hidden></div>
+      <button class="btn btn-primary" id="nextBtn" type="button" hidden data-i18n="next_q">Next question</button>
     </div>
+    <section class="result" id="result" hidden></section>
 
-    <div class="endscreen" id="endScreen" hidden>
-      <div class="end-score" id="endScore">0 <span>/ 17</span></div>
-      <div class="end-band" id="endBand"></div>
-      <div class="end-best" id="endBest"></div>
-      <button class="btn btn-ghost" id="restartBtn" type="button" data-i18n="x_restart_quiz">Restart quiz</button>
-      <button class="btn btn-ghost" id="shareBtn" type="button" data-share data-i18n="share_btn">Share result</button>
-      <p class="share-note" id="shareNote" aria-live="polite"></p>
-    </div>
-
-    <p class="caveat" id="caveat">Every expected output in this quiz is a hand-verified constant, not the result of running <code style="font-family:var(--font-mono)">eval()</code> on the snippet. That keeps the page safe and lets it show what a value <em data-i18n="x_should">should</em> be even for the borderline cases.</p>
+    <p class="caveat" id="caveat" data-i18n="caveat">We ran all 17 snippets in Node.js 22 and in Chrome, and the answers match what they printed. Quotes mark a string. The console itself prints it without them.</p>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -155,12 +214,12 @@
   
     <div class="lang-en">
       <h2 class="guide-title">About this JavaScript quiz</h2>
-      <p>Guess the Output is a short JavaScript quiz built around the language's most repeated interview traps. Each question shows a real snippet — usually a <code>console.log()</code> — and four possible outputs, exactly one of which is correct. When you pick, the right answer turns green, a wrong pick turns red, and a one or two sentence explanation tells you which rule produced that result. Your running score, current streak and progress through the 17 questions stay visible at the top, and your best score is remembered in your browser with <code>localStorage</code>.</p>
+      <p>Guess the Output is a short JavaScript quiz built around the language's most repeated interview traps. Each question shows a real snippet — usually a <code>console.log()</code> — and four possible outputs, exactly one of which is correct. When you pick, the right answer turns green, a wrong pick turns red, and a one or two sentence explanation tells you which rule produced that result. Your running score, current streak and progress through the 17 questions stay visible at the top. The result groups your answers by rule, so you can see which one trips you up, and you can retry only the ones you missed without changing your score. Your best score is remembered in your browser with <code>localStorage</code>.</p>
       <p>The questions deliberately cluster around a handful of mechanics that account for most "wait, what?" moments in JavaScript: the ToPrimitive and abstract-equality coercion rules behind <code>[] + {}</code>, <code>"" == 0</code> and <code>[] == ![]</code>; IEEE 754 floating point and <code>0.1 + 0.2</code>; hoisting and the temporal dead zone; <code>var</code> captured by a closure inside a loop; how <code>this</code> is resolved at the call site and why arrow functions differ; <code>typeof null</code> and <code>typeof typeof 1</code>; <code>parseInt</code> radix with <code>map</code>; and the order the call stack, microtask queue and <code>setTimeout</code> run in. It needs no signup and works on mobile. The page counts plays (start, finish, share) without any personal information.</p>
     </div>
     <div class="lang-ko">
       <h2 class="guide-title">이 자바스크립트 퀴즈 소개</h2>
-      <p>출력값 맞히기는 자바스크립트 면접에서 가장 자주 나오는 함정들로 만든 짧은 퀴즈예요. 각 문제는 실제 코드 조각(대부분 <code>console.log()</code>)과 4개의 보기를 보여주며, 정답은 하나뿐이에요. 답을 고르면 정답은 초록색, 틀린 선택은 빨간색으로 표시되고, 어떤 규칙 때문에 그 결과가 나오는지 1~2문장으로 설명해요. 현재 점수, 연속 정답(스트릭), 17문제 진행 상황이 상단에 계속 표시되며, 최고 점수는 <code>localStorage</code>로 브라우저에 저장돼요.</p>
+      <p>출력값 맞히기는 자바스크립트 면접에서 가장 자주 나오는 함정들로 만든 짧은 퀴즈예요. 각 문제는 실제 코드 조각(대부분 <code>console.log()</code>)과 4개의 보기를 보여주며, 정답은 하나뿐이에요. 답을 고르면 정답은 초록색, 틀린 선택은 빨간색으로 표시되고, 어떤 규칙 때문에 그 결과가 나오는지 1~2문장으로 설명해요. 현재 점수, 연속 정답(스트릭), 17문제 진행 상황이 상단에 계속 표시돼요. 결과는 내 답을 규칙별로 묶어 어디에서 자주 걸리는지 보여 주고, 틀린 문제만 다시 풀 수도 있어요(점수는 그대로예요). 최고 점수는 <code>localStorage</code>로 브라우저에 저장돼요.</p>
       <p>문제들은 자바스크립트에서 "어? 왜 이러지?" 하는 순간을 만드는 몇 가지 핵심 동작에 집중해요: <code>[] + {}</code>, <code>"" == 0</code>, <code>[] == ![]</code> 뒤에 있는 ToPrimitive와 추상 동등 비교 규칙, IEEE 754 부동소수점과 <code>0.1 + 0.2</code>, 호이스팅과 일시적 사각지대, 반복문 안에서 클로저에 붙잡히는 <code>var</code>, 호출 위치에 따라 결정되는 <code>this</code>와 화살표 함수의 차이, <code>typeof null</code>과 <code>typeof typeof 1</code>, <code>map</code>과 함께 쓰는 <code>parseInt</code>의 진법, 그리고 콜 스택·마이크로태스크 큐·<code>setTimeout</code>의 실행 순서예요. 가입 없이 바로 할 수 있고 모바일에서도 작동해요. 페이지는 개인 정보 없이 판 수(시작·끝·공유)만 세요.</p>
     </div>
   </section>
@@ -184,7 +243,7 @@
         </div>
         <div class="guide-card">
           <h3>4. Check your score</h3>
-          <p>After 17 questions you get a score out of 17 and a band. Your best score is saved. Hit Restart to try again.</p>
+          <p>After 17 questions you get a score out of 17, a title, and a map of your answers by rule. Your best score is saved. Press Try again for a new run, or retry only the ones you missed.</p>
         </div>
       </div>
     </div>
@@ -205,7 +264,7 @@
         </div>
         <div class="guide-card">
           <h3>4. 점수 확인</h3>
-          <p>17문제가 끝나면 17점 만점 점수와 등급이 나와요. 최고 점수는 저장돼요. 다시 하려면 재시작을 누르세요.</p>
+          <p>17문제가 끝나면 17점 만점 점수와 이름, 규칙별 답 지도가 나와요. 최고 점수는 저장돼요. 다시 하기를 누르거나 틀린 문제만 다시 풀 수 있어요.</p>
         </div>
       </div>
     </div>
@@ -303,8 +362,44 @@
   <script>
 window.SF_PAGE_I18N = {
   en: {
-    share_btn: "Share result",
-    share_line: "{n}/{t} correct",
+    src: "The names and their score lines are ours. We have no average to show, so compare with your own best.",
+    mdn: "Read the rule on MDN",
+    miss_why: "Why?",
+    miss_tpl: "You said {a}, it prints {b}.",
+    miss_title: "What you missed",
+    save_done: "Saved the picture as a PNG file.",
+    save_btn: "Save image",
+    again_n: "Retry the {n} you missed",
+    again_1: "Retry the 1 you missed",
+    more_n: "{n} more",
+    more_1: "1 more",
+    goal_tpl: "{c} to “{g}”",
+    best_full: "Your best is a perfect {p}",
+    best_old: "{c} to beat your best of {p}",
+    best_new: "New best! It was {p}",
+    best_first: "First record saved",
+    again_done: "Second try: {a} of {n} right. Your score stays the same.",
+    line_weak: "Weakest spot: {r}, {a} of {n} right.",
+    line_none: "Every trap caught you this time. The rules are in the list below.",
+    line_all: "No misses. You read every trap the way the engine does.",
+    map_alt: "Your answers grouped by JavaScript rule: a check for each one you got right and a cross for each miss",
+    map_cap: "your 17 answers",
+    r_order: "Run order, this",
+    r_typeof: "typeof, ??",
+    r_scope: "Scope, hoisting",
+    r_number: "Numbers",
+    r_coerce: "Type coercion",
+    n_4: "Human engine",
+    n_3: "Trap dodger",
+    n_2: "Half-compiled",
+    n_1: "Console rookie",
+    q_again_tpl: "Second try {n} / {t}",
+
+
+
+
+    share_btn: "Share",
+    share_line: "{n}/{t} on JavaScript traps, “{g}”. Can you out-guess the console?",
     share_name: "Guess the Output",
     cat_fun: "Fun & Tests",
     more_tools: "More fun & tests",
@@ -316,27 +411,57 @@ window.SF_PAGE_I18N = {
     badge_browser: "Runs in your browser",
     prompt_line: "What does this log to the console?",
     q_progress_tpl: "Question {n} / {t}",
-    q_score_tpl: "Score {s} · Streak {k}",
-    next_q: "Next question →",
-    see_results: "See results →",
-    restart: "Restart quiz",
+    q_score_tpl: "{s} right · streak {k}",
+    next_q: "Next question",
+    see_results: "See results",
+    restart: "Try again",
     verdict_right: "Correct.",
     verdict_wrong: "Not quite.",
-    end_band_ace: "You know your JS quirks cold.",
-    end_band_good: "Solid footing — a few gotchas slipped past.",
-    end_band_mid: "The coercion table won this round.",
-    end_band_low: "Worth another pass through the spec.",
-    end_best_tpl: "Personal best: {b} / {t}",
-    end_best_new: "New personal best!",
-    caveat: "Every expected output in this quiz is a hand-verified constant, not the result of running eval() on the snippet. That keeps the page safe and lets it show what a value should be even for the borderline cases.",
+    caveat: "We ran all 17 snippets in Node.js 22 and in Chrome, and the answers match what they printed. Quotes mark a string. The console itself prints it without them.",
         x_next_question: "Next question →",
         x_restart_quiz: "Restart quiz",
         x_should: "should",
         x_what_does_this_log_to_the_console: "What does this log to the console?"
       },
   ko: {
-    share_btn: "결과 공유",
-    share_line: "{t}문제 중 {n}개 맞힘",
+    src: "이름과 점수 구간은 우리가 정했어요. 보여 드릴 평균 자료는 없으니 내 지난 최고와 견줘 보세요.",
+    mdn: "MDN에서 규칙 읽기(영어)",
+    miss_why: "왜 그럴까요?",
+    miss_tpl: "내 답 {a}, 정답 {b}.",
+    miss_title: "틀린 문제",
+    save_done: "그림을 PNG 파일로 저장했어요.",
+    save_btn: "그림 저장",
+    again_n: "틀린 {n}문제만 다시 풀기",
+    again_1: "틀린 1문제만 다시 풀기",
+    more_n: "{n}문제",
+    more_1: "1문제",
+    goal_tpl: "‘{g}’까지 {c}",
+    best_full: "내 최고는 만점({p}문제)이에요",
+    best_old: "내 최고({p}문제)를 넘기까지 {c}",
+    best_new: "최고 기록! 지난 최고는 {p}문제",
+    best_first: "첫 기록을 남겼어요",
+    again_done: "다시 풀어 {n}문제 중 {a}개를 맞혔어요. 점수는 그대로예요.",
+    line_weak: "가장 약한 곳: {r}, {n}문제 중 {a}개 정답.",
+    line_none: "이번에는 모든 함정에 걸렸어요. 아래 목록에 규칙이 있어요.",
+    line_all: "하나도 안 틀렸어요. 모든 함정을 엔진처럼 읽었어요.",
+    map_alt: "자바스크립트 규칙별로 묶은 내 답: 맞힌 문제는 체크, 틀린 문제는 X",
+    map_cap: "내 답 17개",
+    r_order: "실행 순서·this",
+    r_typeof: "typeof·??",
+    r_scope: "스코프·호이스팅",
+    r_number: "숫자",
+    r_coerce: "형 변환",
+    n_4: "인간 엔진",
+    n_3: "함정 탐지기",
+    n_2: "반쯤 컴파일",
+    n_1: "콘솔 새내기",
+    q_again_tpl: "다시 풀기 {n} / {t}",
+
+
+
+
+    share_btn: "공유",
+    share_line: "자바스크립트 함정 {t}문제 중 {n}개 정답, ‘{g}’. 콘솔보다 먼저 맞힐 수 있어요?",
     share_name: "출력값 맞히기",
     cat_fun: "재미 & 테스트",
     more_tools: "재미 & 테스트 더 보기",
@@ -348,19 +473,13 @@ window.SF_PAGE_I18N = {
     badge_browser: "브라우저에서 실행",
     prompt_line: "이 코드는 콘솔에 무엇을 출력할까요?",
     q_progress_tpl: "{n} / {t} 문제",
-    q_score_tpl: "점수 {s} · 스트릭 {k}",
-    next_q: "다음 문제 →",
-    see_results: "결과 보기 →",
-    restart: "퀴즈 재시작",
+    q_score_tpl: "맞힘 {s} · 연속 {k}",
+    next_q: "다음 문제",
+    see_results: "결과 보기",
+    restart: "다시 하기",
     verdict_right: "정답이에요.",
     verdict_wrong: "아쉽네요.",
-    end_band_ace: "자바스크립트의 함정을 완전히 꿰고 있군요.",
-    end_band_good: "기본기는 탄탄해요 — 몇 개만 놓쳤어요.",
-    end_band_mid: "이번 판은 강제 변환 표의 승리네요.",
-    end_band_low: "명세를 한 번 더 훑어볼 만해요.",
-    end_best_tpl: "최고 점수: {b} / {t}",
-    end_best_new: "최고 점수 경신!",
-    caveat: "이 퀴즈의 모든 예상 출력값은 스니펫을 eval() 로 실행한 결과가 아니라 손으로 검증한 상수예요. 그래서 페이지가 안전하고, 애매한 경우에도 값이 어떠해야 하는지 보여줄 수 있어요.",
+    caveat: "17문제의 코드를 Node.js 22와 크롬에서 직접 돌려, 정답이 실제 출력과 같은지 확인했어요. 보기의 따옴표는 문자열이라는 표시이고, 실제 콘솔에는 따옴표 없이 나와요.",
         x_next_question: "다음 문제 →",
         x_restart_quiz: "퀴즈 다시 시작",
         x_should: "원래 어떤 값이어야 하는지",
@@ -371,10 +490,8 @@ window.SF_PAGE_I18N = {
 
   <script>
 // ── Guess the Output — JavaScript quiz ──
-// ponytail: every `answer` here is a hand-verified constant, not eval()'d. Safer
-// (no arbitrary execution in the page) and it lets us show the *intended* output
-// even for parser/UB-ish forms (e.g. {} + [] vs [] + {}). Snippets are shown as
-// text only; nothing in QUESTIONS is ever executed.
+// ponytail: every `answer` is a constant, not eval()'d. All 17 were run in Node 22 and Chrome
+// (2026-12-23) and matched. Snippets are shown as text only; nothing in QUESTIONS is executed.
 (function () {
   var QUESTIONS = [
     {
@@ -532,41 +649,42 @@ window.SF_PAGE_I18N = {
     }
   ];
 
-  var TOTAL = QUESTIONS.length;
-  var BEST_KEY = 'gto-best';
+  // 문항을 묶는 규칙(결과 그림의 줄). QUESTIONS의 순서 번호
+  var RULES = [
+    { k: 'r_coerce', q: [0, 2, 11, 12, 13], u: 'Guide/Equality_comparisons_and_sameness' },
+    { k: 'r_number', q: [1, 4, 9], u: 'Reference/Global_Objects/Number' },
+    { k: 'r_scope', q: [5, 6, 7, 8], u: 'Guide/Closures' },
+    { k: 'r_typeof', q: [3, 14, 15], u: 'Reference/Operators/typeof' },
+    { k: 'r_order', q: [10, 16], u: 'Reference/Operators/this' }
+  ];
+  // 규칙 묶음의 글과 다른 문서가 맞는 문항만 따로 잇는다
+  var DOC = { 0: 'Reference/Operators/Addition', 4: 'Reference/Global_Objects/NaN', 7: 'Reference/Statements/var', 8: 'Reference/Statements/let', 9: 'Reference/Global_Objects/parseInt', 10: 'Guide/Using_promises', 11: 'Reference/Operators/Addition', 13: 'Reference/Operators/Unary_plus', 14: 'Reference/Operators/Nullish_coalescing' };
+  var TOTAL = QUESTIONS.length, BEST_KEY = 'gto-best';
+  var FROM = [0, 7, 11, 16], NAMES = ['n_1', 'n_2', 'n_3', 'n_4'], SPANS = ['0–6', '7–10', '11–15', '16–17'];  // 등급 경계 .39 / .61 / .89
 
-  var quizEl = document.getElementById('quiz');
-  var endEl = document.getElementById('endScreen');
-  var progressEl = document.getElementById('qProgress');
-  var scoreEl = document.getElementById('qScore');
-  var promptEl = document.getElementById('promptLine');
-  var codeEl = document.getElementById('codeBlock');
-  var choicesEl = document.getElementById('choices');
-  var explainEl = document.getElementById('explain');
-  var nextBtn = document.getElementById('nextBtn');
-  var endScoreEl = document.getElementById('endScore');
-  var endBandEl = document.getElementById('endBand');
-  var endBestEl = document.getElementById('endBest');
-  var restartBtn = document.getElementById('restartBtn');
-  var caveatEl = document.getElementById('caveat');
+  var $ = function (id) { return document.getElementById(id); };
+  var quizEl = $('quiz'), result = $('result'), choicesEl = $('choices'), explainEl = $('explain'), nextBtn = $('nextBtn');
 
-  var idx = 0, score = 0, streak = 0;
-  var answered = false, picked = -1;
-  var mode = 'quiz';   // quiz | end
-  var savedNewBest = false;
+  var list = [];             // 이번에 풀 문항 번호
+  var order = [0, 1, 2, 3];  // 보기를 보여 줄 차례. 본 판은 늘 그대로, 틀린 문제 다시 풀기에서만 섞는다
+  var idx = 0, score = 0, streak = 0, picks = [];
+  var answered = false, practice = false, mode = 'quiz';   // quiz | end
+  var last = null;           // 끝난 판: {score, picks 문항마다 고른 보기, prev, fixed 다시 풀어 맞힌 문항}
 
   function lang() {
     return document.documentElement.getAttribute('data-force-lang') ||
       (window.sfLang && window.sfLang.current) || 'en';
   }
-  function t(key) {
-    var l = lang();
-    var dict = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[l]) || window.SF_PAGE_I18N.en;
-    return dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+  function t(key, o) {
+    var dict = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang()]) || window.SF_PAGE_I18N.en;
+    var s = dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    return o ? s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }) : s;
   }
-  function fill(str, map) {
-    return str.replace(/\{(\w+)\}/g, function (m, k) { return map[k] != null ? map[k] : m; });
-  }
+  function plural(key, n) { return t(key + (n === 1 ? '_1' : '_n'), { n: n }); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function ico(n) { return '<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-' + n + '"/></svg>'; }
+  function right(q) { return picks[q] === QUESTIONS[q].answer; }
+  function ruleOf(q) { return RULES.filter(function (r) { return r.q.indexOf(q) >= 0; })[0]; }
 
   function getBest() {
     try {
@@ -575,124 +693,229 @@ window.SF_PAGE_I18N = {
     } catch (e) { return null; }
   }
 
-  function updateBar() {
-    progressEl.textContent = fill(t('q_progress_tpl'), { n: Math.min(idx + 1, TOTAL), t: TOTAL });
-    scoreEl.textContent = fill(t('q_score_tpl'), { s: score, k: streak });
+  // 콘솔에 실제로 찍히는 글: 문자열은 따옴표 없이, 오류는 메시지까지
+  function printed(q) {
+    var s = QUESTIONS[q].choices[QUESTIONS[q].answer];
+    return s === 'ReferenceError' ? "ReferenceError: Cannot access 'b' before initialization" : s.replace(/^"(.*)"$/, '$1');
   }
 
-  function renderQuestion() {
-    var q = QUESTIONS[idx];
-    promptEl.textContent = t('prompt_line');
-    caveatEl.textContent = t('caveat');
-    codeEl.textContent = q.code;
-    updateBar();
+  function renderQuestion(fresh) {
+    var n = list[idx], q = QUESTIONS[n];
+    $('qProgress').textContent = t(practice ? 'q_again_tpl' : 'q_progress_tpl', { n: idx + 1, t: list.length });
+    $('qScore').textContent = t('q_score_tpl', { s: score, k: streak });
+    $('track').innerHTML = list.map(function (m, i) {
+      var seen = i < idx || (i === idx && answered);
+      return '<i class="' + (seen ? (right(m) ? 'ok' : 'no') : i === idx ? 'now' : '') + '">' + (seen ? ico(right(m) ? 'check' : 'x') : '') + '</i>';
+    }).join('');
+    $('codeBlock').textContent = q.code;
+    $('qRule').textContent = answered ? t(ruleOf(n).k) : '';
+    $('out').className = answered ? (printed(n).indexOf('Error') > 0 ? 'err' : 'said') : '';
+    $('out').innerHTML = answered ? esc(printed(n)) : '<span class="cur"></span>';
 
     choicesEl.innerHTML = '';
-    q.choices.forEach(function (choice, i) {
+    choicesEl.classList.toggle('done', answered);
+    order.forEach(function (c, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'choice';
-      b.textContent = choice;
-      b.addEventListener('click', function () { pick(i); });
+      b.innerHTML = '<span class="key" aria-hidden="true">' + 'ABCD'[i] + '</span><span>' + esc(q.choices[c]) + '</span>';
+      b.addEventListener('click', function () { pick(c); });
       if (answered) {
         b.disabled = true;
-        if (i === q.answer) b.classList.add('correct');
-        else if (i === picked) b.classList.add('wrong');
+        if (c === q.answer) { b.classList.add('correct'); b.innerHTML += ico('check'); }
+        else if (c === picks[n]) { b.classList.add('wrong'); b.innerHTML += ico('x'); }
+        if (fresh && c === picks[n]) b.classList.add('now');
       }
       choicesEl.appendChild(b);
     });
 
+    explainEl.hidden = nextBtn.hidden = !answered;
     if (answered) {
-      var verdict = picked === q.answer ? t('verdict_right') : t('verdict_wrong');
-      explainEl.innerHTML = '';
-      var strong = document.createElement('strong');
-      strong.textContent = verdict + ' ';
-      explainEl.appendChild(strong);
-      explainEl.appendChild(document.createTextNode(q.explain[lang()] || q.explain.en));
-      explainEl.hidden = false;
-      nextBtn.textContent = idx < TOTAL - 1 ? t('next_q') : t('see_results');
-      nextBtn.hidden = false;
-    } else {
-      explainEl.hidden = true;
-      nextBtn.hidden = true;
+      explainEl.innerHTML = '<strong>' + t(right(n) ? 'verdict_right' : 'verdict_wrong') + '</strong> ' + esc(q.explain[lang()] || q.explain.en);
+      nextBtn.textContent = idx < list.length - 1 ? t('next_q') : t('see_results');
     }
   }
 
-  function pick(i) {
+  function pick(c) {
     if (answered) return;
-    if (window.SFX) SFX.play('pick');
+    var n = list[idx];
     answered = true;
-    picked = i;
-    if (i === QUESTIONS[idx].answer) { score++; streak++; }
+    picks[n] = c;
+    if (right(n)) { score++; streak++; }
     else { streak = 0; }
-    renderQuestion();
+    if (window.SFX) SFX.play(right(n) ? 'pick' : 'next');  // 틀림 소리는 next(agents/sfx-artist.md §3)
+    renderQuestion(true);
+    nextBtn.focus({ preventScroll: true });
   }
 
   function next() {
     idx++;
-    if (idx >= TOTAL) { showEnd(); return; }
+    if (idx >= list.length) { showEnd(); return; }
     if (window.SFX) SFX.play('next');
-    answered = false;
-    picked = -1;
-    renderQuestion();
+    ask();
   }
 
-  function bandKey(s) {
-    var pct = s / TOTAL;
-    if (pct >= 0.89) return 'end_band_ace';   // 16-17
-    if (pct >= 0.61) return 'end_band_good';  // 11-15
-    if (pct >= 0.39) return 'end_band_mid';   // 7-10
-    return 'end_band_low';
+  function ask() {
+    answered = false;
+    if (practice) order.sort(function () { return Math.random() - .5; });
+    renderQuestion();
+    if (quizEl.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
   }
+
+  function start(qs, again) {
+    mode = 'quiz';
+    practice = !!again; list = qs; order = [0, 1, 2, 3];
+    idx = 0; score = 0; streak = 0; picks = [];
+    result.hidden = true; quizEl.hidden = false;
+    ask();
+  }
+  function all() { return QUESTIONS.map(function (q, i) { return i; }); }
+
+  // ── 결과 ──
+  function band(s) { for (var i = 3; i > 0; i--) if (s >= FROM[i]) return i; return 0; }
+  function hit(L, q) { return L.picks[q] === QUESTIONS[q].answer; }
+  function missed(L) { return all().filter(function (q) { return !hit(L, q) && L.fixed.indexOf(q) < 0; }); }
+  function tally(L) { return RULES.map(function (r) { return { r: r, n: r.q.length, a: r.q.filter(function (q) { return hit(L, q); }).length }; }); }
+  function weakest(L) { return tally(L).sort(function (a, b) { return a.a / a.n - b.a / b.n || b.n - a.n; })[0]; }
 
   function showEnd() {
-    if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
+    if (window.SFX) SFX.play('reveal');
     mode = 'end';
-    var prevBest = getBest();
-    savedNewBest = false;
-    if (prevBest === null || score > prevBest) {
-      try { localStorage.setItem(BEST_KEY, String(score)); savedNewBest = true; } catch (e) {}
+    if (practice) {  // 다시 풀기는 점수·최고 기록·판 수에 넣지 않는다
+      list.forEach(function (q) { if (right(q)) last.fixed.push(q); });
+      last.again = { a: score, n: list.length };
+    } else {
+      if (window.SFCount) SFCount('done');
+      var prev = getBest();
+      if (prev === null || score > prev) {
+        try { localStorage.setItem(BEST_KEY, String(score)); } catch (e) {}
+      }
+      last = { score: score, picks: picks, prev: prev, fixed: [], again: null };
     }
-    quizEl.hidden = true;
-    endEl.hidden = false;
     renderEnd();
+    window.scrollTo(0, 0);
+  }
+
+  function lineText(L) {
+    if (L.score === TOTAL) return t('line_all');
+    if (!L.score) return t('line_none');
+    var w = weakest(L);
+    return t('line_weak', { r: t(w.r.k), a: w.a, n: w.n });
+  }
+  function goalText(L) {
+    var a = [], g = band(L.score);
+    if (L.prev === null) a.push(t('best_first'));
+    else if (L.score > L.prev) a.push(t('best_new', { p: L.prev }));
+    else if (L.prev >= TOTAL) a.push(t('best_full', { p: L.prev }));
+    else a.push(t('best_old', { p: L.prev, c: plural('more', L.prev - L.score + 1) }));
+    if (g < 3) a.push(t('goal_tpl', { g: t(NAMES[g + 1]), c: plural('more', FROM[g + 1] - L.score) }));
+    return a.join(' · ');
+  }
+
+  // 결과 그림: 콘솔 창에 규칙마다 한 줄, 칸 하나가 문항 하나(체크 맞힘, X 틀림, 둥근 체크는 다시 풀어 맞힘)
+  function drawMap(c, w, h, L) {
+    var css = getComputedStyle(document.documentElement), col = function (n) { return css.getPropertyValue(n).trim(); };
+    var ink = col('--camp-ink'), brick = col('--camp-brick'), must = col('--camp-mustard'), sand = col('--camp-sand'), kraft = col('--camp-kraft'), paper = col('--camp-ticket');
+    var bar = 28, rh = (h - bar - 8) / 5, z = Math.min(26, rh - 8), weak = L.score < TOTAL && L.score ? weakest(L).r : null;
+    var W = Math.min(w, 440), ox = (w - W) / 2, cx = ox + W - 40 - 5 * (z + 5);
+    c.lineCap = c.lineJoin = 'round'; c.textBaseline = 'middle';
+    c.fillStyle = sand; c.fillRect(0, 0, w, bar); c.strokeStyle = kraft; c.lineWidth = 1; c.beginPath(); c.moveTo(0, bar); c.lineTo(w, bar); c.stroke();
+    c.fillStyle = ink; c.font = '13px ' + col('--font-mono'); c.textAlign = 'left'; c.fillText('> output.js', 12, bar / 2 + 1);
+    c.font = '13px ' + col('--font'); c.textAlign = 'right'; c.fillText(t('map_cap'), w - 12, bar / 2 + 1);
+    tally(L).forEach(function (o, j) {
+      var y = bar + 4 + rh * (j + .5);
+      if (o.r === weak) { c.fillStyle = sand; c.fillRect(ox + 4, y - rh / 2 + 1, W - 8, rh - 2); }
+      c.fillStyle = ink; c.textAlign = 'left'; c.font = (o.r === weak ? '700 ' : '') + '14px ' + col('--font'); c.fillText(t(o.r.k), ox + 12, y + 1);
+      c.textAlign = 'right'; c.font = '16px ' + col('--font-d'); c.fillText(o.a + '/' + o.n, ox + W - 12, y + 1);
+      o.r.q.forEach(function (q, i) {
+        var x = cx + i * (z + 5), ok = hit(L, q), fixed = L.fixed.indexOf(q) >= 0, m = x + z / 2, k = z * .24;
+        c.beginPath(); if (fixed) c.arc(m, y, z / 2, 0, 7); else if (c.roundRect) c.roundRect(x, y - z / 2, z, z, 5); else c.rect(x, y - z / 2, z, z);
+        c.fillStyle = ok ? must : paper; c.fill(); c.strokeStyle = ok || fixed ? ink : brick; c.lineWidth = 2; c.setLineDash(ok || fixed ? [] : [3, 4]); c.stroke(); c.setLineDash([]);
+        c.lineWidth = 3; c.beginPath();
+        if (ok || fixed) { c.moveTo(m - k, y); c.lineTo(m - k * .2, y + k * .8); c.lineTo(m + k * 1.1, y - k * .8); }
+        else { c.moveTo(m - k, y - k); c.lineTo(m + k, y + k); c.moveTo(m + k, y - k); c.lineTo(m - k, y + k); }
+        c.stroke();
+      });
+    });
+    c.textBaseline = 'alphabetic';
+  }
+  function paint() {
+    var cv = $('map'); if (!cv || result.hidden) return;
+    var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = w * d; cv.height = h * d;
+    var c = cv.getContext('2d'); c.scale(d, d); drawMap(c, w, h, last);
   }
 
   function renderEnd() {
-    endScoreEl.innerHTML = score + ' <span>/ ' + TOTAL + '</span>';
-    endBandEl.textContent = t(bandKey(score));
-    var best = getBest();
-    if (savedNewBest) {
-      endBestEl.innerHTML = t('end_best_new') + ' <svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg>';
-    } else if (best !== null) {
-      endBestEl.textContent = fill(t('end_best_tpl'), { b: best, t: TOTAL });
-    } else {
-      endBestEl.textContent = '';
-    }
-    restartBtn.textContent = t('restart');
-    document.getElementById('shareBtn').textContent = t('share_btn');
-    document.getElementById('shareNote').textContent = '';
+    var L = last, g = band(L.score), left = missed(L), wrong = all().filter(function (q) { return !hit(L, q); });
+    quizEl.hidden = true; result.hidden = false;
+    result.innerHTML =
+      '<div class="res-top">' + t('share_name') + '</div>' +
+      '<div class="res-name">' + t(NAMES[g]) + '</div>' +
+      '<div class="res-score">' + L.score + ' <small>/ ' + TOTAL + '</small></div>' +
+      '<canvas class="res-map" id="map" role="img" aria-label="' + t('map_alt') + '"></canvas>' +
+      '<p class="res-line">' + (L.again ? t('again_done', L.again) : lineText(L)) + '</p>' +
+      '<div class="names">' + NAMES.map(function (k, i) { return '<span' + (i === g ? ' class="on"' : '') + '>' + t(k) + '<br>' + SPANS[i] + '</span>'; }).join('') + '</div>' +
+      '<p class="res-goal">' + goalText(L) + '</p>' +
+      '<div class="res-btns two"><button class="btn btn-primary" id="retryBtn" type="button">' + t('restart') + '</button>' +
+        (left.length ? '<button class="btn wide" id="againBtn" type="button">' + plural('again', left.length) + '</button>' : '') +
+        '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
+        '<button class="btn" id="saveBtn" type="button">' + t('save_btn') + '</button></div>' +
+      '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
+      (wrong.length ? '<div class="miss"><h2>' + t('miss_title') + '</h2>' + wrong.map(function (q) {
+        var Q = QUESTIONS[q], lines = Q.code.split('\n');
+        return '<details><summary><code>' + esc(lines[0]) + (lines.length > 1 ? ' …' : '') + '</code><span>' +
+          t('miss_tpl', { a: '<b>' + esc(Q.choices[L.picks[q]]) + '</b>', b: '<b>' + esc(Q.choices[Q.answer]) + '</b>' }) + ' <u>' + t('miss_why') + '</u></span></summary>' +
+          (lines.length > 1 ? '<pre>' + esc(Q.code) + '</pre>' : '') +
+          '<p>' + esc(Q.explain[lang()] || Q.explain.en) + ' <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/' + (DOC[q] || ruleOf(q).u) + '" target="_blank" rel="noopener">' + t('mdn') + '</a></p></details>';
+      }).join('') + '</div>' : '') +
+      '<p class="res-src">' + t('src') + '</p>';
+    paint();
+    $('retryBtn').addEventListener('click', function () { start(all()); });
+    if (left.length) $('againBtn').addEventListener('click', function () { start(left, true); });
+    $('shareBtn').addEventListener('click', function () { SFShare(t('share_line', { n: L.score, t: TOTAL, g: t(NAMES[g]) }), t('share_name'), $('shareNote')); });
+    $('saveBtn').addEventListener('click', saveImage);
   }
 
-  function restart() {
-    mode = 'quiz';
-    idx = 0; score = 0; streak = 0;
-    answered = false; picked = -1;
-    endEl.hidden = true;
-    quizEl.hidden = false;
-    renderQuestion();
+  // 결과 그림 저장: 화면과 같은 그림에 이름·점수·한 줄을 얹은 1080x1080 PNG
+  function saveImage() {
+    var L = last, cv = document.createElement('canvas'), c = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+    var col = function (k) { return css.getPropertyValue(k).trim(); }, W = 360;
+    cv.width = cv.height = 1080; c.scale(3, 3);
+    c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, W);
+    function line(s, size, y, f) {
+      c.textAlign = 'center'; c.fillStyle = col('--camp-ink');
+      do { c.font = size + 'px ' + col(f || '--font-d'); size--; } while (c.measureText(s).width > W - 40 && size > 9);
+      c.fillText(s, W / 2, y);
+    }
+    line(t('share_name'), 14, 32); line(t(NAMES[band(L.score)]) + ' · ' + L.score + '/' + TOTAL, 26, 62);
+    c.save(); c.translate(14, 76); drawMap(c, W - 28, 214, L); c.restore();
+    c.strokeStyle = col('--camp-kraft'); c.lineWidth = 1; c.strokeRect(14, 76, W - 28, 214);
+    c.strokeStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(8, 8, W - 16, W - 16);
+    line(lineText(L), 14, 314, '--font');
+    line('tools.stackfreeks.com/test/guess-the-output', 12, 338, '--font');
+    cv.toBlob(function (bl) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'guess-the-output-' + L.score + '-of-' + TOTAL + '.png'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      $('shareNote').textContent = t('save_done');
+    });
   }
 
   nextBtn.addEventListener('click', next);
-  restartBtn.addEventListener('click', restart);
-  document.getElementById('shareBtn').addEventListener('click', function () { SFShare(t('share_line').replace('{n}', score).replace('{t}', TOTAL), t('share_name'), document.getElementById('shareNote')); });
-
+  // 키보드: A–D 또는 1–4로 고르고 Enter로 다음(단추에 초점이 가 있다)
+  document.addEventListener('keydown', function (e) {
+    if (mode !== 'quiz' || answered || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    var i = 'abcd'.indexOf(e.key.toLowerCase()); if (i < 0) i = '1234'.indexOf(e.key);
+    if (i >= 0 && e.key.length === 1) pick(order[i]);
+  });
+  window.addEventListener('resize', paint);
+  if (document.fonts) document.fonts.ready.then(paint);
   document.addEventListener('sfLangChanged', function () {
     if (mode === 'end') renderEnd();
     else renderQuestion();
   });
 
-  renderQuestion();
+  start(all());
 })();
 
 // FAQ accordion
