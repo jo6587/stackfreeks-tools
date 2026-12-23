@@ -6,25 +6,18 @@ A free, browser-based tool that converts WebP images to JPG instantly — no upl
 
 ## Features
 
-- **Batch conversion** — select or drag multiple `.webp` files at once
-- **Quality slider** — adjust JPG quality from 70% to 100% (default: 92%)
-- **Live preview** — thumbnail shown alongside original vs. converted file size in KB
-- **Download All** — one-click download when 2+ files are ready
-- **EN / KO bilingual UI** — language toggle with localStorage persistence
-- **Privacy-first** — all processing happens in your browser via Canvas API
+- Shows what the JPG loses before you download: see-through share, movement, camera and location data
+- Fill colour for see-through parts (white, black or your own), with a warning when the picture melts into it
+- Moving WebP: choose the scene to keep. Without `ImageDecoder` the first scene is saved and the page says so
+- Quality 40% to 100% (default 92%), with the real file size
+- Many files: one by one or all in one `.zip`. Same names get a number, like `photo (2).jpg`
+- Empty, cut-off, damaged or non-WebP files are refused with the reason
+- Three example files in `samples/`
 
-## How it works
+## Tech
 
-1. Files are read with `FileReader` as data URLs
-2. Each WebP is drawn into a hidden `<canvas>` element (with white background fill for transparency)
-3. `canvas.toDataURL('image/jpeg', quality)` produces the JPG output
-4. A download link is generated client-side — nothing is sent to any server
-
-## Tech stack
-
-- Pure HTML / CSS / JavaScript (no frameworks, no build step)
-- Canvas API for image conversion
-- Cloudflare Pages (static hosting)
+- Pure HTML / CSS / JavaScript: no build step, no library (the `.zip` writer is in the page), nothing is uploaded
+- Shared parts: `/shared/img-kind.js`, `/shared/tool-ui.js`, `/shared/tool-ui.css`, `/shared/i18n.js`
 
 ## SEO targets
 

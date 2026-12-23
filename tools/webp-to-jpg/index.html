@@ -31,123 +31,67 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* WebP to JPG Converter — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
 
-    .quality-row { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
-    .quality-label { font-size: 14px; font-weight: 600; color: var(--text-1); white-space: nowrap; min-width: 140px; font-variant-numeric: tabular-nums; }
-    .quality-slider { flex: 1; min-width: 160px; accent-color: var(--accent); cursor: pointer; padding: 0; border: 0; }
-
-    .drop-zone {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      background: var(--surface);
-      border: 1px dashed var(--border-2);
-      border-radius: var(--radius);
-      padding: 36px 24px;
-      text-align: center;
-      cursor: pointer;
-      transition: background-color var(--t), border-color var(--t);
-      margin-bottom: 20px;
-    }
+    .w2 { display: grid; gap: 12px; padding: 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .w2 > *, .w2-l > *, .w2-r > * { min-width: 0; }
+    .w2-l, .w2-r { display: grid; gap: 12px; align-content: start; }
+    .drop-zone { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 2px dashed var(--border-2); border-radius: var(--radius); }
     .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: var(--accent-soft); }
-    .drop-zone-icon { margin-bottom: 12px; }
-    .drop-zone-label { font-size: 16px; font-weight: 600; color: var(--text-1); margin-bottom: 4px; }
-    .drop-zone-hint { font-size: 14px; color: var(--text-3); }
-    .drop-zone input[type="file"] { display: none; }
-
-    .batch-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--text-2);
-      font-variant-numeric: tabular-nums;
-    }
-    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-    .btn-danger { background: var(--surface); border-color: var(--border-2); color: var(--danger); }
-    .btn-danger:hover { background: var(--danger-bg); border-color: var(--danger); }
-    .btn-download { background: var(--accent-strong); color: var(--accent-fg); }
-    .btn-download:hover { background: var(--accent-hover); }
-
-    .results-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
-    .result-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; position: relative; }
-    .result-card-thumb { width: 100%; aspect-ratio: 4/3; object-fit: cover; background: var(--surface-2); display: block; }
-    .result-card-thumb-placeholder {
-      width: 100%;
-      aspect-ratio: 4/3;
-      background: var(--surface-2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--text-3);
-      font-size: 13px;
-    }
-    .result-card-body { padding: 12px; }
-    .result-card-name { font-size: 14px; font-weight: 600; color: var(--text-1); margin-bottom: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .result-card-size { font-size: 13px; color: var(--text-3); margin-bottom: 10px; font-variant-numeric: tabular-nums; }
-    .result-card-size .size-after { color: var(--text-1); font-weight: 600; }
-    .result-card-actions { display: flex; gap: 8px; }
-    .result-card-actions .btn { flex: 1; height: 34px; font-size: 13px; padding: 0 10px; }
-    .result-card-remove {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 28px;
-      height: 28px;
-      background: var(--surface);
-      border: 1px solid var(--border-2);
-      border-radius: 50%;
-      color: var(--text-2);
-      font-size: 16px;
-      line-height: 1;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: var(--font);
-      transition: background-color var(--t), border-color var(--t), color var(--t);
-    }
-    .result-card-remove:hover { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
-
-    .processing { opacity: 0.6; }
-    .spinner {
-      display: inline-block;
-      width: 14px;
-      height: 14px;
-      border: 2px solid var(--border-2);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.6s linear infinite;
-      vertical-align: middle;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
+    .drop-zone:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .drop-zone input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .drop-zone > .ico { width: 28px; height: 28px; color: var(--accent-text); }
+    .drop-zone b { display: block; font-weight: 400; line-height: 1.35; }
+    .drop-zone small, .w2-note { color: var(--text-2); font-size: var(--fs-xs); line-height: 1.5; }
+    .w2-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; }
+    .w2-top strong { display: block; font-family: var(--font-d); font-weight: 400; font-size: 26px; line-height: 1.2; }
+    .w2-top small { display: block; min-height: 20px; color: var(--text-2); font-size: var(--fs-s); font-variant-numeric: tabular-nums; }
+    .w2-top .btn { flex: none; }
+    /* before and after, side by side */
+    .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .duo figure { position: relative; height: 128px; overflow: hidden; border: 2px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+    .duo figure:first-child { background: repeating-conic-gradient(#d9d3c8 0 25%, #fff 0 50%) 0 0 / 18px 18px; } /* content-color */
+    .duo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .duo figcaption { position: absolute; left: 6px; top: 6px; padding: 1px 8px; border: 2px solid var(--camp-ink); border-radius: 6px; background: var(--camp-ticket); color: var(--camp-ink); font-size: var(--fs-xs); }
+    .duo figure + figure figcaption { background: var(--butter); }
+    .w2-row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+    .w2-row > :first-child { flex: 1; min-width: 0; font-size: var(--fs-s); font-weight: 400; line-height: 1.35; }
+    .sw { flex: none; width: 44px; border: 2px solid var(--border-2); border-radius: 8px; cursor: pointer; }
+    .sw[data-c="#ffffff"] { background: #fff; } .sw[data-c="#000000"] { background: #000; } /* content-color */
+    .sw[aria-pressed="true"], .tool .w2-row input[type="color"].on { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .tool .w2-row input[type="color"] { flex: none; width: 58px; height: 44px; padding: 4px; }
+    .w2-row input[type="range"] { flex: 1.4; min-width: 0; padding: 0; border: 0; }
+    .w2-row output { min-width: 48px; font-size: var(--fs-s); text-align: right; font-variant-numeric: tabular-nums; }
+    .lost { display: grid; gap: 6px; list-style: none; }
+    .lost li { display: flex; gap: 10px; align-items: flex-start; min-height: 40px; font-size: var(--fs-s); line-height: 1.4; }
+    .lost .ico { margin-top: 1px; color: var(--accent-text); }
+    .lost b { display: block; font-weight: 400; } .lost span { color: var(--text-2); font-size: var(--fs-xs); }
+    .lost li.no { color: var(--text-2); } .lost li.no .ico { color: var(--text-3); }
+    .w2 .eg-row { margin: 0; }
+    .w2-list { display: grid; gap: 8px; list-style: none; }
+    .w2-list li { display: flex; align-items: center; gap: 8px; padding: 6px; border: 1px solid var(--border); border-radius: 8px; }
+    .w2-list li.on { outline: 3px solid var(--accent); }
+    .w2-list .pick { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .w2-list img, .w2-list .hold { flex: none; width: 48px; height: 44px; border-radius: 4px; background: var(--surface-2); object-fit: cover; }
+    .w2-list .pick span { min-width: 0; font-size: var(--fs-s); line-height: 1.35; overflow-wrap: anywhere; }
+    .w2-list small { display: block; color: var(--text-2); font-size: var(--fs-xs); }
+    .w2-list .sq { display: grid; flex: none; place-items: center; width: 44px; border: 1px solid var(--border-2); border-radius: 8px; background: var(--surface-2); color: var(--text-1); cursor: pointer; }
     .related-title { color: var(--text-3); font-size: 13px; font-weight: 500; margin-bottom: 6px; }
-
-    @media (max-width: 768px) {
-      .drop-zone { padding: 28px 16px; }
-      .results-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-      .quality-label { min-width: 0; }
-    }
-    @media (max-width: 400px) {
-      .results-grid { grid-template-columns: minmax(0, 1fr); }
+    @media (max-width: 759px) { .tool-head { padding-bottom: 12px; } .w2 { padding: 12px; } .w2, .w2-l { gap: 10px; } .w2-top strong { font-size: 22px; } .w2-top small { min-height: 42px; } .duo figure { height: 112px; } }
+    @media (min-width: 760px) {
+      .w2 { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px 24px; padding: 22px; }
+      .duo figure { height: 190px; }
     }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"WebP to JPG Converter","description":"Convert WebP images to JPG free online. Batch convert multiple files, adjust quality, no account needed. Works entirely in your browser.","url":"https://tools.stackfreeks.com/tools/webp-to-jpg/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a WebP file and why can't I open it everywhere?","acceptedAnswer":{"@type":"Answer","text":"WebP is a modern image format developed by Google, offering smaller file sizes than JPEG or PNG at similar quality. However, older apps, email clients, and some operating systems still don't support WebP natively — that's why converting to JPG ensures universal compatibility."}},{"@type":"Question","name":"How do I convert WebP to JPG without losing quality?","acceptedAnswer":{"@type":"Answer","text":"Use a quality setting of 90–100% to minimize visible loss. Since JPEG is a lossy format, some quality reduction is inevitable, but at 92% the difference is barely noticeable for most images. This tool lets you dial in the exact quality you need."}},{"@type":"Question","name":"Why does my WebP file look different after converting to JPG?","acceptedAnswer":{"@type":"Answer","text":"WebP can store transparency (alpha channel), which JPEG does not support. Transparent areas will be filled with white background during conversion. If your WebP has a transparent background, expect white where the transparency was."}},{"@type":"Question","name":"Can I convert multiple WebP files to JPG at once for free?","acceptedAnswer":{"@type":"Answer","text":"Yes — this tool supports batch conversion with no limits. Simply select multiple .webp files at once (or drag them all into the drop zone), and each one will be converted instantly. Then use \"Download All\" to grab them all in one click."}},{"@type":"Question","name":"Does converting WebP to JPG reduce file size?","acceptedAnswer":{"@type":"Answer","text":"It depends. WebP is generally more efficient than JPEG, so converting to JPG at high quality can actually increase file size. At lower quality settings (70–85%), the JPG may be smaller but with more visible compression artifacts. The size comparison shown for each file helps you decide the best quality setting."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a WebP file and why can't I open it everywhere?","acceptedAnswer":{"@type":"Answer","text":"WebP is a modern image format developed by Google, offering smaller file sizes than JPEG or PNG at similar quality. However, older apps, email clients, and some operating systems still don't support WebP natively — that's why converting to JPG ensures universal compatibility."}},{"@type":"Question","name":"How do I convert WebP to JPG without losing quality?","acceptedAnswer":{"@type":"Answer","text":"JPG always loses a little, so no setting is perfect. At 90 to 100% the loss is hard to see in most photos. The slider starts at 92%. Text and sharp edges show the loss first, so keep the WebP or use PNG for those."}},{"@type":"Question","name":"Why does my WebP file look different after converting to JPG?","acceptedAnswer":{"@type":"Answer","text":"JPG has no see-through parts, so they are filled with a colour. You choose white, black or your own colour, and see the result before you download. JPG also cannot move: from a moving WebP you get one still scene, and you can choose which one. Colours are saved as sRGB."}},{"@type":"Question","name":"Can I convert multiple WebP files to JPG at once for free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Choose or drop many .webp files at once. Each one becomes a JPG, and \"Download all (.zip)\" saves them in one file. Two files with the same name get a number, like photo (2).jpg. Very many or very large pictures depend on the memory of your device."}},{"@type":"Question","name":"Does converting WebP to JPG reduce file size?","acceptedAnswer":{"@type":"Answer","text":"Often not. WebP usually packs a picture smaller than JPG, so a JPG at high quality can be larger. You see both sizes before you download. Lower the quality if the JPG must be smaller."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -192,50 +136,60 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-
-    <!-- Quality slider -->
-    <div class="quality-row">
-      <span class="quality-label" id="quality-display" data-i18n="quality_label">JPG Quality: 92%</span>
-      <input
-        type="range"
-        class="quality-slider"
-        id="quality-slider"
-        min="70"
-        max="100"
-        value="92"
-        step="1"
-        aria-label="JPG quality"
-       data-i18n-aria="x_jpg_quality"/>
-    </div>
-
-    <!-- Drop zone -->
-    <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="Drop WebP files here or click to select" data-i18n-aria="x_drop_webp_files_here_or_click_to_select">
-      <span class="tile drop-zone-icon"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-images"/></svg></span>
-      <div class="drop-zone-label" data-i18n="drop_label">Drop WebP files here or click to select</div>
-      <div class="drop-zone-hint lang-en">Supports .webp files — multiple files OK</div>
-      <div class="drop-zone-hint lang-ko">.webp 파일 지원 — 여러 파일 동시 선택 가능</div>
-      <input type="file" id="file-input" accept=".webp,image/webp" multiple />
-    </div>
-    <div class="error-text" id="inErr" role="alert" style="margin-top:12px" hidden></div>
-
-    <!-- Batch controls (shown when results exist) -->
-    <div class="batch-bar" id="batch-bar" hidden>
-      <span class="badge" id="converted-badge">
-        <span class="badge-dot"></span>
-        <span id="converted-count">0</span>
-        <span class="lang-en"> converted</span>
-        <span class="lang-ko">개 변환됨</span>
-      </span>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="btn btn-primary btn-download" id="download-all-btn" data-i18n="download_all_btn" hidden>Download All</button>
-        <button class="btn btn-secondary" id="clear-btn" data-i18n="clear_btn" onclick="clearAll()">Clear All</button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="w2">
+      <div class="w2-l">
+        <div>
+          <div class="drop-zone" id="drop-zone">
+            <input type="file" id="file-input" accept=".webp,image/webp" multiple aria-label="Choose WebP files" data-i18n-aria="drop_label" />
+            <svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-images"/></svg>
+            <div><b data-i18n="drop_label">Drop or choose WebP files</b><small data-i18n="x_many">One or many. They stay on your device</small></div>
+          </div>
+          <div class="error-text" id="inErr" role="alert" hidden></div>
+        </div>
+        <div class="w2-top" id="top">
+          <div aria-live="polite"><strong id="head">Example JPG</strong><small id="sub"></small></div>
+          <button type="button" class="btn btn-primary" id="save" data-i18n="download_btn">Download JPG</button>
+        </div>
+        <div class="duo">
+          <figure><img id="before" src="/tools/webp-to-jpg/samples/moving.webp" alt="" /><figcaption>WebP</figcaption></figure>
+          <figure><img id="after" alt="" hidden /><figcaption>JPG</figcaption></figure>
+        </div>
+        <div>
+          <div class="w2-row" role="group" aria-labelledby="fillL">
+            <span id="fillL" data-i18n="x_fill">Fill see-through parts with</span>
+            <button type="button" class="sw" data-c="#ffffff" aria-pressed="true" aria-label="White" data-i18n-aria="x_white"></button>
+            <button type="button" class="sw" data-c="#000000" aria-pressed="false" aria-label="Black" data-i18n-aria="x_black"></button>
+            <input type="color" id="color" value="#f7c548" aria-label="Another colour" data-i18n-aria="x_color" />
+          </div>
+          <div class="error-text" id="sameErr" role="status" hidden></div>
+        </div>
+      </div>
+      <div class="w2-r">
+        <ul class="lost" aria-label="What changes" data-i18n-aria="x_lost">
+          <li id="lAlpha"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-contrast"/></svg><div><b>…</b><span></span></div></li>
+          <li id="lMove"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-images"/></svg><div><b>…</b><span></span></div></li>
+          <li id="lData"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-eye-off"/></svg><div><b>…</b><span></span></div></li>
+        </ul>
+        <div>
+          <div class="w2-row" id="frameRow">
+            <label for="frame" data-i18n="x_scene">Scene to keep</label>
+            <input type="range" id="frame" min="1" max="8" value="1" /><output id="frameOut" for="frame">1 / 8</output>
+          </div>
+          <div class="w2-row">
+            <label for="quality-slider" data-i18n="x_jpg_quality">JPG quality</label>
+            <input type="range" id="quality-slider" min="40" max="100" value="92" /><output id="quality-display" for="quality-slider">92%</output>
+          </div>
+        </div>
+        <div class="eg-row" id="eg" role="group" aria-label="Examples" data-i18n-aria="x_eg">
+          <button type="button" aria-pressed="true" data-s="moving" data-i18n="x_e_moving">Moving sticker</button>
+          <button type="button" aria-pressed="false" data-s="white-logo" data-i18n="x_e_logo">White logo</button>
+          <button type="button" aria-pressed="false" data-s="photo" data-i18n="x_e_photo">Phone photo</button>
+        </div>
+        <ul class="w2-list" id="list" hidden></ul>
+        <button type="button" class="btn btn-secondary" id="clear-btn" data-i18n="clear_btn" hidden>Clear all</button>
       </div>
     </div>
-
-    <!-- Results grid -->
-    <div class="results-grid" id="results-grid"></div>
-
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -260,38 +214,69 @@
     <div class="guide-grid lang-en">
       <div class="guide-card">
         <h3>1. Select your files</h3>
-        <p>Click the drop zone or drag and drop one or more .webp files from your computer.</p>
+        <p>Tap the box or drop one or more .webp files. A file that is not WebP, or is damaged, is refused with the reason.</p>
       </div>
       <div class="guide-card">
-        <h3>2. Adjust quality</h3>
-        <p>Set JPG quality with the slider. 92% is recommended — great balance of size and sharpness.</p>
+        <h3>2. See what changes</h3>
+        <p>The tool reads each file and tells you about see-through parts, movement and hidden camera or location data.</p>
       </div>
       <div class="guide-card">
-        <h3>3. Preview the result</h3>
-        <p>Check the thumbnail and compare original WebP size vs converted JPG size in KB.</p>
+        <h3>3. Choose colour, scene and quality</h3>
+        <p>The JPG on the right is the real result. Its size changes as you move the slider.</p>
       </div>
       <div class="guide-card">
         <h3>4. Download</h3>
-        <p>Click "Download JPG" per file, or "Download All" for batch. Everything stays in your browser — no upload.</p>
+        <p>Press "Download JPG", or "Download all (.zip)" for many files. Nothing is uploaded.</p>
       </div>
     </div>
     <div class="guide-grid lang-ko">
       <div class="guide-card">
         <h3>1. 파일 선택</h3>
-        <p>드롭 존을 클릭하거나 .webp 파일을 드래그 앤 드롭하세요. 여러 파일 동시 선택 가능.</p>
+        <p>칸을 누르거나 .webp 파일을 끌어다 놓아요. WebP가 아니거나 깨진 파일은 이유를 말하고 받지 않아요.</p>
       </div>
       <div class="guide-card">
-        <h3>2. 품질 조정</h3>
-        <p>슬라이더로 JPG 품질을 설정하세요. 92%가 크기와 화질의 균형이 가장 좋습니다.</p>
+        <h3>2. 무엇이 바뀌는지 보기</h3>
+        <p>파일을 읽어 투명한 부분, 움직임, 숨은 카메라·위치 정보를 알려 줘요.</p>
       </div>
       <div class="guide-card">
-        <h3>3. 결과 미리보기</h3>
-        <p>썸네일을 확인하고 원본 WebP 크기와 변환된 JPG 크기(KB)를 비교하세요.</p>
+        <h3>3. 색, 장면, 품질 고르기</h3>
+        <p>오른쪽 JPG가 진짜 결과예요. 슬라이더를 움직이면 크기도 바뀌어요.</p>
       </div>
       <div class="guide-card">
         <h3>4. 다운로드</h3>
-        <p>파일별 "JPG 다운로드" 또는 "전체 다운로드"를 클릭. 모든 처리는 브라우저 내에서 완료됩니다.</p>
+        <p>"JPG 다운로드"를 누르거나, 여러 개면 "전체 다운로드 (.zip)"를 눌러요. 어디에도 올리지 않아요.</p>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">How it works, and its limits</h2>
+      <ul>
+        <li>Your browser opens the WebP and writes a new JPG at the quality you set, through <a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob" target="_blank" rel="noopener">canvas.toBlob</a>. Width and height stay the same. The sizes shown are of the real files.</li>
+        <li>Movement and camera data are read from the file itself, as described in the <a href="https://developers.google.com/speed/webp/docs/riff_container" target="_blank" rel="noopener">WebP container format</a>. The see-through share is counted from the pixels.</li>
+        <li>Choosing a scene uses <a href="https://developer.mozilla.org/en-US/docs/Web/API/ImageDecoder" target="_blank" rel="noopener">ImageDecoder</a>. A browser without it saves the first scene and says so.</li>
+      </ul>
+      <h3>When JPG is the wrong choice</h3>
+      <ul>
+        <li>Logos, icons and screenshots with small text: JPG blurs sharp edges. <a href="https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types" target="_blank" rel="noopener">PNG</a> keeps them sharp and see-through.</li>
+        <li>Your own website: current browsers show WebP, so the smaller WebP is usually better there.</li>
+        <li>Very large pictures can be more than a phone browser can draw. The tool then tells you and makes no file.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>이렇게 바꾸고, 여기까지 돼요</h2>
+      <ul>
+        <li>브라우저가 WebP를 열어 정한 품질로 새 JPG를 써요(<a href="https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob" target="_blank" rel="noopener">canvas.toBlob</a>). 가로세로는 그대로예요. 보이는 크기는 진짜 파일 크기예요.</li>
+        <li>움직임과 카메라 정보는 <a href="https://developers.google.com/speed/webp/docs/riff_container" target="_blank" rel="noopener">WebP 파일 형식</a>대로 파일에서 읽어요. 투명한 비율은 픽셀을 세어 구해요.</li>
+        <li>장면 고르기에는 <a href="https://developer.mozilla.org/en-US/docs/Web/API/ImageDecoder" target="_blank" rel="noopener">ImageDecoder</a>를 써요. 이 기능이 없는 브라우저는 첫 장면을 저장하고 그렇다고 알려 줘요.</li>
+      </ul>
+      <h3>JPG가 맞지 않는 경우</h3>
+      <ul>
+        <li>로고, 아이콘, 작은 글씨가 있는 화면 캡처: JPG는 또렷한 선을 흐리게 해요. <a href="https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types" target="_blank" rel="noopener">PNG</a>는 선명함과 투명함을 지켜요.</li>
+        <li>내 웹사이트: 요즘 브라우저는 WebP를 보여 주니, 더 작은 WebP가 보통 나아요.</li>
+        <li>아주 큰 그림은 휴대폰 브라우저가 못 그릴 수 있어요. 그때는 알려 주고 파일을 만들지 않아요.</li>
+      </ul>
     </div>
   </section>
 
@@ -307,19 +292,19 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>How do I convert WebP to JPG without losing quality?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Use a quality setting of 90–100% to minimize visible loss. Since JPEG is a lossy format, some quality reduction is inevitable, but at 92% the difference is barely noticeable for most images. This tool lets you dial in the exact quality you need.</div>
+        <div class="faq-a">JPG always loses a little, so no setting is perfect. At 90 to 100% the loss is hard to see in most photos. The slider starts at 92%. Text and sharp edges show the loss first, so keep the WebP or use PNG for those.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Why does my WebP file look different after converting to JPG?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">WebP can store transparency (alpha channel), which JPEG does not support. Transparent areas will be filled with white background during conversion. If your WebP has a transparent background, expect white where the transparency was.</div>
+        <div class="faq-a">JPG has no see-through parts, so they are filled with a colour. You choose white, black or your own colour, and see the result before you download. JPG also cannot move: from a moving WebP you get one still scene, and you can choose which one. Colours are saved as sRGB.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can I convert multiple WebP files to JPG at once for free?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes — this tool supports batch conversion with no limits. Simply select multiple .webp files at once (or drag them all into the drop zone), and each one will be converted instantly. Then use "Download All" to grab them all in one click.</div>
+        <div class="faq-a">Yes. Choose or drop many .webp files at once. Each one becomes a JPG, and "Download all (.zip)" saves them in one file. Two files with the same name get a number, like photo (2).jpg. Very many or very large pictures depend on the memory of your device.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Does converting WebP to JPG reduce file size?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">It depends. WebP is generally more efficient than JPEG, so converting to JPG at high quality can actually increase file size. At lower quality settings (70–85%), the JPG may be smaller but with more visible compression artifacts. The size comparison shown for each file helps you decide the best quality setting.</div>
+        <div class="faq-a">Often not. WebP usually packs a picture smaller than JPG, so a JPG at high quality can be larger. You see both sizes before you download. Lower the quality if the JPG must be smaller.</div>
       </div>
     </div>
 
@@ -330,19 +315,19 @@
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>화질 손실 없이 WebP를 JPG로 변환하려면 어떻게 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">품질 설정을 90~100%로 높이면 가시적인 손실을 최소화할 수 있습니다. JPEG는 손실 압축 형식이므로 약간의 품질 저하는 피할 수 없지만, 92%에서는 대부분의 이미지에서 차이가 거의 보이지 않습니다.</div>
+        <div class="faq-a">JPG는 저장할 때 조금이라도 화질이 줄어서 완벽한 설정은 없어요. 90~100%면 대부분의 사진에서 차이를 알아보기 어려워요. 처음 값은 92%예요. 글씨와 또렷한 선에서 먼저 티가 나니, 그런 그림은 WebP를 그대로 두거나 PNG를 쓰세요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>변환 후 WebP 파일이 다르게 보이는 이유는 무엇인가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">WebP는 투명도(알파 채널)를 저장할 수 있지만 JPEG는 지원하지 않습니다. 변환 시 투명한 영역은 흰색 배경으로 채워집니다. 배경이 투명한 WebP 파일이라면 해당 부분이 흰색으로 표시됩니다.</div>
+        <div class="faq-a">JPG에는 투명한 부분이 없어서 색으로 채워요. 흰색, 검은색, 원하는 색 중에서 고르고 내려받기 전에 결과를 볼 수 있어요. JPG는 움직이지도 못해요. 움직이는 WebP에서는 멈춘 한 장면만 나오고, 어느 장면을 남길지 고를 수 있어요. 색은 sRGB로 저장해요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>여러 WebP 파일을 한 번에 무료로 JPG로 변환할 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네, 이 도구는 제한 없이 일괄 변환을 지원합니다. 여러 .webp 파일을 동시에 선택하거나 드롭 존에 한꺼번에 드래그하면 즉시 변환됩니다. "전체 다운로드"로 한 번에 모두 저장하세요.</div>
+        <div class="faq-a">네. .webp 파일을 여러 개 고르거나 한꺼번에 끌어다 놓으세요. 하나씩 JPG가 되고, "전체 다운로드 (.zip)"로 한 파일에 담아 저장해요. 이름이 같은 파일에는 photo (2).jpg처럼 번호가 붙어요. 아주 많거나 큰 그림은 기기 메모리에 달려 있어요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>WebP를 JPG로 변환하면 파일 크기가 줄어드나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">경우에 따라 다릅니다. WebP는 일반적으로 JPEG보다 효율적이므로, 높은 품질로 JPG로 변환하면 오히려 파일 크기가 커질 수 있습니다. 낮은 품질(70~85%)에서는 JPG가 더 작아지지만 압축 아티팩트가 나타날 수 있습니다. 각 파일의 크기 비교를 참고해 최적의 품질을 설정하세요.</div>
+        <div class="faq-a">줄지 않을 때가 많아요. 보통 WebP가 JPG보다 작게 담아서, 높은 품질의 JPG는 더 커질 수 있어요. 내려받기 전에 두 크기를 볼 수 있어요. JPG가 더 작아야 하면 품질을 낮추세요.</div>
       </div>
     </div>
   </section>
@@ -411,14 +396,50 @@
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
         nav_back: '← All Tools',
-        drop_label: 'Drop WebP files here or click to select',
-        quality_label: 'JPG Quality: 92%',
-        download_btn: 'Download JPG',
-        download_all_btn: 'Download All',
-        clear_btn: 'Clear All',
-        x_drop_webp_files_here_or_click_to_select: "Drop WebP files here or click to select",
+        drop_label: "Drop or choose WebP files",
+        download_btn: "Download JPG",
+        download_all_btn: "Download all (.zip)",
+        clear_btn: "Clear all",
+        x_many: "One or many. They stay on your device",
         x_jpg_quality: "JPG quality",
-       
+        x_fill: "Fill see-through parts with",
+        x_white: "White",
+        x_black: "Black",
+        x_color: "Another colour",
+        x_lost: "What changes",
+        x_scene: "Scene to keep",
+        x_eg: "Examples",
+        x_e_moving: "Moving sticker",
+        x_e_logo: "White logo",
+        x_e_photo: "Phone photo",
+        x_head_eg: "Example JPG",
+        x_head_one: "JPG ready",
+        x_head_many: "{n} JPGs ready",
+        x_head_none: "No JPG made",
+        x_busy: "Converting…",
+        x_pick: "Choose another file",
+        x_sizes: "{a} WebP → {b} JPG",
+        x_px: "{w} × {h} px",
+        x_alpha: "{p} of the picture is see-through",
+        x_alpha2: "JPG fills it with the colour you choose.",
+        x_alpha0: "No see-through parts",
+        x_same: "Nothing is lost here.",
+        x_move: "It moves: {n} scenes",
+        x_move2: "JPG cannot move. You keep scene {i}.",
+        x_move1: "JPG cannot move. This browser can only save the first scene.",
+        x_move0: "A still picture",
+        x_gps: "It holds camera data and a location",
+        x_exif: "It holds camera or editing data",
+        x_data2: "The new JPG does not have it.",
+        x_turn: "It also asks some apps to turn the picture. The JPG is saved the way you see it here.",
+        x_data0: "No camera or location data",
+        x_blend: "The picture is almost the same colour as the background. Choose another colour.",
+        x_empty: "this file is empty (0 bytes). Save or download it again.",
+        x_cut: "the end of this WebP file is missing. Download or copy it again.",
+        x_isjpg: "this is already a JPG inside. Rename it to end in .jpg.",
+        x_big: "this picture ({w} × {h}) is too large for this browser. Try a computer.",
+        x_remove_f: "Remove {f}",
+        x_save_f: "Download {f}"
       },
       ko: {
         cat_image: "이미지 도구",
@@ -430,278 +451,264 @@
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
         nav_back: '← 전체 툴',
-        drop_label: 'WebP 파일을 드롭하거나 클릭해서 선택',
-        quality_label: 'JPG 품질: 92%',
-        download_btn: 'JPG 다운로드',
-        download_all_btn: '전체 다운로드',
-        clear_btn: '전체 삭제',
-        x_drop_webp_files_here_or_click_to_select: "WebP 파일을 끌어다 놓거나 클릭해서 선택하세요",
+        drop_label: "WebP 파일을 놓거나 고르기",
+        download_btn: "JPG 다운로드",
+        download_all_btn: "전체 다운로드 (.zip)",
+        clear_btn: "전체 삭제",
+        x_many: "여러 개도 돼요. 내 기기 밖으로 안 나가요",
         x_jpg_quality: "JPG 품질",
-       
+        x_fill: "투명한 곳을 채울 색",
+        x_white: "흰색",
+        x_black: "검은색",
+        x_color: "다른 색",
+        x_lost: "바뀌는 것",
+        x_scene: "남길 장면",
+        x_eg: "예시",
+        x_e_moving: "움직이는 스티커",
+        x_e_logo: "흰 로고",
+        x_e_photo: "휴대폰 사진",
+        x_head_eg: "예시 JPG",
+        x_head_one: "JPG 완성",
+        x_head_many: "JPG {n}개 완성",
+        x_head_none: "만든 JPG 없음",
+        x_busy: "바꾸는 중…",
+        x_pick: "다른 파일을 골라 주세요",
+        x_sizes: "WebP {a} → JPG {b}",
+        x_px: "{w} × {h}px",
+        x_alpha: "투명한 부분 {p}",
+        x_alpha2: "JPG에서는 고른 색으로 채워요.",
+        x_alpha0: "투명한 부분 없음",
+        x_same: "여기서 잃는 것은 없어요.",
+        x_move: "움직이는 그림: 장면 {n}개",
+        x_move2: "JPG는 움직이지 못해요. {i}번 장면만 남아요.",
+        x_move1: "JPG는 움직이지 못해요. 이 브라우저는 첫 장면만 저장할 수 있어요.",
+        x_move0: "멈춘 그림",
+        x_gps: "카메라 정보와 위치가 들어 있어요",
+        x_exif: "카메라나 편집 정보가 들어 있어요",
+        x_data2: "새 JPG에는 남지 않아요.",
+        x_turn: "사진을 돌려 보라는 표시도 있어요. JPG는 여기 보이는 방향 그대로 저장돼요.",
+        x_data0: "카메라·위치 정보 없음",
+        x_blend: "그림과 배경의 색이 거의 같아요. 다른 색을 골라 주세요.",
+        x_empty: "빈 파일이에요(0바이트). 다시 저장하거나 내려받아 주세요.",
+        x_cut: "WebP 파일의 끝부분이 없어요. 다시 내려받거나 복사해 주세요.",
+        x_isjpg: "속은 이미 JPG예요. 이름 끝을 .jpg로 바꾸면 돼요.",
+        x_big: "그림({w} × {h})이 너무 커서 이 브라우저가 못 그려요. 컴퓨터에서 해 보세요.",
+        x_remove_f: "{f} 빼기",
+        x_save_f: "{f} 다운로드"
       }
     };
   </script>
 
   <script src="/shared/img-kind.js?v=20261223a"></script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <!-- Tool logic -->
   <script>
-    (function () {
-      'use strict';
+    const $ = id => document.getElementById(id);
+    const T = (k, o) => sfT(k).replace(/\{(\w)\}/g, (m, x) => o && x in o ? o[x] : m);
+    let items = [], errs = [], shown = 0, nextId = 1, turn = 0, fill = '#ffffff';
+    const size = b => b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
 
-      // State
-      var items = []; // { id, file, originalSize, jpgDataUrl, jpgSize, filename }
-      var nextId = 0;
-      var quality = 0.92;
-      var redoTimer = 0;
-
-      // Elements
-      var dropZone = document.getElementById('drop-zone');
-      var fileInput = document.getElementById('file-input');
-      var qualitySlider = document.getElementById('quality-slider');
-      var qualityDisplay = document.getElementById('quality-display');
-      var resultsGrid = document.getElementById('results-grid');
-      var batchBar = document.getElementById('batch-bar');
-      var convertedCount = document.getElementById('converted-count');
-      var downloadAllBtn = document.getElementById('download-all-btn');
-
-      // Quality slider
-      qualitySlider.addEventListener('input', function () {
-        quality = parseInt(this.value, 10) / 100;
-        updateQualityLabel();
-        // Re-convert all items with the new quality once the slider rests
-        clearTimeout(redoTimer);
-        redoTimer = setTimeout(function () { items.forEach(convertItem); }, 150);
-      });
-
-      function updateQualityLabel() {
-        var pct = Math.round(quality * 100);
-        var lang = (typeof sfLang !== 'undefined' && sfLang.current === 'ko') ? 'ko' : 'en';
-        var label = lang === 'ko' ? ('JPG 품질: ' + pct + '%') : ('JPG Quality: ' + pct + '%');
-        qualityDisplay.textContent = label;
-      }
-
-      // Update quality label when language changes
-      document.addEventListener('sfLangChanged', function () {
-        updateQualityLabel();
-      });
-
-      // Drop zone interactions
-      dropZone.addEventListener('click', function () { fileInput.click(); });
-      dropZone.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
-      });
-
-      dropZone.addEventListener('dragover', function (e) {
-        e.preventDefault();
-        dropZone.classList.add('drag-over');
-      });
-      dropZone.addEventListener('dragleave', function () {
-        dropZone.classList.remove('drag-over');
-      });
-      dropZone.addEventListener('drop', function (e) {
-        e.preventDefault();
-        dropZone.classList.remove('drag-over');
-        processFiles(Array.from(e.dataTransfer.files));
-      });
-
-      fileInput.addEventListener('change', function () {
-        if (this.files && this.files.length) {
-          processFiles(Array.from(this.files));
-          this.value = '';
+    // What the WebP holds: walk its chunks (developers.google.com/speed/webp/docs/riff_container)
+    function look(b) {
+      const v = new DataView(b.buffer), r = { frames: 0, exif: false, gps: false, cut: b.length < 20 || v.getUint32(4, true) + 8 > b.length };
+      for (let p = 12; p + 8 <= b.length;) {
+        const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]), len = v.getUint32(p + 4, true);
+        if (id === 'ANMF') r.frames++;
+        if (id === 'XMP ') r.exif = true;
+        if (id === 'EXIF' && len > 14) {
+          r.exif = true;
+          const t = p + 8 + (b[p + 8] === 69 ? 6 : 0), le = b[t] === 73;  // some files repeat "Exif\0\0"
+          try {
+            const at = t + v.getUint32(t + 4, le), n = v.getUint16(at, le);
+            for (let i = 0; i < n; i++) {
+              const e = at + 2 + i * 12, tag = v.getUint16(e, le);
+              if (tag === 0x8825) r.gps = true;
+              if (tag === 0x0112) r.turn = v.getUint16(e + 8, le) > 1;
+            }
+          } catch (e) { /* damaged camera data: it is dropped anyway */ }
         }
-      });
-
-      async function processFiles(files) {
-        var errBox = document.getElementById('inErr');
-        SF_IMG.list(errBox);
-        for (const file of files) {
-          var kind = await SF_IMG.kind(file).catch(function () { return ''; });
-          if (kind !== 'WebP') { SF_IMG.list(errBox, file.name, SF_IMG.why(kind, 'WebP')); continue; }
-          var item = {
-            id: nextId++,
-            file: file,
-            originalSize: file.size,
-            jpgDataUrl: null,
-            jpgSize: null,
-            filename: file.name.replace(/\.[^.]+$/, '') + '.jpg'
-          };
-          items.push(item);
-          renderCard(item);
-          convertItem(item);
-        }
-        updateBatchBar();
+        p += 8 + len + (len & 1);
       }
+      return r;
+    }
 
-      async function convertItem(item) {
-        var run = item.run = (item.run || 0) + 1; // a newer quality setting replaces this run
-        try {
-          var bmp = await createImageBitmap(item.file);
-          var canvas = document.createElement('canvas');
-          canvas.width = bmp.width;
-          canvas.height = bmp.height;
-          var ctx = canvas.getContext('2d');
-          // Fill white background (JPEG has no alpha)
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(bmp, 0, 0);
-          bmp.close();
-          var blob = await new Promise(function (r) { canvas.toBlob(r, 'image/jpeg', quality); });
-          if (!blob) throw new Error('size');
-          if (run !== item.run || items.indexOf(item) < 0) return;
-          if (item.jpgDataUrl) URL.revokeObjectURL(item.jpgDataUrl);
-          item.jpgDataUrl = URL.createObjectURL(blob);
-          item.jpgSize = blob.size;
-          updateCardResult(item);
-          updateBatchBar();
-        } catch (e) {
-          if (run !== item.run || items.indexOf(item) < 0) return;
-          removeItem(item.id);
-          SF_IMG.list(document.getElementById('inErr'), item.file.name, SF_IMG.broken('WebP'));
-        }
+    async function add(files, sample) {
+      const run = ++turn;
+      if (!sample) { errs = []; if (items.some(i => i.sample)) items = []; }
+      const fresh = [];
+      for (const file of files) {
+        const no = (k, o) => errs.push([file.name, k, o]);
+        if (!file.size) { no('x_empty'); continue; }
+        let b;
+        try { b = new Uint8Array(await file.arrayBuffer()); } catch (e) { no('broken'); continue; }
+        const kind = SF_IMG.kindOf(b);
+        if (kind !== 'WebP') { no(kind === 'JPG' ? 'x_isjpg' : 'refused', kind); continue; }
+        const info = look(b);
+        if (info.cut) { no('x_cut'); continue; }
+        if (sample && run !== turn) return;  // a real file came in first
+        const base = file.name.replace(/\.[^.]*$/, '') || 'image';
+        let name = base + '.jpg', n = 2;
+        while (items.some(i => i.name.toLowerCase() === name.toLowerCase())) name = base + ' (' + n++ + ').jpg';
+        const item = { id: nextId++, file, info, name, frame: 1, run: 0, src: URL.createObjectURL(file), sample: sample || '' };
+        items.push(item); fresh.push(item);
       }
+      if (fresh.length) shown = fresh[0].id;
+      draw();
+      for (const i of fresh) await convert(i);  // one at a time keeps memory low
+    }
 
-      function renderCard(item) {
-        var card = document.createElement('div');
-        card.className = 'result-card processing';
-        card.id = 'card-' + item.id;
-
-        var thumb = document.createElement('div');
-        thumb.className = 'result-card-thumb-placeholder';
-        thumb.id = 'thumb-' + item.id;
-        thumb.innerHTML = '<span class="spinner"></span>';
-
-        var body = document.createElement('div');
-        body.className = 'result-card-body';
-
-        var name = document.createElement('div');
-        name.className = 'result-card-name';
-        name.textContent = item.filename;
-        name.title = item.filename;
-
-        var size = document.createElement('div');
-        size.className = 'result-card-size';
-        size.id = 'size-' + item.id;
-        size.innerHTML = '<span class="lang-en">Converting…</span><span class="lang-ko">변환 중…</span>';
-
-        var actions = document.createElement('div');
-        actions.className = 'result-card-actions';
-
-        var dlBtn = document.createElement('button');
-        dlBtn.className = 'btn btn-download';
-        dlBtn.id = 'dl-' + item.id;
-        dlBtn.disabled = true;
-        dlBtn.setAttribute('data-i18n', 'download_btn');
-        dlBtn.textContent = getLangText('download_btn');
-        dlBtn.addEventListener('click', function () { downloadItem(item); });
-
-        actions.appendChild(dlBtn);
-        body.appendChild(name);
-        body.appendChild(size);
-        body.appendChild(actions);
-
-        var removeBtn = document.createElement('button');
-        removeBtn.className = 'result-card-remove';
-        removeBtn.title = sfT('x_remove');
-        removeBtn.setAttribute('aria-label', sfT('x_remove'));
-        removeBtn.textContent = '×';
-        removeBtn.addEventListener('click', function () { removeItem(item.id); });
-
-        card.appendChild(thumb);
-        card.appendChild(body);
-        card.appendChild(removeBtn);
-
-        resultsGrid.appendChild(card);
+    const canPick = () => 'ImageDecoder' in window;
+    async function open(item) {
+      if (item.info.frames > 1 && canPick()) {
+        const d = new ImageDecoder({ data: await item.file.arrayBuffer(), type: 'image/webp' });
+        try { return (await d.decode({ frameIndex: item.frame - 1 })).image; } finally { d.close(); }
       }
+      return createImageBitmap(item.file);
+    }
 
-      function updateCardResult(item) {
-        var card = document.getElementById('card-' + item.id);
-        if (!card) return;
-        card.classList.remove('processing');
-
-        // Replace placeholder with actual thumbnail
-        var thumbPlaceholder = document.getElementById('thumb-' + item.id);
-        var shown = card.querySelector('.result-card-thumb');
-        if (shown) shown.src = item.jpgDataUrl;
-        if (thumbPlaceholder) {
-          var img = document.createElement('img');
-          img.className = 'result-card-thumb';
-          img.src = item.jpgDataUrl;
-          img.alt = item.filename;
-          img.loading = 'lazy';
-          thumbPlaceholder.parentNode.replaceChild(img, thumbPlaceholder);
-        }
-
-        // Update size display
-        var sizeEl = document.getElementById('size-' + item.id);
-        if (sizeEl) {
-          var origKB = (item.originalSize / 1024).toFixed(1);
-          var jpgKB = (item.jpgSize / 1024).toFixed(1);
-          sizeEl.innerHTML =
-            origKB + ' KB → <span class="size-after">' + jpgKB + ' KB</span>';
-        }
-
-        // Enable download button
-        var dlBtn = document.getElementById('dl-' + item.id);
-        if (dlBtn) dlBtn.disabled = false;
+    // Share of see-through pixels, and whether what is left melts into the fill colour
+    function alphaOf(c) {
+      const small = document.createElement('canvas'), k = Math.min(1, Math.sqrt(16e6 / (c.width * c.height)));
+      small.width = Math.max(1, c.width * k); small.height = Math.max(1, c.height * k);
+      const x = small.getContext('2d', { willReadFrequently: true });
+      x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, small.width, small.height);
+      const d = x.getImageData(0, 0, small.width, small.height).data, f = [1, 3, 5].map(i => parseInt(fill.slice(i, i + 2), 16));
+      let clear = 0, solid = 0, same = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 255) clear++;
+        if (d[i + 3] > 128) { solid++; if (Math.abs(d[i] - f[0]) + Math.abs(d[i + 1] - f[1]) + Math.abs(d[i + 2] - f[2]) < 60) same++; }
       }
+      return { share: clear * 4 / d.length, blend: clear > 0 && solid > 0 && same / solid > .9 };
+    }
 
-      function downloadItem(item) {
-        if (!item.jpgDataUrl) return;
-        var a = document.createElement('a');
-        a.href = item.jpgDataUrl;
-        a.download = item.filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+    async function convert(item) {
+      const run = ++item.run, c = document.createElement('canvas'), old = () => run !== item.run || !items.includes(item);
+      try {
+        const pic = await open(item);
+        const w = c.width = pic.displayWidth || pic.width, h = c.height = pic.displayHeight || pic.height, x = c.getContext('2d');
+        if (!x) throw { w, h };
+        x.drawImage(pic, 0, 0); pic.close();
+        let a;
+        try { a = alphaOf(c); } catch (e) { throw { w, h }; }
+        x.globalCompositeOperation = 'destination-over';  // JPG has no see-through parts: paint the colour behind
+        x.fillStyle = fill; x.fillRect(0, 0, w, h);
+        const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', $('quality-slider').value / 100));
+        if (!blob) throw { w, h };
+        if (old()) return;
+        if (item.url) URL.revokeObjectURL(item.url);
+        Object.assign(item, a, { w, h, blob, url: URL.createObjectURL(blob) });
+      } catch (e) {
+        if (old()) return;
+        drop(item);
+        errs.push([item.file.name, e.w ? 'x_big' : 'broken', e.w ? e : 'WebP']);
+      } finally { c.width = c.height = 0; }
+      draw();
+    }
+    let timer = 0;
+    function redo(list) {
+      clearTimeout(timer);
+      timer = setTimeout(async () => { const run = redo.run = (redo.run || 0) + 1; for (const i of list()) { if (run !== redo.run) return; if (items.includes(i)) await convert(i); } }, 120);
+    }
+    const all = () => items.slice().sort((a, b) => (b.id === shown) - (a.id === shown));  // the one you look at first
+
+    function drop(item) {
+      items = items.filter(i => i !== item);
+      [item.src, item.url].forEach(u => u && URL.revokeObjectURL(u));
+      if (shown === item.id) shown = items.length ? items[0].id : 0;
+    }
+
+    function line(id, on, a, b) { const li = $(id); li.className = on ? '' : 'no'; li.querySelector('b').textContent = a; li.querySelector('span').textContent = b; }
+    function draw() {
+      const box = $('inErr'); SF_IMG.list(box);
+      errs.forEach(e => SF_IMG.list(box, e[0], e[1] === 'refused' ? SF_IMG.why(e[2], 'WebP') : e[1] === 'broken' ? SF_IMG.broken('WebP') : T(e[1], e[2])));
+      const it = items.find(i => i.id === shown), done = items.filter(i => i.blob), busy = done.length < items.length, real = items.filter(i => !i.sample);
+      const head = !it ? T('x_head_none') : busy ? T('x_busy') : it.sample ? T('x_head_eg') : done.length > 1 ? T('x_head_many', { n: done.length }) : T('x_head_one');
+      const sum = k => done.reduce((n, i) => n + (k === 'a' ? i.file.size : i.blob.size), 0);
+      const sub = !it ? T('x_pick') : done.length ? T('x_sizes', { a: size(sum('a')), b: size(sum('b')) }) : '';
+      $('head').textContent = head; $('sub').textContent = sub + (it && it.w && items.length === 1 ? ' · ' + T('x_px', it) : '');
+      const save = $('save'); save.textContent = T(real.length > 1 ? 'download_all_btn' : 'download_btn'); save.disabled = !done.length || busy;
+      SFTool.set(sub, head, !save.disabled);
+      const B = $('before'), A = $('after');
+      B.hidden = !it; if (it && B.src !== it.src) B.src = it.src;
+      A.hidden = !it || !it.url; if (it && it.url) A.src = it.url;
+
+      const ready = it && it.blob, n = it ? it.info.frames : 0, pct = ready ? it.share * 100 : 0;
+      if (ready) {
+        line('lAlpha', pct, pct ? T('x_alpha', { p: pct < 1 ? '<1%' : pct > 99 && pct < 100 ? '>99%' : Math.round(pct) + '%' }) : T('x_alpha0'), T(pct ? 'x_alpha2' : 'x_same'));
+        line('lMove', n > 1, n > 1 ? T('x_move', { n }) : T('x_move0'), n > 1 ? T(canPick() ? 'x_move2' : 'x_move1', { i: it.frame }) : T('x_same'));
+        line('lData', it.info.exif, T(it.info.gps ? 'x_gps' : it.info.exif ? 'x_exif' : 'x_data0'), T(it.info.exif ? 'x_data2' : 'x_same') + (it.info.turn ? ' ' + T('x_turn') : ''));
+      } else if (!it) ['lAlpha', 'lMove', 'lData'].forEach(i => line(i, false, '–', ''));
+      $('sameErr').hidden = !(ready && it.blend); $('sameErr').textContent = T('x_blend');
+      $('frameRow').hidden = !(n > 1 && canPick());
+      if (n > 1) { $('frame').max = n; $('frame').value = it.frame; $('frameOut').textContent = it.frame + ' / ' + n; }
+      $('quality-display').textContent = $('quality-slider').value + '%';
+      document.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === fill)));
+      $('color').classList.toggle('on', !document.querySelector('.sw[aria-pressed="true"]'));
+      document.querySelectorAll('#eg button').forEach(b => b.setAttribute('aria-pressed', String(!!it && it.sample === b.dataset.s)));
+
+      const list = $('list'); list.hidden = real.length < 2; $('clear-btn').hidden = !real.length && !errs.length;
+      const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      list.innerHTML = list.hidden ? '' : real.map(i => '<li' + (i.id === shown ? ' class="on"' : '') + ' data-id="' + i.id + '"><button type="button" class="pick">' +
+        (i.url ? '<img src="' + i.url + '" alt="" />' : '<i class="hold"></i>') + '<span>' + esc(i.name) + '<small>' + (i.blob ? esc(T('x_sizes', { a: size(i.file.size), b: size(i.blob.size) })) : T('x_busy')) + '</small></span></button>' +
+        [['get', 'download', 'x_save_f'], ['cut', 'x', 'x_remove_f']].map(b => '<button type="button" class="sq ' + b[0] + '"' + (b[0] === 'get' && !i.blob ? ' disabled' : '') + ' aria-label="' + esc(T(b[2], { f: i.name })) + '"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-' + b[1] + '"/></svg></button>').join('') + '</li>').join('');
+    }
+
+    function give(blob, name) {
+      const a = document.createElement('a'), url = URL.createObjectURL(blob);
+      a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+    // A plain .zip without compression (JPG does not shrink further)
+    async function zip(list) {
+      const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ n >>> 1 : n >>> 1; return n >>> 0; });
+      const parts = [], dir = []; let at = 0, dirLen = 0;
+      const now = new Date(), time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1, day = now.getFullYear() - 1980 << 9 | now.getMonth() + 1 << 5 | now.getDate();
+      for (const i of list) {
+        const data = new Uint8Array(await i.blob.arrayBuffer()), name = new TextEncoder().encode(i.name); let crc = ~0;
+        for (let k = 0; k < data.length; k++) crc = table[(crc ^ data[k]) & 255] ^ crc >>> 8;
+        const h = new DataView(new ArrayBuffer(46));
+        h.setUint32(0, 0x504B0102); h.setUint16(4, 20, true); h.setUint16(6, 20, true); h.setUint16(8, 0x800, true); h.setUint16(12, time, true); h.setUint16(14, day, true);
+        h.setUint32(16, ~crc >>> 0, true); h.setUint32(20, data.length, true); h.setUint32(24, data.length, true); h.setUint16(28, name.length, true); h.setUint32(42, at, true);
+        const local = new Uint8Array(30); local.set([80, 75, 3, 4]); local.set(new Uint8Array(h.buffer, 6, 26), 4);
+        parts.push(local, name, data); dir.push(h.buffer, name); at += 30 + name.length + data.length; dirLen += 46 + name.length;
       }
+      const e = new DataView(new ArrayBuffer(22));
+      e.setUint32(0, 0x504B0506); e.setUint16(8, list.length, true); e.setUint16(10, list.length, true); e.setUint32(12, dirLen, true); e.setUint32(16, at, true);
+      return new Blob([...parts, ...dir, e.buffer], { type: 'application/zip' });
+    }
+    async function saveAll() {
+      const done = items.filter(i => i.blob);
+      if (done.length === 1) give(done[0].blob, done[0].name); else if (done.length) give(await zip(done), 'webp-to-jpg.zip');
+    }
 
-      function removeItem(id) {
-        items = items.filter(function (it) { return it.id !== id; });
-        var card = document.getElementById('card-' + id);
-        if (card) card.remove();
-        updateBatchBar();
-      }
+    async function sample(name) {
+      const run = ++turn;
+      try {
+        const b = await (await fetch('/tools/webp-to-jpg/samples/' + name + '.webp')).blob();
+        if (run !== turn) return;
+        errs = []; items.slice().forEach(drop);
+        await add([new File([b], name + '.webp')], name);
+      } catch (e) { if (run === turn && !items.length) draw(); }
+    }
 
-      window.clearAll = function () {
-        items = [];
-        resultsGrid.innerHTML = '';
-        updateBatchBar();
-      };
-
-      function updateBatchBar() {
-        var ready = items.filter(function (it) { return it.jpgDataUrl !== null; });
-        convertedCount.textContent = ready.length;
-        batchBar.hidden = items.length === 0;
-        downloadAllBtn.hidden = ready.length < 2;
-      }
-
-      // Download all
-      downloadAllBtn.addEventListener('click', function () {
-        var ready = items.filter(function (it) { return it.jpgDataUrl !== null; });
-        var delay = 0;
-        ready.forEach(function (item) {
-          setTimeout(function () { downloadItem(item); }, delay);
-          delay += 120;
-        });
-      });
-
-      function getLangText(key) {
-        var lang = (typeof sfLang !== 'undefined' && sfLang.current === 'ko') ? 'ko' : 'en';
-        var pageI18n = window.SF_PAGE_I18N || {};
-        var langMap = pageI18n[lang] || {};
-        return langMap[key] || key;
-      }
-
-      // Re-apply i18n to dynamically added elements on language change
-      document.addEventListener('sfLangChanged', function () {
-        items.forEach(function (item) {
-          var dlBtn = document.getElementById('dl-' + item.id);
-          if (dlBtn) dlBtn.textContent = getLangText('download_btn');
-        });
-        updateQualityLabel();
-      });
-
-    })();
+    const zone = $('drop-zone');
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag-over'); if (e.dataTransfer.files.length) add(Array.from(e.dataTransfer.files)); });
+    $('file-input').addEventListener('change', function () { const f = Array.from(this.files); this.value = ''; if (f.length) add(f); });
+    document.querySelectorAll('.sw').forEach(b => b.addEventListener('click', () => { fill = b.dataset.c; draw(); redo(all); }));
+    $('color').addEventListener('input', function () { fill = this.value; draw(); redo(all); });
+    $('quality-slider').addEventListener('input', () => { $('quality-display').textContent = $('quality-slider').value + '%'; redo(all); });
+    $('frame').addEventListener('input', function () { const it = items.find(i => i.id === shown); if (!it) return; it.frame = +this.value; $('frameOut').textContent = it.frame + ' / ' + it.info.frames; redo(() => [it]); });
+    $('eg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) sample(b.dataset.s); });
+    $('save').addEventListener('click', saveAll);
+    $('clear-btn').addEventListener('click', () => { items.slice().forEach(drop); sample('moving'); });
+    $('list').addEventListener('click', function (e) {
+      const li = e.target.closest('li'), it = li && items.find(i => i.id === +li.dataset.id); if (!it) return;
+      if (e.target.closest('.get')) give(it.blob, it.name);
+      else { if (e.target.closest('.cut')) { drop(it); it.run++; } else shown = it.id; draw(); }
+    });
+    document.addEventListener('DOMContentLoaded', () => { SFTool.bar({ watch: '#top', text: sfT('download_btn'), click: saveAll }); sample('moving'); });
+    document.addEventListener('sfLangChanged', () => { if (items.length || errs.length) draw(); });
   </script>
 
   <!-- 10. i18n script (must be last) -->
