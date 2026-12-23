@@ -76,10 +76,25 @@
     .set h3 { margin: 14px 0 6px; font-size: var(--fs-s); }
     .set pre { margin: 0; padding: 10px 12px; font-family: var(--font-mono); font-size: 13px; }
 
+    /* .wait holds the room of the first answer until the script fills it, so nothing jumps */
+    .wait #big { height: 39px; }
+    .wait #price { height: 26px; }
+    .wait #pic { height: 133px; }
+    .wait #why { height: 21px; }
+
     @media (max-width: 600px) {
       .tool-head .badges { display: none; }
       #big { font-size: 30px; }
       .bar { grid-template-columns: 40px minmax(0, 1fr) 100px; }
+      /* the examples sit in the answer card on phones, in one row that slides to the card's edge */
+      .tool-head { padding-top: 0; padding-bottom: 10px; }
+      #now .eg-row { flex-wrap: nowrap; margin: 0 -16px 10px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; }
+      #now .eg-row button { flex: none; }
+      .bar.top .tank { height: 32px; }
+      .legend { line-height: 1.3; }
+      .wait #big { height: 69px; }
+      .wait #pic { height: 217px; }
+      .wait #why { height: 42px; }
     }
   </style>
   <script type="application/ld+json">
@@ -134,7 +149,7 @@
   <main id="main" tabindex="-1" class="tool wrap-tool ui44">
 
     <!-- The answer -->
-    <div class="panel" id="now">
+    <div class="panel wait" id="now">
       <div id="ans" aria-live="polite">
         <div id="big"></div>
         <p id="price"></p>
@@ -363,7 +378,7 @@
             When should I upgrade my VPS plan?
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">When "available" in <code>free -m</code> stays near zero, the CPU stays above 70%, or the disk is nearly full. On Vultr an upgrade restarts the server and keeps its IP address. <a href="https://docs.vultr.com/products/compute/instances/cloud-compute/management/resize-instance" target="_blank" rel="noopener">You cannot go back to a smaller plan</a>, so move up one size at a time.</div>
+          <div class="faq-a">When "available" in <code>free -m</code> stays near zero, the CPU stays above 70%, or the disk is nearly full. On Vultr an upgrade restarts the server and <a href="https://docs.vultr.com/how-to-upgrade-your-plan-without-reinstalling" target="_blank" rel="noopener">keeps its IP address</a>. <a href="https://docs.vultr.com/products/compute/instances/cloud-compute/management/resize-instance" target="_blank" rel="noopener">You cannot go back to a smaller plan</a>, so move up one size at a time.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)">
@@ -403,7 +418,7 @@
             VPS 플랜을 언제 업그레이드해야 하나요?
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a"><code>free -m</code>의 available이 계속 0에 가깝거나, CPU가 70%를 넘긴 채로 있거나, 디스크가 거의 찼을 때예요. Vultr는 플랜을 올릴 때 서버를 다시 시작하고 IP 주소는 그대로예요. <a href="https://docs.vultr.com/products/compute/instances/cloud-compute/management/resize-instance" target="_blank" rel="noopener">작은 플랜으로 되돌릴 수는 없으니</a> 한 단계씩 올리세요.</div>
+          <div class="faq-a"><code>free -m</code>의 available이 계속 0에 가깝거나, CPU가 70%를 넘긴 채로 있거나, 디스크가 거의 찼을 때예요. Vultr는 플랜을 올릴 때 서버를 다시 시작하고 <a href="https://docs.vultr.com/how-to-upgrade-your-plan-without-reinstalling" target="_blank" rel="noopener">IP 주소는 그대로예요</a>. <a href="https://docs.vultr.com/products/compute/instances/cloud-compute/management/resize-instance" target="_blank" rel="noopener">작은 플랜으로 되돌릴 수는 없으니</a> 한 단계씩 올리세요.</div>
         </div>
         <div class="faq-item">
           <button class="faq-q" onclick="toggleFaq(this)">
@@ -624,7 +639,7 @@
         if (!use.has(k)) return;
         const r = `${lo.toLocaleString('en-US')} ~ ${hi.toLocaleString('en-US')}`;
         if (raw === '') e[k] = L('Type a number. Example: ', '숫자를 적어 주세요. 예: ') + (W[o.work][k] ?? { peak: 5, hot: 25, free: 15, redis: 256, dbgb: 1 }[k]);
-        else if (isNaN(v)) e[k] = L('Numbers only, like 1000 or 0.5.', '숫자만 적어 주세요. 예: 1000, 0.5');
+        else if (isNaN(v)) e[k] = (RANGE[k][2] ? L('Whole numbers only, like 100.', '정수만 적어 주세요. 예: 100') : L('Numbers only, like 2 or 0.5.', '숫자만 적어 주세요. 예: 2, 0.5'));
         else if (v < lo || v > hi) e[k] = L('Use a number in this range: ', '이 범위의 숫자를 적어 주세요: ') + r;
         else if (int && v % 1) e[k] = L('Use a whole number, without a dot.', '소수점 없는 숫자를 적어 주세요.');
       });
@@ -777,7 +792,11 @@
     $('copy').addEventListener('click', function () { SFTool.copy(this, report()); });
     $('copy-set').addEventListener('click', function () { SFTool.copy(this, settings(O).map(x => '# ' + x[0] + '\n' + x[1]).join('\n\n') + '\n'); });
     $('copy-meas').addEventListener('click', function () { SFTool.copy(this, measure(O) + '\n'); });
+    const phone = matchMedia('(max-width: 600px)'), place = () => (phone.matches ? $('pic') : document.querySelector('#form .fields')).before($('eg'));
+    phone.addEventListener('change', place);
     document.addEventListener('DOMContentLoaded', () => {
+      place();
+      $('now').classList.remove('wait');
       load('wordpress');
       SFTool.bar({ watch: '#ans', text: L('Copy', '복사'), copy: report });
       draw();
