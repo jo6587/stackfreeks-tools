@@ -40,33 +40,71 @@
 
   <style>
     /* Chimp Test — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
-    .game-wrap { max-width: 420px; margin: 0 auto; text-align: center; }
+    .tool { padding-bottom: 8px; --g-gap: 12px; }
+    .ct { max-width: 400px; margin: 0 auto; text-align: center; }
+    /* 침팬지가 판 위로 고개를 내밀고, 양옆에 라운드와 숫자 개수 */
+    .hud { display: grid; grid-template-columns: 1fr 120px 1fr; align-items: end; font-size: var(--fs-s); color: var(--text-2); font-variant-numeric: tabular-nums; }
+    .hud > span { padding-bottom: 8px; text-align: left; } .hud > span:last-child { text-align: right; }
+    .hud b { font-family: var(--font-d); font-weight: 400; font-size: 22px; color: var(--text-1); }
+    .chimp { display: block; width: 120px; height: 90px; overflow: visible; }
+    .chimp.hop { animation: ct-hop .4s ease-out; }
     /* #grid / #grid .tile override the shell's .grid and .tile */
-    #grid { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(5, 1fr); gap: 8px; aspect-ratio: 1 / 1; width: 100%; }
-    #grid .tile { width: auto; height: auto; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); aspect-ratio: 1 / 1; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-1); transition: background-color 0.08s, transform 0.08s, border-color 0.08s; }
+    #grid { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; display: grid; grid-template: repeat(5, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr)); gap: 6px; aspect-ratio: 1 / 1; width: 100%; padding: 6px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); }
+    #grid .tile { position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; width: auto; height: auto; padding: 0; background: var(--surface-2); border: 2px solid var(--border-2); border-radius: 10px; cursor: pointer; touch-action: manipulation; font-family: var(--font-d); font-size: 26px; line-height: 1; color: var(--text-1); }
     #grid.locked .tile { cursor: default; }
-    #grid .tile.correct { background: var(--success); border-color: var(--success); color: var(--success-fg); }
-    #grid .tile.wrong { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); }
-    #grid .tile.reveal { border-color: var(--border-2); color: var(--text-3); }
-    .status { margin-top: 18px; min-height: 24px; font-size: 14px; color: var(--text-1); font-weight: 500; }
-    .status-sub { margin-top: 4px; font-size: 12px; color: var(--text-3); }
-    .yourbest { margin-top: 6px; font-size: 12px; color: var(--text-3); }
-    #actionBtn, #shareBtn { margin-top: 18px; min-width: 120px; }
-    @media (max-width: 768px) {
-      .game-wrap { max-width: 340px; }
-      #grid .tile { font-size: 0.95rem; }
-    }
+    #grid .tile:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 1px; }
+    #grid .tile.show { background: var(--camp-ticket); border-color: var(--line); color: var(--camp-ink); }
+    #grid .tile.correct { background: var(--camp-mustard); border-color: var(--line); color: var(--camp-ink); animation: ct-press .16s ease-out; }
+    #grid .tile.reveal { border-style: dashed; color: var(--text-2); }
+    #grid .tile.should { background: var(--surface); border: 5px solid var(--success-fg); color: var(--text-1); }
+    #grid .tile.wrong { background: var(--danger-bg); border: 4px dashed var(--danger); animation: ct-shake .32s ease-out; }
+    #grid .tile .ico { width: 58%; height: 58%; stroke-width: 3; color: var(--danger); }
+    .timebar { height: 6px; margin-top: 8px; border-radius: 3px; overflow: hidden; }
+    .timebar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+    .timebar.run { background: var(--border); } .timebar.run i { animation: ct-time linear forwards; }
+    .status { margin-top: 8px; min-height: 28px; font-family: var(--font-d); font-size: 20px; line-height: 1.35; color: var(--text-1); }
+    .ahead { min-height: 24px; margin-top: 6px; font-size: 15px; color: var(--text-2); }
+    #actionBtn { width: 100%; min-height: 56px; margin-top: 10px; justify-content: center; font-size: 22px; }
+    .ct .btn-primary:hover { background: var(--accent-hover); }
+    .yourbest { margin-top: 10px; font-size: var(--fs-xs); color: var(--text-3); }
+    .names { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: 14px; font-size: 12px; line-height: 1.35; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .names span { padding: 4px 1px 0; border-top: 8px solid var(--border); word-break: keep-all; }
+    .names .on { border-color: var(--accent); color: var(--text-1); font-weight: 700; }
+
+    /* 결과 */
+    .result { max-width: 560px; margin: 0 auto; padding: 12px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: center; }
+    .res-top { font-size: 13px; color: var(--text-2); }
+    .res-name { font-family: var(--font-d); font-size: 26px; line-height: 1.2; }
+    .res-score { font-family: var(--font-d); font-size: 38px; line-height: 1.1; }
+    .res-score small { font-size: 17px; color: var(--text-2); }
+    .res-map { display: block; width: 100%; height: 232px; margin-top: 8px; border-radius: var(--radius-s); background: var(--camp-ticket); }
+    .res-line { margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--text-1); }
+    .result .names { margin-top: 10px; }
+    .res-goal { margin-top: 8px; font-size: var(--fs-s); line-height: 1.45; color: var(--text-1); }
+    .res-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 10px; }
+    .res-btns .btn { justify-content: center; padding: 6px 4px; font-size: 16px; background: var(--surface); color: var(--text-1); }
+    .res-btns .btn-primary { grid-column: 1 / -1; min-height: 52px; font-size: 20px; background: var(--accent-strong); color: var(--accent-fg); }
+    .res-btns .btn-primary:hover { background: var(--accent-hover); }
+    .share-note { margin: 8px 0 0; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .share-note:empty { display: none; }
+    .res-src { margin-top: 12px; font-size: 13px; line-height: 1.6; color: var(--text-2); }
+    .res-src a, .faq-a a { color: var(--accent-text); }
+
     .about p { color: var(--text-2); font-size: 15px; line-height: 1.7; max-width: 72ch; }
     .about p + p { margin-top: 12px; }
-      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
-</style>
+    @keyframes ct-press { 40% { transform: scale(.9); } }
+    @keyframes ct-hop { 40% { transform: translateY(-8px); } }
+    @keyframes ct-shake { 25% { transform: translateX(-8px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+    @keyframes ct-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+    @media (max-width: 768px) { .result { padding: 10px 12px 14px; } }
+    @media (prefers-reduced-motion: reduce) { #grid .tile, .chimp { animation: none !important; } }
+  </style>
 
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Chimp Test","description":"Free online Chimp Test. A grid of tiles briefly shows numbers, then hides them. Click the tiles back in ascending order purely from memory. Each round adds one more numbered tile.","url":"https://tools.stackfreeks.com/test/chimp/","applicationCategory":"GameApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is the Chimp Test?","acceptedAnswer":{"@type":"Answer","text":"The Chimp Test is a short-term memory game based on a study by primatologist Tetsuro Matsuzawa at Kyoto University. A young chimpanzee named Ayumu was trained to remember the positions of numbers on a touchscreen, and in several trials he outperformed human adults at the same task. This online version recreates the test: numbered tiles flash briefly on a grid, then get hidden, and you click them back in ascending order from memory."}},{"@type":"Question","name":"Why can chimpanzees beat humans at this test?","acceptedAnswer":{"@type":"Answer","text":"Researchers believe young chimpanzees may have a form of eidetic-like, near-photographic short-term memory that fades with age, similar to how young children sometimes show strong visual recall. Humans tend to rely more on verbal labeling and sequential rehearsal, which is slower for this kind of spatial snapshot task. It is not that chimps are smarter overall, just that this specific memory channel appears sharper in young chimps than in adult humans."}},{"@type":"Question","name":"What is a good Chimp Test score?","acceptedAnswer":{"@type":"Answer","text":"There is no official score table for this page, and we have not measured an average, so compare your own rounds over time. In the original research (Inoue & Matsuzawa, 2007, Current Biology), the young chimpanzee Ayumu recalled where numerals had been after they were shown for a fraction of a second, and did better than the human adults tested. That is why a high round here feels impressive."}},{"@type":"Question","name":"How does the masking (hiding the numbers) work?","acceptedAnswer":{"@type":"Answer","text":"When a round starts, the numbered tiles show their digits for a short window so you can study their positions. After that window ends, every tile is replaced with a blank tile of identical appearance, so you can no longer tell which tiles held which numbers by looking. You then have to click the tiles in order from 1 upward relying entirely on your memory of where each number was."}},{"@type":"Question","name":"How can I improve at the Chimp Test?","acceptedAnswer":{"@type":"Answer","text":"Try grouping the tile positions into a shape or path instead of memorizing each one separately, focus on the corners and edges first since they are easier to anchor, and glance at the whole grid rather than fixating on one tile. Playing several short rounds in a row also helps, since this kind of visuospatial memory improves quickly with repeated practice even though large permanent gains are unlikely."}}]}
+  {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is the Chimp Test?", "acceptedAnswer": {"@type": "Answer", "text": "It is a short-term memory game based on a 2007 Kyoto University study by Inoue and Matsuzawa. Numbered tiles show for a moment, then hide, and you press them back in order from memory. In the study a young chimpanzee named Ayumu did better than the university students tested."}}, {"@type": "Question", "name": "Why can chimpanzees beat humans at this test?", "acceptedAnswer": {"@type": "Answer", "text": "Nobody is sure. The authors suggested that young chimpanzees can take in a whole picture at a glance, a skill that may fade with age. Practice matters too: Ayumu had trained a lot, and a 2009 paper by Silberberg and Kearns reports that two people matched Ayumu after practice. It does not mean chimps are smarter overall."}}, {"@type": "Question", "name": "What is a good Chimp Test score?", "acceptedAnswer": {"@type": "Answer", "text": "We have not measured an average, so compare with your own best. For scale: round 2 shows five numbers, as many as the 2007 study did, but the study showed them for 0.65 seconds or less and this page for about 1.3 seconds. Round 6 shows nine numbers, and 1 to 9 were all the numbers those chimps had learned."}}, {"@type": "Question", "name": "How does the masking (hiding the numbers) work?", "acceptedAnswer": {"@type": "Answer", "text": "The numbers stay for 1.3 seconds in round 1 and 0.035 seconds less each round, down to 0.65 seconds. Then every tile looks the same, with or without a number, and you press from memory. There is no time limit for pressing."}}, {"@type": "Question", "name": "How can I improve at the Chimp Test?", "acceptedAnswer": {"@type": "Answer", "text": "Try to see the numbers as one shape or path instead of single tiles. Look at the middle of the board so you catch all of it, and start pressing soon after the numbers hide. Playing a few short runs in a row helps you get used to the pace."}}]}
   </script>
 
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
@@ -104,15 +142,17 @@
   </header>
 
   <main id="main" tabindex="-1" class="tool wrap-tool">
-    <div class="game-wrap">
-      <div id="grid" class="grid locked" aria-label="Chimp test grid" data-i18n-aria="x_chimp_test_grid"></div>
-      <div id="status" class="status" aria-live="polite" data-i18n="st_start">Round 1 — press Start to begin</div>
-      <div id="statusSub" class="status-sub"></div>
-      <div id="yourBest" class="yourbest" hidden></div>
+    <div class="ct" id="play">
+      <div class="hud"><span id="lvl"></span><svg class="chimp" id="chimp" viewBox="0 0 120 90" aria-hidden="true"></svg><span id="statusSub"></span></div>
+      <div id="grid" class="grid locked" role="group" aria-label="Chimp test grid" data-i18n-aria="x_chimp_test_grid"></div>
+      <div class="timebar" id="timebar" aria-hidden="true"></div>
+      <div id="status" class="status" aria-live="polite" data-i18n="st_start">Remember where the numbers are, then press 1, 2, 3… after they hide.</div>
+      <div class="ahead" id="ahead" hidden></div>
       <button id="actionBtn" class="btn btn-primary" type="button" data-i18n="btn_start">Start</button>
-      <button id="shareBtn" class="btn btn-ghost" type="button" data-share data-i18n="share_btn" hidden>Share result</button>
-      <p class="share-note" id="shareNote" aria-live="polite"></p>
+      <div class="names" id="names"></div>
+      <div id="yourBest" class="yourbest" hidden></div>
     </div>
+    <section class="result" id="result" hidden></section>
   <div class="rank-box" id="rankBox"></div>
   </main>
 
@@ -131,118 +171,57 @@
   </section>
 
   <section class="guide about">
-  
-    <div class="lang-en">
-      <h2 class="guide-title">About the Chimp Test</h2>
-      <p>The Chimp Test is named after a famous 2007 study by Kyoto University primatologist Tetsuro Matsuzawa, in which a young chimpanzee named Ayumu was shown to memorize and recall the positions of numbers on a touchscreen faster and more accurately than human adults. This online version recreates that task: a grid of tiles shows a set of numbers for a brief moment, the numbers then vanish and every tile looks identical, and you have to click the tiles back in ascending order (1, 2, 3...) purely from spatial memory.</p>
-      <p>Each successful round adds one more numbered tile to the grid, so the challenge scales automatically until you make a mistake. One wrong click ends the run, and your score is the round you reached. The game loads instantly, works with mouse or touch, and keeps your best round in your browser's local storage. The page counts plays (start, finish, share) without any personal information, and if you post a score to the ranking, your nickname, a random device ID and the score go to our ranking server.</p>
-    </div>
-    <div class="lang-ko">
-      <h2 class="guide-title">침팬지 테스트 소개</h2>
-      <p>침팬지 테스트는 2007년 교토대학교 영장류학자 마츠자와 테츠로의 유명한 연구에서 이름을 따왔어요. 이 연구에서 어린 침팬지 아유무는 터치스크린 위 숫자의 위치를 인간 성인보다 더 빠르고 정확하게 기억해냈어요. 이 온라인 버전은 그 과제를 재현해요. 타일 격자에 숫자가 잠깐 표시된 뒤 사라지고 모든 타일이 똑같아 보이게 되면, 순전히 공간 기억에 의존해 숫자를 오름차순(1, 2, 3...)으로 클릭해야 해요.</p>
-      <p>라운드를 성공할 때마다 숫자 타일이 하나씩 늘어나므로 난이도가 자동으로 올라가며, 실수하면 그 라운드에서 게임이 끝나고 도달한 라운드가 점수가 돼요. 페이지는 즉시 로드되고 마우스와 터치를 모두 지원하며, 최고 기록은 이 브라우저에 저장돼요. 페이지는 개인 정보 없이 판 수(시작·끝·공유)만 세고, 기록을 닉네임으로 랭킹에 올리면 닉네임·무작위 기기 번호·점수가 랭킹 서버로 가요.</p>
-    </div>
-  </section>
+<div class="lang-en">
+<h2 class="guide-title">About the Chimp Test</h2>
+<p>The Chimp Test follows a 2007 study at Kyoto University by Sana Inoue and Tetsuro Matsuzawa. A young chimpanzee named Ayumu remembered where numbers had been on a touchscreen better than the nine university students tested, when five numbers were shown for a fraction of a second. This page borrows the idea: numbers show for a moment, every tile then looks the same, and you press them back in order (1, 2, 3…) from memory.</p>
+<p>Each round you clear adds one more number. One wrong press ends the run, and your score is the round you reached. The page works with mouse, touch or keyboard and keeps your best round in your browser. It counts plays (start, finish, share) without any personal information, and if you post a score to the ranking, your nickname, a random device ID and the score go to our ranking server.</p>
+</div>
+<div class="lang-ko">
+<h2 class="guide-title">침팬지 테스트 소개</h2>
+<p>침팬지 테스트는 2007년 교토대학교 이노우에 사나와 마츠자와 테츠로의 연구에서 왔어요. 숫자 5개를 1초도 안 되게 보여 줬을 때, 어린 침팬지 아유무가 함께 시험한 대학생 9명보다 숫자 자리를 잘 기억했어요. 이 페이지는 그 생각을 빌렸어요. 숫자가 잠깐 보인 뒤 모든 칸이 똑같아지면, 기억만으로 1, 2, 3… 차례로 눌러요.</p>
+<p>한 판을 다 맞히면 숫자가 하나씩 늘어나요. 한 번 틀리면 끝나고, 도달한 라운드가 점수예요. 마우스·터치·키보드로 할 수 있고, 최고 기록은 이 브라우저에 남아요. 페이지는 개인 정보 없이 판 수(시작·끝·공유)만 세고, 기록을 닉네임으로 랭킹에 올리면 닉네임·무작위 기기 번호·점수가 랭킹 서버로 가요.</p>
+</div>
+</section>
 
   <section class="guide">
-  
-    <div class="lang-en">
-      <h2 class="guide-title">How to play the Chimp Test</h2>
-      <div class="guide-grid">
-        <div class="guide-card">
-          <h3>1. Press Start</h3>
-          <p>A grid appears with a few tiles showing numbers, starting at 1. Study their positions closely.</p>
-        </div>
-        <div class="guide-card">
-          <h3>2. Watch them disappear</h3>
-          <p>After a short moment every tile is masked to look identical — the numbers are gone from view, not from your memory.</p>
-        </div>
-        <div class="guide-card">
-          <h3>3. Click in order</h3>
-          <p>Click the tiles that used to hold 1, 2, 3 and so on, purely from memory. Each correct click reveals that number briefly.</p>
-        </div>
-        <div class="guide-card">
-          <h3>4. Advance or retry</h3>
-          <p>Finish the sequence and the next round adds one more tile. One wrong click ends the run — press Try again to restart from round 1.</p>
-        </div>
-      </div>
-    </div>
-    <div class="lang-ko">
-      <h2 class="guide-title">침팬지 테스트 플레이 방법</h2>
-      <div class="guide-grid">
-        <div class="guide-card">
-          <h3>1. 시작 누르기</h3>
-          <p>몇 개의 타일에 1부터 시작하는 숫자가 표시된 격자가 나타나요. 위치를 잘 살펴보세요.</p>
-        </div>
-        <div class="guide-card">
-          <h3>2. 사라지는 숫자 관찰</h3>
-          <p>잠시 후 모든 타일이 똑같이 가려져요. 숫자는 화면에서 사라졌을 뿐, 당신의 기억 속에서는 아니에요.</p>
-        </div>
-        <div class="guide-card">
-          <h3>3. 순서대로 클릭</h3>
-          <p>기억만으로 1, 2, 3... 순서에 해당했던 타일을 클릭하세요. 맞을 때마다 그 숫자가 잠깐 표시돼요.</p>
-        </div>
-        <div class="guide-card">
-          <h3>4. 다음 라운드 또는 재시도</h3>
-          <p>순서를 모두 맞히면 타일이 하나 더 늘어난 다음 라운드로 넘어가요. 하나라도 틀리면 게임이 끝나며, 다시 시도를 눌러 라운드 1부터 재시작해요.</p>
-        </div>
-      </div>
-    </div>
-  </section>
+<div class="lang-en">
+<h2 class="guide-title">How to play the Chimp Test</h2>
+<div class="guide-grid">
+<div class="guide-card"><h3>1. Press Start</h3><p>Round 1 shows four numbers, 1 to 4, on a board of 25 tiles.</p></div>
+<div class="guide-card"><h3>2. Remember the places</h3><p>The bar under the board shows how long is left: 1.3 seconds at first, a little less each round. Then every tile looks the same.</p></div>
+<div class="guide-card"><h3>3. Press in order</h3><p>Press where 1, 2, 3 and so on were. Each number you get right stays on the board.</p></div>
+<div class="guide-card"><h3>4. Go on or try again</h3><p>Clear the board and the next round adds one number. One wrong press ends the run and shows where the number was.</p></div>
+</div>
+</div>
+<div class="lang-ko">
+<h2 class="guide-title">침팬지 테스트 플레이 방법</h2>
+<div class="guide-grid">
+<div class="guide-card"><h3>1. 시작 누르기</h3><p>1라운드에는 25칸 판에 1부터 4까지 숫자 네 개가 나와요.</p></div>
+<div class="guide-card"><h3>2. 자리 외우기</h3><p>판 아래 막대가 남은 시간이에요. 처음에는 1.3초이고 라운드마다 조금씩 줄어요. 그다음에는 모든 칸이 똑같아져요.</p></div>
+<div class="guide-card"><h3>3. 차례로 누르기</h3><p>1, 2, 3…이 있던 자리를 차례로 누르세요. 맞힌 숫자는 판에 그대로 남아요.</p></div>
+<div class="guide-card"><h3>4. 다음 라운드 또는 다시 하기</h3><p>다 맞히면 숫자가 하나 늘어난 라운드로 가요. 하나라도 틀리면 끝나고, 맞는 자리를 보여 줘요.</p></div>
+</div>
+</div>
+</section>
 
   <section class="faq">
-  
-    <div class="lang-en">
-      <h2 class="faq-title">Frequently asked questions</h2>
-      
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>What is the Chimp Test?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">The Chimp Test is a short-term memory game based on a study by primatologist Tetsuro Matsuzawa at Kyoto University. A young chimpanzee named Ayumu was trained to remember the positions of numbers on a touchscreen, and in several trials he outperformed human adults at the same task. This online version recreates the test: numbered tiles flash briefly on a grid, then get hidden, and you click them back in ascending order from memory.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Why can chimpanzees beat humans at this test?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Researchers believe young chimpanzees may have a form of eidetic-like, near-photographic short-term memory that fades with age, similar to how young children sometimes show strong visual recall. Humans tend to rely more on verbal labeling and sequential rehearsal, which is slower for this kind of spatial snapshot task. It is not that chimps are smarter overall, just that this specific memory channel appears sharper in young chimps than in adult humans.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>What is a good Chimp Test score?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">There is no official score table for this page, and we have not measured an average, so compare your own rounds over time. In the original research (Inoue &amp; Matsuzawa, 2007, Current Biology), the young chimpanzee Ayumu recalled where numerals had been after they were shown for a fraction of a second, and did better than the human adults tested. That is why a high round here feels impressive.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>How does the masking (hiding the numbers) work?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">When a round starts, the numbered tiles show their digits for a short window so you can study their positions. After that window ends, every tile is replaced with a blank tile of identical appearance, so you can no longer tell which tiles held which numbers by looking. You then have to click the tiles in order from 1 upward relying entirely on your memory of where each number was.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>How can I improve at the Chimp Test?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Try grouping the tile positions into a shape or path instead of memorizing each one separately, focus on the corners and edges first since they are easier to anchor, and glance at the whole grid rather than fixating on one tile. Playing several short rounds in a row also helps, since this kind of visuospatial memory improves quickly with repeated practice even though large permanent gains are unlikely.</div>
-        </div>
-      
-    </div>
-    <div class="lang-ko">
-      <h2 class="faq-title">자주 묻는 질문</h2>
-      
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>침팬지 테스트란 무엇인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">침팬지 테스트는 교토대학교 영장류학자 마츠자와 테츠로의 연구를 바탕으로 한 단기 기억력 게임이에요. 어린 침팬지 아유무는 터치스크린 위 숫자의 위치를 기억하도록 훈련받았고, 여러 실험에서 같은 과제를 수행한 인간 성인보다 더 뛰어난 성과를 보였어요. 이 온라인 버전은 그 실험을 재현해요. 격자 위 숫자 타일이 잠깐 반짝인 뒤 가려지면, 기억만으로 오름차순으로 클릭해야 해요.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>왜 침팬지가 이 테스트에서 인간을 이길 수 있나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">연구자들은 어린 침팬지가 나이가 들면서 사라지는, 사진처럼 선명한 형태의 단기 기억력을 가지고 있을 수 있다고 봐요. 이는 어린아이가 종종 강한 시각적 기억력을 보이는 것과 비슷해요. 인간은 이런 공간적 스냅샷 과제에서 상대적으로 느린 언어적 명명과 순차적 되뇌기에 더 의존하는 경향이 있어요. 침팬지가 전반적으로 더 똑똑하다는 뜻이 아니라, 이 특정 기억 경로가 어린 침팬지에서 성인 인간보다 더 예리하게 나타난다는 의미예요.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>침팬지 테스트에서 좋은 점수는 어느 정도인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">이 페이지에는 공식 점수표가 없고 평균도 따로 재지 않았으니, 내 라운드 기록 변화를 보세요. 원래 연구(Inoue &amp; Matsuzawa, 2007, Current Biology)에서 어린 침팬지 아유무는 아주 잠깐 보인 숫자들의 자리를 기억해서, 함께 시험한 성인보다 잘했어요. 그래서 여기서 높은 라운드를 내면 인상적으로 느껴져요.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>숫자를 가리는 마스킹은 어떻게 작동하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">라운드가 시작되면 숫자 타일들이 짧은 시간 동안 숫자를 보여주어 위치를 살펴볼 수 있게 해요. 그 시간이 끝나면 모든 타일이 똑같이 생긴 빈 타일로 바뀌어, 더 이상 눈으로는 어떤 타일에 어떤 숫자가 있었는지 알 수 없어요. 이후에는 각 숫자가 있던 위치에 대한 기억에만 의존해 1부터 순서대로 클릭해야 해요.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>침팬지 테스트 실력을 어떻게 향상시키나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">타일 위치를 각각 따로 외우기보다 하나의 모양이나 경로로 묶어보고, 모서리와 가장자리부터 먼저 기준점으로 삼으세요. 한 타일에 집중하기보다 격자 전체를 훑어보는 것도 도움이 돼요. 짧은 라운드를 연달아 플레이하는 것도 도움이 되는데, 이런 시공간 기억력은 큰 영구적 향상은 어렵더라도 반복 연습으로 빠르게 좋아지는 경향이 있기 때문이에요.</div>
-        </div>
-      
-    </div>
-  </section>
+<div class="lang-en">
+<h2 class="faq-title">Frequently asked questions</h2>
+<div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>What is the Chimp Test?</span><span class="faq-icon">+</span></button><div class="faq-a">It is a short-term memory game based on a 2007 Kyoto University study by Inoue and Matsuzawa. Numbered tiles show for a moment, then hide, and you press them back in order from memory. In the study a young chimpanzee named Ayumu did better than the university students tested.</div></div>
+<div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Why can chimpanzees beat humans at this test?</span><span class="faq-icon">+</span></button><div class="faq-a">Nobody is sure. The authors suggested that young chimpanzees can take in a whole picture at a glance, a skill that may fade with age. Practice matters too: Ayumu had trained a lot, and a <a href="https://doi.org/10.1007/s10071-008-0206-8" target="_blank" rel="noopener">2009 paper by Silberberg and Kearns</a> reports that two people matched Ayumu after practice. It does not mean chimps are smarter overall.</div></div>
+<div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>What is a good Chimp Test score?</span><span class="faq-icon">+</span></button><div class="faq-a">We have not measured an average, so compare with your own best. For scale: round 2 shows five numbers, as many as the <a href="https://doi.org/10.1016/j.cub.2007.10.027" target="_blank" rel="noopener">2007 study</a> did, but the study showed them for 0.65 seconds or less and this page for about 1.3 seconds. Round 6 shows nine numbers, and 1 to 9 were all the numbers those chimps had learned.</div></div>
+<div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>How does the masking (hiding the numbers) work?</span><span class="faq-icon">+</span></button><div class="faq-a">The numbers stay for 1.3 seconds in round 1 and 0.035 seconds less each round, down to 0.65 seconds. Then every tile looks the same, with or without a number, and you press from memory. There is no time limit for pressing.</div></div>
+<div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>How can I improve at the Chimp Test?</span><span class="faq-icon">+</span></button><div class="faq-a">Try to see the numbers as one shape or path instead of single tiles. Look at the middle of the board so you catch all of it, and start pressing soon after the numbers hide. Playing a few short runs in a row helps you get used to the pace.</div></div>
+</div>
+<div class="lang-ko">
+<h2 class="faq-title">자주 묻는 질문</h2>
+<div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>침팬지 테스트란 무엇인가요?</span><span class="faq-icon">+</span></button><div class="faq-a">2007년 교토대학교 이노우에와 마츠자와의 연구를 바탕으로 한 단기 기억력 게임이에요. 숫자가 잠깐 보였다가 가려지면, 기억만으로 차례대로 눌러요. 그 연구에서 어린 침팬지 아유무가 함께 시험한 대학생보다 잘했어요.</div></div>
+<div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>왜 침팬지가 이 테스트에서 인간을 이길 수 있나요?</span><span class="faq-icon">+</span></button><div class="faq-a">아직 확실하지 않아요. 연구자들은 어린 침팬지가 한눈에 본 장면을 통째로 기억하고, 이 능력이 나이가 들며 줄어들 수 있다고 봤어요. 연습도 중요해요. 아유무는 오래 훈련했고, <a href="https://doi.org/10.1007/s10071-008-0206-8" target="_blank" rel="noopener">실버버그와 컨스의 2009년 논문</a>은 사람 두 명이 연습한 뒤 아유무만큼 했다고 해요. 침팬지가 전반적으로 더 똑똑하다는 뜻은 아니에요.</div></div>
+<div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>침팬지 테스트에서 좋은 점수는 어느 정도인가요?</span><span class="faq-icon">+</span></button><div class="faq-a">평균을 재지 않았으니 내 최고 기록과 견줘 보세요. 참고로 2라운드의 숫자 5개는 <a href="https://doi.org/10.1016/j.cub.2007.10.027" target="_blank" rel="noopener">2007년 연구</a>와 같은 개수예요. 다만 연구에서는 0.65초 안에, 이 페이지에서는 약 1.3초 동안 보여 줘요. 6라운드에는 숫자 9개가 나오는데, 그 침팬지들이 배운 숫자가 1부터 9까지예요.</div></div>
+<div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>숫자를 가리는 마스킹은 어떻게 작동하나요?</span><span class="faq-icon">+</span></button><div class="faq-a">숫자는 1라운드에 1.3초 보이고, 라운드마다 0.035초씩 줄어 0.65초까지 짧아져요. 그다음에는 숫자가 있던 칸도 없던 칸도 똑같아 보이고, 기억만으로 눌러야 해요. 누르는 데에는 시간 제한이 없어요.</div></div>
+<div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>침팬지 테스트 실력을 어떻게 향상시키나요?</span><span class="faq-icon">+</span></button><div class="faq-a">숫자를 한 칸씩 외우지 말고 하나의 모양이나 길로 보세요. 판 가운데를 보며 전체를 한눈에 담고, 가려지면 바로 누르기 시작하세요. 짧은 판을 몇 번 이어서 하면 속도에 익숙해져요.</div></div>
+</div>
+</section>
 
   <section class="sf-related">
     <h2 class="sf-related-title" data-i18n="related_title">Related Tools</h2>
@@ -290,8 +269,42 @@
   <script>
 window.SF_PAGE_I18N = {
   en: {
-    share_btn: "Share result",
-    share_line: "Reached round {n}",
+    src: "The names and rounds are ours. In the 2007 study, five numbers were shown for 0.65, 0.43 or 0.21 seconds, and the young chimp Ayumu beat the nine university students (<a href=\"https://doi.org/10.1016/j.cub.2007.10.027\" target=\"_blank\" rel=\"noopener\">Inoue &amp; Matsuzawa 2007</a>). Here five numbers stay for about 1.3 seconds on a different board, so compare only loosely.",
+    cmp_lt: "The chimps in the 2007 study faced five numbers at once.",
+    cmp_5: "You cleared five, as many as in the 2007 study, but the study gave 0.65 seconds or less to look. You had about {s}.",
+    cmp_mid: "You cleared {n}. The 2007 study showed chimps five, for 0.65 seconds or less. You had about {s}.",
+    cmp_9: "You cleared nine: the chimps in the 2007 study knew the numbers 1 to 9.",
+    cmp_top: "You cleared {n}. The chimps in the 2007 study only knew the numbers 1 to 9.",
+    slip_blank: "You looked for {k} on an empty tile.",
+    slip_other: "You pressed {w} when it was time for {k}.",
+    slip_back: "You pressed {w} again when it was time for {k}.",
+    map_alt: "Your last board: the numbers you pressed right, the one you missed, and the tile you pressed instead",
+    leg_done: "Right",
+    leg_miss: "Missed",
+    leg_x: "Pressed",
+    leg_left: "Not yet",
+    goal_tpl: "{c} to “{g}”",
+    more_n: "{n} more rounds",
+    more_1: "1 more round",
+    best_first: "First record saved",
+    best_new: "New best! It was round {p}",
+    best_old: "{c} to beat your best (round {p})",
+    full_n: "{n} numbers remembered",
+    full_0: "{n} of 4 pressed right",
+    nums_n: "{n} numbers",
+    round_tpl: "Round {n}",
+    cell: "Row {r}, column {c}",
+    n_1: "On the ground",
+    n_2: "Low branch",
+    n_3: "High branch",
+    n_4: "Treetop",
+    n_5: "Above the trees",
+    rank_btn: "Ranking",
+    save_btn: "Save image",
+    save_done: "Saved the picture as a PNG file.",
+    save_call: "Can you remember more?",
+    share_btn: "Share",
+    share_line: "Round {n}, “{g}”, {f}. Can you remember more?",
     share_name: "Chimp Test",
     cat_fun: "Fun & Tests",
     more_tools: "More fun & tests",
@@ -301,23 +314,53 @@ window.SF_PAGE_I18N = {
     badge_free: "Free",
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
-    st_start: "Round 1 — press Start to begin",
-    st_watch: "Memorize the numbers…",
-    st_your_turn: "Your turn — click 1, 2, 3… in order",
-    st_correct: "Correct! Get ready for round {n}…",
-    st_gameover: "Game over",
+    st_start: "Remember where the numbers are, then press 1, 2, 3… after they hide.",
+    st_watch: "Remember the numbers…",
+    st_your_turn: "Your turn! Press 1, 2, 3… in order",
+    st_correct: "Correct! Round {n} next…",
+    st_miss: "Missed. {k} was in the green frame.",
     btn_start: "Start",
     btn_retry: "Try again",
-    sub_round_tpl: "Round {n} · {c} tiles",
-    result_round_word: "Round",
-    result_context: "Compare with your own best round. Ayumu the chimp set the bar (Inoue & Matsuzawa, 2007).",
     your_best_tpl: "Your best: round {n}",
-    new_best: "New best!",
-        x_chimp_test_grid: "Chimp test grid"
-      },
+    x_chimp_test_grid: "Chimp test grid"
+  },
   ko: {
-    share_btn: "결과 공유",
-    share_line: "{n}라운드 도달",
+    src: "이름과 라운드 구간은 우리가 정했어요. 2007년 연구에서는 숫자 5개를 0.65·0.43·0.21초 동안 보여 줬고, 어린 침팬지 아유무가 대학생 9명보다 잘했어요(<a href=\"https://doi.org/10.1016/j.cub.2007.10.027\" target=\"_blank\" rel=\"noopener\">Inoue &amp; Matsuzawa 2007</a>). 여기서는 판도 다르고 5개가 약 1.3초 보이니 대강만 견줘 보세요.",
+    cmp_lt: "2007년 연구의 침팬지는 숫자 5개를 한 번에 봤어요.",
+    cmp_5: "2007년 연구와 같은 5개를 외웠어요. 다만 침팬지는 0.65초 안에, 여기서는 약 {s}초 동안 봤어요.",
+    cmp_mid: "{n}개를 외웠어요. 2007년 연구의 침팬지는 5개를 0.65초 안에, 여기서는 약 {s}초 동안 봤어요.",
+    cmp_9: "9개를 외웠어요. 2007년 연구의 침팬지가 배운 숫자가 1부터 9까지예요.",
+    cmp_top: "{n}개를 외웠어요. 2007년 연구의 침팬지는 1부터 9까지만 배웠어요.",
+    slip_blank: "{k} 자리로 빈칸을 눌렀어요.",
+    slip_other: "{k} 차례에 {w} 자리를 눌렀어요.",
+    slip_back: "{k} 차례에 {w} 자리를 또 눌렀어요.",
+    map_alt: "마지막 판: 맞게 누른 숫자, 눌러야 했던 숫자, 잘못 누른 칸",
+    leg_done: "맞게 누름",
+    leg_miss: "누를 차례",
+    leg_x: "잘못 누름",
+    leg_left: "남은 숫자",
+    goal_tpl: "‘{g}’까지 {c}",
+    more_n: "{n}라운드",
+    more_1: "1라운드",
+    best_first: "첫 기록을 남겼어요",
+    best_new: "최고 기록! 지난 최고는 라운드 {p}",
+    best_old: "내 최고(라운드 {p})를 넘기까지 {c}",
+    full_n: "숫자 {n}개 기억",
+    full_0: "4개 중 {n}개 맞힘",
+    nums_n: "숫자 {n}개",
+    round_tpl: "라운드 {n}",
+    cell: "{r}행 {c}열",
+    n_1: "나무 밑",
+    n_2: "낮은 가지",
+    n_3: "높은 가지",
+    n_4: "나무 꼭대기",
+    n_5: "숲 위",
+    rank_btn: "랭킹",
+    save_btn: "그림 저장",
+    save_done: "그림을 PNG 파일로 저장했어요.",
+    save_call: "더 많이 기억할 수 있어요?",
+    share_btn: "공유",
+    share_line: "라운드 {n}, ‘{g}’, {f}. 더 많이 기억할 수 있어요?",
     share_name: "침팬지 테스트",
     cat_fun: "재미 & 테스트",
     more_tools: "재미 & 테스트 더 보기",
@@ -327,20 +370,16 @@ window.SF_PAGE_I18N = {
     badge_free: "무료",
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
-    st_start: "라운드 1 — 시작을 누르세요",
-    st_watch: "숫자를 기억하세요…",
-    st_your_turn: "당신 차례 — 1, 2, 3… 순서대로 클릭하세요",
-    st_correct: "정답! 라운드 {n} 준비…",
-    st_gameover: "게임 오버",
+    st_start: "숫자 자리를 외우고, 가려지면 1, 2, 3… 차례로 눌러요.",
+    st_watch: "숫자 자리를 외우세요…",
+    st_your_turn: "내 차례! 1, 2, 3… 차례로 눌러요",
+    st_correct: "정답! 이제 라운드 {n}…",
+    st_miss: "틀렸어요. 초록 테두리가 {k} 자리예요.",
     btn_start: "시작",
-    btn_retry: "다시 시도",
-    sub_round_tpl: "라운드 {n} · 타일 {c}개",
-    result_round_word: "라운드",
-    result_context: "내 최고 라운드와 비교해 보세요. 기준을 세운 건 침팬지 아유무예요(Inoue & Matsuzawa, 2007).",
-    your_best_tpl: "최고 기록: 라운드 {n}",
-    new_best: "최고 기록 경신!",
-        x_chimp_test_grid: "침팬지 테스트 격자"
-      }
+    btn_retry: "다시 하기",
+    your_best_tpl: "내 최고 기록: 라운드 {n}",
+    x_chimp_test_grid: "침팬지 테스트 격자"
+  }
 };
 </script>
 
@@ -350,73 +389,115 @@ window.SF_PAGE_I18N = {
   var rank = SFRank.attach(document.getElementById('rankBox'), 'chimp', 'Lv');
 (function () {
   // ── Chimp Test game ──
-  // Grid is a fixed 5x5 = 25 cells. Round r shows (3 + r) numbered tiles
-  // among blank tiles. Numbers are shown briefly, then masked; player must
-  // click the tiles back in ascending order purely from memory.
+  // Grid is a fixed 5x5 = 25 cells. Round r shows (3 + r) numbered tiles among
+  // blank tiles, then masks them; press them back in ascending order from memory.
   var GRID_SIZE = 25;
   var REVEAL_BASE_MS = 1300;   // how long numbers stay visible before masking
   var REVEAL_MIN_MS = 650;     // floor for reveal time as rounds get harder
   var REVEAL_STEP_MS = 35;     // ms shaved off per round
   var NEXT_ROUND_DELAY = 900;  // pause on "correct" before next round
-  var CORRECT_FLASH_MS = 350;  // how long a correctly-clicked tile stays highlighted
+  var SHOW_MISS = 1100;        // 틀린 칸과 맞는 칸을 보여 준 뒤 결과로
+  var FROM = [1, 2, 4, 6, 9], NAMES = ['n_1', 'n_2', 'n_3', 'n_4', 'n_5'], SPANS = ['1', '2–3', '4–5', '6–8', '9+'];
 
-  var gridEl = document.getElementById('grid');
-  var statusEl = document.getElementById('status');
-  var statusSubEl = document.getElementById('statusSub');
-  var yourBestEl = document.getElementById('yourBest');
-  var actionBtn = document.getElementById('actionBtn');
-  var shareScore = 0;
-  document.getElementById('shareBtn').addEventListener('click', function () { SFShare(t('share_line').replace('{n}', shareScore), t('share_name'), document.getElementById('shareNote')); });
+  var $ = function (id) { return document.getElementById(id); };
+  var gridEl = $('grid'), statusEl = $('status'), actionBtn = $('actionBtn'), result = $('result');
+  var round = 0;          // current round number (also equals numbered-tile count - 3)
+  var numberCount = 0;    // how many numbered tiles this round
+  var positions = {};     // tile index -> number (1-based), only for numbered tiles
+  var nextExpected = 1;   // next number the player must press
+  var phase = 'idle';     // idle | reveal | input | clear | over
+  var timer = null, demoTimer = null;
+  var last = null;        // 끝난 판: {round, count, pos, k 눌러야 했던 수, wrong 누른 칸, prev}
 
-  // build the 25 tile elements once
+  function t(key, o) {
+    var lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current) || 'en';
+    var dict = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang]) || window.SF_PAGE_I18N.en;
+    var s = dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+    return o ? s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }) : s;
+  }
+  function plural(key, n) { return t(key + (n === 1 ? '_1' : '_n'), { n: n }); }
+  function revealMs(r) { return Math.max(REVEAL_MIN_MS, REVEAL_BASE_MS - (r - 1) * REVEAL_STEP_MS); }
+
+  // ── 침팬지: 화면(SVG)과 결과 그림(캔버스)이 같은 도형을 쓴다. 120×90, 아래 끝이 판의 윗변 ──
+  var FUR = '#6b4630', SKIN = '#ecc095', INK = '#2b1a12'; /* content-color */
+  function E(x, y, a, b) { return 'M' + (x - a) + ' ' + y + 'a' + a + ' ' + b + ' 0 1 0 ' + 2 * a + ' 0a' + a + ' ' + b + ' 0 1 0 ' + -2 * a + ' 0z'; }
+  var HANDS = function (x1, y1, x2, y2) {
+    var a = [[x1, y1], [x2, y2]].map(function (p) { return [-9, -3, 3, 9].map(function (d) { return E(p[0] + d, p[1] - 5, 3.6, 7); }).join('') + E(p[0], p[1] + 2, 12, 7); });
+    return [[a.join(''), SKIN, INK, 1.6], [E(x1, y1 + 2, 10.5, 5.5) + E(x2, y2 + 2, 10.5, 5.5), SKIN]];
+  };
+  var EYES = [[E(45, 44, 4.4, 5.4) + E(75, 44, 4.4, 5.4), INK], [E(46.6, 42, 1.5, 1.5) + E(76.6, 42, 1.5, 1.5), '#fff']]; /* content-color */
+  var MOODS = {
+    look: EYES.concat([['M50 69Q60 76 70 69', null, INK, 2.6]], HANDS(20, 84, 100, 84)),
+    // 두 팔을 올려 손등으로 눈을 가린다
+    hide: [['M50 74Q60 80 70 74', null, INK, 2.6], ['M14 90Q18 66 32 50L48 58Q36 72 36 90Z M106 90Q102 66 88 50L72 58Q84 72 84 90Z', '#7d5339', INK, 2],
+      [[[28, 42], [36, 36], [44, 34], [52, 37]].map(function (f) { return E(f[0], f[1], 4.6, 10) + E(120 - f[0], f[1], 4.6, 10); }).join(''), '#8f6246', INK, 1.8],
+      [E(40, 51, 16, 11) + E(80, 51, 16, 11), '#8f6246', INK, 1.8], ['M26 46Q40 38 54 46V52H26ZM66 46Q80 38 94 46V52H66Z', '#8f6246']], /* content-color */
+    happy: [['M39 46Q45 37 51 46M69 46Q75 37 81 46', null, INK, 3], ['M46 66Q60 84 74 66Z', INK], ['M53 73Q60 80 67 73Z', '#d2604a']].concat(HANDS(20, 84, 100, 84)), /* content-color */
+    oops: EYES.concat([['M38 34L50 31M82 34L70 31', null, INK, 2.6], [E(60, 72, 5, 6), INK]], HANDS(20, 84, 100, 84))
+  };
+  var HEAD = [
+    [E(19, 46, 14, 15) + E(101, 46, 14, 15), FUR, INK, 2], [E(19, 46, 7.5, 8.5) + E(101, 46, 7.5, 8.5), SKIN],
+    ['M22 90C16 42 26 12 52 9Q51 4 47 2Q56 0 60 7Q65 0 72 3Q68 5 68 9C94 12 104 42 98 90Z', FUR, INK, 2],
+    [E(45, 43, 17, 18) + E(75, 43, 17, 18), SKIN], [E(60, 66, 27, 18), SKIN], ['M56 56L57.5 58M64 56L62.5 58', null, INK, 2.6]
+  ];
+  function chimp(mood, hop) {
+    var s = $('chimp');
+    s.innerHTML = HEAD.concat(MOODS[mood]).map(function (p) {
+      return '<path d="' + p[0] + '" fill="' + (p[1] || 'none') + '"' + (p[2] ? ' stroke="' + p[2] + '" stroke-width="' + p[3] + '" stroke-linecap="round" stroke-linejoin="round"' : '') + '/>';
+    }).join('');
+    s.classList.remove('hop'); if (hop) { void s.getBoundingClientRect(); s.classList.add('hop'); }
+  }
+  function drawChimp(c, x, y, k, mood) {
+    c.save(); c.translate(x, y); c.scale(k, k); c.lineCap = c.lineJoin = 'round';
+    HEAD.concat(MOODS[mood]).forEach(function (p) {
+      var q = new Path2D(p[0]);
+      if (p[1]) { c.fillStyle = p[1]; c.fill(q); }
+      if (p[2]) { c.strokeStyle = p[2]; c.lineWidth = p[3]; c.stroke(q); }
+    });
+    c.restore();
+  }
+
+  // ── 판 ──
   var tiles = [];
   for (var i = 0; i < GRID_SIZE; i++) {
-    var el = document.createElement('div');
-    el.className = 'tile';
-    el.setAttribute('data-i', String(i));
+    var el = document.createElement('button');
+    el.type = 'button'; el.className = 'tile'; el.setAttribute('data-i', String(i)); el.tabIndex = i ? -1 : 0;
     gridEl.appendChild(el);
     tiles.push(el);
   }
-
-  var round = 0;          // current round number (also equals numbered-tile count - 3)
-  var numberCount = 0;    // how many numbered tiles this round
-  var positions = [];     // tile index -> number (1-based), only for numbered tiles
-  var nextExpected = 1;   // next number the player must click
-  var phase = 'idle';     // idle | reveal | input | over
-  var timer = null;
-
-  function t(key) {
-    var lang = document.documentElement.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current) || 'en';
-    var dict = (window.SF_PAGE_I18N && window.SF_PAGE_I18N[lang]) || window.SF_PAGE_I18N.en;
-    return dict[key] != null ? dict[key] : window.SF_PAGE_I18N.en[key];
+  function put(i, cls, html) {  // 칸 하나의 모양·글자·읽어 주는 말
+    var el = tiles[i], s = html == null ? '' : String(html);
+    el.className = 'tile' + (cls ? ' ' + cls : ''); el.innerHTML = s;
+    el.setAttribute('aria-label', t('cell', { r: (i / 5 | 0) + 1, c: i % 5 + 1 }) + (/^\d+$/.test(s) ? ', ' + s : ''));
   }
+  function clearTiles() { for (var i = 0; i < GRID_SIZE; i++) put(i); }
 
-  function clearTileState() {
-    for (var i = 0; i < tiles.length; i++) {
-      var el = tiles[i];
-      el.textContent = '';
-      el.classList.remove('correct', 'wrong', 'reveal');
-    }
-  }
-
+  function tier(n) { for (var i = 4; i > 0; i--) if (n >= FROM[i]) return i; return 0; }
+  function names(on) { return NAMES.map(function (k, i) { return '<span' + (i === on ? ' class="on"' : '') + '>' + t(k) + '<br>' + SPANS[i] + '</span>'; }).join(''); }
+  function nextName(r) { var g = tier(r); return g < 4 ? t('goal_tpl', { g: t(NAMES[g + 1]), c: plural('more', FROM[g + 1] - r) }) : ''; }
   function setSub() {
-    if (phase === 'input' || phase === 'reveal') {
-      statusSubEl.textContent = t('sub_round_tpl').replace('{n}', round).replace('{c}', numberCount);
-    } else {
-      statusSubEl.textContent = '';
-    }
+    $('lvl').innerHTML = '<b>' + t('round_tpl', { n: round || 1 }) + '</b>';
+    $('statusSub').textContent = plural('nums', numberCount || 4);
+    $('names').innerHTML = names(round ? tier(round) : -1);
+    $('ahead').hidden = !round; $('ahead').textContent = nextName(round || 1);
+  }
+  function showBest() {
+    var b = null; try { b = localStorage.getItem('chimptest-best'); } catch (e) { /* localStorage unavailable */ }
+    $('yourBest').hidden = !b;
+    if (b) $('yourBest').textContent = t('your_best_tpl', { n: b });
   }
 
-  function showBest() {
-    try {
-      var b = localStorage.getItem('chimptest-best');
-      if (b) {
-        yourBestEl.hidden = false;
-        yourBestEl.textContent = t('your_best_tpl').replace('{n}', b);
-      } else {
-        yourBestEl.hidden = true;
-      }
-    } catch (e) { /* localStorage unavailable */ }
+  // 시작 화면 시범: 1~4가 보였다 가려지고, 차례로 눌린다. 움직임을 줄인 화면에서는 숫자만 보인다
+  var DEMO = [6, 18, 9, 21];
+  function demo(step) {
+    if (phase !== 'idle') return;
+    if (step === 0 || step === 6) { clearTiles(); chimp('look'); }
+    if (step === 0) DEMO.forEach(function (c, k) { put(c, 'show', k + 1); });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (step === 1) { clearTiles(); chimp('hide'); }
+    if (step > 1 && step < 6) { if (step === 2) chimp('look'); put(DEMO[step - 2], 'correct', step - 1); }
+    if (step === 5) chimp('happy', true);
+    demoTimer = setTimeout(function () { demo((step + 1) % 7); }, [1500, 900, 500, 500, 500, 1300, 500][step]);
   }
 
   // pick `count` distinct random cell indices out of GRID_SIZE
@@ -431,141 +512,225 @@ window.SF_PAGE_I18N = {
   }
 
   function startRound() {
+    if (window.SFX) SFX.play('next');
     round++;
     numberCount = Math.min(3 + round, GRID_SIZE);
     nextExpected = 1;
     positions = {};
-
-    var chosen = pickPositions(numberCount);
-    chosen.forEach(function (cellIndex, k) {
-      positions[cellIndex] = k + 1; // assign numbers 1..numberCount to random cells
-    });
+    pickPositions(numberCount).forEach(function (cell, k) { positions[cell] = k + 1; });
 
     phase = 'reveal';
     gridEl.classList.add('locked');
-    clearTileState();
+    clearTiles();
+    for (var cell in positions) put(+cell, 'show', positions[cell]);
     statusEl.textContent = t('st_watch');
-    setSub();
-
-    for (var cellIndex in positions) {
-      tiles[cellIndex].textContent = positions[cellIndex];
-    }
-
-    var revealMs = Math.max(REVEAL_MIN_MS, REVEAL_BASE_MS - (round - 1) * REVEAL_STEP_MS);
+    setSub(); chimp('look');
+    var ms = revealMs(round), bar = $('timebar');
+    bar.innerHTML = '<i style="animation-duration:' + ms + 'ms"></i>'; bar.classList.add('run');
     timer = setTimeout(function () {
-      // mask: hide all numbers, tiles become visually identical
-      clearTileState();
+      clearTiles();  // mask: every tile looks the same
       phase = 'input';
-      gridEl.classList.remove('locked');
-      statusEl.textContent = t('st_your_turn');
-      setSub();
-    }, revealMs);
+      bar.classList.remove('run'); gridEl.classList.remove('locked');
+      statusEl.textContent = t('st_your_turn'); chimp('hide');
+    }, ms);
   }
 
-  function handleTap(cellIndex, el) {
+  function handleTap(i) {
     if (phase !== 'input') return;
+    if (positions[i] !== nextExpected) { gameOver(i); return; }
     if (window.SFX) SFX.play('pick');
-
-    var num = positions[cellIndex];
-    if (num === nextExpected) {
-      el.textContent = num;
-      el.classList.add('correct');
-      nextExpected++;
-      if (nextExpected > numberCount) {
-        // round fully cleared
-        phase = 'reveal';
-        gridEl.classList.add('locked');
-        statusEl.textContent = t('st_correct').replace('{n}', round + 1);
-        statusSubEl.textContent = '';
-        timer = setTimeout(startRound, NEXT_ROUND_DELAY);
-      }
-    } else {
-      gameOver(el, num);
+    put(i, 'correct', nextExpected);
+    if (nextExpected === 1) chimp('look');
+    nextExpected++;
+    if (nextExpected > numberCount) {
+      phase = 'clear';
+      gridEl.classList.add('locked');
+      statusEl.textContent = t('st_correct', { n: round + 1 }); chimp('happy', true);
+      timer = setTimeout(startRound, NEXT_ROUND_DELAY);
     }
   }
 
-  function gameOver(wrongEl, wrongNum) {
-    if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
+  function gameOver(wrong) {
+    if (window.SFCount) SFCount('done');
+    if (window.SFX) SFX.play('next');  // 틀림 소리는 next(agents/sfx-artist.md §3)
     phase = 'over';
     clearTimeout(timer);
     gridEl.classList.add('locked');
-
-    if (wrongEl) {
-      wrongEl.textContent = wrongNum || '';
-      wrongEl.classList.add('wrong');
+    for (var cell in positions) {
+      var n = positions[cell];
+      if (n >= nextExpected && +cell !== wrong) put(+cell, n === nextExpected ? 'should' : 'reveal', n);
     }
-    // reveal the full correct layout so the player can see what they missed
-    for (var cellIndex in positions) {
-      var el = tiles[cellIndex];
-      if (!el.classList.contains('correct') && el !== wrongEl) {
-        el.textContent = positions[cellIndex];
-        el.classList.add('reveal');
-      }
-    }
+    put(wrong, 'wrong', '<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-x"/></svg>');
+    statusEl.textContent = t('st_miss', { k: nextExpected }); chimp('oops');
 
-    // score = round reached (mirrors sequence-memory-test convention:
-    // the level you were attempting when you failed)
-    var score = round;
-    if (score >= 1) rank.show(score);
-    var isBest = false;
+    // score = round reached: the round you were on when you missed
+    var score = round, prev = 0;
     try {
-      var prev = parseInt(localStorage.getItem('chimptest-best'), 10);
-      if (!prev || score > prev) { localStorage.setItem('chimptest-best', String(score)); isBest = true; }
+      prev = parseInt(localStorage.getItem('chimptest-best'), 10) || 0;
+      if (!prev || score > prev) localStorage.setItem('chimptest-best', String(score));
     } catch (e) { /* ignore */ }
 
-    statusEl.textContent = t('st_gameover');
-    statusSubEl.innerHTML =
-      '<span style="display:block;font-size:2.4rem;font-weight:600;color:var(--text-1);margin-top:10px;line-height:1.1">' +
-        t('result_round_word') + ' ' + score +
-      '</span>' +
-      (isBest ? '<span style="display:inline-block;background:var(--success);color:var(--success-fg);font-weight:600;margin-top:6px;padding:2px 10px;border-radius:999px">' + t('new_best') + ' <svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg></span>' : '') +
-      '<span style="display:block;margin-top:8px;color:var(--text-2)">' + t('result_context') + '</span>';
+    // rank.show는 0.7초 뒤 랭킹 창을 스스로 띄워 결과를 덮는다. 부르는 동안만 창 여는 손잡이를 감추고, 창은 결과의 버튼으로 연다
+    var sh = window.SFSheet; window.SFSheet = null; rank.show(score); window.SFSheet = sh;
+    last = { round: score, count: numberCount, pos: positions, k: nextExpected, wrong: wrong, prev: prev };
+    timer = setTimeout(function () {
+      if (window.SFX) SFX.play('reveal');
+      renderResult();
+      window.scrollTo(0, 0);
+    }, SHOW_MISS);
+  }
 
-    actionBtn.hidden = false;
-    actionBtn.textContent = t('btn_retry');
-    shareScore = score;
-    document.getElementById('shareBtn').hidden = false;
-    showBest();
+  // ── 결과 ──
+  function cleared(L) { return L.round > 1 ? Math.min(L.round + 2, GRID_SIZE) : 0; }  // 끝까지 맞힌 판의 숫자 개수
+  function clearedText(L) { var n = cleared(L); return n ? t('full_n', { n: n }) : t('full_0', { n: L.k - 1 }); }
+  function lineText(L) {
+    var w = L.pos[L.wrong];
+    return t(w && w < L.k ? 'slip_back' : w ? 'slip_other' : 'slip_blank', { k: L.k, w: w });
+  }
+  function studyText(L) {  // Inoue & Matsuzawa 2007: 숫자 5개를 0.65·0.43·0.21초, 숫자는 1~9
+    var n = cleared(L), s = (revealMs(Math.max(1, L.round - 1)) / 1000).toFixed(1);
+    return t(n < 5 ? 'cmp_lt' : n === 5 ? 'cmp_5' : n < 9 ? 'cmp_mid' : n === 9 ? 'cmp_9' : 'cmp_top', { n: n, s: s });
+  }
+  function goalText(L) {
+    var a = [];
+    if (!L.prev) a.push(t('best_first'));
+    else if (L.round > L.prev) a.push(t('best_new', { p: L.prev }));
+    else a.push(t('best_old', { p: L.prev, c: plural('more', L.prev - L.round + 1) }));
+    if (tier(L.round) < 4) a.push(nextName(L.round));
+    return a.join(' · ');
+  }
+  function mood(L) { return L.prev && L.round > L.prev || L.round >= 4 ? 'happy' : 'oops'; }
+
+  // 결과 그림: 마지막 판. 노란 칸은 맞게 누른 수, 초록 테두리는 눌러야 했던 수, X는 잘못 누른 칸
+  function drawMap(c, w, h, L) {
+    var css = getComputedStyle(document.documentElement), col = function (n) { return css.getPropertyValue(n).trim(); };
+    var ink = col('--camp-ink'), brick = col('--camp-brick'), must = col('--camp-mustard'), sand = col('--camp-sand'), kraft = col('--camp-kraft'), paper = col('--camp-ticket'), go = '#1f4a25'; /* content-color */
+    // 그림 읽는 법이 잘리지 않게 글 폭부터 재고 남은 폭에 판을 그린다
+    c.font = '13px ' + col('--font');
+    var need = 26 + Math.max.apply(null, ['leg_done', 'leg_miss', 'leg_x', 'leg_left'].map(function (k) { return c.measureText(t(k)).width; }));
+    var gap = 4, S = Math.min(h - 16, w * .66, w - 28 - need), cell = (S - gap * 4) / 5, side = Math.min(130, w - S - 28), ox = (w - S - side - 14) / 2, oy = (h - S) / 2;
+    function box(x, y, z, fill, line, lw, dash, r) {
+      c.beginPath(); if (c.roundRect) c.roundRect(x + lw / 2, y + lw / 2, z - lw, z - lw, r || 7); else c.rect(x + lw / 2, y + lw / 2, z - lw, z - lw);
+      c.fillStyle = fill; c.fill(); c.strokeStyle = line; c.lineWidth = lw; c.setLineDash(dash || []); c.stroke(); c.setLineDash([]);
+    }
+    function cross(x, y, r, lw) { c.strokeStyle = brick; c.lineWidth = lw; c.beginPath(); c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); c.stroke(); }
+    c.lineCap = c.lineJoin = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (var i = 0; i < GRID_SIZE; i++) {
+      var n = L.pos[i], x = ox + i % 5 * (cell + gap), y = oy + (i / 5 | 0) * (cell + gap), miss = n === L.k, done = n < L.k, bad = i === L.wrong;
+      box(x, y, cell, done ? must : n || bad ? paper : sand, bad ? brick : miss ? go : done ? ink : kraft, bad || miss ? 3.5 : done ? 2 : 1, bad ? [5, 4] : null);
+      // 숫자가 있던 칸을 잘못 눌렀으면 숫자는 왼쪽, X는 오른쪽
+      if (n) { c.font = Math.round(cell * (bad ? .36 : .5)) + 'px ' + col('--font-d'); c.fillStyle = ink; c.fillText(n, x + cell * (bad ? .3 : .5), y + cell / 2 + 1); }
+      if (bad) cross(x + cell * (n ? .68 : .5), y + cell / 2, cell * (n ? .13 : .22), n ? 3 : 4);
+    }
+    // 오른쪽: 침팬지와 그림 읽는 법
+    var lx = ox + S + 14, k = Math.min(1, side / 120), ly = h / 2 + 12;
+    drawChimp(c, lx + (side - 120 * k) / 2, h / 2 - 12 - 90 * k, k, mood(L));
+    c.textAlign = 'left'; c.font = '13px ' + col('--font');
+    [[must, ink, 2, 'leg_done'], [paper, go, 3.5, 'leg_miss'], [paper, brick, 2.5, 'leg_x', 1], [paper, kraft, 1, 'leg_left']].forEach(function (g, j) {
+      var y = ly + j * 26;
+      box(lx, y - 9, 18, g[0], g[1], g[2], g[4] ? [3, 3] : null, 4); if (g[4]) cross(lx + 9, y, 3.5, 2.5);
+      c.fillStyle = ink; c.fillText(t(g[3]), lx + 24, y + 1);
+    });
+    c.textBaseline = 'alphabetic';
+  }
+  // 캔버스는 글꼴이 와 있어야 그 글꼴로 그린다. 쓸 글자를 그대로 넣어 부른다
+  function fonts(s) {
+    var css = getComputedStyle(document.documentElement);
+    return !document.fonts ? Promise.resolve() : Promise.all(['--font-d', '--font'].map(function (f) { return document.fonts.load('20px ' + css.getPropertyValue(f).trim(), s); })).catch(function () {});
+  }
+  function paint() {
+    var cv = $('map'); if (!cv || result.hidden) return;
+    var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = w * d; cv.height = h * d;
+    var c = cv.getContext('2d'); c.scale(d, d); drawMap(c, w, h, last);
+  }
+
+  function renderResult() {
+    var L = last, g = tier(L.round);
+    $('play').hidden = true; result.hidden = false;
+    result.innerHTML =
+      '<div class="res-top">' + t('share_name') + '</div>' +
+      '<div class="res-name">' + t(NAMES[g]) + '</div>' +
+      '<div class="res-score">' + t('round_tpl', { n: L.round }) + ' <small>' + clearedText(L) + '</small></div>' +
+      '<canvas class="res-map" id="map" role="img" aria-label="' + t('map_alt') + '"></canvas>' +
+      '<p class="res-line">' + lineText(L) + ' ' + studyText(L) + '</p>' +
+      '<div class="names">' + names(g) + '</div>' +
+      '<p class="res-goal">' + goalText(L) + '</p>' +
+      '<div class="res-btns"><button class="btn btn-primary" id="retryBtn" type="button">' + t('btn_retry') + '</button>' +
+        '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
+        '<button class="btn" id="saveBtn" type="button">' + t('save_btn') + '</button>' +
+        '<button class="btn" id="rankBtn" type="button">' + t('rank_btn') + '</button></div>' +
+      '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
+      '<p class="res-src">' + t('src') + '</p>';
+    paint();
+    fonts(t('leg_done') + t('leg_miss') + t('leg_x') + t('leg_left') + '0123456789').then(paint);
+    $('retryBtn').addEventListener('click', startGame);
+    $('shareBtn').addEventListener('click', function () { SFShare(t('share_line', { n: L.round, g: t(NAMES[g]), f: clearedText(L) }), t('share_name'), $('shareNote')); });
+    $('saveBtn').addEventListener('click', saveImage);
+    $('rankBtn').addEventListener('click', function () { if (window.SFSheet) SFSheet.open('rankSheet'); });
+  }
+
+  // 결과 그림 저장: 화면과 같은 그림에 이름·라운드·한 줄을 얹은 1080x1080 PNG
+  function saveImage() {
+    var L = last, btn = $('saveBtn'), note = $('shareNote'), W = 360;
+    var top = t('share_name'), name = t(NAMES[tier(L.round)]) + ' · ' + t('round_tpl', { n: L.round }), sub = clearedText(L), call = t('save_call'), url = 'tools.stackfreeks.com/test/chimp';
+    btn.disabled = true;
+    fonts(top + name + sub + call + url + t('leg_done') + t('leg_miss') + t('leg_x') + t('leg_left') + '0123456789').then(function () {
+      var cv = document.createElement('canvas'), c = cv.getContext('2d'), css = getComputedStyle(document.documentElement), col = function (k) { return css.getPropertyValue(k).trim(); };
+      cv.width = cv.height = 1080; c.scale(3, 3);
+      c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, W);
+      c.strokeStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(8, 8, W - 16, W - 16);
+      function line(s, size, y, f) {
+        c.textAlign = 'center'; c.fillStyle = col('--camp-ink');
+        do { c.font = size + 'px ' + col(f || '--font-d'); size--; } while (c.measureText(s).width > W - 40 && size > 9);
+        c.fillText(s, W / 2, y);
+      }
+      line(top, 14, 32); line(name, 26, 61); line(sub, 14, 81, '--font');
+      c.save(); c.translate(14, 86); drawMap(c, W - 28, 222, L); c.restore();
+      line(call, 15, 324); line(url, 12, 342, '--font');
+      cv.toBlob(function (bl) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'chimp-test-round-' + L.round + '.png'; a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); btn.disabled = false; }, 1000);
+        note.textContent = t('save_done');
+      });
+    });
   }
 
   function startGame() {
-    document.getElementById('shareBtn').hidden = true;
-    document.getElementById('shareNote').textContent = '';
-    clearTimeout(timer);
-    clearTileState();
+    clearTimeout(timer); clearTimeout(demoTimer);
     round = 0;
-    numberCount = 0;
-    positions = {};
-    nextExpected = 1;
-    actionBtn.hidden = true;
+    result.hidden = true; $('play').hidden = false;
+    actionBtn.hidden = true; showBest();
+    statusEl.removeAttribute('data-i18n');
+    if (scrollY > 40) window.scrollTo(0, 0);
     rank.hide(); rank.start();
     startRound();
   }
 
-  // wire tiles — pointerdown covers mouse + touch
-  tiles.forEach(function (el, idx) {
-    el.addEventListener('pointerdown', function (e) {
-      e.preventDefault();
-      handleTap(idx, el);
-    });
+  // pointerdown covers mouse + touch; click with detail 0 is the keyboard. Arrow keys walk the board
+  tiles.forEach(function (el, i) {
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); handleTap(i); });
+    el.addEventListener('click', function (e) { if (!e.detail) handleTap(i); });
+    el.addEventListener('focus', function () { tiles.forEach(function (o) { o.tabIndex = o === el ? 0 : -1; }); });
   });
-
-  actionBtn.addEventListener('click', function () { startGame(); });
+  gridEl.addEventListener('keydown', function (e) {
+    var i = tiles.indexOf(document.activeElement), d = { ArrowLeft: i % 5 ? -1 : 0, ArrowRight: i % 5 < 4 ? 1 : 0, ArrowUp: -5, ArrowDown: 5 }[e.key];
+    if (i < 0 || d === undefined) return;
+    e.preventDefault(); if (tiles[i + d]) tiles[i + d].focus();
+  });
+  actionBtn.addEventListener('click', startGame);
+  window.addEventListener('resize', paint);
 
   // re-render language-dependent text on toggle
   document.addEventListener('sfLangChanged', function () {
-    if (phase === 'idle') statusEl.textContent = t('st_start');
-    else if (phase === 'reveal') statusEl.textContent = t('st_watch');
-    else if (phase === 'input') statusEl.textContent = t('st_your_turn');
-    if (phase === 'idle' || phase === 'over') {
-      actionBtn.textContent = phase === 'over' ? t('btn_retry') : t('btn_start');
-    }
-    setSub();
-    showBest();
+    setSub(); showBest();
+    if (phase === 'idle') return;
+    if (!result.hidden) { renderResult(); return; }
+    statusEl.textContent = t({ reveal: 'st_watch', input: 'st_your_turn', clear: 'st_correct', over: 'st_miss' }[phase], { n: round + 1, k: nextExpected });
   });
 
   // init
-  showBest();
+  setSub(); showBest(); demo(0);
 })();
 
 // FAQ accordion
