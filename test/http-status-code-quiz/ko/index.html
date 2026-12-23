@@ -38,100 +38,125 @@
 <link href="/shared/sf.css?v=20261223f" rel="stylesheet">
 <style>
     /* HTTP Status Code Quiz — tool-specific only; the shell lives in /shared/sf.css */
-    .tool { padding-bottom: 8px; }
-    /* Quiz */
-    .quizbox {
-      width: 100%;
-      min-height: 300px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text-1);
-      padding: 28px 24px;
-    }
-    .q-prompt { font-size: 1.15rem; font-weight: 500; color: var(--text-1); line-height: 1.4; margin-bottom: 20px; }
-    .q-prompt b { color: var(--accent-text); font-variant-numeric: tabular-nums; }
-    .q-lead { display: block; font-size: 0.85rem; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
-    .q-scenario { display: block; }
-    .choices { display: flex; flex-direction: column; gap: 10px; }
-    .choice {
-      width: 100%;
-      text-align: left;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text-1);
-      font-family: var(--font);
-      font-size: 14px;
-      padding: 14px 16px;
-      cursor: pointer;
-      transition: border-color 0.12s, background 0.12s;
-    }
-    .choice:hover:not([disabled]) { border-color: var(--border-2); background: var(--surface-2); }
+    .tool { padding-bottom: 8px; --g-gap: 20px; }
+    .tool .btn-primary:hover { background: var(--accent-hover); }
+    .quizbox { max-width: 720px; margin: 0 auto; padding: 14px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .quizbox[hidden] { display: none; }
+    .quizbox .btn-primary { width: 100%; min-height: 54px; justify-content: center; font-size: 20px; }
+
+    /* 첫 화면: 요청이 가는 길이 코드마다 바뀌는 시범 */
+    .start { text-align: center; }
+    .demo { max-width: 460px; margin: 0 auto; padding: 14px 6px 6px; border: 2px dashed var(--line-2); border-radius: var(--radius-s); background: var(--surface-2); }
+    .demo b { font-family: var(--font-d); font-weight: 400; font-size: 52px; line-height: 1; color: var(--text-1); }
+    .start-sub { margin: 14px 0; font-size: 17px; line-height: 1.5; color: var(--text-1); word-break: keep-all; text-wrap: balance; }
+    .classes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+    .classes li { padding: 8px 4px; border: 1px solid var(--border); border-radius: var(--radius-s); }
+    .classes b { display: block; font-family: var(--font-d); font-weight: 400; font-size: 19px; color: var(--text-1); }
+
+    /* 요청 길 그림: 모양으로도 갈린다(점선 = 임시·답 없음, X = 멈춘 곳, 체크 = 닿은 곳) */
+    .route { display: block; width: 100%; max-width: 440px; margin: 0 auto; }
+    .route .n { fill: var(--surface); stroke: var(--text-2); stroke-width: 1.5; }
+    .route .hit { stroke: var(--danger); stroke-width: 3; }
+    .route .got { stroke: var(--success-fg); stroke-width: 3; }
+    .route text { font: 400 13px var(--font); text-anchor: middle; fill: var(--text-1); }
+    .route .cap { font-size: 13px; fill: var(--text-2); }
+    .route .l { fill: none; stroke: var(--text-1); stroke-width: 1.8; stroke-linecap: round; }
+    .route .bold { stroke-width: 3; }
+    .route .dash { stroke-dasharray: 3 4; }
+    .route .bad { fill: var(--danger); }
+    .route .good { fill: var(--success-fg); }
+    .route .xx, .route .ok { fill: none; stroke: var(--surface); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .route .dot { fill: var(--accent); animation: rt-go 2.4s infinite; }
+    @keyframes rt-go { 0% { transform: none; } 40%, 50% { transform: translateX(17px); opacity: 1; } 51% { opacity: 0; } 59% { opacity: 0; transform: translateX(112px); } 60% { opacity: 1; transform: translateX(112px); } 100% { opacity: 1; transform: translateX(129px); } }
+
+    /* 문제 */
+    .dots { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; margin: 0; padding: 0; list-style: none; }
+    .dots li { display: grid; place-items: center; height: 18px; border: 1px dashed var(--border-2); border-radius: 4px; }
+    .dots .now { border: 2px solid var(--accent); }
+    .dots .ok { border-style: solid; background: var(--success); color: var(--success-fg); }
+    .dots .no { border-style: solid; background: var(--danger-bg); color: var(--danger); }
+    .dots .ico { width: 13px; height: 13px; stroke-width: 3; }
+    .progress { margin: 6px 0 0; font-size: 13px; color: var(--text-2); text-align: center; font-variant-numeric: tabular-nums; }
+    .q-prompt { margin: 8px 0 4px; font-size: 18px; font-weight: 600; line-height: 1.4; color: var(--text-1); text-align: center; word-break: keep-all; text-wrap: balance; outline: none; }
+    .q-prompt b { font-family: var(--font-d); font-weight: 400; font-size: 34px; color: var(--accent-text); vertical-align: -3px; }
+    .q-prompt small { display: block; font-size: 13px; font-weight: 400; color: var(--text-2); }
+    .choices { display: grid; gap: 8px; margin-top: 8px; }
+    .choices.code { grid-template-columns: 1fr 1fr; }
+    .choice { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; text-align: left; border: 2px solid var(--line-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font-family: var(--font); font-size: 16px; cursor: pointer; }
+    .choices.code .choice { font-family: var(--font-d); font-size: 24px; }
+    .choice kbd { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 1px solid var(--border-2); border-radius: 6px; font: 400 13px var(--font); color: var(--text-2); }
+    .choice .ico { stroke-width: 3; }
+    .choice:hover:not([disabled]) { border-color: var(--accent); }
     .choice[disabled] { cursor: default; }
-    .choice.correct { border-color: var(--success); background: var(--success); color: var(--success-fg); }
-    .choice.wrong { border-color: var(--danger); background: var(--danger-bg); color: var(--danger); }
-    .choice.dim { opacity: 0.45; }
+    .choice.correct { border-color: var(--success-fg); background: var(--success); color: var(--success-fg); }
+    .choice.wrong { border-color: var(--danger); border-style: dashed; background: var(--danger-bg); color: var(--danger); animation: q-no .25s ease-out; }
+    .choice.correct kbd, .choice.wrong kbd { border-color: currentColor; color: inherit; }
+    .choice.dim { color: var(--text-3); border-color: var(--border); }
+    @keyframes q-no { 30% { transform: translateX(-5px); } 65% { transform: translateX(4px); } }
+    .feedback { margin: 10px 0; font-size: 15px; line-height: 1.5; color: var(--text-1); }
+    .feedback p { margin: 0; }
+    .feedback .yours { margin-top: 4px; font-size: 14px; color: var(--text-2); }
+    .feedback.ok .verdict { color: var(--success-fg); }
+    .feedback.no .verdict { color: var(--danger); }
+    .yourbest { margin: 10px 0 0; font-size: 13px; color: var(--text-2); text-align: center; }
 
-    .feedback { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
-    .fb-verdict { font-size: 0.95rem; font-weight: 600; margin-bottom: 6px; }
-    .feedback.ok .fb-verdict { color: var(--success-fg); }
-    .feedback.no .fb-verdict { color: var(--danger); }
-    .fb-expl { font-size: 13px; color: var(--text-2); line-height: 1.6; }
-
-    .result-panel { text-align: center; padding: 12px 0; }
-    .start-title { font-size: 1.5rem; font-weight: 600; color: var(--text-1); letter-spacing: -0.02em; }
-    .start-sub { margin-top: 10px; font-size: 0.95rem; color: var(--text-2); max-width: 440px; margin-left: auto; margin-right: auto; }
-    .result-avg { font-size: 3rem; font-weight: 600; color: var(--text-1); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin-top: 8px; }
-    .result-avg span { font-size: 1rem; color: var(--text-3); font-weight: 400; }
-    .result-band { margin-top: 6px; font-size: 0.95rem; font-weight: 500; color: var(--success-fg); }
-    .result-panel .btn { margin-top: 20px; } /* 결과 글씨와 다시 시도 버튼 사이 (2026-12-09) */
-
-    .progress { margin-top: 14px; font-size: 12px; color: var(--text-3); text-align: center; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-    .yourbest { margin-top: 6px; font-size: 12px; color: var(--text-3); text-align: center; }
+    /* 결과 */
+    .result { max-width: 640px; margin: 0 auto; padding: 12px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: center; outline: none; }
+    .res-name { font-family: var(--font-d); font-size: 26px; line-height: 1.2; }
+    .res-score { font-family: var(--font-d); font-size: 42px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .res-score small { font-size: 17px; color: var(--text-2); }
+    .res-map { display: block; width: 100%; height: 214px; margin-top: 6px; border-radius: var(--radius-s); background: var(--camp-ticket); }
+    .res-line { margin-top: 8px; font-size: 16px; line-height: 1.45; color: var(--text-1); }
+    .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; margin-top: 10px; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+    .scale span { padding-top: 4px; border-top: 8px solid var(--border); white-space: nowrap; }
+    .scale .on { border-color: var(--accent); color: var(--text-1); font-weight: 700; }
+    .result-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .stat-cell { padding: 5px 2px; border: 1px solid var(--border); border-radius: var(--radius-s); }
+    .stat-label { font-size: 12px; color: var(--text-3); }
+    .stat-val { font-size: 16px; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
+    .res-goal { margin-top: 8px; font-size: var(--fs-s); line-height: 1.45; color: var(--text-1); }
+    .res-src { margin-top: 12px; font-size: var(--fs-xs); line-height: 1.6; color: var(--text-2); }
+    .res-src a { color: var(--accent-text); }
+    .res-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 10px; }
+    .res-btns .btn { justify-content: center; padding: 6px 4px; font-size: 16px; background: var(--surface); color: var(--text-1); }
+    .res-btns .btn-primary { grid-column: 1 / -1; min-height: 50px; font-size: 20px; background: var(--accent-strong); color: var(--accent-fg); }
+    .tool .btn-primary:hover { background: var(--accent-hover); }
+    .share-note { margin: 8px 0 0; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .share-note:empty { display: none; }
+    .res-map { height: 196px; }
+    .result-stats { grid-template-columns: repeat(4, 1fr); }
+    .res-btns { grid-template-columns: 1fr 1fr; }
+    .miss-h { margin-top: 18px; font-size: 19px; }
+    .miss { margin: 8px 0 0; padding: 0; list-style: none; text-align: left; font-size: 15px; line-height: 1.5; color: var(--text-2); }
+    .miss li { padding: 8px 0; border-top: 1px solid var(--border); }
+    .miss b { color: var(--text-1); }
+    .miss span { display: block; font-size: 13px; }
 
     /* Cheat sheet */
-    .cheat-section { padding: 32px 0 8px; }
-    .cheat-toggle {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); color: var(--text-1);
-      font-family: var(--font); font-size: 13px; font-weight: 500;
-      padding: 10px 16px; cursor: pointer;
-    }
-    .cheat-toggle:hover { border-color: var(--border-2); }
-    .cheat-body { margin-top: 16px; overflow-x: auto; }
-    .cheat-class { font-size: 12px; font-weight: 600; color: var(--accent-text); text-transform: uppercase; letter-spacing: 0.06em; margin: 18px 0 8px; }
-    .cheat-class:first-child { margin-top: 0; }
-    .cheat-row {
-      display: grid;
-      grid-template-columns: 52px 190px 1fr;
-      gap: 12px;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--border);
-      font-size: 13px;
-      min-width: 520px;
-    }
+    .cheat-section { max-width: 720px; margin: 0 auto; padding: 16px 0 8px; }
+    .cheat-toggle { width: 100%; min-height: 48px; justify-content: center; background: var(--surface); color: var(--text-1); }
+    .cheat-body { margin-top: 16px; }
+    .cheat-class { margin: 18px 0 8px; font-size: 14px; font-weight: 600; color: var(--accent-text); }
+    .cheat-row { display: grid; grid-template-columns: 44px 170px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
     .cheat-row code { color: var(--text-1); font-weight: 600; }
-    .cheat-row b { color: var(--text-1); font-weight: 500; }
+    .cheat-row b { color: var(--text-1); font-weight: 600; }
     .cheat-row span { color: var(--text-2); }
 
-    /* Footer */
-
     @media (max-width: 768px) {
-
-      .quizbox { padding: 22px 16px; }
-      .choice { width: 100%; }
-      .result-avg { font-size: 2.4rem; }
-      .cheat-row { min-width: 480px; grid-template-columns: 48px 150px 1fr; }
+      .tool { --g-gap: 12px; }
+      .quizbox { padding: 10px 12px 14px; }
+      .result { padding: 10px 12px 14px; }
+      .demo { padding-top: 26px; padding-bottom: 18px; }
+      .start-sub { margin: 20px 0; }
+      .start .btn-primary { min-height: 60px; }
+      .classes { grid-template-columns: 1fr 1fr; margin-top: 20px; }
+      .cheat-row { grid-template-columns: 44px 1fr; gap: 2px 10px; }
+      .cheat-row span { grid-column: 2; }
     }
-    
-    /* buttons are built by the game script as class="btn" */
-    .tool .btn { background: var(--accent-strong); color: var(--accent-fg); }
-    .tool .btn:hover { background: var(--accent-hover); }
-      .share-note { margin: 8px 0 0; min-height: 1.4em; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
-</style>
+    @media (prefers-reduced-motion: reduce) { .route .dot, .choice.wrong { animation: none; } }
+  </style>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "HTTP Status Code Quiz", "description": "Free online HTTP status code quiz. Answer 15 mixed questions matching codes like 429, 502 and 504 to their meaning and matching real situations to the right code, with instant explanations and a full cheat sheet.", "url": "https://tools.stackfreeks.com/test/http-status-code-quiz/ko/", "applicationCategory": "EducationalApplication", "operatingSystem": "Web", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Organization", "name": "StackFreeks", "url": "https://tools.stackfreeks.com/test/http-status-code-quiz/ko/"}}</script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "401과 403의 차이는 무엇인가요?", "acceptedAnswer": {"@type": "Answer", "text": "401 Unauthorized는 요청에 유효한 인증 정보가 없다는 뜻이에요 — 서버가 당신이 누구인지 모르며, 올바른 인증 정보를 보내면 해결될 수 있어요. 403 Forbidden은 서버가 당신이 누구인지는 알지만 접근을 거부한다는 뜻이에요 — 계정 자체에 권한이 없으므로 다시 로그인해도 소용이 없어요. 요약하면 401은 \"인증하라\", 403은 \"인증은 됐지만 허용되지 않는다\"예요."}}, {"@type": "Question", "name": "502, 503, 504는 각각 무슨 뜻인가요?", "acceptedAnswer": {"@type": "Answer", "text": "셋 다 서버 측 5xx 오류예요. 502 Bad Gateway는 프록시나 게이트웨이가 연결하려던 업스트림 서버로부터 잘못된 응답을 받았다는 뜻이에요. 503 Service Unavailable은 서버 자체가 일시적으로 요청을 처리할 수 없다는 뜻으로, 보통 과부하나 점검 때문이에요. 504 Gateway Timeout은 게이트웨이나 프록시가 업스트림 서버로부터 제때 응답을 받지 못했다는 뜻이에요. 502와 504는 프록시 뒤의 백엔드가 고장났거나 느리다는 신호이고, 503은 앞단 서버가 지금은 감당할 수 없다고 알리는 것이에요."}}, {"@type": "Question", "name": "301, 302, 308은 언제 써야 하나요?", "acceptedAnswer": {"@type": "Answer", "text": "301 Moved Permanently는 URL이 완전히 바뀌었고 검색엔진이 순위를 새 주소로 옮기길 원할 때 사용해요. 브라우저와 크롤러가 캐시해요. 302 Found는 원래 URL이 돌아올 임시 리디렉션에 사용해요. 301과 302는 역사적으로 리디렉션 시 클라이언트가 메서드를 GET으로 바꾸는 것을 허용했어요. 308 Permanent Redirect는 원래 HTTP 메서드와 본문을 유지하는 영구 리디렉션이 필요할 때, 예를 들어 POST를 GET으로 낮추지 않고 리디렉션할 때 사용해요."}}, {"@type": "Question", "name": "429 오류는 무엇인가요?", "acceptedAnswer": {"@type": "Answer", "text": "429 Too Many Requests는 일정 시간 동안 너무 많은 요청을 보내 서버가 속도를 제한하고 있다는 뜻이에요. 할당량보다 빠르게 API를 호출할 때 흔히 발생해요. 응답에는 몇 초를 기다려야 하는지 알려주는 Retry-After 헤더가 포함되는 경우가 많아요. 해결 방법은 속도를 늦추고, 재시도 사이에 백오프를 넣고, 응답을 캐시하거나, 더 높은 속도 제한을 요청하는 것이에요."}}, {"@type": "Question", "name": "HTTP 상태 코드는 몇 개나 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "IANA HTTP 상태 코드 레지스트리에는 다섯 클래스에 걸쳐 약 70개의 코드가 등록되어 있어요: 1xx 정보, 2xx 성공, 3xx 리디렉션, 4xx 클라이언트 오류, 5xx 서버 오류예요. 일상적인 웹 개발에서는 약 20~25개만 알면 돼요. 이 퀴즈는 실제 API와 웹 앱에서 가장 자주 등장하는 23개 코드를 훈련해요."}}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "401과 403의 차이는 무엇인가요?", "acceptedAnswer": {"@type": "Answer", "text": "401 Unauthorized는 요청에 유효한 인증 정보가 없다는 뜻이에요 — 서버가 당신이 누구인지 모르며, 올바른 인증 정보를 보내면 해결될 수 있어요. 403 Forbidden은 서버가 요청을 이해했지만 들어주기를 거부한다는 뜻이에요. 계정에 권한이 없어서일 때가 많아 같은 계정으로 다시 보내도 소용이 없지만, 계정과 상관없는 이유일 수도 있어요. 요약하면 401은 \"먼저 로그인하세요\", 403은 \"안 돼요\"예요."}}, {"@type": "Question", "name": "502, 503, 504는 각각 무슨 뜻인가요?", "acceptedAnswer": {"@type": "Answer", "text": "셋 다 서버 측 5xx 오류예요. 502 Bad Gateway는 프록시나 게이트웨이가 연결하려던 업스트림 서버로부터 잘못된 응답을 받았다는 뜻이에요. 503 Service Unavailable은 서버 자체가 일시적으로 요청을 처리할 수 없다는 뜻으로, 보통 과부하나 점검 때문이에요. 504 Gateway Timeout은 게이트웨이나 프록시가 업스트림 서버로부터 제때 응답을 받지 못했다는 뜻이에요. 502와 504는 프록시 뒤의 백엔드가 고장났거나 느리다는 신호이고, 503은 앞단 서버가 지금은 감당할 수 없다고 알리는 것이에요."}}, {"@type": "Question", "name": "301, 302, 308은 언제 써야 하나요?", "acceptedAnswer": {"@type": "Answer", "text": "301 Moved Permanently는 URL이 완전히 바뀌었고 검색엔진이 순위를 새 주소로 옮기길 원할 때 사용해요. 브라우저가 캐시할 수 있어요. 302 Found는 원래 URL이 돌아올 임시 리디렉션에 사용해요. 301과 302는 역사적으로 리디렉션 시 클라이언트가 메서드를 GET으로 바꾸는 것을 허용했어요. 308 Permanent Redirect는 원래 HTTP 메서드와 본문을 유지하는 영구 리디렉션이 필요할 때, 예를 들어 POST를 GET으로 낮추지 않고 리디렉션할 때 사용해요."}}, {"@type": "Question", "name": "429 오류는 무엇인가요?", "acceptedAnswer": {"@type": "Answer", "text": "429 Too Many Requests는 일정 시간 동안 너무 많은 요청을 보내 서버가 속도를 제한하고 있다는 뜻이에요. 할당량보다 빠르게 API를 호출할 때 흔히 발생해요. 응답에는 얼마나 기다려야 하는지 알려 주는 Retry-After 헤더가 올 수 있고, 값은 초나 날짜예요. 해결 방법은 속도를 늦추고, 재시도 사이에 백오프를 넣고, 응답을 캐시하거나, 더 높은 속도 제한을 요청하는 것이에요."}}, {"@type": "Question", "name": "HTTP 상태 코드는 몇 개나 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "IANA HTTP 상태 코드 레지스트리에는 다섯 클래스에 걸쳐 약 60개의 코드가 등록되어 있어요(2026-12-23 확인): 1xx 정보, 2xx 성공, 3xx 리디렉션, 4xx 클라이언트 오류, 5xx 서버 오류예요. 이 퀴즈는 23개 번호를 다뤄요. 등록된 코드 22개와, 목록에서 쓰지 않게 비워 둔 418이에요."}}]}</script>
 <!-- Cloudflare Web Analytics --><script data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}' defer src="https://static.cloudflareinsights.com/beacon.min.js"></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -163,15 +188,15 @@
 </header>
 <!-- Tool body -->
 <main class="tool wrap-tool" id="main" tabindex="-1">
-<div aria-live="polite" class="quizbox" id="quiz"></div>
-<div class="progress" id="progress"></div>
-<div class="yourbest" hidden id="yourBest"></div>
+<div class="quizbox" id="quiz"></div>
+<section class="result" hidden id="result" tabindex="-1"></section>
+<p class="yourbest" hidden id="yourBest"></p>
 <!-- Cheat sheet (collapsed by default) -->
 <section class="cheat-section">
-<button aria-controls="cheatBody" aria-expanded="false" class="cheat-toggle" data-i18n="x_show_cheat_sheet" id="cheatToggle" type="button">Show cheat sheet</button>
+<button aria-controls="cheatBody" aria-expanded="false" class="btn cheat-toggle" data-i18n="x_show_cheat_sheet" id="cheatToggle" type="button">Show cheat sheet</button>
 <div class="cheat-body" hidden id="cheatBody">
 
-<div class="lang-ko"><h2 style="margin-bottom:4px">HTTP 상태 코드 치트 시트</h2></div>
+<div class="lang-ko"><h2>HTTP 상태 코드 치트 시트</h2></div>
 <p class="cheat-class" data-i18n="x_2xx_success">2xx Success</p>
 <div class="cheat-row"><code>200</code><b>OK</b><span class="lang-ko">요청이 성공했어요.</span></div>
 <div class="cheat-row"><code>201</code><b>Created</b><span class="lang-ko">요청이 성공했고 새 리소스가 생성되었어요.</span></div>
@@ -186,12 +211,12 @@
 <p class="cheat-class" data-i18n="x_4xx_client_error">4xx Client Error</p>
 <div class="cheat-row"><code>400</code><b>Bad Request</b><span class="lang-ko">잘못된 문법 등 클라이언트 오류로 서버가 요청을 처리할 수 없어요.</span></div>
 <div class="cheat-row"><code>401</code><b>Unauthorized</b><span class="lang-ko">인증이 필요하거나 인증에 실패했어요.</span></div>
-<div class="cheat-row"><code>403</code><b>Forbidden</b><span class="lang-ko">서버가 요청을 이해했지만 인가를 거부해요.</span></div>
+<div class="cheat-row"><code>403</code><b>Forbidden</b><span class="lang-ko">서버가 요청을 이해했지만 들어주기를 거부해요.</span></div>
 <div class="cheat-row"><code>404</code><b>Not Found</b><span class="lang-ko">서버가 요청한 리소스를 찾을 수 없어요.</span></div>
 <div class="cheat-row"><code>405</code><b>Method Not Allowed</b><span class="lang-ko">이 리소스에 대해 해당 HTTP 메서드가 허용되지 않아요.</span></div>
 <div class="cheat-row"><code>409</code><b>Conflict</b><span class="lang-ko">요청이 리소스의 현재 상태와 충돌해요.</span></div>
-<div class="cheat-row"><code>410</code><b>Gone</b><span class="lang-ko">리소스가 전달 주소 없이 영구히 사라졌어요.</span></div>
-<div class="cheat-row"><code>418</code><b>I'm a teapot</b><span class="lang-ko">만우절 농담 코드: 서버가 찻주전자라서 커피 내리기를 거부해요.</span></div>
+<div class="cheat-row"><code>410</code><b>Gone</b><span class="lang-ko">리소스가 이 주소에서 사라졌고, 아마 영구적이에요.</span></div>
+<div class="cheat-row"><code>418</code><b>I'm a teapot</b><span class="lang-ko">만우절 농담 코드(실제로는 쓰지 않게 비워 둔 번호): 찻주전자라서 커피를 못 내려요.</span></div>
 <div class="cheat-row"><code>422</code><b>Unprocessable Content</b><span class="lang-ko">문법은 유효하지만 내용이 의미상 올바르지 않아요.</span></div>
 <div class="cheat-row"><code>429</code><b>Too Many Requests</b><span class="lang-ko">클라이언트가 일정 시간 동안 너무 많은 요청을 보냈어요(속도 제한).</span></div>
 <p class="cheat-class" data-i18n="x_5xx_server_error">5xx Server Error</p>
@@ -220,8 +245,8 @@
 
 <div class="lang-ko">
 <h2 class="guide-title">HTTP 상태 코드 퀴즈 소개</h2>
-<p>HTTP 상태 코드는 서버가 모든 응답과 함께 반환하는 세 자리 숫자이며, 이를 외워두면 API와 웹 앱 디버깅이 훨씬 빨라져요. 이 퀴즈는 실무에서 실제로 자주 등장하는 23개 코드에 집중해요 &mdash; 2xx 성공 코드, 3xx 리디렉션, 401&middot;403&middot;404&middot;429 같은 4xx 클라이언트 오류, 그리고 500&middot;502&middot;503&middot;504 같은 5xx 서버 오류예요.</p>
-<p>각 문제는 코드를 보여주고 의미를 묻거나, 실제 상황을 설명하고 어떤 코드가 맞는지 물어요. 오답 보기는 번호가 가까운 코드에서 뽑히므로 범위로 찍는 대신 302와 307을 실제로 구분할 수 있어야 해요. 모든 답변 뒤에는 쉬운 설명이 따라오고, 치트 시트에는 23개 코드가 클래스별로 정리되어 있어요. 가입이 필요 없고 최고 점수는 브라우저에 저장돼요. 페이지는 개인 정보 없이 판 수(시작&middot;끝&middot;공유)만 세요.</p>
+<p>HTTP 상태 코드는 서버가 모든 응답과 함께 반환하는 세 자리 숫자이며, 이를 외워두면 API와 웹 앱 디버깅이 훨씬 빨라져요. 이 퀴즈는 그중 23개를 다뤄요 &mdash; 2xx 성공 코드, 3xx 리디렉션, 401&middot;403&middot;404&middot;429 같은 4xx 클라이언트 오류, 그리고 500&middot;502&middot;503&middot;504 같은 5xx 서버 오류예요. 농담 코드 418도 섞여 있는데, 공식 목록에서는 쓰지 않게 비워 둔 번호예요.</p>
+<p>각 문제는 코드를 보여주고 의미를 묻거나, 실제 상황을 설명하고 어떤 코드가 맞는지 물어요. 오답 보기는 번호가 가까운 코드에서 뽑히므로 범위로 찍는 대신 502와 504를 실제로 구분할 수 있어야 해요. 302와 307처럼 둘 다 맞을 수 있는 짝은 상황 문제의 보기에 함께 나오지 않아요. 답하고 나면 요청이 어디까지 갔는지 보여 주는 작은 그림과 쉬운 설명이 나오고, 치트 시트에는 23개 코드가 클래스별로 정리되어 있어요. 가입이 필요 없고 최고 점수는 브라우저에 저장돼요. 페이지는 개인 정보 없이 판 수(시작&middot;끝&middot;공유)만 세요.</p>
 </div>
 </section>
 <!-- How to use -->
@@ -232,19 +257,19 @@
 <div class="guide-grid">
 <div class="guide-card">
 <h3>1. 퀴즈 시작</h3>
-<div class="guide-desc">퀴즈 시작을 누르세요. 가장 흔한 23개 HTTP 상태 코드에서 무작위로 뽑은 15문제가 출제돼요.</div>
+<div class="guide-desc">시작을 누르세요. HTTP 상태 코드 23개에서 무작위로 뽑은 15문제가 나와요.</div>
 </div>
 <div class="guide-card">
 <h3>2. 문제 풀기</h3>
-<div class="guide-desc">두 형식이 섞여 나와요: 제시된 코드의 의미를 고르거나, 설명된 상황에 맞는 코드를 골라요. 네 개의 보기 중 하나를 탭하세요.</div>
+<div class="guide-desc">두 형식이 섞여 나와요: 제시된 코드의 의미를 고르거나, 설명된 상황에 맞는 코드를 골라요. 네 개의 보기 중 하나를 누르거나 숫자 키 1~4를 눌러요.</div>
 </div>
 <div class="guide-card">
 <h3>3. 해설 확인</h3>
-<div class="guide-desc">답하면 정답이 초록색으로 바뀌고 코드의 실제 의미를 한 줄로 설명해요. 다음을 누르세요.</div>
+<div class="guide-desc">답하면 정답에 체크가 붙고, 요청이 어디서 멈췄는지 그림으로 보여 줘요. 틀렸으면 내가 고른 코드의 뜻도 같이 나와요. 다음을 누르세요.</div>
 </div>
 <div class="guide-card">
 <h3>4. 점수 확인</h3>
-<div class="guide-desc">마지막에 15점 만점의 점수가 나오고 최고 기록이 저장돼요. 치트 시트를 열어 모든 코드를 복습하세요.</div>
+<div class="guide-desc">마지막에 15점 만점의 점수와 문제마다 찍힌 우표, 다시 볼 코드가 나와요. 최고 기록은 이 브라우저에 저장돼요.</div>
 </div>
 </div>
 </div>
@@ -256,7 +281,7 @@
 <h2 class="faq-title">자주 묻는 질문</h2>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>401과 403의 차이는 무엇인가요?</span><span class="faq-icon">+</span></button>
-<div class="faq-a">401 Unauthorized는 요청에 유효한 인증 정보가 없다는 뜻이에요 &mdash; 서버가 당신이 누구인지 모르며, 올바른 인증 정보를 보내면 해결될 수 있어요. 403 Forbidden은 서버가 당신이 누구인지는 알지만 접근을 거부한다는 뜻이에요 &mdash; 계정 자체에 권한이 없으므로 다시 로그인해도 소용이 없어요. 요약하면 401은 "인증하라", 403은 "인증은 됐지만 허용되지 않는다"예요.</div>
+<div class="faq-a">401 Unauthorized는 요청에 유효한 인증 정보가 없다는 뜻이에요 &mdash; 서버가 당신이 누구인지 모르며, 올바른 인증 정보를 보내면 해결될 수 있어요. 403 Forbidden은 서버가 요청을 이해했지만 들어주기를 거부한다는 뜻이에요. 계정에 권한이 없어서일 때가 많아 같은 계정으로 다시 보내도 소용이 없지만, 계정과 상관없는 이유일 수도 있어요. 요약하면 401은 "먼저 로그인하세요", 403은 "안 돼요"예요.</div>
 </div>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>502, 503, 504는 각각 무슨 뜻인가요?</span><span class="faq-icon">+</span></button>
@@ -264,15 +289,15 @@
 </div>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>301, 302, 308은 언제 써야 하나요?</span><span class="faq-icon">+</span></button>
-<div class="faq-a">301 Moved Permanently는 URL이 완전히 바뀌었고 검색엔진이 순위를 새 주소로 옮기길 원할 때 사용해요. 브라우저와 크롤러가 캐시해요. 302 Found는 원래 URL이 돌아올 임시 리디렉션에 사용해요. 301과 302는 역사적으로 리디렉션 시 클라이언트가 메서드를 GET으로 바꾸는 것을 허용했어요. 308 Permanent Redirect는 원래 HTTP 메서드와 본문을 유지하는 영구 리디렉션이 필요할 때, 예를 들어 POST를 GET으로 낮추지 않고 리디렉션할 때 사용해요.</div>
+<div class="faq-a">301 Moved Permanently는 URL이 완전히 바뀌었고 검색엔진이 순위를 새 주소로 옮기길 원할 때 사용해요. 브라우저가 캐시할 수 있어요. 302 Found는 원래 URL이 돌아올 임시 리디렉션에 사용해요. 301과 302는 역사적으로 리디렉션 시 클라이언트가 메서드를 GET으로 바꾸는 것을 허용했어요. 308 Permanent Redirect는 원래 HTTP 메서드와 본문을 유지하는 영구 리디렉션이 필요할 때, 예를 들어 POST를 GET으로 낮추지 않고 리디렉션할 때 사용해요.</div>
 </div>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>429 오류는 무엇인가요?</span><span class="faq-icon">+</span></button>
-<div class="faq-a">429 Too Many Requests는 일정 시간 동안 너무 많은 요청을 보내 서버가 속도를 제한하고 있다는 뜻이에요. 할당량보다 빠르게 API를 호출할 때 흔히 발생해요. 응답에는 몇 초를 기다려야 하는지 알려주는 Retry-After 헤더가 포함되는 경우가 많아요. 해결 방법은 속도를 늦추고, 재시도 사이에 백오프를 넣고, 응답을 캐시하거나, 더 높은 속도 제한을 요청하는 것이에요.</div>
+<div class="faq-a">429 Too Many Requests는 일정 시간 동안 너무 많은 요청을 보내 서버가 속도를 제한하고 있다는 뜻이에요. 할당량보다 빠르게 API를 호출할 때 흔히 발생해요. 응답에는 얼마나 기다려야 하는지 알려 주는 Retry-After 헤더가 올 수 있고, 값은 초나 날짜예요. 해결 방법은 속도를 늦추고, 재시도 사이에 백오프를 넣고, 응답을 캐시하거나, 더 높은 속도 제한을 요청하는 것이에요.</div>
 </div>
 <div class="faq-item">
 <button class="faq-q" onclick="toggleFaq(this)"><span>HTTP 상태 코드는 몇 개나 있나요?</span><span class="faq-icon">+</span></button>
-<div class="faq-a">IANA HTTP 상태 코드 레지스트리에는 다섯 클래스에 걸쳐 약 70개의 코드가 등록되어 있어요: 1xx 정보, 2xx 성공, 3xx 리디렉션, 4xx 클라이언트 오류, 5xx 서버 오류예요. 일상적인 웹 개발에서는 약 20~25개만 알면 돼요. 이 퀴즈는 실제 API와 웹 앱에서 가장 자주 등장하는 23개 코드를 훈련해요.</div>
+<div class="faq-a">IANA HTTP 상태 코드 레지스트리에는 다섯 클래스에 걸쳐 약 60개의 코드가 등록되어 있어요(2026-12-23 확인): 1xx 정보, 2xx 성공, 3xx 리디렉션, 4xx 클라이언트 오류, 5xx 서버 오류예요. 이 퀴즈는 23개 번호를 다뤄요. 등록된 코드 22개와, 목록에서 쓰지 않게 비워 둔 418이에요.</div>
 </div>
 </div>
 </section>
@@ -323,12 +348,65 @@ window.SF_PAGE_I18N = {
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
     related_title: "Related Tools",
-        x_2xx_success: "2xx Success",
-        x_3xx_redirection: "3xx Redirection",
-        x_4xx_client_error: "4xx Client Error",
-        x_5xx_server_error: "5xx Server Error",
-        x_show_cheat_sheet: "Show cheat sheet"
-      },
+    x_2xx_success: "2xx Success",
+    x_3xx_redirection: "3xx Redirection",
+    x_4xx_client_error: "4xx Client Error",
+    x_5xx_server_error: "5xx Server Error",
+    x_show_cheat_sheet: "Show cheat sheet",
+    share_btn: "Share",
+    share_name: "HTTP Status Code Quiz",
+    share_line: "{n} of {t} HTTP status codes right, “{g}”. Can you beat that?",
+    start_sub: "15 questions: what a code means, and which code fits.",
+    start_btn: "Start",
+    cls_2: "Success",
+    cls_3: "Go elsewhere",
+    cls_4: "Request problem",
+    cls_5: "Server problem",
+    q_name: "What does {code} mean?",
+    q_code: "Which code fits this?",
+    next: "Next",
+    finish: "See result",
+    correct: "Correct.",
+    wrong: "Not quite.",
+    yours: "You picked",
+    progress_tpl: "Question {n} of {t} · {s} right",
+    streak_tpl: "{k} in a row",
+    rt_you: "You",
+    rt_q: "?",
+    rt_old: "Old address",
+    rt_new: "New address",
+    rt_front: "Front server",
+    rt_app: "App server",
+    rt_ask: "How far does the request get?",
+    cap_2: "It got through and the answer came back.",
+    cap_4: "Sent back: the server will not take this request.",
+    cap_5: "It arrived, but the server could not do it.",
+    cap_502: "The app server sent back a broken answer.",
+    cap_504: "The app server did not answer in time.",
+    cap_perm: "Moved for good: solid line.",
+    cap_temp: "Moved for now: dashed line.",
+    cap_304: "Nothing changed: use your saved copy.",
+    band_0: "Lost Packet",
+    band_1: "Wandering Packet",
+    band_2: "Steady Packet",
+    band_3: "Express Packet",
+    band_4: "All 200 OK",
+    line_mix: "Look at this pair first: {a} and {b}.",
+    line_all: "You got every one right.",
+    map_alt: "15 stamps in the order you answered. A check marks a right answer and an X a wrong one.",
+    goal_tpl: "{d} more for “{g}”",
+    best_tpl: "Your best: {s} / {t}",
+    best_first: "First record saved",
+    best_new: "New best! Your last best was {p}",
+    best_old: "{d} more beats your best of {p}",
+    best_full: "Your best is already {t} out of {t}",
+    miss_h: "Codes to review",
+    restart: "Try again",
+    save_btn: "Save image",
+    save_done: "Saved the picture as a PNG file.",
+    src: "Guessing gets 3.75 right on average (15 questions, 4 choices each). The names and their lines are our own. Checked on 2026-12-23 against <a href=\"https://www.rfc-editor.org/rfc/rfc9110.html#name-status-codes\" target=\"_blank\" rel=\"noopener\">RFC 9110</a>, <a href=\"https://www.rfc-editor.org/rfc/rfc6585.html#section-4\" target=\"_blank\" rel=\"noopener\">RFC 6585</a> (429) and <a href=\"https://www.rfc-editor.org/rfc/rfc2324.html#section-2.3.2\" target=\"_blank\" rel=\"noopener\">RFC 2324</a> (418).",
+    cheat_hide: "Hide cheat sheet"
+  },
   ko: {
     cat_fun: "재미 & 테스트",
     more_tools: "재미 & 테스트 더 보기",
@@ -339,12 +417,65 @@ window.SF_PAGE_I18N = {
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
     related_title: "관련 툴",
-        x_2xx_success: "2xx 성공",
-        x_3xx_redirection: "3xx 리다이렉션",
-        x_4xx_client_error: "4xx 클라이언트 오류",
-        x_5xx_server_error: "5xx 서버 오류",
-        x_show_cheat_sheet: "치트시트 보기"
-      }
+    x_2xx_success: "2xx 성공",
+    x_3xx_redirection: "3xx 리디렉션",
+    x_4xx_client_error: "4xx 클라이언트 오류",
+    x_5xx_server_error: "5xx 서버 오류",
+    x_show_cheat_sheet: "치트 시트 보기",
+    share_btn: "공유",
+    share_name: "HTTP 상태 코드 퀴즈",
+    share_line: "HTTP 상태 코드 {t}문제 중 {n}개 맞힘, ‘{g}’. 더 맞힐 수 있어요?",
+    start_sub: "15문제예요. 코드의 뜻을 맞히거나, 상황에 맞는 코드를 골라요.",
+    start_btn: "시작",
+    cls_2: "성공",
+    cls_3: "다른 곳으로",
+    cls_4: "요청에 문제",
+    cls_5: "서버에 문제",
+    q_name: "{code} 코드의 뜻은?",
+    q_code: "이 상황에 맞는 코드는?",
+    next: "다음",
+    finish: "결과 보기",
+    correct: "맞았어요.",
+    wrong: "아쉬워요.",
+    yours: "고른 답:",
+    progress_tpl: "{t}문제 중 {n}번째 · {s}개 맞힘",
+    streak_tpl: "{k}번 연속",
+    rt_you: "나",
+    rt_q: "?",
+    rt_old: "옛 주소",
+    rt_new: "새 주소",
+    rt_front: "앞 서버",
+    rt_app: "뒤 서버",
+    rt_ask: "요청은 어디까지 갈까요?",
+    cap_2: "끝까지 가서 답이 잘 돌아왔어요.",
+    cap_4: "서버가 이 요청은 못 받겠다고 돌려보냈어요.",
+    cap_5: "닿기는 했는데 서버가 해내지 못했어요.",
+    cap_502: "뒤 서버가 망가진 답을 보냈어요.",
+    cap_504: "뒤 서버가 제때 답하지 않았어요.",
+    cap_perm: "아주 이사했어요(실선).",
+    cap_temp: "잠깐만 옮겼어요(점선).",
+    cap_304: "바뀐 게 없으니 갖고 있던 사본을 써요.",
+    band_0: "길 잃은 패킷",
+    band_1: "헤매는 패킷",
+    band_2: "든든한 패킷",
+    band_3: "급행 패킷",
+    band_4: "전부 200 OK",
+    line_mix: "이 짝부터 다시 봐요: {a}, {b}",
+    line_all: "한 문제도 놓치지 않았어요.",
+    map_alt: "푼 차례대로 놓인 우표 15장. 체크는 맞힌 문제, X는 틀린 문제",
+    goal_tpl: "‘{g}’까지 {d}문제",
+    best_tpl: "내 최고: {t}문제 중 {s}개",
+    best_first: "첫 기록을 남겼어요",
+    best_new: "최고 기록! 지난 최고는 {p}개였어요",
+    best_old: "내 최고 {p}개를 넘으려면 {d}개 더",
+    best_full: "내 최고가 이미 {t}개 만점이에요",
+    miss_h: "다시 볼 코드",
+    restart: "다시 하기",
+    save_btn: "그림 저장",
+    save_done: "그림을 PNG 파일로 저장했어요.",
+    src: "찍으면 평균 3.75개 맞아요(15문제, 보기 4개씩). 이름과 나누는 선은 이 페이지가 정했어요. 문제와 해설은 2026-12-23에 <a href=\"https://www.rfc-editor.org/rfc/rfc9110.html#name-status-codes\" target=\"_blank\" rel=\"noopener\">RFC 9110</a>, <a href=\"https://www.rfc-editor.org/rfc/rfc6585.html#section-4\" target=\"_blank\" rel=\"noopener\">RFC 6585</a>(429), <a href=\"https://www.rfc-editor.org/rfc/rfc2324.html#section-2.3.2\" target=\"_blank\" rel=\"noopener\">RFC 2324</a>(418)와 맞춰 봤어요.",
+    cheat_hide: "치트 시트 숨기기"
+  }
 };
 </script>
 <script>
@@ -389,11 +520,11 @@ window.SF_PAGE_I18N = {
       meaning: { en: "Authentication is required or has failed.", ko: "인증이 필요하거나 인증에 실패했어요." },
       scenario: { en: "You call an API without an access token, so the server does not know who you are.", ko: "액세스 토큰 없이 API를 호출해서 서버가 당신이 누구인지 알 수 없어요." } },
     { code: 403, name: "Forbidden",
-      meaning: { en: "The server understood the request but refuses to authorize it.", ko: "서버가 요청을 이해했지만 인가를 거부해요." },
+      meaning: { en: "The server understood the request but refuses to fulfill it.", ko: "서버가 요청을 이해했지만 들어주기를 거부해요." },
       scenario: { en: "You are logged in, but your account is not allowed to open this admin page.", ko: "로그인은 되어 있지만 당신의 계정은 이 관리자 페이지에 접근할 수 없어요." } },
     { code: 404, name: "Not Found",
       meaning: { en: "The server cannot find the requested resource.", ko: "서버가 요청한 리소스를 찾을 수 없어요." },
-      scenario: { en: "You visit a URL for a page that does not exist on the server.", ko: "서버에 존재하지 않는 페이지의 URL에 접속해요." } },
+      scenario: { en: "You mistype a URL, and the server finds no page at that address.", ko: "주소를 잘못 쳤더니, 서버가 그 주소에서 아무 페이지도 찾지 못해요." } },
     { code: 405, name: "Method Not Allowed",
       meaning: { en: "The HTTP method is not allowed for this resource.", ko: "이 리소스에 대해 해당 HTTP 메서드가 허용되지 않아요." },
       scenario: { en: "You send a POST to an endpoint that only accepts GET requests.", ko: "GET 요청만 받는 엔드포인트에 POST를 보내요." } },
@@ -401,10 +532,10 @@ window.SF_PAGE_I18N = {
       meaning: { en: "The request conflicts with the current state of the resource.", ko: "요청이 리소스의 현재 상태와 충돌해요." },
       scenario: { en: "Two people edit the same document and the second save clashes with the first.", ko: "두 사람이 같은 문서를 편집해 두 번째 저장이 첫 번째와 충돌해요." } },
     { code: 410, name: "Gone",
-      meaning: { en: "The resource is permanently gone with no forwarding address.", ko: "리소스가 전달 주소 없이 영구히 사라졌어요." },
+      meaning: { en: "The resource is no longer available here, and that is likely permanent.", ko: "리소스가 이 주소에서 사라졌고, 아마 영구적이에요." },
       scenario: { en: "A resource was deliberately removed for good and will never come back at this URL.", ko: "리소스가 의도적으로 영구 삭제되어 이 URL에서는 다시 제공되지 않아요." } },
     { code: 418, name: "I'm a teapot",
-      meaning: { en: "An April Fools' joke code: the server refuses to brew coffee because it is a teapot.", ko: "만우절 농담 코드: 서버가 찻주전자라서 커피 내리기를 거부해요." },
+      meaning: { en: "An April Fools' joke code (reserved, not for real use): a teapot refuses to brew coffee.", ko: "만우절 농담 코드(실제로는 쓰지 않게 비워 둔 번호): 찻주전자라서 커피를 못 내려요." },
       scenario: { en: "A playful server jokingly refuses to brew coffee because it is a teapot.", ko: "장난스러운 서버가 자신은 찻주전자라서 커피를 내릴 수 없다고 농담으로 거부해요." } },
     { code: 422, name: "Unprocessable Content",
       meaning: { en: "The syntax is valid but the content is semantically invalid.", ko: "문법은 유효하지만 내용이 의미상 올바르지 않아요." },
@@ -432,72 +563,18 @@ window.SF_PAGE_I18N = {
 
   var TOTAL = 15;
 
-  var quizEl = document.getElementById('quiz');
-  var progressEl = document.getElementById('progress');
-  var bestEl = document.getElementById('yourBest');
-  var cheatToggle = document.getElementById('cheatToggle');
-  var cheatBody = document.getElementById('cheatBody');
-
-  var UI = {
-    en: {
-      share_btn: "Share result",
-      share_line: "{n}/{t} correct",
-      share_name: "HTTP Status Code Quiz",
-      start_title: "HTTP Status Code Quiz",
-      start_sub: "15 mixed questions on the HTTP status codes you actually meet. Match codes to meanings and situations to codes.",
-      start_btn: "Start quiz",
-      q_name: "What does {code} mean?",
-      q_code: "Which status code fits this situation?",
-      next: "Next",
-      finish: "See result",
-      correct: "Correct",
-      wrong: "Not quite",
-      progress_tpl: "Question {n} of {t}  ·  score {s}  ·  streak {k}",
-      result_band_perfect: "Perfect — you know your status codes cold.",
-      result_band_strong: "Strong. A few edge cases left to review.",
-      result_band_ok: "Decent. The cheat sheet below will fill the gaps.",
-      result_band_low: "Getting there — run it again with the cheat sheet open.",
-      result_band_bad: "Keep studying. Skim the cheat sheet and retry.",
-      restart: "Restart",
-      best_tpl: "Your best: {s} / {t}",
-      cheat_show: "Show cheat sheet",
-      cheat_hide: "Hide cheat sheet"
-    },
-    ko: {
-      share_btn: "결과 공유",
-      share_line: "{t}문제 중 {n}개 맞힘",
-      share_name: "HTTP 상태 코드 퀴즈",
-      start_title: "HTTP 상태 코드 퀴즈",
-      start_sub: "실제로 마주치는 HTTP 상태 코드에 대한 15개의 혼합 문제. 코드와 의미, 상황과 코드를 연결하세요.",
-      start_btn: "퀴즈 시작",
-      q_name: "{code} 은(는) 무슨 뜻인가요?",
-      q_code: "이 상황에 맞는 상태 코드는?",
-      next: "다음",
-      finish: "결과 보기",
-      correct: "정답",
-      wrong: "아쉬워요",
-      progress_tpl: "{n} / {t} 문제  ·  점수 {s}  ·  연속 {k}",
-      result_band_perfect: "완벽 — 상태 코드를 완전히 꿰고 있네요.",
-      result_band_strong: "훌륭해요. 몇 가지 예외만 복습하세요.",
-      result_band_ok: "괜찮아요. 아래 치트 시트로 빈틈을 채우세요.",
-      result_band_low: "거의 다 왔어요 — 치트 시트를 열고 다시 도전하세요.",
-      result_band_bad: "더 공부해봐요. 치트 시트를 훑고 다시 시도하세요.",
-      restart: "다시 시작",
-      best_tpl: "최고 기록: {s} / {t}",
-      cheat_show: "치트 시트 보기",
-      cheat_hide: "치트 시트 숨기기"
-    }
-  };
-
+  var $ = function (id) { return document.getElementById(id); };
+  var quizEl = $('quiz'), result = $('result'), bestEl = $('yourBest'), cheatToggle = $('cheatToggle'), cheatBody = $('cheatBody');
   function lang() {
     return document.documentElement.getAttribute('data-force-lang') ||
       (window.sfLang && window.sfLang.current) || 'en';
   }
   function loc() { return lang() === 'ko' ? 'ko' : 'en'; }
-  function t(k) {
-    var d = UI[loc()] || UI.en;
-    return d[k] != null ? d[k] : UI.en[k];
+  function t(k, o) {
+    var d = window.SF_PAGE_I18N[loc()], s = d[k] != null ? d[k] : window.SF_PAGE_I18N.en[k];
+    return o ? s.replace(/\{(\w+)\}/g, function (m, x) { return o[x] != null ? o[x] : m; }) : s;
   }
+
   function esc(s) {
     return String(s).replace(/[&<>"]/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch];
@@ -560,112 +637,212 @@ window.SF_PAGE_I18N = {
     return qs;
   }
 
-  var questions = [];
+  // 답한 뒤 길 그림 아래에 붙는 한 줄. 근거: RFC 9110 15장(Location·Allow·WWW-Authenticate·Retry-After), RFC 6585 4장
+  var TIPS = {
+    200: { en: "What you asked for comes back with it.", ko: "부탁한 것이 답에 담겨 와요." },
+    201: { en: "Location can point to the new thing.", ko: "새로 만든 것의 주소는 Location에 올 수 있어요." },
+    202: { en: "The work may still fail later.", ko: "나중에 일이 실패할 수도 있어요." },
+    204: { en: "Done, and nothing new to show.", ko: "끝났고, 새로 보여 줄 것이 없어요." },
+    301: { en: "Use the new address from now on. POST may become GET.", ko: "앞으로 새 주소를 써요. POST가 GET으로 바뀔 수 있어요." },
+    302: { en: "Keep the old address for next time. POST may become GET.", ko: "다음에도 옛 주소를 써요. POST가 GET으로 바뀔 수 있어요." },
+    304: { en: "Your browser reuses the copy it already has.", ko: "브라우저가 갖고 있던 사본을 다시 써요." },
+    307: { en: "Keep the old address for next time. POST stays POST.", ko: "다음에도 옛 주소를 써요. POST는 POST 그대로예요." },
+    308: { en: "Use the new address from now on. POST stays POST.", ko: "앞으로 새 주소를 써요. POST는 POST 그대로예요." },
+    400: { en: "Fix the request before sending it again.", ko: "요청을 고쳐서 다시 보내야 해요." },
+    401: { en: "WWW-Authenticate says how to sign in.", ko: "로그인 방법은 WWW-Authenticate에 와요." },
+    403: { en: "Same credentials, same answer.", ko: "같은 계정으로 다시 보내도 답은 같아요." },
+    404: { en: "It does not say if the page is gone for good.", ko: "영영 없어진 건지는 알려 주지 않아요." },
+    405: { en: "Allow lists the methods that do work.", ko: "되는 메서드는 Allow에 적혀 와요." },
+    409: { en: "Settle the clash, then send it again.", ko: "충돌을 풀고 다시 보내면 돼요." },
+    410: { en: "Links to it should be removed.", ko: "이 주소로 가는 링크는 지우는 게 좋아요." },
+    418: { en: "It comes from a 1998 joke about coffee pots.", ko: "1998년에 나온 커피포트 농담에서 왔어요." },
+    422: { en: "Readable, but the instructions cannot be carried out.", ko: "읽히기는 하는데 시킨 대로 할 수가 없어요." },
+    429: { en: "Retry-After may say when to try again.", ko: "언제 다시 할지는 Retry-After에 올 수 있어요." },
+    500: { en: "A catch-all when no better 5xx fits.", ko: "딱 맞는 5xx가 없을 때 쓰는 번호예요." },
+    502: { en: "The front server works. The one behind it answered badly.", ko: "앞 서버는 멀쩡해요. 뒤 서버의 답이 엉망이에요." },
+    503: { en: "Temporary. Retry-After may say when to come back.", ko: "잠깐이에요. 언제 다시 올지는 Retry-After에 올 수 있어요." },
+    504: { en: "The front server works. The one behind it was too slow.", ko: "앞 서버는 멀쩡해요. 뒤 서버의 답이 너무 늦었어요." }
+  };
+
+  // 요청이 간 길: 나 → 앞 서버 → 뒤 서버(3xx는 옛 주소 → 새 주소). code가 없으면 답을 알려 주지 않는 물음표 길
+  function route(code) {
+    var kind = !code ? 0 : code === 304 ? 304 : code < 300 ? 2 : code < 400 ? 3 : code < 500 ? 4 : code === 502 || code === 504 ? 6 : 5;
+    var names = !code ? ['rt_you', 'rt_q', 'rt_q'] : kind === 3 ? ['rt_you', 'rt_old', 'rt_new'] : ['rt_you', 'rt_front', 'rt_app'];
+    var X = [8, 120, 232], W = 90, s = '';
+    var box = function (i, cls) { return '<rect class="n ' + (cls || '') + '" x="' + X[i] + '" y="24" width="' + W + '" height="36" rx="6"/><text x="' + (X[i] + 45) + '" y="47">' + t(names[i]) + '</text>'; };
+    var arrow = function (i, y, back, cls) {
+      var a = X[i] + W + 2, b = X[i + 1] - 2; if (back) { var z = a; a = b; b = z; }
+      var h = back ? 5 : -5;
+      return '<path class="l ' + (cls || '') + '" d="M' + a + ' ' + y + 'H' + b + '"/><path class="l" d="M' + (b + h) + ' ' + (y - 4) + 'L' + b + ' ' + y + 'l' + h + ' 4"/>';
+    };
+    var cross = function (x, y) { return '<circle class="bad" cx="' + x + '" cy="' + y + '" r="11"/><path class="xx" d="M' + (x - 4.5) + ' ' + (y - 4.5) + 'l9 9m0-9l-9 9"/>'; };
+    var tick = function (x, y) { return '<circle class="good" cx="' + x + '" cy="' + y + '" r="11"/><path class="ok" d="M' + (x - 5) + ' ' + y + 'l4 4 6-8"/>'; };
+    if (!kind) s = arrow(0, 42) + arrow(1, 42) + '<circle class="dot" cx="100" cy="42" r="5"/>';
+    else if (kind === 3) s = arrow(0, 42) + arrow(1, 42, false, code === 302 || code === 307 ? 'dash' : 'bold');
+    else if (kind === 304) s = arrow(0, 36) + arrow(0, 48, true) + arrow(1, 36) + arrow(1, 48, true);
+    else if (kind === 2) s = arrow(0, 36) + arrow(0, 48, true) + arrow(1, 36) + arrow(1, 48, true);
+    else if (kind === 4) s = arrow(0, 36) + arrow(0, 48, true) + arrow(1, 36) + arrow(1, 48, true);
+    else if (kind === 5) s = arrow(0, 42) + arrow(1, 42);
+    else s = arrow(0, 36) + arrow(0, 48, true) + arrow(1, 36) + arrow(1, 48, true, code === 504 ? 'dash' : '');
+    s += box(0, kind === 4 ? 'hit' : kind === 304 ? 'got' : '') + box(1) + box(2, kind === 5 ? 'hit' : kind === 2 || kind === 3 ? 'got' : '');
+    if (kind === 4) s += cross(X[0] + W - 4, 24);
+    if (kind === 5) s += cross(X[2] + 4, 24);
+    if (kind === 6) s += cross(X[2] - 11, 48);
+    if (kind === 2 || kind === 3) s += tick(X[2] + W - 4, 24);
+    if (kind === 304) s += tick(X[0] + W - 4, 24);
+    var cap = !code ? t('rt_ask') : t(kind === 304 ? 'cap_304' : kind === 6 ? 'cap_' + code : kind === 3 ? (code === 302 || code === 307 ? 'cap_temp' : 'cap_perm') : 'cap_' + kind);
+    return '<svg class="route' + (code ? '' : ' ask') + '" viewBox="0 0 330 88" role="img" aria-label="' + esc(cap) + '">' + s + '<text class="cap" x="165" y="82">' + cap + '</text></svg>';
+  }
+
+  var questions = [], log = [];
   var idx = 0, score = 0, streak = 0;
   var locked = false, picked = -1, lastCorrect = false;
   var phase = 'idle'; // idle | playing | finished
-  var endBest = null, endNew = false;
+  var last = null;    // 끝난 판
+  var demoId = null;
 
-  function updateProgress() {
-    if (phase === 'playing') {
-      progressEl.textContent = t('progress_tpl')
-        .replace('{n}', idx + 1).replace('{t}', TOTAL)
-        .replace('{s}', score).replace('{k}', streak);
-    } else {
-      progressEl.textContent = '';
-    }
-  }
-
-  function showBest() {
-    try {
-      var b = parseInt(localStorage.getItem('httpquiz-best'), 10);
-      if (!isNaN(b)) {
-        bestEl.hidden = false;
-        bestEl.textContent = t('best_tpl').replace('{s}', b).replace('{t}', TOTAL);
-      } else {
-        bestEl.hidden = true;
-      }
-    } catch (e) { /* localStorage unavailable */ }
+  function readBest() { try { return parseInt(localStorage.getItem('httpquiz-best'), 10); } catch (e) { return NaN; } }
+  function show(name) {
+    quizEl.hidden = name === 'end'; result.hidden = name !== 'end';
+    clearInterval(demoId);
+    var b = readBest();
+    bestEl.hidden = name !== 'idle' || isNaN(b);
+    bestEl.textContent = bestEl.hidden ? '' : t('best_tpl', { s: b, t: TOTAL });
   }
 
   function renderStart() {
-    quizEl.innerHTML =
-      '<div class="result-panel">' +
-        '<div class="start-title">' + esc(t('start_title')) + '</div>' +
-        '<div class="start-sub">' + esc(t('start_sub')) + '</div>' +
-        '<button class="btn" id="startBtn" type="button">' + esc(t('start_btn')) + '</button>' +
-      '</div>';
-    document.getElementById('startBtn').addEventListener('click', start);
-    updateProgress();
-    showBest();
+    show('idle');
+    var demo = [200, 404, 500], k = 1;
+    quizEl.className = 'quizbox start';
+    quizEl.innerHTML = '<div class="demo" aria-hidden="true"><b id="demoCode"></b><div id="demoRoute"></div></div>' +
+      '<p class="start-sub">' + t('start_sub') + '</p>' +
+      '<button class="btn btn-primary" id="startBtn" type="button">' + t('start_btn') + '</button>' +
+      '<ul class="classes">' + [2, 3, 4, 5].map(function (c) { return '<li><b>' + c + 'xx</b>' + t('cls_' + c) + '</li>'; }).join('') + '</ul>';
+    var step = function () { $('demoCode').textContent = demo[k]; $('demoRoute').innerHTML = route(demo[k]); k = (k + 1) % demo.length; };
+    step();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) demoId = setInterval(step, 1500);
+    $('startBtn').addEventListener('click', start);
   }
 
+  function codeOf(label) { return byCode[label] || CODES.filter(function (c) { return c.name === label; })[0]; }
+
   function renderQuestion() {
-    var q = questions[idx];
-    var promptHtml;
-    if (q.type === 'name') {
-      promptHtml = esc(t('q_name')).replace('{code}', '<b>' + q.c.code + '</b>');
-    } else {
-      promptHtml = '<span class="q-lead">' + esc(t('q_code')) + '</span>' +
-        '<span class="q-scenario">' + esc(q.c.scenario[loc()]) + '</span>';
-    }
-
-    var html = '<div class="q-prompt">' + promptHtml + '</div><div class="choices">';
+    show('play');
+    var q = questions[idx], h = '<ol class="dots" aria-label="' + t('progress_tpl', { n: idx + 1, t: TOTAL, s: score }) + '">';
+    for (var i = 0; i < TOTAL; i++) h += '<li class="' + (i < log.length ? (log[i].ok ? 'ok' : 'no') : i === idx ? 'now' : '') + '">' + (i < log.length ? '<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-' + (log[i].ok ? 'check' : 'x') + '"/></svg>' : '') + '</li>';
+    h += '</ol><p class="progress">' + t('progress_tpl', { n: idx + 1, t: TOTAL, s: score }) + (streak > 1 ? ' · ' + t('streak_tpl', { k: streak }) : '') + '</p>' +
+      '<p class="q-prompt" id="prompt" tabindex="-1">' + (q.type === 'name' ? t('q_name', { code: '<b>' + q.c.code + '</b>' }) : '<small>' + t('q_code') + '</small>' + esc(q.c.scenario[loc()])) + '</p>' +
+      route(locked ? q.c.code : 0) + '<div class="choices ' + q.type + '">';
     q.choices.forEach(function (ch, i) {
-      var cls = 'choice';
-      if (locked) {
-        if (ch.correct) cls += ' correct';
-        else if (picked === i) cls += ' wrong';
-        else cls += ' dim';
-      }
-      html += '<button type="button" class="' + cls + '" data-i="' + i + '"' +
-        (locked ? ' disabled' : '') + '>' + esc(ch.label) + '</button>';
+      var cls = !locked ? '' : ch.correct ? ' correct' : picked === i ? ' wrong' : ' dim';
+      var icon = cls === ' correct' ? 'check' : cls === ' wrong' ? 'x' : '';
+      h += '<button type="button" class="choice' + cls + '" data-i="' + i + '"' + (locked ? ' disabled' : '') + '><kbd>' + (icon ? '<svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-' + icon + '"/></svg>' : i + 1) + '</kbd>' + esc(ch.label) + '</button>';
     });
-    html += '</div>';
-
+    h += '</div>';
     if (locked) {
-      var expl = q.c.code + ' ' + q.c.name + ' — ' + q.c.meaning[loc()];
-      var last = (idx + 1 >= TOTAL);
-      html += '<div class="feedback ' + (lastCorrect ? 'ok' : 'no') + '">' +
-        '<div class="fb-verdict">' + esc(lastCorrect ? t('correct') : t('wrong')) + '</div>' +
-        '<div class="fb-expl">' + esc(expl) + '</div>' +
-        '<button class="btn" id="nextBtn" type="button">' + esc(last ? t('finish') : t('next')) + '</button>' +
-      '</div>';
+      var p = codeOf(q.choices[picked].label);
+      h += '<div class="feedback ' + (lastCorrect ? 'ok' : 'no') + '" id="fb"><p><b class="verdict">' + t(lastCorrect ? 'correct' : 'wrong') + '</b> <b>' + q.c.code + ' ' + esc(q.c.name) + '</b> ' + esc(q.c.meaning[loc()]) + ' ' + esc(TIPS[q.c.code][loc()]) + '</p>' +
+        (lastCorrect ? '' : '<p class="yours">' + t('yours') + ' <b>' + p.code + ' ' + esc(p.name) + '</b> ' + esc(p.meaning[loc()]) + '</p>') +
+        '</div><button class="btn btn-primary" id="nextBtn" type="button" aria-describedby="fb">' + t(idx + 1 >= TOTAL ? 'finish' : 'next') + '</button>';
     }
-
-    quizEl.innerHTML = html;
-
+    quizEl.className = 'quizbox';
+    quizEl.innerHTML = h;
     if (locked) {
-      document.getElementById('nextBtn').addEventListener('click', next);
+      $('nextBtn').addEventListener('click', next);
+      $('nextBtn').focus({ preventScroll: true });
+      var r = $('nextBtn').getBoundingClientRect();  // 작은 화면에서 다음 단추가 아래로 밀리면 그만큼만 내린다
+      if (r.bottom > window.innerHeight - 8) window.scrollBy(0, r.bottom - window.innerHeight + 8);
     } else {
       quizEl.querySelectorAll('.choice').forEach(function (btn) {
         btn.addEventListener('click', function () { answer(parseInt(btn.dataset.i, 10)); });
       });
+      $('prompt').focus({ preventScroll: true });
     }
-    updateProgress();
   }
 
+  var LIMITS = [5, 9, 12, 15];
+  function bandOf(s) { var i = 0; while (i < 4 && s >= LIMITS[i]) i++; return i; }
+
+  // 결과 그림: 푼 차례대로 찍힌 우표 15장. 맞은 것은 채운 우표에 체크, 틀린 것은 점선 우표에 X
+  function drawMap(c, w, h, L) {
+    var css = getComputedStyle(document.documentElement), col = function (n) { return css.getPropertyValue(n).trim(); };
+    var ink = col('--camp-ink'), brick = col('--camp-brick'), g = 7, bw = Math.min(100, (w - g * 6) / 5), bh = (h - g * 4) / 3, x0 = (w - bw * 5 - g * 4) / 2;
+    c.textAlign = 'center'; c.lineCap = c.lineJoin = 'round';
+    L.log.forEach(function (a, i) {
+      var x = x0 + (i % 5) * (bw + g), y = g + Math.floor(i / 5) * (bh + g), mx = x + bw / 2, my = y + bh - 13;
+      c.fillStyle = a.ok ? col('--camp-mustard') : col('--camp-ticket'); c.fillRect(x, y, bw, bh);
+      c.strokeStyle = a.ok ? ink : brick; c.lineWidth = 2; c.setLineDash(a.ok ? [] : [4, 4]); c.strokeRect(x, y, bw, bh); c.setLineDash([]);
+      c.fillStyle = ink; c.font = Math.min(24, bh * .42) + 'px ' + col('--font-d'); c.fillText(a.c, mx, y + bh * .5);
+      c.lineWidth = 3; c.beginPath();
+      if (a.ok) { c.moveTo(mx - 7, my); c.lineTo(mx - 2, my + 5); c.lineTo(mx + 7, my - 5); }
+      else { c.moveTo(mx - 5, my - 5); c.lineTo(mx + 5, my + 5); c.moveTo(mx + 5, my - 5); c.lineTo(mx - 5, my + 5); }
+      c.stroke();
+    });
+  }
+  function paint() {
+    var cv = $('map'); if (!cv || result.hidden) return;
+    var w = cv.clientWidth, h = cv.clientHeight, d = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = w * d; cv.height = h * d;
+    var c = cv.getContext('2d'); c.scale(d, d); drawMap(c, w, h, last);
+  }
+  // 먼저 볼 짝: 틀린 문제 가운데 번호가 가장 가까운 둘
+  function mixed(L) {
+    return L.log.filter(function (a) { return !a.ok; }).sort(function (a, b) { return Math.abs(a.c - a.p) - Math.abs(b.c - b.p); })[0];
+  }
+  function lineText(L) { var m = mixed(L); return m ? t('line_mix', { a: Math.min(m.c, m.p), b: Math.max(m.c, m.p) }) : t('line_all'); }
+
   function renderEnd() {
-    var band = score === TOTAL ? 'result_band_perfect'
-      : score >= 12 ? 'result_band_strong'
-      : score >= 9 ? 'result_band_ok'
-      : score >= 5 ? 'result_band_low'
-      : 'result_band_bad';
-    quizEl.innerHTML =
-      '<div class="result-panel">' +
-        '<div class="result-avg">' + score + ' <span>/ ' + TOTAL + '</span></div>' +
-        '<div class="result-band">' + esc(t(band)) + (endNew ? ' <svg class="ico ico-inline" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg>' : '') + '</div>' +
-        '<button class="btn" id="restartBtn" type="button">' + esc(t('restart')) + '</button> ' +
-        '<button class="btn" id="shareBtn" type="button" data-share>' + esc(t('share_btn')) + '</button>' +
-        '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
-      '</div>';
-    document.getElementById('restartBtn').addEventListener('click', start);
-    document.getElementById('shareBtn').addEventListener('click', function () { SFShare(t('share_line').replace('{n}', score).replace('{t}', TOTAL), t('share_name'), document.getElementById('shareNote')); });
-    if (endBest != null) {
-      bestEl.hidden = false;
-      bestEl.textContent = t('best_tpl').replace('{s}', endBest).replace('{t}', TOTAL);
+    show('end');
+    var L = last, b = bandOf(L.score), wrong = L.log.filter(function (a) { return !a.ok; });
+    var goal = isNaN(L.prev) ? t('best_first') : L.score > L.prev ? t('best_new', { p: L.prev }) : L.prev >= TOTAL ? t('best_full', { t: TOTAL }) : t('best_old', { p: L.prev, d: L.prev - L.score + 1 });
+    if (b < 4) goal += ' · ' + t('goal_tpl', { g: t('band_' + (b + 1)), d: LIMITS[b] - L.score });
+    result.innerHTML =
+      '<div class="res-name">' + t('band_' + b) + '</div>' +
+      '<div class="res-score">' + L.score + ' <small>/ ' + TOTAL + '</small></div>' +
+      '<canvas class="res-map" id="map" role="img" aria-label="' + t('map_alt') + '"></canvas>' +
+      '<p class="res-line">' + lineText(L) + '</p>' +
+      '<div class="scale">' + ['0–4', '5–8', '9–11', '12–14', '15'].map(function (s, i) { return '<span' + (i === b ? ' class="on"' : '') + '>' + s + '</span>'; }).join('') + '</div>' +
+      '<div class="result-stats">' + [2, 3, 4, 5].map(function (k) {
+        var all = L.log.filter(function (a) { return Math.floor(a.c / 100) === k; });
+        return '<div class="stat-cell"><div class="stat-label">' + k + 'xx</div><div class="stat-val">' + (all.length ? all.filter(function (a) { return a.ok; }).length + '/' + all.length : '–') + '</div></div>';
+      }).join('') + '</div>' +
+      '<p class="res-goal">' + goal + '</p>' +
+      '<div class="res-btns"><button class="btn btn-primary" id="restartBtn" type="button">' + t('restart') + '</button>' +
+        '<button class="btn" id="shareBtn" type="button" data-share>' + t('share_btn') + '</button>' +
+        '<button class="btn" id="saveBtn" type="button">' + t('save_btn') + '</button></div>' +
+      '<p class="share-note" id="shareNote" aria-live="polite"></p>' +
+      (wrong.length ? '<h2 class="miss-h">' + t('miss_h') + '</h2><ul class="miss">' + wrong.map(function (a) {
+        var c = byCode[a.c], p = byCode[a.p];
+        return '<li><b>' + c.code + ' ' + esc(c.name) + '</b> ' + esc(c.meaning[loc()]) + '<span>' + t('yours') + ' ' + p.code + ' ' + esc(p.name) + '</span></li>';
+      }).join('') + '</ul>' : '') +
+      '<p class="res-src">' + t('src') + '</p>';
+    paint();
+    $('restartBtn').addEventListener('click', start);
+    $('shareBtn').addEventListener('click', function () { SFShare(t('share_line', { n: L.score, t: TOTAL, g: t('band_' + b) }), t('share_name'), $('shareNote')); });
+    $('saveBtn').addEventListener('click', saveImage);
+  }
+
+  // 결과 그림 저장: 화면과 같은 그림에 이름·점수·한 줄을 얹은 1080x1080 PNG
+  function saveImage() {
+    var L = last, cv = document.createElement('canvas'), c = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+    var col = function (k) { return css.getPropertyValue(k).trim(); }, W = 360;
+    cv.width = cv.height = 1080; c.scale(3, 3);
+    c.fillStyle = col('--camp-ticket'); c.fillRect(0, 0, W, W);
+    c.strokeStyle = col('--camp-ink'); c.lineWidth = 3; c.strokeRect(8, 8, W - 16, W - 16);
+    function line(s, size, y, f) {
+      c.textAlign = 'center'; c.fillStyle = col('--camp-ink');
+      do { c.font = size + 'px ' + col(f || '--font-d'); size--; } while (c.measureText(s).width > W - 44 && size > 9);
+      c.fillText(s, W / 2, y);
     }
-    updateProgress();
+    line(t('share_name'), 15, 34); line(t('band_' + bandOf(L.score)), 26, 62); line(L.score + ' / ' + TOTAL, 34, 96);
+    c.save(); c.translate(18, 102); drawMap(c, W - 36, 196, L); c.restore();
+    line(lineText(L), 14, 318, '--font');
+    line('tools.stackfreeks.com/test/http-status-code-quiz', 12, 339, '--font');
+    cv.toBlob(function (bl) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = 'http-status-code-quiz-' + L.score + '.png'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      $('shareNote').textContent = t('save_done');
+    });
   }
 
   function render() {
@@ -676,11 +853,12 @@ window.SF_PAGE_I18N = {
 
   function answer(i) {
     if (locked) return;
-    if (window.SFX) SFX.play('pick');
     locked = true;
     picked = i;
     lastCorrect = !!questions[idx].choices[i].correct;
+    if (window.SFX) SFX.play(lastCorrect ? 'pick' : 'next');  // 테스트에는 실패 소리를 따로 두지 않는다(agents/sfx-artist.md §3)
     if (lastCorrect) { score++; streak++; } else { streak = 0; }
+    log.push({ c: questions[idx].c.code, p: codeOf(questions[idx].choices[i].label).code, ok: lastCorrect });
     render();
   }
 
@@ -689,40 +867,40 @@ window.SF_PAGE_I18N = {
     locked = false;
     picked = -1;
     if (idx >= TOTAL) { finish(); return; }
-    if (window.SFX) SFX.play('next');
     render();
+    window.scrollTo(0, 0);
   }
 
   function finish() {
     if (window.SFCount) SFCount('done'); if (window.SFX) SFX.play('reveal');
     phase = 'finished';
-    endBest = null; endNew = false;
-    try {
-      var prev = parseInt(localStorage.getItem('httpquiz-best'), 10);
-      if (isNaN(prev)) prev = null;
-      if (prev === null || score > prev) {
-        localStorage.setItem('httpquiz-best', String(score));
-        endBest = score; endNew = true;
-      } else {
-        endBest = prev;
-      }
-    } catch (e) { endBest = null; }
+    var prev = readBest();
+    try { if (isNaN(prev) || score > prev) localStorage.setItem('httpquiz-best', String(score)); } catch (e) { /* localStorage unavailable */ }
+    last = { score: score, prev: prev, log: log };
     render();
+    window.scrollTo(0, 0);
+    result.focus({ preventScroll: true });
   }
 
   function start() {
     questions = buildQuestions();
-    idx = 0; score = 0; streak = 0;
+    idx = 0; score = 0; streak = 0; log = [];
     locked = false; picked = -1;
     phase = 'playing';
-    bestEl.hidden = true;
     render();
+    window.scrollTo(0, 0);
   }
+
+  // 숫자 1~4로도 고른다
+  document.addEventListener('keydown', function (e) {
+    if (phase !== 'playing' || locked || e.ctrlKey || e.metaKey || e.altKey || !/^[1-4]$/.test(e.key) || document.querySelector('dialog[open]')) return;
+    answer(e.key - 1);
+  });
 
   // Cheat sheet toggle
   function syncCheat() {
     var open = !cheatBody.hidden;
-    cheatToggle.textContent = open ? t('cheat_hide') : t('cheat_show');
+    cheatToggle.textContent = open ? t('cheat_hide') : t('x_show_cheat_sheet');
     cheatToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
   cheatToggle.addEventListener('click', function () {
@@ -731,14 +909,10 @@ window.SF_PAGE_I18N = {
   });
   syncCheat();
 
-  // Init + language changes
   render();
-  showBest();
-  document.addEventListener('sfLangChanged', function () {
-    render();
-    if (phase === 'idle') showBest();
-    syncCheat();
-  });
+  window.addEventListener('resize', paint);
+  if (document.fonts) document.fonts.ready.then(paint);
+  document.addEventListener('sfLangChanged', function () { render(); syncCheat(); });
 })();
 
 // FAQ accordion
