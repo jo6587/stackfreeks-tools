@@ -2,19 +2,16 @@
 
 > Live: https://tools.stackfreeks.com/tools/jwt-decoder/
 
-Decode and inspect JSON Web Tokens in your browser. View header, payload, expiry status, and well-known claims.
+Read a JSON Web Token in the browser: how long it still works, what is risky about it, and whether the signature is right.
 
 ## Features
-- Decode header and payload (base64url)
-- Expiry status with countdown
-- Well-known claims table (iss, sub, aud, exp, iat)
-- Signature not verified (no secret key)
-- Nothing sent to server
+- The token in three colors, and a bar from its start to its end with a mark for now
+- Finds the token in an `Authorization` line, JSON or a URL
+- Warnings: alg none, missing exp, common or short secrets, milliseconds, secret data inside
+- Signature check for HS, RS, PS, ES and EdDSA with a secret, PEM, JWK or JWKS (Web Crypto, nothing is sent)
+- What each claim means; long numbers are shown exactly as sent
+- Server code for Node.js (jose) and Python (PyJWT) with the same alg, iss and aud
 
-## Tech Stack
-- Pure HTML/CSS/JavaScript
-- No build tools, no dependencies
-- Deployed on Cloudflare Pages
-
-## Part of StackFreeks Tools
-[tools.stackfreeks.com](https://tools.stackfreeks.com)
+## Tech
+- Pure HTML/CSS/JavaScript, no dependencies
+- The example tokens are made up and signed in the page when it opens
