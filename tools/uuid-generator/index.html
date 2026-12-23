@@ -31,127 +31,66 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* UUID Generator — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-
-    .options-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 14px; }
-    .option-check {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-1);
-      cursor: pointer;
-      user-select: none;
+    [hidden] { display: none !important; }
+    .panel { margin-bottom: 16px; padding: 14px 16px 16px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .panel h2 { margin-bottom: 4px; font-size: var(--fs-l); }
+    .panel p { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .panel label.l { display: block; margin-bottom: 4px; font-size: var(--fs-s); font-weight: 600; }
+    .panel :is(textarea, input:not([type="checkbox"], [type="color"]), select) { width: 100%; }
+    .panel .err { margin-top: 4px; color: var(--danger); }
+    .panel .err:empty { display: none; }
+    .panel [aria-invalid="true"] { border-color: var(--danger) !important; }
+    .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 2px solid var(--line); border-radius: var(--radius-s); overflow: hidden; }
+    .seg button { padding: 4px 6px; border: 0; border-left: 1px solid var(--line); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); line-height: 1.2; cursor: pointer; }
+    .seg button:first-child { border-left: 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); font-weight: 600; }
+    .seg button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+    .plain { flex: none; padding: 4px 12px; border: 2px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; padding: 6px 12px; border-radius: var(--radius-s); background: var(--warning-bg); }
+    .note span { flex: 1 1 180px; color: var(--text-1); font-size: var(--fs-s); line-height: 1.45; }
+    pre.code { margin: 8px 0; padding: 12px; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; }
+    @media (max-width: 600px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 14px; padding-bottom: 14px; }
+      .panel { padding: 12px 14px 14px; }
+      .panel .eg-row { gap: 5px; margin-bottom: 12px; }
+      .panel .eg-row button { padding-inline: 10px; }
     }
-    .option-check input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
-
-    .section-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      margin-bottom: 12px;
-    }
-    .section-card-title { font-size: 15px; font-weight: 600; color: var(--text-1); margin-bottom: 12px; }
-
-    .uuid-display {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-s);
-      padding: 14px 16px;
-      font-family: var(--font-mono);
-      font-size: 17px;
-      letter-spacing: 0.02em;
-      color: var(--text-1);
-      word-break: break-all;
-      min-height: 54px;
-      display: flex;
-      align-items: center;
-      margin-bottom: 12px;
-      transition: border-color var(--t);
-    }
-    .uuid-display.flash { outline: 2px solid var(--accent); outline-offset: -2px; }
-    .uuid-display.empty { color: var(--text-3); font-size: 14px; font-family: var(--font); letter-spacing: 0; }
-
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    .btn.btn-success, .btn.btn-success:hover { background: var(--success); color: var(--success-fg); border-color: var(--success); }
-
-    .bulk-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
-    .count-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--text-2); }
-    .count-input { width: 76px; height: 38px; text-align: center; font-variant-numeric: tabular-nums; }
-
-    .uuid-list {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-s);
-      max-height: 340px;
-      overflow-y: auto;
-    }
-    .uuid-list-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 14px;
-      border-bottom: 1px solid var(--border);
-      gap: 12px;
-      transition: background-color var(--t);
-    }
-    .uuid-list-item:last-child { border-bottom: none; }
-    .uuid-list-item:hover { background: var(--surface); }
-    .uuid-list-item code {
-      background: none;
-      border: 0;
-      padding: 0;
-      font-family: var(--font-mono);
-      font-size: 14px;
-      color: var(--text-1);
-      word-break: break-all;
-      flex: 1;
-    }
-    .uuid-copy-btn {
-      font-family: var(--font);
-      font-size: 13px;
-      font-weight: 600;
-      height: 28px;
-      padding: 0 10px;
-      border-radius: var(--radius-s);
-      border: 1px solid var(--border-2);
-      background: var(--surface);
-      color: var(--text-1);
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: background-color var(--t), border-color var(--t), color var(--t);
-    }
-    .uuid-copy-btn:hover { background: var(--surface-2); border-color: var(--text-3); }
-    .uuid-copy-btn.ok { background: var(--success); border-color: var(--success); color: var(--success-fg); }
-    .uuid-list-empty { padding: 28px; text-align: center; color: var(--text-3); font-size: 14px; }
-    .bulk-action-row { display: flex; gap: 8px; margin-top: 12px; }
-
-    .info-card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 20px;
-    }
-    .info-card-title { font-size: 15px; font-weight: 600; color: var(--text-1); margin-bottom: 6px; }
-    .info-card p { font-size: 14px; color: var(--text-2); line-height: 1.7; }
-    .info-card code { font-size: 13px; color: var(--text-1); }
-
-
-    @media (max-width: 768px) {
-      .uuid-display { font-size: 14px; }
-      .section-card { padding: 16px; }
-    }
+    #kindP { min-height: 21px; }
+    #uuid { display: block; min-height: 62px; margin: 4px 0 10px; font-family: var(--font-mono); font-size: 26px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+    #uuid span { border-bottom: 5px solid var(--c); }
+    #uuid i { display: block; height: 0; }
+    /* reading: the field stays right under the chips, so it does not move while you type */
+    #top.reading { display: flex; flex-direction: column; } #top.reading .read { order: -1; margin: 0 0 8px; } #top.reading .eg-row { order: -2; }
+    .act { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    /* picture: all 128 bits, 32 in a row. The colour is the field, a dark dot is a 1 */
+    #bits { display: block; width: 100%; margin: 12px 0 6px; border: 2px solid var(--camp-ink); border-radius: var(--radius-s); background: var(--camp-ticket); }
+    .leg { display: grid; grid-template-columns: 14px auto minmax(0, 1fr); gap: 2px 8px; align-items: baseline; font-size: var(--fs-s); line-height: 1.4; }
+    .leg i { align-self: center; width: 14px; height: 14px; border: 1px solid var(--camp-ink); border-radius: 3px; background: var(--c); }
+    .leg dt { color: var(--text-2); } .leg dd { margin: 0; overflow-wrap: anywhere; }
+    .leg small { color: var(--text-2); font-size: 12px; }
+    .f2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; margin-bottom: 8px; } .f2 .w { grid-column: 1 / -1; }
+    .read { margin-top: 10px; } .read input { font-family: var(--font-mono); }
+    @media (min-width: 700px) { #uuid { min-height: 44px; font-size: 34px; letter-spacing: -.5px; } #uuid i { display: none; } .act { max-width: 360px; } #bits { max-width: 640px; } }
+    .opts { display: flex; flex-wrap: wrap; gap: 0 18px; }
+    .chk { display: flex; align-items: center; gap: 10px; font-size: var(--fs-s); cursor: pointer; }
+    .chk input { width: 20px; height: 20px; accent-color: var(--accent-strong); }
+    #list { max-height: 220px; overflow: auto; }
+    #chance { display: block; margin: 8px 0 2px; font-family: var(--font-d); font-size: 24px; line-height: 1.25; }
+    sup { font-size: 12px; line-height: 1; } #chance sup { font-size: 16px; }
+    #n { max-width: 320px; } #lang { max-width: 320px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 10px; }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"UUID Generator","description":"Generate random UUID v4 online. Bulk generate up to 1,000 UUIDs, copy with one click. Runs in your browser — nothing is sent to a server.","url":"https://tools.stackfreeks.com/tools/uuid-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a UUID?","acceptedAnswer":{"@type":"Answer","text":"UUID stands for Universally Unique Identifier . It's a 128-bit label defined by RFC 9562, which replaced RFC 4122 in 2024, used to uniquely identify information in computer systems without a central authority. UUIDs are commonly used as primary keys in databases, identifiers in APIs, and correlation IDs in logging."}},{"@type":"Question","name":"What makes UUID v4 different from other versions?","acceptedAnswer":{"@type":"Answer","text":"UUID v4 is randomly generated — 122 of its 128 bits come from a cryptographically secure random source ( crypto.randomUUID() ). Other versions use different strategies: v1 encodes a timestamp + MAC address, v3 and v5 use MD5/SHA-1 hashes of a namespace + name, and v7 (newer) uses a Unix timestamp prefix for sortability. For most use cases where you just need a unique ID without ordering requirements, v4 is the simplest and most common choice."}},{"@type":"Question","name":"Are UUID v4 values safe to use as database primary keys?","acceptedAnswer":{"@type":"Answer","text":"Yes. The collision probability is astronomically low — approximately 1 in 5.3 × 10³⁶ for any two given UUIDs. In practice, you would need to generate about 2.7 × 10¹⁸ UUIDs before the probability of a single collision exceeds 50%. Note that UUID v4's random ordering can cause index fragmentation in B-tree databases at very high insert rates; if that's a concern, consider UUID v7 which is time-ordered."}},{"@type":"Question","name":"Does this tool send my UUIDs to a server?","acceptedAnswer":{"@type":"Answer","text":"No. Everything is generated entirely in your browser using the built-in crypto.randomUUID() Web API. No data is sent to any server. You can even disconnect from the internet and the tool will continue to work."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a UUID?","acceptedAnswer":{"@type":"Answer","text":"A UUID (Universally Unique Identifier) is a 128-bit label written as 32 hex digits. Two computers can make one each without asking each other, and the two will not match in practice. RFC 9562 defines it. Microsoft calls it a GUID."}},{"@type":"Question","name":"What makes UUID v4 different from other versions?","acceptedAnswer":{"@type":"Answer","text":"v4 is random: 122 of its 128 bits come from a secure random source. v7 starts with the time, so new ones sort last. v5 and v3 are made from a name with SHA-1 or MD5. v1 and v6 hold a time and a node number that may be a network card address."}},{"@type":"Question","name":"Are UUID v4 values safe to use as database primary keys?","acceptedAnswer":{"@type":"Answer","text":"Yes. You would need about 2.71 × 1018 of them for a 50% chance that two match. Random keys land all over the index, though. RFC 9562 says time-ordered inserts can be ten times faster or more. If your table takes many inserts, use v7."}},{"@type":"Question","name":"Should I use UUID v4 or v7?","acceptedAnswer":{"@type":"Answer","text":"Use v7 for database keys, because new rows land next to each other. Use v4 when nobody should see when the ID was made, since v7 shows its time to the millisecond."}},{"@type":"Question","name":"Does this tool send my UUIDs to a server?","acceptedAnswer":{"@type":"Answer","text":"No. They are made in your browser, and the ones you paste stay there too. Nothing is sent to us or saved."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -181,11 +120,11 @@
     <div class="tool-head-text">
       <div class="lang-en">
         <h1>UUID Generator</h1>
-        <p>Generate cryptographically random UUID v4 values instantly. Bulk generate up to 1,000 at once, toggle formatting options, and copy results with one click. Everything runs in your browser — no data is sent anywhere.</p>
+        <p>Make a v4, v7 or v5 UUID, or paste one to see what is inside.</p>
       </div>
       <div class="lang-ko">
         <div class="h1" role="heading" aria-level="1">UUID 생성기</div>
-        <p>암호학적으로 안전한 UUID v4를 즉시 생성합니다. 최대 1,000개까지 한 번에 생성하고, 서식 옵션을 조정하며, 원클릭으로 복사하세요. 모든 처리는 브라우저에서 이루어지며 서버로 전송되는 데이터는 없습니다.</p>
+        <p>v4, v7, v5를 만들고, 가진 UUID를 넣으면 속을 보여 줘요.</p>
       </div>
       <ul class="badges">
         <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
@@ -196,86 +135,72 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-
-    <!-- Options -->
-    <div class="options-row">
-      <label class="option-check">
-        <input type="checkbox" id="optUppercase" onchange="applyOptions()">
-        <span data-i18n="uppercase">Uppercase</span>
-      </label>
-      <label class="option-check">
-        <input type="checkbox" id="optBraces" onchange="applyOptions()">
-        <span data-i18n="format_braces">With braces { }</span>
-      </label>
-    </div>
-
-    <!-- Single UUID -->
-    <div class="section-card">
-      <div class="section-card-title lang-en">Single UUID</div>
-      <div class="section-card-title lang-ko">단일 UUID</div>
-
-      <div class="uuid-display empty" id="singleDisplay">
-        <span class="lang-en">Click "Generate UUID" to create one</span>
-        <span class="lang-ko">"UUID 생성" 버튼을 클릭하세요</span>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <section class="panel" id="top">
+      <div class="eg-row" id="kind">
+        <button type="button" data-v="4" data-i18n="k4">v4 Random</button>
+        <button type="button" data-v="7" data-i18n="k7">v7 Time</button>
+        <button type="button" data-v="5" data-i18n="k5">v5 Name</button>
+        <button type="button" data-v="r" data-i18n="kr">Read</button>
       </div>
-
-      <div class="btn-row">
-        <button class="btn btn-primary" onclick="generateSingle()">
-          <svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-refresh-cw"/></svg>
-          <span data-i18n="generate">Generate UUID</span>
-        </button>
-        <button class="btn btn-ghost" id="singleCopyBtn" onclick="copySingle()" style="display:none">
-          <span data-i18n="copy">Copy</span>
-        </button>
+      <div class="f2" id="nameBox" hidden>
+        <div><label class="l" for="ns" data-i18n="l_ns">Namespace</label><select id="ns"><option value="6ba7b810-9dad-11d1-80b4-00c04fd430c8">DNS</option><option value="6ba7b811-9dad-11d1-80b4-00c04fd430c8">URL</option><option value="6ba7b812-9dad-11d1-80b4-00c04fd430c8">OID</option><option value="6ba7b814-9dad-11d1-80b4-00c04fd430c8">X500</option><option value="own" data-i18n="ns_own">My own UUID</option></select></div>
+        <div><label class="l" for="name" data-i18n="l_name">Name</label><input id="name" type="text" value="www.example.com" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="nameErr"><p class="err" id="nameErr" role="alert"></p></div>
+        <div class="w" id="ownBox" hidden><label class="l" for="own" data-i18n="l_own">Namespace UUID</label><input id="own" type="text" autocomplete="off" spellcheck="false" aria-describedby="ownErr"><p class="err" id="ownErr" role="alert"></p></div>
       </div>
-    </div>
-
-    <!-- Bulk UUID -->
-    <div class="section-card">
-      <div class="section-card-title lang-en">Bulk Generate</div>
-      <div class="section-card-title lang-ko">대량 생성</div>
-
-      <div class="bulk-controls">
-        <label class="count-label">
-          <span data-i18n="count_label">Bulk count</span>
-          <input type="number" id="bulkCount" class="count-input" value="10" min="1" max="1000" inputmode="numeric">
-          <span id="bulkError" role="alert" style="font-size:14px;color:var(--danger)"></span>
-        </label>
-        <button class="btn btn-primary" onclick="generateBulk()">
-          <svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-layers"/></svg>
-          <span data-i18n="generate_bulk">Generate 10 UUIDs</span>
-        </button>
+      <p id="kindP"></p>
+      <output id="uuid"></output>
+      <div class="act" id="act">
+        <button type="button" class="btn btn-primary" id="copy" data-i18n="copy">Copy</button>
+        <button type="button" class="btn btn-secondary" id="again" data-i18n="again">New one</button>
       </div>
-
-      <div class="uuid-list" id="bulkList">
-        <div class="uuid-list-empty lang-en">No UUIDs generated yet</div>
-        <div class="uuid-list-empty lang-ko">아직 생성된 UUID가 없습니다</div>
+      <svg id="bits" viewBox="0 0 320 40" role="img"></svg>
+      <dl class="leg" id="leg"></dl>
+      <div class="read">
+        <label class="l" for="paste" data-i18n="l_paste">Read a UUID you have</label>
+        <input id="paste" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="pasteErr" placeholder="017f22e2-79b0-7cc3-…">
+        <p class="err" id="pasteErr" role="alert"></p>
       </div>
+      <p id="more" style="margin-top:8px"></p>
+    </section>
 
-      <div class="bulk-action-row" id="bulkActions" style="display:none">
-        <button class="btn btn-ghost" onclick="copyAll()" id="copyAllBtn">
-          <span data-i18n="copy_all">Copy All</span>
-        </button>
-        <button class="btn btn-ghost" onclick="clearBulk()">
-          <svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-eraser"/></svg>
-          <span data-i18n="clear">Clear</span>
-        </button>
+    <section class="panel" id="bulk">
+      <h2 data-i18n="h_bulk">Many at once</h2>
+      <div class="f2">
+        <div><label class="l" for="count" data-i18n="l_count">How many (1 to 1,000)</label><input id="count" type="text" inputmode="numeric" value="10" aria-describedby="countErr"></div>
+        <div><label class="l" for="fmt" data-i18n="l_fmt">As</label><select id="fmt"><option value="txt" data-i18n="f_txt">One per line</option><option value="sql" data-i18n="f_sql">SQL list</option><option value="json">JSON</option><option value="csv" data-i18n="f_csv">CSV, one column</option></select></div>
       </div>
-    </div>
+      <p class="err" id="countErr" role="alert"></p>
+      <div class="opts">
+        <label class="chk"><input type="checkbox" id="up"><span data-i18n="o_up">Uppercase</span></label>
+        <label class="chk"><input type="checkbox" id="br"><span data-i18n="o_br">With braces { }</span></label>
+      </div>
+      <pre class="code" id="list" tabindex="0"></pre>
+      <p id="listP" style="margin-bottom:10px"></p>
+      <div class="btns" id="listBtns">
+        <button type="button" class="btn btn-primary" id="copyAll" data-i18n="copy_all">Copy all</button>
+        <button type="button" class="btn btn-secondary" id="save" data-i18n="save">Download</button>
+        <button type="button" class="btn btn-secondary" id="againAll" data-i18n="again_all">New list</button>
+      </div>
+    </section>
 
-    <!-- Version info card -->
-    <div class="info-card">
-      <div class="info-card-title lang-en">About UUID v4</div>
-      <div class="info-card-title lang-ko">UUID v4 정보</div>
-      <div class="lang-en">
-        <p>UUID v4 (Universally Unique Identifier version 4) is defined by <strong>RFC 9562</strong>, which replaced RFC 4122 in 2024. Each UUID is 128 bits — represented as 32 hexadecimal digits in the format <code>xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx</code>. The <code>4</code> at position 13 identifies the version, and the variant bits at position 17 are set to <code>8</code>, <code>9</code>, <code>a</code>, or <code>b</code>. The remaining <strong>122 bits are randomly generated</strong> using the browser's <code>crypto.randomUUID()</code>, which uses a cryptographically secure pseudo-random number generator (CSPRNG). The probability of two v4 UUIDs colliding is astronomically small — roughly 1 in 5.3 × 10³⁶.</p>
-      </div>
-      <div class="lang-ko">
-        <p>UUID v4(Universally Unique Identifier version 4)는 <strong>RFC 9562</strong>에 정의되어 있습니다. 2024년에 RFC 4122를 대체한 표준입니다. 각 UUID는 128비트이며 <code>xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx</code> 형식의 32자리 16진수로 표현됩니다. 13번째 자리의 <code>4</code>가 버전을 나타내고, 17번째 자리에 배리언트 비트(<code>8</code>, <code>9</code>, <code>a</code>, <code>b</code> 중 하나)가 설정됩니다. 나머지 <strong>122비트는 무작위로 생성</strong>되며, 브라우저의 <code>crypto.randomUUID()</code>가 암호학적으로 안전한 난수 생성기(CSPRNG)를 사용합니다. 두 UUID가 충돌할 확률은 약 5.3 × 10³⁶ 분의 1로 사실상 불가능합니다.</p>
-      </div>
-    </div>
+    <section class="panel" id="codeBox">
+      <h2 data-i18n="h_code">In your database or code</h2>
+      <label class="l" for="lang" data-i18n="l_lang">Where</label>
+      <select id="lang"><option value="pg">PostgreSQL</option><option value="my">MySQL</option><option value="ma">MariaDB</option><option value="js">JavaScript</option><option value="py">Python</option><option value="go">Go</option><option value="java">Java</option><option value="cs">C#</option></select>
+      <pre class="code" id="code" tabindex="0"></pre>
+      <p id="need" style="margin-bottom:10px"></p>
+      <button type="button" class="btn btn-secondary" id="copyCode" data-i18n="copy_code">Copy code</button>
+    </section>
 
+    <section class="panel">
+      <h2 data-i18n="h_col">Will two ever be the same?</h2>
+      <label class="l" for="n" data-i18n="l_n">How many UUIDs will you make?</label>
+      <input id="n" type="text" inputmode="numeric" value="1,000,000,000" aria-describedby="nErr">
+      <p class="err" id="nErr" role="alert"></p>
+      <output id="chance"></output>
+      <p id="chanceP"></p>
+    </section>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -295,79 +220,111 @@
 
   <!-- How to use -->
   <section class="guide">
-    <h2 class="guide-title lang-en">How to Use</h2>
-    <h2 class="guide-title lang-ko">사용 방법</h2>
-    <div class="guide-grid">
-      <div class="guide-card">
-        <h3 class="lang-en">1. Generate a UUID</h3>
-        <h3 class="lang-ko">1. UUID 생성</h3>
-        <p class="lang-en">Click the "Generate UUID" button. A fresh v4 UUID appears in the display box above it.</p>
-        <p class="lang-ko">"UUID 생성" 버튼을 클릭하면 새로운 v4 UUID가 표시 박스에 나타납니다.</p>
+    <div class="lang-en">
+      <h2 class="guide-title">How to use this tool</h2>
+      <div class="guide-grid">
+        <div class="guide-card"><h3>1. Pick a kind</h3><p><strong>v4</strong> is random and fits most jobs. <strong>v7</strong> sorts by time, which is kind to a database index. <strong>v5</strong> gives the same UUID for the same name.</p></div>
+        <div class="guide-card"><h3>2. Copy it</h3><p>The first UUID is ready when the page opens. New one makes another.</p></div>
+        <div class="guide-card"><h3>3. Read the picture</h3><p>Each small square is one bit. The colours show the time, the version, the variant and the random part.</p></div>
+        <div class="guide-card"><h3>4. Read one you have</h3><p>Paste any UUID. You see its version, and the time it was made if it holds one.</p></div>
       </div>
-      <div class="guide-card">
-        <h3 class="lang-en">2. Toggle formatting</h3>
-        <h3 class="lang-ko">2. 서식 옵션 선택</h3>
-        <p class="lang-en">Check <strong>Uppercase</strong> to get letters A–F in caps. Check <strong>With braces</strong> to wrap the UUID in <code>{...}</code>, useful for Microsoft tools.</p>
-        <p class="lang-ko"><strong>대문자</strong> 체크 시 A–F가 대문자로 표시됩니다. <strong>중괄호 포함</strong> 체크 시 <code>{...}</code>로 감싸 Microsoft 도구에 활용할 수 있습니다.</p>
-      </div>
-      <div class="guide-card">
-        <h3 class="lang-en">3. Bulk generate</h3>
-        <h3 class="lang-ko">3. 대량 생성</h3>
-        <p class="lang-en">Set the count (1–1,000) and click "Generate 10 UUIDs". All are generated at once and listed below.</p>
-        <p class="lang-ko">개수(1–1,000)를 설정하고 "UUID 10개 생성" 버튼을 클릭하세요. 지정한 개수만큼 한 번에 생성됩니다.</p>
-      </div>
-      <div class="guide-card">
-        <h3 class="lang-en">4. Copy results</h3>
-        <h3 class="lang-ko">4. 결과 복사</h3>
-        <p class="lang-en">Click <strong>Copy</strong> next to any UUID, or <strong>Copy All</strong> to grab every UUID in the list as newline-separated text.</p>
-        <p class="lang-ko">각 UUID 옆의 <strong>복사</strong> 버튼을 클릭하거나, <strong>전체 복사</strong>로 목록의 모든 UUID를 줄바꿈 구분 텍스트로 복사하세요.</p>
+    </div>
+    <div class="lang-ko">
+      <h2 class="guide-title">사용 방법</h2>
+      <div class="guide-grid">
+        <div class="guide-card"><h3>1. 종류를 골라요</h3><p><strong>v4</strong>는 무작위라 대부분의 일에 맞아요. <strong>v7</strong>은 시간순으로 놓여서 데이터베이스 색인에 좋아요. <strong>v5</strong>는 이름이 같으면 늘 같은 UUID가 나와요.</p></div>
+        <div class="guide-card"><h3>2. 복사해요</h3><p>페이지를 열면 첫 UUID가 준비돼 있어요. 새로 만들기를 누르면 바뀌어요.</p></div>
+        <div class="guide-card"><h3>3. 그림을 봐요</h3><p>작은 네모 하나가 1비트예요. 색으로 시각, 버전, 배리언트, 난수 부분을 나눠요.</p></div>
+        <div class="guide-card"><h3>4. 가진 UUID를 읽어요</h3><p>UUID를 붙여 넣으면 버전이 나와요. 시각이 들어 있으면 만든 때도 보여요.</p></div>
       </div>
     </div>
   </section>
 
   <!-- FAQ -->
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">The rules behind it</h2>
+      <p>Everything follows <a href="https://www.rfc-editor.org/rfc/rfc9562" target="_blank" rel="noopener">RFC 9562</a>, which replaced RFC 4122 in 2024.</p>
+      <ul>
+        <li><strong>v4</strong> (<a href="https://www.rfc-editor.org/rfc/rfc9562#section-5.4" target="_blank" rel="noopener">5.4</a>): 122 random bits from your browser's secure random source.</li>
+        <li><strong>v7</strong> (<a href="https://www.rfc-editor.org/rfc/rfc9562#section-5.7" target="_blank" rel="noopener">5.7</a>): 48 bits of Unix time in ms, then the rest. This page uses the next 12 bits as a counter (<a href="https://www.rfc-editor.org/rfc/rfc9562#section-6.2" target="_blank" rel="noopener">6.2, Method 1</a>). UUIDs made in the same millisecond still come out in order. The counter starts at a random number below 2,048, and the last 62 bits are random.</li>
+        <li><strong>v5</strong> (<a href="https://www.rfc-editor.org/rfc/rfc9562#section-5.5" target="_blank" rel="noopener">5.5</a>): SHA-1 of the namespace and the name, cut to 122 bits.</li>
+        <li><strong>Chance of a match</strong>: p ≈ 1 − e<sup>−n(n−1) ÷ (2 × 2<sup>bits</sup>)</sup>, the <a href="https://mathworld.wolfram.com/BirthdayProblem.html" target="_blank" rel="noopener">birthday formula</a>, with 122 bits for v4 and 74 for v7 inside one millisecond.</li>
+        <li><strong>Code</strong> comes from the documents of <a href="https://www.postgresql.org/docs/current/functions-uuid.html" target="_blank" rel="noopener">PostgreSQL</a>, <a href="https://dev.mysql.com/doc/en/miscellaneous-functions.html" target="_blank" rel="noopener">MySQL</a>, <a href="https://mariadb.com/docs/server/reference/sql-functions/secondary-functions/miscellaneous-functions/uuid_v7" target="_blank" rel="noopener">MariaDB</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/Crypto/randomUUID" target="_blank" rel="noopener">JavaScript</a>, <a href="https://github.com/uuidjs/uuid" target="_blank" rel="noopener">uuid (npm)</a>, <a href="https://docs.python.org/3/library/uuid.html" target="_blank" rel="noopener">Python</a>, <a href="https://pkg.go.dev/github.com/google/uuid" target="_blank" rel="noopener">Go</a> and <a href="https://learn.microsoft.com/en-us/dotnet/api/system.guid.createversion7" target="_blank" rel="noopener">.NET</a>.</li>
+      </ul>
+      <h3>When it does not fit</h3>
+      <ul>
+        <li>A UUID is a name, not a password. v7 and v1 also show when they were made, so do not use them where that is a secret.</li>
+        <li>The order holds for v7 made in this one open page. Two computers with different clocks can still mix.</li>
+        <li>SQL Server <a href="https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/compare-guid-uniqueidentifier-values" target="_blank" rel="noopener">sorts uniqueidentifier by its last bytes first</a>, so v7 does not sort by time in that column type.</li>
+        <li>A reader cannot tell if the 12 bits after the time in someone else's v7 are a counter or random.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>이 규칙으로 만들어요</h2>
+      <p>모두 <a href="https://www.rfc-editor.org/rfc/rfc9562" target="_blank" rel="noopener">RFC 9562</a>를 따라요. 2024년에 RFC 4122를 대신한 표준이에요.</p>
+      <ul>
+        <li><strong>v4</strong>(<a href="https://www.rfc-editor.org/rfc/rfc9562#section-5.4" target="_blank" rel="noopener">5.4절</a>): 브라우저의 안전한 난수로 122비트를 채워요.</li>
+        <li><strong>v7</strong>(<a href="https://www.rfc-editor.org/rfc/rfc9562#section-5.7" target="_blank" rel="noopener">5.7절</a>): 앞 48비트가 ms 단위 유닉스 시각이에요. 이 페이지는 다음 12비트를 번호표로 써요(<a href="https://www.rfc-editor.org/rfc/rfc9562#section-6.2" target="_blank" rel="noopener">6.2절 방법 1</a>). 그래서 같은 1ms 안에 만들어도 순서가 지켜져요. 번호표는 2,048보다 작은 난수에서 시작하고, 마지막 62비트는 난수예요.</li>
+        <li><strong>v5</strong>(<a href="https://www.rfc-editor.org/rfc/rfc9562#section-5.5" target="_blank" rel="noopener">5.5절</a>): 네임스페이스와 이름을 SHA-1로 섞어 122비트만 써요.</li>
+        <li><strong>겹칠 확률</strong>: p ≈ 1 − e<sup>−n(n−1) ÷ (2 × 2<sup>비트</sup>)</sup>, <a href="https://mathworld.wolfram.com/BirthdayProblem.html" target="_blank" rel="noopener">생일 문제 공식</a>이에요. v4는 122비트, v7은 1ms 안에서 74비트로 계산해요.</li>
+        <li><strong>코드</strong>는 <a href="https://www.postgresql.org/docs/current/functions-uuid.html" target="_blank" rel="noopener">PostgreSQL</a>, <a href="https://dev.mysql.com/doc/en/miscellaneous-functions.html" target="_blank" rel="noopener">MySQL</a>, <a href="https://mariadb.com/docs/server/reference/sql-functions/secondary-functions/miscellaneous-functions/uuid_v7" target="_blank" rel="noopener">MariaDB</a>, <a href="https://developer.mozilla.org/en-US/docs/Web/API/Crypto/randomUUID" target="_blank" rel="noopener">JavaScript</a>, <a href="https://github.com/uuidjs/uuid" target="_blank" rel="noopener">uuid (npm)</a>, <a href="https://docs.python.org/3/library/uuid.html" target="_blank" rel="noopener">Python</a>, <a href="https://pkg.go.dev/github.com/google/uuid" target="_blank" rel="noopener">Go</a>, <a href="https://learn.microsoft.com/en-us/dotnet/api/system.guid.createversion7" target="_blank" rel="noopener">.NET</a> 문서를 보고 적었어요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>UUID는 이름표이지 비밀번호가 아니에요. v7과 v1은 만든 시각도 보이니, 시각이 비밀이면 쓰지 마세요.</li>
+        <li>v7 순서는 열어 둔 이 페이지 하나에서 만든 것끼리 지켜져요. 시계가 다른 컴퓨터끼리는 섞일 수 있어요.</li>
+        <li>SQL Server는 <a href="https://learn.microsoft.com/en-us/sql/connect/ado-net/sql/compare-guid-uniqueidentifier-values" target="_blank" rel="noopener">uniqueidentifier를 마지막 바이트부터 비교해서</a> 그 칸에서는 v7이 시간순으로 놓이지 않아요.</li>
+        <li>다른 곳에서 만든 v7은 시각 뒤 12비트가 번호표인지 난수인지 알 수 없어요.</li>
+      </ul>
+    </div>
+  </section>
+
   <section class="faq">
     <div class="lang-en">
       <h2 class="faq-title">Frequently Asked Questions</h2>
-      <div class="faq-list">
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>What is a UUID?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">UUID stands for <strong>Universally Unique Identifier</strong>. It's a 128-bit label defined by RFC 9562, which replaced RFC 4122 in 2024, used to uniquely identify information in computer systems without a central authority. UUIDs are commonly used as primary keys in databases, identifiers in APIs, and correlation IDs in logging.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>What makes UUID v4 different from other versions?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">UUID v4 is <strong>randomly generated</strong> — 122 of its 128 bits come from a cryptographically secure random source (<code>crypto.randomUUID()</code>). Other versions use different strategies: v1 encodes a timestamp + MAC address, v3 and v5 use MD5/SHA-1 hashes of a namespace + name, and v7 (newer) uses a Unix timestamp prefix for sortability. For most use cases where you just need a unique ID without ordering requirements, v4 is the simplest and most common choice.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Are UUID v4 values safe to use as database primary keys?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">Yes. The collision probability is astronomically low — approximately 1 in 5.3 × 10³⁶ for any two given UUIDs. In practice, you would need to generate about 2.7 × 10¹⁸ UUIDs before the probability of a single collision exceeds 50%. Note that UUID v4's random ordering can cause index fragmentation in B-tree databases at very high insert rates; if that's a concern, consider UUID v7 which is time-ordered.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>Does this tool send my UUIDs to a server?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">No. Everything is generated entirely in your browser using the built-in <code>crypto.randomUUID()</code> Web API. No data is sent to any server. You can even disconnect from the internet and the tool will continue to work.</div>
-        </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What is a UUID?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">A UUID (<strong>Universally Unique Identifier</strong>) is a 128-bit label written as 32 hex digits. Two computers can make one each without asking each other, and the two will not match in practice. RFC 9562 defines it. Microsoft calls it a GUID.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What makes UUID v4 different from other versions?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">v4 is random: 122 of its 128 bits come from a secure random source. v7 starts with the time, so new ones sort last. v5 and v3 are made from a name with SHA-1 or MD5. v1 and v6 hold a time and a node number that may be a network card address.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Are UUID v4 values safe to use as database primary keys?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Yes. You would need about 2.71 × 10<sup>18</sup> of them for a 50% chance that two match. Random keys land all over the index, though. RFC 9562 says time-ordered inserts can be ten times faster or more. If your table takes many inserts, use v7.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Should I use UUID v4 or v7?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Use v7 for database keys, because new rows land next to each other. Use v4 when nobody should see when the ID was made, since v7 shows its time to the millisecond.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Does this tool send my UUIDs to a server?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">No. They are made in your browser, and the ones you paste stay there too. Nothing is sent to us or saved.</div>
       </div>
     </div>
-
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
-      <div class="faq-list">
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>UUID란 무엇인가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">UUID는 <strong>Universally Unique Identifier</strong>의 약자로, <strong>RFC 9562</strong>(2024년에 RFC 4122를 대체)에 정의된 128비트 식별자입니다. 중앙 조정 기관 없이 컴퓨터 시스템에서 정보를 고유하게 식별하는 데 사용됩니다. 데이터베이스 기본 키, API 식별자, 로깅의 상관관계 ID 등으로 널리 활용됩니다.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>UUID v4는 다른 버전과 어떻게 다른가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">UUID v4는 <strong>무작위로 생성</strong>됩니다 — 128비트 중 122비트가 암호학적으로 안전한 난수 소스(<code>crypto.randomUUID()</code>)에서 옵니다. 다른 버전은 다른 방식을 사용합니다: v1은 타임스탬프 + MAC 주소, v3/v5는 네임스페이스+이름의 MD5/SHA-1 해시, v7(최신)은 정렬 가능하도록 Unix 타임스탬프 접두사를 사용합니다. 순서 요구 사항 없이 고유 ID만 필요한 대부분의 경우 v4가 가장 간단하고 일반적인 선택입니다.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>UUID v4를 데이터베이스 기본 키로 사용해도 안전한가요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">네, 안전합니다. 충돌 확률은 약 5.3 × 10³⁶ 분의 1로 사실상 불가능합니다. 충돌 확률이 50%를 넘으려면 약 2.7 × 10¹⁸ 개의 UUID를 생성해야 합니다. 다만 v4의 무작위 순서는 매우 높은 삽입 속도에서 B-트리 데이터베이스의 인덱스 단편화를 유발할 수 있습니다. 이것이 우려된다면 시간 순서가 있는 UUID v7을 고려하세요.</div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" onclick="toggleFaq(this)"><span>이 툴은 생성된 UUID를 서버로 전송하나요?</span><span class="faq-icon">+</span></button>
-          <div class="faq-a">아니오. 모든 UUID는 브라우저 내장 <code>crypto.randomUUID()</code> Web API를 사용해 브라우저 안에서만 생성됩니다. 어떤 데이터도 서버로 전송되지 않습니다. 인터넷을 끊어도 이 툴은 계속 작동합니다.</div>
-        </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>UUID란 무엇인가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">UUID(<strong>Universally Unique Identifier</strong>)는 16진수 32자리로 쓰는 128비트 이름표예요. 컴퓨터끼리 서로 묻지 않고 만들어도 사실상 겹치지 않아요. RFC 9562에 정해져 있고, 마이크로소프트는 GUID라고 불러요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>UUID v4는 다른 버전과 어떻게 다른가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">v4는 무작위예요. 128비트 중 122비트가 안전한 난수예요. v7은 시각으로 시작해서 새것이 뒤에 놓여요. v5와 v3은 이름을 SHA-1이나 MD5로 섞어 만들어요. v1과 v6에는 시각과 노드 번호가 들어가고, 이 번호가 네트워크 카드 주소일 수도 있어요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>UUID v4를 데이터베이스 기본 키로 사용해도 안전한가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">네. 둘이 겹칠 확률이 50%가 되려면 약 2.71 × 10<sup>18</sup>개를 만들어야 해요. 다만 무작위 키는 색인 여기저기에 흩어져요. RFC 9562는 시간순으로 넣으면 10배 이상 차이가 날 수 있다고 해요. 많이 넣는 표라면 v7을 쓰세요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>UUID v4와 v7 중 무엇을 쓸까요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">데이터베이스 키라면 v7을 쓰세요. 새 행이 나란히 놓여요. 만든 시각이 보이면 안 되는 곳에는 v4를 쓰세요. v7은 만든 때가 ms까지 보여요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>이 툴은 생성된 UUID를 서버로 전송하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">아니요. 브라우저 안에서 만들고, 붙여 넣은 UUID도 브라우저 안에만 있어요. 저희에게 보내거나 저장하지 않아요.</div>
       </div>
     </div>
   </section>
@@ -415,8 +372,8 @@
   </footer>
 
   <script>
-  window.SF_PAGE_I18N = {
-    en: {
+    window.SF_PAGE_I18N = {
+      en: {
         cat_converters: "Converters & Encoders",
         more_tools: "More converters",
         all_in_cat: "All Converters & Encoders tools",
@@ -425,18 +382,125 @@
         badge_free: "Free",
         badge_signup: "No sign-up",
         badge_browser: "Runs in your browser",
-      nav_back: "← All Tools",
-      vultr_label: "Sponsor", vultr_title: "Get started on Vultr",
-      vultr_sub: "Get $300 free credit — valid for 30 days",
-      vultr_cta: "Claim your credit →",
-      footer_copy: "© 2026 StackFreeks",
-      x_err_count: "Use a whole number from 1 to 1,000.",
-      generate: "Generate UUID", generate_bulk: "Generate 10 UUIDs",
-      copy_all: "Copy All", copy: "Copy", copied: "Copied!",
-      clear: "Clear", uppercase: "Uppercase", format_braces: "With braces { }",
-      count_label: "Bulk count", version_label: "Version"
-    },
-    ko: {
+        nav_back: "← All Tools",
+        vultr_label: "Sponsor",
+        vultr_title: "Get started on Vultr",
+        vultr_sub: "Get $300 free credit — valid for 30 days",
+        vultr_cta: "Claim your credit →",
+        footer_copy: "© 2026 StackFreeks",
+        k4: "v4 Random",
+        k7: "v7 Time",
+        k5: "v5 Name",
+        kr: "Read",
+        p4: "Random. The usual choice.",
+        p7: "Sorts by time. Good for database keys.",
+        p5: "Same name in, same UUID out.",
+        pr: "This is version {v}.",
+        pr_nil: "This is the Nil UUID: all zeros, for “no value”.",
+        pr_max: "This is the Max UUID: all ones.",
+        pr_var: "This is not an RFC 9562 UUID, so its version digit means nothing.",
+        pr_un: "Version {v} is not defined.",
+        l_ns: "Namespace",
+        ns_own: "My own UUID",
+        l_name: "Name",
+        l_own: "Namespace UUID",
+        copy: "Copy",
+        again: "New one",
+        l_paste: "Read a UUID you have",
+        t_time: "Time",
+        t_ver: "Version",
+        t_var: "Variant",
+        t_rand: "Random",
+        t_cnt: "Counter",
+        t_cr: "After it",
+        cr_x: "counter or random",
+        t_seq: "Clock seq",
+        t_node: "Node",
+        t_hash: "Hash of the name",
+        t_free: "Free use",
+        t_all: "All bits",
+        t_oth: "Other bits",
+        bits: "{n} bits",
+        v_10: "RFC 9562",
+        v_0: "old NCS",
+        v_110: "old Microsoft",
+        v_111: "reserved",
+        nd_r: "{m} (random, not a real card)",
+        nd_m: "{m} (may be a real network card)",
+        vn_1: "time and node",
+        vn_2: "DCE security",
+        vn_3: "name, MD5",
+        vn_4: "random",
+        vn_5: "name, SHA-1",
+        vn_6: "v1 in sorted order",
+        vn_7: "sorted by time",
+        vn_8: "custom",
+        alt: "128 bits of the UUID, coloured by field",
+        m_v1: "Version 1 and 6 show when, and maybe on which computer, they were made.",
+        m_v7: "Anyone can read this time from the UUID.",
+        e_paste: "Paste a UUID here, or pick v4, v7 or v5 to make one.",
+        e_own: "Paste the UUID to use as the namespace, or pick DNS or URL above.",
+        e_shut: "The last } is missing. Add it at the end, or remove the first {.",
+        e_open: "The first { is missing. Add it at the start, or remove the last }.",
+        e_hex: "Character {i} is “{c}”. Only 0–9 and a–f are allowed. Fix that one, or copy the UUID again.",
+        e_long: "Character {i} is a long dash. Type a plain hyphen (-) there, or remove all dashes.",
+        e_space: "Character {i} is a space or line break. Remove it, and paste one UUID at a time.",
+        e_few: "This has {n} hex digits. A UUID has 32, so add the missing {d}.",
+        e_many: "This has {n} hex digits. A UUID has 32, so remove {d}.",
+        e_group: "Look at group {g}: it has {n}, and it needs {w}.",
+        e_dash: "The dash at character {i} should not be there. The groups are 8-4-4-4-12. No dashes at all is fine too.",
+        e_nodash: "A dash is missing at character {i}. The groups are 8-4-4-4-12. No dashes at all is fine too.",
+        e_name: "Type a name.",
+        e_sur: "Half of an emoji is in here. Type the name again.",
+        h_bulk: "Many at once",
+        l_count: "How many (1 to 1,000)",
+        l_fmt: "As",
+        f_txt: "One per line",
+        f_sql: "SQL list",
+        f_csv: "CSV, one column",
+        o_up: "Uppercase",
+        o_br: "With braces { }",
+        copy_all: "Copy all",
+        save: "Download",
+        again_all: "New list",
+        e_count: "Use a whole number from 1 to 1,000. Nothing was made.",
+        lp1: "1 UUID.",
+        lp: "{n} UUIDs, all different.",
+        lp7: "{n} UUIDs over {m} ms of clock time, all in order.",
+        lp_bad: "Something is wrong with this list. Make a new one.",
+        h_code: "In your database or code",
+        l_lang: "Where",
+        copy_code: "Copy code",
+        h_col: "Will two ever be the same?",
+        l_n: "How many UUIDs will you make?",
+        e_n: "Use a number from 1 up to 1e30. For example 1,000,000 or 1e12.",
+        c_4: "v4: {p}",
+        c_7: "v7: if all of them are made in the same millisecond, {p}. Different milliseconds never match.",
+        c_h: "v4 reaches 50% at about 2.71 × 10<sup>18</sup> UUIDs.",
+        c_one: "no match, there is only one",
+        c_in: "1 in {x}",
+        c_sure: "almost certain",
+        q_pg4: "Built in since PostgreSQL 13.",
+        q_pg7: "Needs PostgreSQL 18. On older versions, make the v7 in your app.",
+        q_pg5: "The uuid-ossp extension comes with PostgreSQL.",
+        q_my: "MySQL has UUID(), but that makes version 1. Make this kind in your app and store it in 16 bytes. Needs MySQL 8.0.",
+        q_ma: "Needs MariaDB 11.7.",
+        q_ma5: "MariaDB has no v5 function, so make it in your app.",
+        q_js4: "Works in Node 19 and later, and in browsers on https pages.",
+        q_npm: "Install it first: npm install uuid",
+        q_py: "Part of Python.",
+        q_py7: "Needs Python 3.14.",
+        q_go: "Install it first: go get github.com/google/uuid",
+        q_java: "Part of Java.",
+        q_java7: "Needs Java 26.",
+        q_java5: "Java has no v5 maker. Its nameUUIDFromBytes makes version 3.",
+        q_cs: "Part of .NET.",
+        q_cs7: "Needs .NET 9.",
+        q_cs5: ".NET has no v5 maker, so this uses the finished UUID.",
+        bar: "UUID",
+        bar_no: "Fix the field first",
+      },
+      ko: {
         cat_converters: "변환 & 인코딩",
         more_tools: "변환 툴 더 보기",
         all_in_cat: "변환 & 인코딩 전체",
@@ -445,186 +509,307 @@
         badge_free: "무료",
         badge_signup: "가입 없음",
         badge_browser: "브라우저에서 실행",
-      nav_back: "← 전체 툴",
-      vultr_label: "스폰서", vultr_title: "Vultr로 시작하세요",
-      vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)",
-      vultr_cta: "크레딧 받기 →",
-      footer_copy: "© 2026 StackFreeks",
-      x_err_count: "1부터 1,000까지의 정수를 넣으세요.",
-      generate: "UUID 생성", generate_bulk: "UUID 10개 생성",
-      copy_all: "전체 복사", copy: "복사", copied: "복사됨!",
-      clear: "지우기", uppercase: "대문자", format_braces: "중괄호 포함 { }",
-      count_label: "대량 개수", version_label: "버전"
-    }
-  };
+        nav_back: "← 전체 툴",
+        vultr_label: "스폰서",
+        vultr_title: "Vultr로 시작하세요",
+        vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)",
+        vultr_cta: "크레딧 받기 →",
+        footer_copy: "© 2026 StackFreeks",
+        k4: "v4 무작위",
+        k7: "v7 시간순",
+        k5: "v5 이름",
+        kr: "읽기",
+        p4: "무작위예요. 보통 이걸 써요.",
+        p7: "시간순으로 놓여요. 데이터베이스 키에 좋아요.",
+        p5: "이름이 같으면 UUID도 같아요.",
+        pr: "버전 {v}예요.",
+        pr_nil: "Nil UUID예요. 모두 0이고 “값 없음”을 뜻해요.",
+        pr_max: "Max UUID예요. 모두 1이에요.",
+        pr_var: "RFC 9562 UUID가 아니라서 버전 자리에 뜻이 없어요.",
+        pr_un: "정해지지 않은 버전이에요: {v}.",
+        l_ns: "네임스페이스",
+        ns_own: "내 UUID",
+        l_name: "이름",
+        l_own: "네임스페이스 UUID",
+        copy: "복사",
+        again: "새로 만들기",
+        l_paste: "가진 UUID 읽기",
+        t_time: "시각",
+        t_ver: "버전",
+        t_var: "배리언트",
+        t_rand: "난수",
+        t_cnt: "번호표",
+        t_cr: "그 뒤",
+        cr_x: "번호표나 난수",
+        t_seq: "시계 번호",
+        t_node: "노드",
+        t_hash: "이름의 해시",
+        t_free: "자유 칸",
+        t_all: "모든 비트",
+        t_oth: "나머지",
+        bits: "{n}비트",
+        v_10: "RFC 9562",
+        v_0: "옛 NCS",
+        v_110: "옛 마이크로소프트",
+        v_111: "예약됨",
+        nd_r: "{m} (난수, 실제 카드 아님)",
+        nd_m: "{m} (실제 네트워크 카드일 수 있음)",
+        vn_1: "시각과 노드",
+        vn_2: "DCE 보안",
+        vn_3: "이름, MD5",
+        vn_4: "무작위",
+        vn_5: "이름, SHA-1",
+        vn_6: "순서를 바꾼 v1",
+        vn_7: "시간순",
+        vn_8: "자유 형식",
+        alt: "UUID 128비트를 부분별로 색칠한 그림",
+        m_v1: "버전 1과 6에는 만든 때가 들어 있고, 어느 컴퓨터인지도 드러날 수 있어요.",
+        m_v7: "이 시각은 UUID를 보면 누구나 읽을 수 있어요.",
+        e_paste: "UUID를 붙여 넣으세요. 새로 만들려면 v4, v7, v5를 고르세요.",
+        e_own: "네임스페이스로 쓸 UUID를 넣거나, 위에서 DNS나 URL을 고르세요.",
+        e_shut: "맨 뒤의 }가 빠졌어요. 끝에 넣거나 맨 앞의 {를 지우세요.",
+        e_open: "맨 앞의 {가 빠졌어요. 앞에 넣거나 맨 뒤의 }를 지우세요.",
+        e_hex: "{i}번째 글자가 “{c}”예요. 0~9와 a~f만 쓸 수 있어요. 그 글자를 고치거나 UUID를 다시 복사해 오세요.",
+        e_long: "{i}번째 글자가 긴 줄표예요. 보통 붙임표(-)로 바꾸거나 붙임표를 모두 지우세요.",
+        e_space: "{i}번째 글자가 공백이나 줄바꿈이에요. 지우고 UUID를 하나만 넣으세요.",
+        e_few: "16진수가 {n}자리예요. UUID는 32자리라서 빠진 {d}자리를 채워 주세요.",
+        e_many: "16진수가 {n}자리예요. UUID는 32자리라서 {d}자리를 지워 주세요.",
+        e_group: "{g}번째 묶음을 보세요. 지금 {n}자리이고 {w}자리여야 해요.",
+        e_dash: "{i}번째 글자에 있는 붙임표가 틀렸어요. 8-4-4-4-12로 나눠요. 붙임표가 하나도 없어도 돼요.",
+        e_nodash: "{i}번째 글자 자리에 붙임표가 빠졌어요. 8-4-4-4-12로 나눠요. 붙임표가 하나도 없어도 돼요.",
+        e_name: "이름을 넣어 주세요.",
+        e_sur: "반쪽 이모지가 있어요. 이름을 다시 넣어 주세요.",
+        h_bulk: "한 번에 여러 개",
+        l_count: "개수 (1~1,000)",
+        l_fmt: "모양",
+        f_txt: "한 줄에 하나",
+        f_sql: "SQL 목록",
+        f_csv: "CSV 한 칸",
+        o_up: "대문자",
+        o_br: "중괄호 { }",
+        copy_all: "모두 복사",
+        save: "내려받기",
+        again_all: "새 목록",
+        e_count: "1부터 1,000까지의 정수를 넣어 주세요. 만들지 않았어요.",
+        lp1: "1개예요.",
+        lp: "{n}개이고 모두 달라요.",
+        lp7: "{n}개이고 시각은 {m}ms에 걸쳐 있어요. 모두 순서대로예요.",
+        lp_bad: "목록에 문제가 있어요. 새로 만들어 주세요.",
+        h_code: "데이터베이스와 코드에서",
+        l_lang: "어디에서",
+        copy_code: "코드 복사",
+        h_col: "둘이 겹칠 수 있나요?",
+        l_n: "UUID를 몇 개 만드나요?",
+        e_n: "1부터 1e30까지의 숫자를 넣어 주세요. 예: 1,000,000 또는 1e12",
+        c_4: "v4: {p}",
+        c_7: "v7: 모두 같은 1ms 안에 만들면 {p}. 1ms라도 다르면 겹치지 않아요.",
+        c_h: "v4는 약 2.71 × 10<sup>18</sup>개를 만들어야 50%가 돼요.",
+        c_one: "하나뿐이라 겹치지 않아요",
+        c_in: "{x}분의 1",
+        c_sure: "거의 확실해요",
+        q_pg4: "PostgreSQL 13부터 기본으로 들어 있어요.",
+        q_pg7: "PostgreSQL 18부터 돼요. 그 아래 버전이면 앱에서 v7을 만들어 넣으세요.",
+        q_pg5: "uuid-ossp 확장은 PostgreSQL에 함께 들어 있어요.",
+        q_my: "MySQL의 UUID()는 버전 1을 만들어요. 이 종류는 앱에서 만들어 16바이트로 넣으세요. MySQL 8.0부터 돼요.",
+        q_ma: "MariaDB 11.7부터 돼요.",
+        q_ma5: "MariaDB에는 v5 함수가 없어서 앱에서 만들어요.",
+        q_js4: "Node 19부터, 그리고 https 페이지의 브라우저에서 돼요.",
+        q_npm: "먼저 설치하세요: npm install uuid",
+        q_py: "파이썬에 들어 있어요.",
+        q_py7: "파이썬 3.14부터 돼요.",
+        q_go: "먼저 설치하세요: go get github.com/google/uuid",
+        q_java: "자바에 들어 있어요.",
+        q_java7: "자바 26부터 돼요.",
+        q_java5: "자바에는 v5를 만드는 함수가 없어요. nameUUIDFromBytes는 버전 3을 만들어요.",
+        q_cs: ".NET에 들어 있어요.",
+        q_cs7: ".NET 9부터 돼요.",
+        q_cs5: ".NET에는 v5를 만드는 함수가 없어서 다 만든 UUID를 써요.",
+        bar: "UUID",
+        bar_no: "칸을 먼저 고쳐 주세요",
+      }
+    };
   </script>
   <script src="/shared/i18n.js?v=20261223b"></script>
-
-  <!-- Tool JS -->
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
   (function () {
+    var $ = function (id) { return document.getElementById(id); }, T = function (k, o) { return sfT(k).replace(/\{(\w+)\}/g, function (m, n) { return o && n in o ? o[n] : m; }); };
+    var kind = '4', raw = null, list = [], turn = 0;
+    function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    function hex(b) { return Array.from(b, function (x) { return (x + 256).toString(16).slice(1); }).join(''); }
+    function dash(h) { return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20); }
+    function stamp(b, v) { b[6] = b[6] & 15 | v << 4; b[8] = b[8] & 63 | 128; return dash(hex(b)); }
+    function rnd(n) { return crypto.getRandomValues(new Uint8Array(n)); }
 
-    // ── State ──
-    let currentSingle = null;
-    let bulkUUIDs = [];
-
-    // ── Formatting helpers ──
-    function formatUUID(raw) {
-      const upper = document.getElementById('optUppercase').checked;
-      const braces = document.getElementById('optBraces').checked;
-      let s = upper ? raw.toUpperCase() : raw.toLowerCase();
-      if (braces) s = '{' + s + '}';
-      return s;
+    function v4() { return stamp(rnd(16), 4); }
+    /* RFC 9562 6.2, Method 1: rand_a is a 12-bit counter. It starts below 2048, and when it is
+       full the time moves on by 1 ms. If the clock goes back, the last time is kept. */
+    var last = 0, count = 0;
+    function v7(now) {
+      var b = rnd(16);
+      if (now > last || count === 4095) { last = Math.max(now, last + 1); count = (b[6] << 8 | b[7]) & 2047; } else count++;
+      for (var i = 5, t = last; i >= 0; i--) { b[i] = t % 256; t = Math.floor(t / 256); }
+      b[6] = count >> 8; b[7] = count & 255;
+      return stamp(b, 7);
+    }
+    function v5(ns, name) {
+      var n = new TextEncoder().encode(name), b = new Uint8Array(16 + n.length);
+      ns.replace(/-/g, '').match(/../g).forEach(function (x, i) { b[i] = parseInt(x, 16); }); b.set(n, 16);
+      return crypto.subtle.digest('SHA-1', b).then(function (h) { return stamp(new Uint8Array(h).slice(0, 16), 5); });
     }
 
-    function t(key) {
-      const lang = (typeof sfLang !== 'undefined') ? sfLang.current : 'en';
-      return (window.SF_PAGE_I18N[lang] || {})[key] || key;
+    /* text -> { u: 'plain lower-case form' } or { msg } */
+    function parse(s) {
+      s = s.trim(); if (!s) return { msg: T('e_paste') };
+      var pre = (s.match(/^urn:uuid:/i) || [''])[0], b = s.slice(pre.length), open = b[0] === '{', shut = b.length > 1 && b.slice(-1) === '}';
+      if (open !== shut) return { msg: T(open ? 'e_shut' : 'e_open') };
+      if (open) { pre += '{'; b = b.slice(1, -1); }
+      var odd = b.match(/[^0-9a-f-]/iu), h = b.replace(/-/g, '').toLowerCase(), at = function (i) { return Array.from(pre + b.slice(0, i)).length + 1; };
+      if (odd) return { msg: T(/[\u2010-\u2015\u2212]/.test(odd[0]) ? 'e_long' : /\s/.test(odd[0]) ? 'e_space' : 'e_hex', { c: odd[0], i: at(odd.index) }) };
+      if (!h) return { msg: T('e_paste') };
+      if (h.length !== 32) {
+        var g = b.split('-'), w = [8, 4, 4, 4, 12], k = g.length === 5 ? g.findIndex(function (x, i) { return x.length !== w[i]; }) : -1;
+        return { msg: T(h.length < 32 ? 'e_few' : 'e_many', { n: h.length, d: Math.abs(32 - h.length) }) + (k < 0 ? '' : ' ' + T('e_group', { g: k + 1, n: g[k].length, w: w[k] })) };
+      }
+      var ok = dash(h);
+      if (b.indexOf('-') >= 0 && b.toLowerCase() !== ok) { for (var i = 0; b[i].toLowerCase() === ok[i];) i++; return { msg: T(b[i] === '-' ? 'e_dash' : 'e_nodash', { i: at(i) }) }; }
+      return { u: ok };
     }
 
-    // ── Single UUID ──
-    window.generateSingle = function () {
-      currentSingle = crypto.randomUUID();
-      const display = document.getElementById('singleDisplay');
-      display.classList.remove('empty');
-      display.textContent = formatUUID(currentSingle);
-      display.classList.add('flash');
-      setTimeout(function () { display.classList.remove('flash'); }, 300);
-      document.getElementById('singleCopyBtn').style.display = '';
-    };
-
-    window.copySingle = function () {
-      if (!currentSingle) return;
-      const text = formatUUID(currentSingle);
-      navigator.clipboard.writeText(text).then(function () {
-        const btn = document.getElementById('singleCopyBtn');
-        const origKey = 'copy';
-        btn.querySelector('[data-i18n="copy"]').textContent = t('copied');
-        btn.classList.add('btn-success');
-        setTimeout(function () {
-          btn.querySelector('[data-i18n]').textContent = t(origKey);
-          btn.classList.remove('btn-success');
-        }, 1500);
-      });
-    };
-
-    // ── Apply options (re-render with current format) ──
-    window.applyOptions = function () {
-      // Re-render single display
-      if (currentSingle) {
-        document.getElementById('singleDisplay').textContent = formatUUID(currentSingle);
-      }
-      // Re-render bulk list
-      if (bulkUUIDs.length) {
-        renderBulkList();
-      }
-      // Update bulk button label
-      updateBulkBtnLabel();
-    };
-
-    // ── Bulk UUID ──
-    // 0 means the number is not usable
-    function readCount() {
-      const v = document.getElementById('bulkCount').value.trim();
-      return /^\d+$/.test(v) && +v >= 1 && +v <= 1000 ? +v : 0;
+    var COL = { time: '--camp-mustard', ver: '--camp-brick', cnt: '--camp-kraft', cr: '--camp-kraft', seq: '--camp-kraft', var: '--camp-ink-2', rand: '--camp-sand', hash: '--camp-sand', free: '--camp-sand', all: '--camp-sand', oth: '--camp-sand', node: '--camp-sand' };
+    function when(ms, frac) { var d = new Date(Number(ms)); return isNaN(d) ? '?' : d.toISOString().replace('T', ' ').replace(/^\+0*/, '').replace('Z', (frac || '') + ' UTC'); }
+    /* which bits belong to what: [field, from, to] and the value shown in the legend */
+    function layout(u, mine) {
+      var h = u.replace(/-/g, ''), n = function (a, b) { return BigInt('0x' + h.slice(a, b)); }, v = parseInt(h[12], 16), top = parseInt(h[16], 16), f, val = {}, o = { v: v };
+      if (/^0+$/.test(h) || /^f+$/.test(h)) { o.nil = h[0] === '0' ? 'nil' : 'max'; o.f = [['all', 0, 128]]; o.val = { all: h[0] === '0' ? '000…' : 'fff…' }; return o; }
+      var w = top < 8 ? 1 : top < 12 ? 2 : 3; o.var = top < 8 ? '0' : top < 12 ? '10' : top < 14 ? '110' : '111';
+      val.var = o.var + ' · ' + T('v_' + o.var);
+      if (w !== 2) { o.f = [['oth', 0, 64], ['var', 64, 64 + w], ['oth', 64 + w, 128]]; o.val = val; return o; }
+      val.ver = v + (v > 0 && v < 9 ? ' · ' + T('vn_' + v) : '');
+      if (v === 1 || v === 6) {
+        var t = v === 1 ? n(13, 16) << 48n | n(8, 12) << 32n | n(0, 8) : n(0, 12) << 12n | n(13, 16), un = t - 122192928000000000n, ms = un / 10000n, r = un % 10000n;
+        if (r < 0n) { r += 10000n; ms -= 1n; }
+        val.time = when(ms, r ? String(r).padStart(4, '0') : ''); val.seq = String(n(16, 20) & 0x3fffn);
+        var mac = h.slice(20).match(/../g).join(':'); val.node = T(parseInt(h.slice(20, 22), 16) & 1 ? 'nd_r' : 'nd_m', { m: mac });
+        f = [['time', 0, 48], ['ver', 48, 52], ['time', 52, 64], ['var', 64, 66], ['seq', 66, 80], ['node', 80, 128]];
+      } else if (v === 7) {
+        val.time = when(n(0, 12)); var c = mine ? 'cnt' : 'cr'; val[c] = String(n(13, 16)) + (mine ? '' : ' · ' + T('cr_x'));
+        f = [['time', 0, 48], ['ver', 48, 52], [c, 52, 64], ['var', 64, 66], ['rand', 66, 128]];
+      } else { var k = v === 4 ? 'rand' : v === 3 || v === 5 ? 'hash' : v === 8 ? 'free' : 'oth'; f = [[k, 0, 48], ['ver', 48, 52], [k, 52, 64], ['var', 64, 66], [k, 66, 128]]; }
+      o.f = f; o.val = val; return o;
     }
 
-    function updateBulkBtnLabel() {
-      // The data-i18n on the bulk button span is 'generate_bulk' — the i18n system handles base text.
-      // We just need to make sure the count reflects the input.
-      // The text is managed by SF_PAGE_I18N, which always says "Generate 10 UUIDs".
-      // For a live count update we'll swap in the number ourselves.
-      const count = readCount();
-      document.getElementById('bulkError').textContent = count ? '' : t('x_err_count');
-      if (!count) return;
-      const lang = (typeof sfLang !== 'undefined') ? sfLang.current : 'en';
-      const span = document.querySelector('[data-i18n="generate_bulk"]');
-      if (span) {
-        span.textContent = lang === 'ko'
-          ? 'UUID ' + count + '개 생성'
-          : 'Generate ' + count + ' UUID' + (count === 1 ? '' : 's');
-      }
-    }
-
-    document.getElementById('bulkCount').addEventListener('input', updateBulkBtnLabel);
-
-    window.generateBulk = function () {
-      const count = readCount();
-      if (!count) { updateBulkBtnLabel(); return; }
-      bulkUUIDs = [];
-      for (let i = 0; i < count; i++) {
-        bulkUUIDs.push(crypto.randomUUID());
-      }
-      renderBulkList();
-      document.getElementById('bulkActions').style.display = '';
-    };
-
-    function renderBulkList() {
-      const list = document.getElementById('bulkList');
-      if (!bulkUUIDs.length) {
-        list.innerHTML = '<div class="uuid-list-empty lang-en">No UUIDs generated yet</div><div class="uuid-list-empty lang-ko">아직 생성된 UUID가 없습니다</div>';
-        return;
-      }
-      list.innerHTML = bulkUUIDs.map(function (raw, idx) {
-        const formatted = formatUUID(raw);
-        return '<div class="uuid-list-item" id="bulk-item-' + idx + '">' +
-          '<code>' + formatted + '</code>' +
-          '<button class="uuid-copy-btn" data-idx="' + idx + '" onclick="copyBulkItem(this,' + idx + ')">' + t('copy') + '</button>' +
-          '</div>';
+    function fmt(u) { u = $('up').checked ? u.toUpperCase() : u; return $('br').checked ? '{' + u + '}' : u; }
+    function drawOne() {
+      var ok = !!raw, read = kind === 'r', o = ok && layout(raw, kind === '7');
+      /* nothing to show: take the whole answer away, not only its text */
+      ['kindP', 'uuid', 'act', 'bits', 'leg', 'more', 'codeBox'].forEach(function (id) { $(id).toggleAttribute('hidden', !ok); });
+      document.querySelector('.ans-bar').hidden = !ok; $('top').classList.toggle('reading', read);
+      $('copy').disabled = !ok; $('again').hidden = read || kind === '5'; $('bits').innerHTML = ''; $('leg').innerHTML = ''; $('uuid').textContent = ''; $('more').textContent = '';
+      $('kindP').textContent = !read ? T('p' + kind) : !ok ? '' : o.nil ? T('pr_' + o.nil) : o.var !== '10' ? T('pr_var') : o.v < 1 || o.v > 8 ? T('pr_un', { v: o.v }) : T('pr', { v: o.v });
+      SFTool.set(T('bar') + (ok ? ' ' + (o.nil || o.var !== '10' ? '' : 'v' + o.v) : ''), ok ? fmt(raw) : T('bar_no'), ok);
+      if (!ok) return;
+      var bin = raw.replace(/-/g, '').replace(/./g, function (c) { return (parseInt(c, 16) + 16).toString(2).slice(1); }), at = [], g = '';
+      o.f.forEach(function (x) { for (var i = x[1]; i < x[2]; i++) at[i] = x[0]; });
+      for (var i = 0; i < 128; i++) g += '<rect x="' + i % 32 * 10 + '" y="' + (i >> 5) * 10 + '" width="10" height="10" fill="var(' + COL[at[i]] + ')" stroke="var(--camp-ticket)" stroke-width=".8"/>' + (bin[i] === '1' ? '<rect x="' + (i % 32 * 10 + 3) + '" y="' + ((i >> 5) * 10 + 3) + '" width="4" height="4" fill="var(' + (at[i] === 'ver' || at[i] === 'var' ? '--camp-ticket' : '--camp-ink') + ')"/>' : '');
+      $('bits').innerHTML = g; $('bits').setAttribute('aria-label', T('alt'));
+      var s = fmt(raw), d = 0, out = '';
+      Array.from(s).forEach(function (c) { if (/[-{}]/.test(c)) { out += c; if (c === '-' && d === 16) out += '<i></i>'; } else out += '<span style="--c:var(' + COL[at[d++ * 4]] + ')">' + c + '</span>'; });
+      $('uuid').innerHTML = out;
+      var seen = {}, bits = {}; o.f.forEach(function (x) { bits[x[0]] = (bits[x[0]] || 0) + x[2] - x[1]; });
+      $('leg').innerHTML = o.f.filter(function (x) { return seen[x[0]] ? false : seen[x[0]] = true; }).map(function (x) {
+        return '<i style="--c:var(' + COL[x[0]] + ')"></i><dt>' + esc(T('t_' + x[0])) + ' <small>' + esc(T('bits', { n: bits[x[0]] })) + '</small></dt><dd>' + esc(o.val[x[0]] || '') + '</dd>';
       }).join('');
+      if (o.var === '10' && read) $('more').textContent = o.v === 7 ? T('m_v7') : o.v === 1 || o.v === 6 ? T('m_v1') : '';
     }
 
-    window.copyBulkItem = function (btn, idx) {
-      const text = formatUUID(bulkUUIDs[idx]);
-      navigator.clipboard.writeText(text).then(function () {
-        btn.textContent = t('copied');
-        btn.classList.add('ok');
-        setTimeout(function () {
-          btn.textContent = t('copy');
-          btn.classList.remove('ok');
-        }, 1500);
-      });
-    };
+    function draw() {
+      var my = ++turn, read = kind === 'r', bad = {};
+      $('kind').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === kind); });
+      $('nameBox').hidden = kind !== '5'; $('ownBox').hidden = $('ns').value !== 'own'; $('bulk').hidden = kind === '5' || read;
+      function show() { ['paste', 'name', 'own'].forEach(function (id) { $(id + 'Err').textContent = bad[id] || ''; $(id).setAttribute('aria-invalid', !!bad[id]); }); drawOne(); code(); }
+      if (read) { var p = parse($('paste').value); raw = p.u || null; bad.paste = p.msg; }
+      if (kind === '5') {
+        var ns = $('ns').value === 'own' ? parse($('own').value) : { u: $('ns').value }, nm = $('name').value;
+        if (ns.msg) bad.own = $('own').value.trim() ? ns.msg : T('e_own');
+        if (!nm) bad.name = T('e_name'); else if (/[\ud800-\udbff](?![\udc00-\udfff])|(?:^|[^\ud800-\udbff])[\udc00-\udfff]/.test(nm)) bad.name = T('e_sur');
+        raw = null;
+        if (!bad.own && !bad.name) { v5(ns.u, nm).then(function (u) { if (my !== turn) return; raw = u; show(); }); return; }
+      }
+      show();
+    }
+    function fresh() { raw = kind === '7' ? v7(Date.now()) : kind === '4' ? v4() : raw; draw(); }
 
-    window.copyAll = function () {
-      if (!bulkUUIDs.length) return;
-      const text = bulkUUIDs.map(formatUUID).join('\n');
-      navigator.clipboard.writeText(text).then(function () {
-        const btn = document.getElementById('copyAllBtn');
-        const span = btn.querySelector('[data-i18n="copy_all"]');
-        span.textContent = t('copied');
-        btn.classList.add('btn-success');
-        setTimeout(function () {
-          span.textContent = t('copy_all');
-          btn.classList.remove('btn-success');
-        }, 1800);
-      });
-    };
+    function text() {
+      var a = list.map(fmt), f = $('fmt').value;
+      return f === 'json' ? JSON.stringify(a, null, 2) : f === 'sql' ? "('" + a.join("'),\n('") + "')" : f === 'csv' ? 'id\n' + a.join('\n') : a.join('\n');
+    }
+    function drawList() {
+      var ok = list.length > 0, sorted = list.every(function (u, i) { return !i || u > list[i - 1]; }), n = list.length.toLocaleString();
+      $('list').textContent = ok ? text() : ''; ['copyAll', 'save'].forEach(function (id) { $(id).disabled = !ok; }); ['list', 'listP', 'listBtns'].forEach(function (id) { $(id).hidden = !ok; });
+      var ms = function (u) { return parseInt(u.replace('-', '').slice(0, 12), 16); };
+      $('listP').textContent = !ok ? '' : new Set(list).size !== list.length || kind === '7' && !sorted ? T('lp_bad') : list.length === 1 ? T('lp1') : kind === '7' ? T('lp7', { n: n, m: ms(list[list.length - 1]) - ms(list[0]) + 1 }) : T('lp', { n: n });
+    }
+    function many() {
+      var s = $('count').value.trim().replace(/^1,000$/, '1000'), n = /^\d+$/.test(s) && +s >= 1 && +s <= 1000 ? +s : 0; list = [];
+      $('countErr').textContent = n ? '' : T('e_count'); $('count').setAttribute('aria-invalid', !n);
+      if (kind === '4' || kind === '7') while (list.length < n) list.push(kind === '7' ? v7(Date.now()) : v4());
+      drawList();
+    }
 
-    window.clearBulk = function () {
-      bulkUUIDs = [];
-      const list = document.getElementById('bulkList');
-      list.innerHTML = '<div class="uuid-list-empty lang-en">No UUIDs generated yet</div><div class="uuid-list-empty lang-ko">아직 생성된 UUID가 없습니다</div>';
-      document.getElementById('bulkActions').style.display = 'none';
-    };
+    function code() {
+      var k = kind === 'r' ? '4' : kind, l = $('lang').value, u = raw || '', q = JSON.stringify($('name').value), sq = "'" + $('name').value.replace(/'/g, "''") + "'", ns = $('ns').value === 'own' ? parse($('own').value).u || '' : $('ns').value;
+      var tab = function (type, def) { return 'CREATE TABLE orders (\n  id ' + type + ' PRIMARY KEY' + (def ? ' DEFAULT ' + def : '') + ',\n  note varchar(200)\n);\n'; };
+      if ((k === '5' || kind === 'r') && !raw) { $('code').textContent = $('need').textContent = ''; $('copyCode').disabled = true; return; }
+      var C = {
+        pg: { 4: [tab('uuid', 'gen_random_uuid()') + "INSERT INTO orders (note) VALUES ('hello') RETURNING id;", 'q_pg4'], 7: [tab('uuid', 'uuidv7()') + "INSERT INTO orders (note) VALUES ('hello') RETURNING id;", 'q_pg7'], 5: ['CREATE EXTENSION IF NOT EXISTS "uuid-ossp";\nSELECT uuid_generate_v5(\'' + ns + "', " + sq + ');', 'q_pg5'] },
+        my: { all: [tab('binary(16)') + "INSERT INTO orders VALUES (UUID_TO_BIN('" + (u || v4()) + "'), 'hello');\nSELECT BIN_TO_UUID(id), note FROM orders;", 'q_my'] },
+        ma: { 4: [tab('uuid', 'UUID_v4()') + "INSERT INTO orders (note) VALUES ('hello') RETURNING id;", 'q_ma'], 7: [tab('uuid', 'UUID_v7()') + "INSERT INTO orders (note) VALUES ('hello') RETURNING id;", 'q_ma'], 5: [tab('uuid') + "INSERT INTO orders VALUES ('" + u + "', 'hello');", 'q_ma5'] },
+        js: { 4: ['const id = crypto.randomUUID();', 'q_js4'], 7: ["import { v7 as uuidv7 } from 'uuid';\n\nconst id = uuidv7();", 'q_npm'], 5: ["import { v5 as uuidv5 } from 'uuid';\n\nconst id = uuidv5(" + q + ", '" + ns + "');", 'q_npm'] },
+        py: { 4: ['import uuid\n\nid = uuid.uuid4()', 'q_py'], 7: ['import uuid\n\nid = uuid.uuid7()', 'q_py7'], 5: ['import uuid\n\nid = uuid.uuid5(uuid.UUID("' + ns + '"), ' + q + ')', 'q_py'] },
+        go: { 4: ['import "github.com/google/uuid"\n\nid := uuid.NewString()', 'q_go'], 7: ['import "github.com/google/uuid"\n\nid, err := uuid.NewV7()', 'q_go'], 5: ['import "github.com/google/uuid"\n\nid := uuid.NewSHA1(uuid.MustParse("' + ns + '"), []byte(' + q + '))', 'q_go'] },
+        java: { 4: ['import java.util.UUID;\n\nUUID id = UUID.randomUUID();', 'q_java'], 7: ['import java.util.UUID;\n\nUUID id = UUID.ofEpochMillis(System.currentTimeMillis());', 'q_java7'], 5: ['import java.util.UUID;\n\nUUID id = UUID.fromString("' + u + '");', 'q_java5'] },
+        cs: { 4: ['Guid id = Guid.NewGuid();', 'q_cs'], 7: ['Guid id = Guid.CreateVersion7();', 'q_cs7'], 5: ['Guid id = Guid.Parse("' + u + '");', 'q_cs5'] }
+      }[l], c = C.all || C[k];
+      $('code').textContent = c[0]; $('need').textContent = T(c[1]); $('copyCode').disabled = false;
+    }
 
-    // Re-render bulk label when language changes
-    document.addEventListener('sfLangChanged', function () {
-      updateBulkBtnLabel();
-      if (bulkUUIDs.length) renderBulkList();
+    function chance(n, bits) {
+      var x = n * (n - 1) / 2 / Math.pow(2, bits), p = -Math.expm1(-x);
+      if (n < 2) return esc(T('c_one'));
+      if (p > 0.9999) return esc(T('c_sure'));
+      if (p >= 0.01) return (p * 100).toFixed(1) + '%';
+      var y = 1 / p, e = Math.floor(Math.log10(y)), m = (y / Math.pow(10, e)).toFixed(1);
+      if (m === '10.0') { m = '1.0'; e++; }
+      return T('c_in', { x: y < 1e9 ? Math.round(y).toLocaleString('en-US') : m + ' × 10<sup>' + e + '</sup>' });
+    }
+    function drawChance() {
+      var s = $('n').value.trim(), n = /^(\d{1,3}(,\d{3})+|\d+|\d+(\.\d+)?e\d{1,2})$/i.test(s) ? Math.round(+s.replace(/,/g, '')) : 0, ok = n >= 1 && n <= 1e30;
+      $('nErr').textContent = ok ? '' : T('e_n'); $('n').setAttribute('aria-invalid', !ok); $('chance').hidden = $('chanceP').hidden = !ok;
+      $('chance').innerHTML = ok ? T('c_4', { p: chance(n, 122) }) : ''; $('chanceP').innerHTML = ok ? T('c_7', { p: chance(n, 74) }) + ' ' + T('c_h') : '';
+    }
+
+    $('kind').addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return; kind = b.dataset.v;
+      if (kind === 'r') { if (!$('paste').value) $('paste').value = 'c232ab00-9414-11ec-b3c8-9f6bdeced846'; draw(); } else { $('paste').value = ''; fresh(); many(); }
     });
-
-    // Init
-    document.addEventListener('DOMContentLoaded', function () {
-      updateBulkBtnLabel();
+    $('paste').addEventListener('input', function () { kind = 'r'; draw(); });
+    ['name', 'own', 'ns'].forEach(function (id) { $(id).addEventListener('input', draw); });
+    $('again').addEventListener('click', fresh); $('againAll').addEventListener('click', many); $('count').addEventListener('input', many);
+    ['up', 'br'].forEach(function (id) { $(id).addEventListener('change', function () { drawOne(); drawList(); }); }); $('fmt').addEventListener('change', drawList);
+    $('lang').addEventListener('change', code); $('n').addEventListener('input', drawChance);
+    $('copy').addEventListener('click', function () { SFTool.copy(this, raw && fmt(raw)); });
+    $('copyAll').addEventListener('click', function () { SFTool.copy(this, list.length && text()); });
+    $('copyCode').addEventListener('click', function () { SFTool.copy(this, $('code').textContent); });
+    $('save').addEventListener('click', function () {
+      if (!list.length) return; var a = document.createElement('a'), f = $('fmt').value; a.href = URL.createObjectURL(new Blob([text() + '\n'])); a.download = 'uuids.' + f; document.body.append(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     });
-
+    document.addEventListener('sfLangChanged', function () { draw(); var s = $('count').getAttribute('aria-invalid') === 'true'; $('countErr').textContent = s ? T('e_count') : ''; drawList(); drawChance(); });
+    SFTool.bar({ watch: '#uuid', text: T('copy'), copy: function () { return raw && fmt(raw); } });
+    fresh(); many(); drawChance();
   })();
-  
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
-    }
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
 
   <script src="/shared/card.js?v=20261209d" defer></script>
