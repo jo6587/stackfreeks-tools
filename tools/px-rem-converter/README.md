@@ -1,38 +1,22 @@
 # PX ↔ REM Converter
 
-A free, browser-only tool for converting between CSS `px` and `rem` units — live, with no server required.
+Convert one size or a whole CSS file between `px` and `rem`. Runs in the browser, nothing is uploaded.
 
 **Live URL:** https://tools.stackfreeks.com/tools/px-rem-converter/
 
 ## Features
 
-- **Two-way conversion** — type px to get rem, or type rem to get px; updates on every keystroke
-- **Adjustable base font size** — slider + number input, range 10–32px, default 16px
-- **Live text preview** — renders "The quick brown fox…" at the current px size so you can see the scale visually
-- **Common values table** — 19 common px sizes (8–96px) with their rem equivalents, recalculated instantly when the base changes
-- **Copy button** — copies the rem value (with unit suffix) to clipboard
-- **EN / KO bilingual** — full English and Korean UI via `/shared/i18n.js`
-- **Responsive** — works on mobile and desktop
-- **No build step** — pure static HTML/CSS/JS
+- Type px, rem or the root size (`16`, `14.5`, `62.5%`) and the rest follows; wrong input is explained next to its box
+- Two bars show the same size in px and rem, and what happens when a reader's browser font is 20px or 24px
+- One ready line (`font-size: 1.5rem; /* 24px */`), checked with `CSS.supports`
+- Whole CSS: comments, strings, `url()`, class names, `@property` and the root `font-size` stay as written; borders, 1px values and media queries stay in px by default
+- Every new value is put into a hidden page and its computed size is compared with the old px
+- English / Korean via `/shared/i18n.js`
 
 ## How it works
 
 ```
-rem = px / base
-px  = rem × base
+rem = px / root      px = rem × root      @media rem = px / 16
 ```
 
-Where `base` is the root font size (default: 16px).
-
-## File structure
-
-```
-tools/px-rem-converter/
-  index.html   — complete tool page
-  README.md    — this file
-```
-
-## Part of StackFreeks Tools
-
-Built for developers who work with responsive CSS and need a fast, no-friction unit converter.  
-Site: https://tools.stackfreeks.com
+One file, `index.html`. No build step, no libraries.
