@@ -34,260 +34,98 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
     /* Hash Generator — tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    /* Tabs */
-    .tab-bar {
-      display: flex;
-      gap: 4px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 4px;
-      margin-bottom: 16px;
-      width: fit-content;
+    .tool .card { display: block; height: auto; margin-bottom: 16px; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+    .tool .card:hover { border-color: var(--border); box-shadow: none; transform: none; }
+    .card h2 { margin-bottom: 8px; font-size: var(--fs-m); }
+    .card h2 label { font: inherit; }
+    .nt { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .nt a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+    .nt:empty, .error-text:empty { display: none; }
+    .lb { display: block; margin-bottom: 4px; color: var(--text-2); font-size: var(--fs-s); font-weight: 400; }
+    .seg { display: inline-flex; max-width: 100%; }
+    .seg button { padding: 4px 14px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .seg button + button { border-left: 0; }
+    .seg button:first-child { border-radius: var(--radius-s) 0 0 var(--radius-s); }
+    .seg button:last-child { border-radius: 0 var(--radius-s) var(--radius-s) 0; }
+    .seg button[aria-pressed="true"] { background: var(--butter); color: var(--camp-ink); }
+    /* what to hash */
+    .src { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: start; }
+    .src .seg button { padding: 4px 12px; }
+    .tool.ui44 .src textarea { display: block; width: 100%; height: 46px; min-height: 46px; padding: 9px 12px; line-height: 26px; resize: vertical; font-family: var(--font-mono); }
+    .src :is(.nt, .error-text) { grid-column: 1 / -1; }
+    .drop { position: relative; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 12px; border: 2px dashed var(--border-2); border-radius: var(--radius-s); color: var(--text-1); font-size: var(--fs-s); font-weight: 400; line-height: 1.35; overflow-wrap: anywhere; cursor: pointer; }
+    .drop:is(:hover, .over, :focus-within) { border-color: var(--accent); background: var(--accent-soft); }
+    .tool.ui44 .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+    .drop .ico { flex: none; width: 20px; height: 20px; color: var(--accent-text); }
+    .prog { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+    .prog progress { flex: 1; height: 14px; accent-color: var(--accent-strong); }
+    /* the answer */
+    .ans { margin-top: 12px; }
+    .ans-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .ans-top b { font-family: var(--font-d); font-size: 20px; font-weight: 400; }
+    .big { min-height: 62px; margin: 4px 0 8px; font: 600 35px/1.18 var(--font-mono); word-break: break-all; }
+    .big.long { font-size: 26px; } .big.xl { font-size: 21px; }
+    .big.none { color: var(--text-3); }
+    /* the picture: every bit of the hash, changed ones filled */
+    .flip { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 4px 18px; align-items: end; padding-top: 10px; border-top: 2px dashed var(--border); }
+    .flip > p { font-size: var(--fs-m); line-height: 1.35; }
+    .flip > p b { font-family: var(--font-d); font-size: 20px; font-weight: 400; }
+    .flip .alt { grid-column: 2; grid-row: 1 / 3; }
+    .tool.ui44 .alt input { width: 100%; font-family: var(--font-mono); }
+    .bits { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(64, minmax(0, 1fr)); gap: 2px; margin-top: 6px; }
+    .bits i { height: 11px; border-radius: 2px; background: var(--border); }
+    .bits i.on { background: var(--orange); }
+    .key { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key span::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 2px; background: var(--border); vertical-align: -1px; }
+    .key span:first-child::before { background: var(--orange); }
+    /* check against a given hash */
+    .tool.ui44 #given { display: block; width: 100%; min-height: 46px; padding: 9px 12px; font: 16px/26px var(--font-mono); resize: vertical; }
+    .verdict { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: var(--radius); background: var(--danger-bg); color: var(--bad-fg); }
+    .verdict.ok { background: var(--success); color: var(--good-fg); }
+    .verdict .ico { flex: none; width: 34px; height: 34px; }
+    .verdict b { display: block; font-family: var(--font-d); font-size: 26px; font-weight: 400; line-height: 1.2; }
+    .verdict span { font-size: var(--fs-s); line-height: 1.45; overflow-wrap: anywhere; }
+    .verdict[hidden] { display: none; }
+    /* all five */
+    .row { display: grid; grid-template-columns: 104px minmax(0, 1fr) 84px; gap: 4px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
+    .row > button:first-child { padding: 4px 6px; border: 2px solid var(--border-2); border-radius: 999px; background: var(--surface); color: var(--text-1); font: inherit; font-size: var(--fs-s); cursor: pointer; }
+    .row > button:first-child[aria-pressed="true"] { border-color: var(--line); background: var(--butter); color: var(--camp-ink); }
+    .row code { font: 14px/1.5 var(--font-mono); word-break: break-all; }
+    .row .btn { padding: 4px 8px; }
+    .opts { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+    .hm { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 6px 12px; align-items: end; }
+    .hm > :is(p, .error-text) { grid-column: 1 / -1; }
+    .tool.ui44 .hm :is(input, select) { width: 100%; }
+    .code { margin: 10px 0; padding: 12px 14px; border: 1px solid var(--border-2); border-radius: var(--radius-s); background: var(--surface-2); color: var(--text-1); font: 14px/1.6 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .code:empty { display: none; }
+    .acts { display: flex; flex-wrap: wrap; gap: 12px; }
+    .pw { display: flex; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: var(--radius-s); background: var(--warning-bg); }
+    .pw .ico { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--warning); }
+    .pw .nt { color: var(--text-1); }
+    @media (max-width: 700px) {
+      .tool .card { padding: 14px; }
+      .tool .eg-row { gap: 6px; margin-bottom: 10px; }
+      .tool .eg-row > span { display: none; }
+      .tool .eg-row button { padding: 4px 9px; }
+      .big { min-height: 87px; font-size: 24px; } .big.long { font-size: 21px; } .big.xl { font-size: 18px; }
+      .flip { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+      .flip .alt { grid-column: 1; grid-row: auto; }
+      .bits { grid-template-columns: repeat(32, minmax(0, 1fr)); order: -1; margin: 0 0 4px; } .bits i { height: 8px; }
+      .row { grid-template-columns: 104px 84px; justify-content: space-between; }
+      .row code { grid-column: 1 / -1; grid-row: 2; }
+      .hm { grid-template-columns: minmax(0, 1fr); }
     }
-
-    .tab-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-2);
-      font-size: 13px;
-      font-weight: 500;
-      padding: 7px 18px;
-      border-radius: calc(var(--radius) - 4px);
-      cursor: pointer;
-      font-family: var(--font);
-      transition: background-color var(--t), color var(--t);
-    }
-    .tab-btn.active { background: var(--accent-soft); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-soft-2); }
-    .tab-btn:hover:not(.active) { color: var(--text-1); }
-
-    /* Text input */
-    .text-panel { display: block; }
-    .file-panel { display: none; }
-
-    #text-input { width: 100%; min-height: 140px; display: block; padding: 14px 16px; border-radius: var(--radius); font-size: 15px; line-height: 1.6; resize: vertical; }
-
-    /* File drop zone */
-    .drop-zone {
-      width: 100%;
-      min-height: 140px;
-      background: var(--surface);
-      border: 1.5px dashed var(--border-2);
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-      position: relative;
-      padding: 24px;
-      text-align: center;
-    }
-    .drop-zone:hover, .drop-zone.drag-over {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-    }
-    .drop-zone .drop-icon { color: var(--accent-text); }
-    .drop-zone .drop-icon .ico { width: 28px; height: 28px; }
-    .drop-zone .drop-label {
-      font-size: 14px;
-      color: var(--text-2);
-    }
-    .drop-zone .drop-sub {
-      font-size: 12px;
-      color: var(--text-3);
-    }
-    .drop-zone input[type="file"] {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      cursor: pointer;
-      width: 100%;
-      height: 100%;
-    }
-    .file-info {
-      margin-top: 10px;
-      font-size: 13px;
-      color: var(--text-2);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 10px 14px;
-      display: none;
-      align-items: center;
-      gap: 10px;
-    }
-    .file-info.visible { display: flex; }
-    .file-name {
-      font-weight: 500;
-      color: var(--text-1);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .file-size { color: var(--text-3); font-size: 12px; flex-shrink: 0; }
-
-    /* Controls row */
-    .controls-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin: 16px 0;
-      flex-wrap: wrap;
-    }
-
-    .toggle-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .toggle-label {
-      font-size: 13px;
-      color: var(--text-2);
-    }
-    .toggle-switch {
-      position: relative;
-      width: 36px;
-      height: 20px;
-      flex-shrink: 0;
-    }
-    .toggle-switch input { opacity: 0; width: 0; height: 0; }
-    .toggle-track {
-      position: absolute;
-      inset: 0;
-      background: var(--surface-2);
-      border: 1px solid var(--border-2);
-      border-radius: 999px;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-    .toggle-track::after {
-      content: '';
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 14px;
-      height: 14px;
-      background: var(--text-3);
-      border-radius: 50%;
-      transition: transform 0.2s, background 0.2s;
-    }
-    .toggle-switch input:checked + .toggle-track { background: var(--accent); border-color: var(--accent); }
-    .toggle-switch input:checked + .toggle-track::after { transform: translateX(16px); background: var(--accent-fg); }
-
-    .btn-clear {
-      background: transparent;
-      border: 1px solid var(--border-2);
-      color: var(--text-2);
-      font-size: 13px;
-      font-weight: 500;
-      padding: 7px 16px;
-      border-radius: var(--radius);
-      cursor: pointer;
-      font-family: var(--font);
-      transition: color 0.15s, border-color 0.15s;
-    }
-    .btn-clear:hover { color: var(--text-1); border-color: var(--text-3); }
-
-    /* Hash results */
-    .hash-results {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .hash-row {
-      display: grid;
-      grid-template-columns: 80px 1fr auto;
-      align-items: center;
-      gap: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      transition: border-color 0.15s;
-    }
-    .hash-row:hover { border-color: var(--border-2); }
-
-    .algo-badge {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent-text);
-      letter-spacing: 0.04em;
-      background: var(--accent-soft);
-      border: 1px solid var(--accent-soft-2);
-      border-radius: 6px;
-      padding: 3px 8px;
-      text-align: center;
-      white-space: nowrap;
-    }
-
-    .hash-output {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text-1);
-      background: transparent;
-      border: none;
-      outline: none;
-      width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      cursor: default;
-    }
-    .hash-output::placeholder { color: var(--text-3); font-style: italic; font-size: 12px; }
-
-    .btn-copy {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text-2);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 5px 12px;
-      border-radius: var(--radius);
-      cursor: pointer;
-      font-family: var(--font);
-      white-space: nowrap;
-      transition: color 0.15s, border-color 0.15s, background 0.15s;
-      min-width: 54px;
-      text-align: center;
-    }
-    .btn-copy:hover { color: var(--text-1); border-color: var(--border-2); }
-    .btn-copy.copied {
-      color: var(--success-fg);
-      border-color: transparent;
-      background: var(--success);
-    }
-
-
-    /* Responsive */
-    @media (max-width: 600px) {
-      .hash-row {
-        grid-template-columns: 70px 1fr;
-        grid-template-rows: auto auto;
-      }
-      .btn-copy {
-        grid-column: 2;
-        grid-row: 2;
-        justify-self: start;
-      }
-      .hash-output { font-size: 12px; }
-    }
-  
-    
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Hash Generator","description":"Generate MD5, SHA-1, SHA-256, and SHA-512 hashes from text or files. Free hash generator — works in your browser, no upload, no account.","url":"https://tools.stackfreeks.com/tools/hash-generator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a hash and what is it used for?","acceptedAnswer":{"@type":"Answer","text":"A cryptographic hash function takes any input (text or file) and produces a fixed-length string called a hash or digest. Hashes are used to verify file integrity, store passwords securely, create checksums, and sign data digitally. Even a tiny change in the input produces a completely different hash."}},{"@type":"Question","name":"Which hash algorithm should I use?","acceptedAnswer":{"@type":"Answer","text":"Use SHA-256 for most modern use cases — it's the industry standard for checksums, code signing, and data integrity. Use SHA-512 when you need extra security margins. Avoid MD5 and SHA-1 for security-critical applications; they are cryptographically broken, but still useful for non-security checksums and legacy compatibility."}},{"@type":"Question","name":"Is SHA-256 more secure than MD5?","acceptedAnswer":{"@type":"Answer","text":"Yes, significantly. MD5 was shown to be vulnerable to collision attacks in 2004, and SHA-1 was officially deprecated in 2017. SHA-256 and SHA-512 (part of the SHA-2 family) have no known practical attacks and are recommended by NIST for all security-sensitive work."}},{"@type":"Question","name":"Can I reverse a hash to get the original text?","acceptedAnswer":{"@type":"Answer","text":"No. Hash functions are one-way — there is no algorithm to reverse them. However, for short or common inputs (like simple passwords), attackers can use rainbow tables or brute-force to guess the input. This is why passwords should always be salted before hashing."}},{"@type":"Question","name":"Is my data sent to a server?","acceptedAnswer":{"@type":"Answer","text":"No. All hashing happens entirely inside your browser. Your text and files never leave your device. The page loads the open-source hash-wasm library from a CDN and runs it on your device. Only the library code is downloaded, and your data is not uploaded."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a hash and what is it used for?","acceptedAnswer":{"@type":"Answer","text":"A hash function turns any text or file into a short string of fixed length. The same input always gives the same hash, and a tiny change gives a very different one. People use hashes to check downloads, find duplicate files and sign data."}},{"@type":"Question","name":"Which hash algorithm should I use?","acceptedAnswer":{"@type":"Answer","text":"Use SHA-256 unless something asks for another one. SHA-384 and SHA-512 are also fine. Use MD5 and SHA-1 only to match an old list or to spot damage, not for security."}},{"@type":"Question","name":"Is SHA-256 more secure than MD5?","acceptedAnswer":{"@type":"Answer","text":"Yes. People can make two different files with the same MD5, so RFC 6151 says not to use it where that matters, such as digital signatures. NIST plans to end all use of SHA-1 for protection by December 31, 2030, and points to SHA-2 or SHA-3 instead."}},{"@type":"Question","name":"Can I reverse a hash to get the original text?","acceptedAnswer":{"@type":"Answer","text":"There is no way to run it backwards. But short or common text can be guessed: someone hashes many words and compares. That is why passwords need a slow method with a salt, such as Argon2id, and not a plain hash."}},{"@type":"Question","name":"Why is my hash different from the one in the terminal?","acceptedAnswer":{"@type":"Answer","text":"Most often there is an extra line break. echo hello | sha256sum hashes \"hello\" plus a line break. Use printf '%s' 'hello' | sha256sum. Paste the other hash into the check box and the page tries the usual reasons for you."}},{"@type":"Question","name":"Is my data sent to a server?","acceptedAnswer":{"@type":"Answer","text":"No. Text, files and keys are hashed inside your browser and are not uploaded or saved. The page downloads the open-source hash-wasm library from a CDN (jsDelivr) and runs it on your device."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -332,92 +170,69 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-  <div class="tab-bar" role="tablist">
-        <button class="tab-btn active" role="tab" aria-selected="true" id="tab-text" onclick="switchTab('text')">
-          <span class="lang-en">Text</span>
-          <span class="lang-ko">텍스트</span>
-        </button>
-        <button class="tab-btn" role="tab" aria-selected="false" id="tab-file" onclick="switchTab('file')">
-          <span class="lang-en">File</span>
-          <span class="lang-ko">파일</span>
-        </button>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <!-- The answer first: the hash, and how much of it moves when one letter changes -->
+    <div class="card tool-section" id="top">
+      <div class="eg-row" id="egs"><span data-i18n="x_try">Try:</span>
+        <button type="button" data-eg="hello">hello</button>
+        <button type="button" data-eg="utf" data-i18n="x_eg_utf">Accents</button>
+        <button type="button" data-eg="why" data-i18n="x_eg_why">Why no match?</button>
+        <button type="button" data-eg="hmac" data-i18n="x_eg_hmac">Webhook</button>
+        <button type="button" data-eg="empty" data-i18n="x_eg_empty">Empty</button>
       </div>
-
-      <!-- Text panel -->
-      <div class="text-panel" id="panel-text">
-        <textarea
-          id="text-input"
-          rows="5"
-          placeholder="Type or paste text here…"
-          aria-label="Text to hash"
-          oninput="onTextInput()"
-         data-i18n-aria="x_text_to_hash" data-i18n-placeholder="x_type_or_paste_text_here"></textarea>
+      <div class="src">
+        <div class="seg" id="mode" role="group" data-i18n-aria="x_mode" aria-label="What to hash">
+          <button type="button" data-v="text" data-i18n="x_text">Text</button><button type="button" data-v="file" data-i18n="x_file">File</button>
+        </div>
+        <textarea id="text-input" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" data-i18n-aria="x_text_to_hash" aria-label="Text to hash" data-i18n-placeholder="x_type" placeholder="Type or paste text"></textarea>
+        <label class="drop" id="drop" hidden><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-upload"/></svg><span id="dropSay"></span><input type="file" id="file-input" data-i18n-aria="x_choose" aria-label="Choose a file to hash" /></label>
+        <div class="prog" id="prog" hidden><progress id="bar" max="100" value="0"></progress><span class="nt" id="pct"></span><button type="button" class="btn btn-ghost" id="stop" data-i18n="x_stop">Stop</button></div>
+        <p class="nt" id="size"></p>
+        <p class="error-text" id="srcErr" role="alert"></p>
       </div>
-
-      <!-- File panel -->
-      <div class="file-panel" id="panel-file">
-        <div
-          class="drop-zone"
-          id="drop-zone"
-          role="button"
-          aria-label="File drop zone"
-          tabindex="0"
-         data-i18n-aria="x_file_drop_zone">
-          <div class="drop-icon"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-file-text"/></svg></div>
-          <div class="drop-label lang-en">Click to select a file or drag &amp; drop here</div>
-          <div class="drop-label lang-ko">파일을 클릭하거나 여기에 드래그 &amp; 드롭</div>
-          <div class="drop-sub lang-en">Any file type — processed in your browser</div>
-          <div class="drop-sub lang-ko">모든 파일 형식 — 브라우저에서만 처리됩니다</div>
-          <input type="file" id="file-input" aria-hidden="true" onchange="onFileSelected(this.files[0])" />
-        </div>
-        <div class="file-info" id="file-info">
-          <span class="file-name" id="file-name-display"></span>
-          <span class="file-size" id="file-size-display"></span>
-        </div>
+      <div class="ans">
+        <div class="ans-top"><b id="bigName"></b><button type="button" class="btn btn-primary" id="copyBig" data-i18n="x_copy">Copy</button></div>
+        <p class="big" id="big"></p>
       </div>
-
-      <!-- Controls row -->
-      <div class="controls-row">
-        <label class="toggle-group" title="Toggle uppercase/lowercase display" data-i18n-title="x_toggle_uppercase_lowercase_display">
-          <span class="toggle-label lang-en">Uppercase</span>
-          <span class="toggle-label lang-ko">대문자</span>
-          <span class="toggle-switch">
-            <input type="checkbox" id="uppercase-toggle" onchange="rerender()" />
-            <span class="toggle-track"></span>
-          </span>
-        </label>
-        <button class="btn-clear" onclick="clearAll()">
-          <span class="lang-en">Clear</span>
-          <span class="lang-ko">초기화</span>
-        </button>
+      <div class="flip" id="flip">
+        <p id="flipSay" aria-live="polite"></p>
+        <p class="key"><span data-i18n="x_k_on">bit changed</span><span data-i18n="x_k_off">bit stayed</span></p>
+        <div class="alt" id="altBox"><label class="lb" for="alt" data-i18n="x_alt">Change it and watch</label><input type="text" id="alt" spellcheck="false" autocapitalize="off" autocomplete="off" /></div>
+        <div class="bits" id="bits" aria-hidden="true"></div>
       </div>
+    </div>
 
-      <p id="hash-status" role="status" style="margin:0 0 8px;font-size:14px;color:var(--text-2)"></p>
+    <div class="card tool-section">
+      <h2><label for="given" data-i18n="x_given">Check it against a hash you were given</label></h2>
+      <textarea id="given" rows="1" spellcheck="false" autocapitalize="off" autocomplete="off" data-i18n-placeholder="x_given_ph" placeholder="Paste the hash here" aria-describedby="givenErr"></textarea>
+      <p class="error-text" id="givenErr" role="alert"></p>
+      <div class="verdict" id="verdict" role="status" hidden><svg class="ico" aria-hidden="true"><use id="vIco" href="/shared/icons.svg#i-circle-check"/></svg><div><b id="vBig"></b><span id="vSay"></span></div></div>
+    </div>
 
-      <!-- Hash results -->
-      <div class="hash-results" id="hash-results">
-        <div class="hash-row">
-          <span class="algo-badge">MD5</span>
-          <input class="hash-output" id="out-md5" type="text" readonly placeholder="—" aria-label="MD5 hash output"  data-i18n-aria="x_md5_hash_output"/>
-          <button class="btn-copy" onclick="copyHash('out-md5', this)" data-i18n="x_copy">Copy</button>
-        </div>
-        <div class="hash-row">
-          <span class="algo-badge">SHA-1</span>
-          <input class="hash-output" id="out-sha1" type="text" readonly placeholder="—" aria-label="SHA-1 hash output"  data-i18n-aria="x_sha_1_hash_output"/>
-          <button class="btn-copy" onclick="copyHash('out-sha1', this)" data-i18n="x_copy">Copy</button>
-        </div>
-        <div class="hash-row">
-          <span class="algo-badge">SHA-256</span>
-          <input class="hash-output" id="out-sha256" type="text" readonly placeholder="—" aria-label="SHA-256 hash output"  data-i18n-aria="x_sha_256_hash_output"/>
-          <button class="btn-copy" onclick="copyHash('out-sha256', this)" data-i18n="x_copy">Copy</button>
-        </div>
-        <div class="hash-row">
-          <span class="algo-badge">SHA-512</span>
-          <input class="hash-output" id="out-sha512" type="text" readonly placeholder="—" aria-label="SHA-512 hash output"  data-i18n-aria="x_sha_512_hash_output"/>
-          <button class="btn-copy" onclick="copyHash('out-sha512', this)" data-i18n="x_copy">Copy</button>
-        </div>
+    <div class="card tool-section">
+      <h2 data-i18n="x_hm">HMAC: add a secret key</h2>
+      <div class="hm">
+        <div><label class="lb" for="key" data-i18n="x_key">Secret key (empty = plain hash)</label><input type="text" id="key" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="keyErr" /></div>
+        <div><label class="lb" for="keyFmt" data-i18n="x_keyfmt">Key is written as</label><select id="keyFmt"><option value="text" data-i18n="x_text">Text</option><option value="hex">Hex</option><option value="b64">Base64</option></select></div>
+        <p class="error-text" id="keyErr" role="alert"></p>
+        <p class="nt" data-i18n="x_hm_say">Webhooks from GitHub and others sign the message this way. The key is not saved or sent.</p>
       </div>
+    </div>
+
+    <div class="card tool-section">
+      <div class="opts"><h2 data-i18n="x_all">All five hashes</h2>
+        <div class="seg" id="fmt" role="group" data-i18n-aria="x_fmt" aria-label="How to write the hash"><button type="button" data-v="hex">abc</button><button type="button" data-v="HEX">ABC</button><button type="button" data-v="b64">Base64</button></div></div>
+      <div id="rows"></div>
+      <div class="pw"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-triangle-alert"/></svg><p class="nt"><span id="algoNote"></span> <span data-i18n="x_pw">Do not store passwords with these. They are fast, so guessing is fast too. Use Argon2id, scrypt or bcrypt.</span> <a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html" target="_blank" rel="noopener nofollow">OWASP</a> · <a href="https://pages.nist.gov/800-63-4/sp800-63b.html" target="_blank" rel="noopener nofollow">NIST SP 800-63B</a></p></div>
+    </div>
+
+    <div class="card tool-section">
+      <h2 data-i18n="x_cmd">Get the same hash in a terminal</h2>
+      <div class="seg" id="os" role="group" data-i18n-aria="x_os" aria-label="Terminal"><button type="button" data-v="linux">Linux</button><button type="button" data-v="mac">macOS</button><button type="button" data-v="ps">PowerShell</button></div>
+      <pre class="code" id="cmd"></pre>
+      <p class="nt" id="cmdSay" style="margin-bottom:12px"></p>
+      <div class="acts"><button type="button" class="btn btn-primary" id="copyCmd" data-i18n="x_copy_cmd">Copy command</button><button type="button" class="btn btn-ghost" id="save" hidden></button></div>
+    </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -441,20 +256,20 @@
       <h2 class="guide-title">How to use</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. Choose your input mode</h3>
-          <p>Select the <strong>Text</strong> tab to type or paste text, or the <strong>File</strong> tab to hash any file from your computer.</p>
+          <h3>1. Type text or choose a file</h3>
+          <p>The hash changes as you type. For a file, press <strong>File</strong> or drop it on the card.</p>
         </div>
         <div class="guide-card">
-          <h3>2. Enter text or select a file</h3>
-          <p>Type in the textarea for live hashing, or click the drop zone (or drag a file onto it) to load a file.</p>
+          <h3>2. Change one letter</h3>
+          <p>Orange squares are the bits that changed. About half of them move, even for one letter.</p>
         </div>
         <div class="guide-card">
-          <h3>3. View all four hashes</h3>
-          <p>MD5, SHA-1, SHA-256, and SHA-512 are generated simultaneously and displayed below the input area.</p>
+          <h3>3. Paste the hash you were given</h3>
+          <p>You see <strong>Match</strong> or <strong>No match</strong>. For text, the page also looks for the usual reasons, such as an extra line break.</p>
         </div>
         <div class="guide-card">
-          <h3>4. Copy the hash you need</h3>
-          <p>Click the <strong>Copy</strong> button next to any algorithm to copy that hash to your clipboard instantly.</p>
+          <h3>4. Copy the hash or the command</h3>
+          <p>Copy any of the five hashes, or a command that gives the same answer in your own terminal.</p>
         </div>
       </div>
     </div>
@@ -462,22 +277,55 @@
       <h2 class="guide-title">사용 방법</h2>
       <div class="guide-grid">
         <div class="guide-card">
-          <h3>1. 입력 방식 선택</h3>
-          <p><strong>텍스트</strong> 탭에서 텍스트를 입력하거나, <strong>파일</strong> 탭에서 컴퓨터의 파일을 선택하세요.</p>
+          <h3>1. 글을 쓰거나 파일 고르기</h3>
+          <p>쓰는 대로 해시가 바뀌어요. 파일은 <strong>파일</strong>을 누르거나 카드 위에 끌어다 놓으세요.</p>
         </div>
         <div class="guide-card">
-          <h3>2. 텍스트 입력 또는 파일 선택</h3>
-          <p>텍스트 영역에 입력하면 실시간으로 해시가 생성되거나, 드롭 존을 클릭하거나 파일을 드래그해서 올리세요.</p>
+          <h3>2. 한 글자 바꿔 보기</h3>
+          <p>주황 칸이 바뀐 비트예요. 한 글자만 달라도 절반쯤 바뀌어요.</p>
         </div>
         <div class="guide-card">
-          <h3>3. 4가지 해시 동시 확인</h3>
-          <p>MD5, SHA-1, SHA-256, SHA-512 해시가 동시에 생성되어 입력 영역 아래에 표시됩니다.</p>
+          <h3>3. 받은 해시 붙여 넣기</h3>
+          <p><strong>일치해요</strong>나 <strong>달라요</strong>가 크게 나와요. 글이면 줄바꿈이 더 붙은 것처럼 흔한 원인도 찾아 줘요.</p>
         </div>
         <div class="guide-card">
-          <h3>4. 원하는 해시 복사</h3>
-          <p>각 알고리즘 옆의 <strong>Copy</strong> 버튼을 클릭하면 해시가 클립보드에 즉시 복사됩니다.</p>
+          <h3>4. 해시나 명령 복사하기</h3>
+          <p>해시 다섯 가지 중 하나를 복사하거나, 내 터미널에서 같은 답이 나오는 명령을 복사하세요.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">Where the answers come from</h2>
+      <ul>
+        <li><b>SHA-1, SHA-256, SHA-384, SHA-512</b> follow <a href="https://csrc.nist.gov/pubs/fips/180-4/upd1/final" target="_blank" rel="noopener nofollow">NIST FIPS 180-4</a>. <b>MD5</b> follows <a href="https://www.rfc-editor.org/rfc/rfc1321" target="_blank" rel="noopener nofollow">RFC 1321</a>.</li>
+        <li><b>HMAC</b> = H(K⊕opad, H(K⊕ipad, message)), from <a href="https://www.rfc-editor.org/rfc/rfc2104" target="_blank" rel="noopener nofollow">RFC 2104</a>. The GitHub example uses the test values in <a href="https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries" target="_blank" rel="noopener nofollow">GitHub's webhook guide</a>.</li>
+        <li><b>Weak ones:</b> <a href="https://www.rfc-editor.org/rfc/rfc6151" target="_blank" rel="noopener nofollow">RFC 6151</a> on MD5 and <a href="https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps" target="_blank" rel="noopener nofollow">NIST's plan to end SHA-1</a>.</li>
+        <li><b>Passwords:</b> <a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html" target="_blank" rel="noopener nofollow">OWASP</a> says fast hashes such as SHA-256 are not suitable and suggests Argon2id with at least 19 MiB of memory, 2 passes and 1 thread. <a href="https://pages.nist.gov/800-63-4/sp800-63b.html" target="_blank" rel="noopener nofollow">NIST SP 800-63B</a> asks for a salt and a password hashing scheme with a cost factor.</li>
+      </ul>
+      <h3>When this does not fit</h3>
+      <ul>
+        <li>A match only shows that the file and the hash go together. If both came from the same hacked page, they still match. Take the hash from the official site over HTTPS, or check a signature (GPG) when there is one.</li>
+        <li>Text is hashed as UTF-8, and the text box turns every line break into LF. To keep the exact bytes, choose the file itself.</li>
+        <li>SHA-3 and BLAKE are not here.</li>
+      </ul>
+    </div>
+    <div class="lang-ko">
+      <h2>계산 기준과 출처</h2>
+      <ul>
+        <li><b>SHA-1, SHA-256, SHA-384, SHA-512</b>는 <a href="https://csrc.nist.gov/pubs/fips/180-4/upd1/final" target="_blank" rel="noopener nofollow">NIST FIPS 180-4</a>를, <b>MD5</b>는 <a href="https://www.rfc-editor.org/rfc/rfc1321" target="_blank" rel="noopener nofollow">RFC 1321</a>을 따라요.</li>
+        <li><b>HMAC</b> = H(K⊕opad, H(K⊕ipad, 메시지))예요(<a href="https://www.rfc-editor.org/rfc/rfc2104" target="_blank" rel="noopener nofollow">RFC 2104</a>). GitHub 예시는 <a href="https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries" target="_blank" rel="noopener nofollow">GitHub 웹훅 안내</a>의 시험 값이에요.</li>
+        <li><b>약한 것:</b> MD5는 <a href="https://www.rfc-editor.org/rfc/rfc6151" target="_blank" rel="noopener nofollow">RFC 6151</a>, SHA-1은 <a href="https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps" target="_blank" rel="noopener nofollow">NIST의 SHA-1 종료 계획</a>을 보세요.</li>
+        <li><b>비밀번호:</b> <a href="https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html" target="_blank" rel="noopener nofollow">OWASP</a>는 SHA-256처럼 빠른 해시가 맞지 않다고 하고, 메모리 19 MiB 이상, 반복 2번, 스레드 1개의 Argon2id를 권해요. <a href="https://pages.nist.gov/800-63-4/sp800-63b.html" target="_blank" rel="noopener nofollow">NIST SP 800-63B</a>는 솔트와, 비용을 정할 수 있는 비밀번호용 해시를 쓰라고 해요.</li>
+      </ul>
+      <h3>맞지 않는 경우</h3>
+      <ul>
+        <li>일치는 파일과 해시가 서로 맞는다는 뜻일 뿐이에요. 둘 다 해킹된 같은 페이지에서 왔다면 그래도 맞아요. 해시는 공식 사이트(HTTPS)에서 가져오고, 서명(GPG)이 있으면 서명도 확인하세요.</li>
+        <li>글은 UTF-8로 계산하고, 입력칸은 줄바꿈을 모두 LF로 바꿔요. 바이트 그대로가 필요하면 파일을 고르세요.</li>
+        <li>SHA-3와 BLAKE는 없어요.</li>
+      </ul>
     </div>
   </section>
 
@@ -487,46 +335,54 @@
       <h2 class="faq-title">Frequently Asked Questions</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>What is a hash and what is it used for?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">A cryptographic hash function takes any input (text or file) and produces a fixed-length string called a hash or digest. Hashes are used to verify file integrity, store passwords securely, create checksums, and sign data digitally. Even a tiny change in the input produces a completely different hash.</div>
+        <div class="faq-a">A hash function turns any text or file into a short string of fixed length. The same input always gives the same hash, and a tiny change gives a very different one. People use hashes to check downloads, find duplicate files and sign data.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Which hash algorithm should I use?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Use <strong>SHA-256</strong> for most modern use cases — it's the industry standard for checksums, code signing, and data integrity. Use <strong>SHA-512</strong> when you need extra security margins. Avoid <strong>MD5</strong> and <strong>SHA-1</strong> for security-critical applications; they are cryptographically broken, but still useful for non-security checksums and legacy compatibility.</div>
+        <div class="faq-a">Use <strong>SHA-256</strong> unless something asks for another one. SHA-384 and SHA-512 are also fine. Use <strong>MD5</strong> and <strong>SHA-1</strong> only to match an old list or to spot damage, not for security.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Is SHA-256 more secure than MD5?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">Yes, significantly. MD5 was shown to be vulnerable to collision attacks in 2004, and SHA-1 was officially deprecated in 2017. SHA-256 and SHA-512 (part of the SHA-2 family) have no known practical attacks and are recommended by NIST for all security-sensitive work.</div>
+        <div class="faq-a">Yes. People can make two different files with the same MD5, so RFC 6151 says not to use it where that matters, such as digital signatures. NIST plans to end all use of SHA-1 for protection by December 31, 2030, and points to SHA-2 or SHA-3 instead.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Can I reverse a hash to get the original text?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">No. Hash functions are one-way — there is no algorithm to reverse them. However, for short or common inputs (like simple passwords), attackers can use rainbow tables or brute-force to guess the input. This is why passwords should always be salted before hashing.</div>
+        <div class="faq-a">There is no way to run it backwards. But short or common text can be guessed: someone hashes many words and compares. That is why passwords need a slow method with a salt, such as Argon2id, and not a plain hash.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Why is my hash different from the one in the terminal?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Most often there is an extra line break. <code>echo hello | sha256sum</code> hashes "hello" plus a line break. Use <code>printf '%s' 'hello' | sha256sum</code>. Paste the other hash into the check box and the page tries the usual reasons for you.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>Is my data sent to a server?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">No. All hashing happens entirely inside your browser. Your text and files never leave your device. The page loads the open-source hash-wasm library from a CDN and runs it on your device. Only the library code is downloaded, and your data is not uploaded.</div>
+        <div class="faq-a">No. Text, files and keys are hashed inside your browser and are not uploaded or saved. The page downloads the open-source hash-wasm library from a CDN (jsDelivr) and runs it on your device.</div>
       </div>
     </div>
     <div class="lang-ko">
       <h2 class="faq-title">자주 묻는 질문</h2>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>해시란 무엇이고 어떻게 사용되나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">암호화 해시 함수는 어떤 입력(텍스트나 파일)이든 받아서 고정 길이 문자열(해시 또는 다이제스트)을 생성합니다. 해시는 파일 무결성 검증, 비밀번호 안전 저장, 체크섬 생성, 디지털 서명 등에 사용됩니다. 입력에 아주 작은 변화가 있어도 완전히 다른 해시가 생성됩니다.</div>
+        <div class="faq-a">해시 함수는 글이나 파일을 정해진 길이의 짧은 문자열로 바꿔요. 같은 것을 넣으면 늘 같은 해시가 나오고, 조금만 달라도 전혀 다른 해시가 나와요. 내려받은 파일 확인, 같은 파일 찾기, 서명에 써요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>어떤 해시 알고리즘을 사용해야 하나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">대부분의 현대적 용도에는 <strong>SHA-256</strong>을 사용하세요 — 체크섬, 코드 서명, 데이터 무결성의 업계 표준입니다. 추가적인 보안 여유가 필요하면 <strong>SHA-512</strong>를 사용하세요. 보안이 중요한 용도에는 <strong>MD5</strong>와 <strong>SHA-1</strong>을 피하세요; 암호학적으로 취약하지만 비보안 체크섬이나 레거시 호환성에는 여전히 유용합니다.</div>
+        <div class="faq-a">다른 것을 쓰라는 말이 없으면 <strong>SHA-256</strong>을 쓰세요. SHA-384와 SHA-512도 괜찮아요. <strong>MD5</strong>와 <strong>SHA-1</strong>은 옛 목록과 맞추거나 손상을 확인할 때만 쓰고 보안에는 쓰지 마세요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>SHA-256이 MD5보다 더 안전한가요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">네, 훨씬 안전합니다. MD5는 2004년에 충돌 공격에 취약한 것으로 밝혀졌고, SHA-1은 2017년에 공식 폐기되었습니다. SHA-256과 SHA-512(SHA-2 패밀리)는 알려진 실용적 공격이 없으며 NIST에서 모든 보안 민감 작업에 권장합니다.</div>
+        <div class="faq-a">네. MD5는 해시가 같은 서로 다른 파일을 만들 수 있어요. 그래서 RFC 6151은 전자 서명처럼 그 점이 중요한 곳에 쓰지 말라고 해요. NIST는 2030년 12월 31일까지 SHA-1을 보호 용도로 쓰는 것을 모두 끝낼 계획이고, SHA-2나 SHA-3를 쓰라고 해요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>해시를 역산해서 원본 텍스트를 얻을 수 있나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">아니요. 해시 함수는 단방향으로, 역산하는 알고리즘은 존재하지 않습니다. 그러나 짧거나 일반적인 입력(단순 비밀번호 등)의 경우 공격자가 레인보우 테이블이나 무차별 대입으로 입력을 추측할 수 있습니다. 그래서 비밀번호는 해시 전에 항상 솔트(salt)를 추가해야 합니다.</div>
+        <div class="faq-a">거꾸로 계산하는 방법은 없어요. 하지만 짧거나 흔한 글은 많은 단어를 해시해 견주는 식으로 맞힐 수 있어요. 그래서 비밀번호에는 보통 해시 말고 솔트를 넣는 느린 방식(Argon2id 등)을 써야 해요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>터미널에서 나온 해시와 왜 다른가요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">줄바꿈이 하나 더 붙은 경우가 가장 많아요. <code>echo hello | sha256sum</code>은 "hello"와 줄바꿈을 같이 해시해요. <code>printf '%s' 'hello' | sha256sum</code>을 쓰세요. 견주기 칸에 그 해시를 붙여 넣으면 흔한 원인을 대신 찾아 줘요.</div>
       </div>
       <div class="faq-item">
         <button class="faq-q" onclick="toggleFaq(this)"><span>내 데이터가 서버로 전송되나요?</span><span class="faq-icon">+</span></button>
-        <div class="faq-a">아니요. 모든 해시 연산은 브라우저 내에서만 처리됩니다. 텍스트와 파일은 절대 기기를 벗어나지 않습니다. 오픈소스 hash-wasm 라이브러리를 CDN에서 받아 기기 안에서 실행합니다. 라이브러리 코드만 내려받고 데이터는 올리지 않습니다.</div>
+        <div class="faq-a">아니요. 글, 파일, 키는 브라우저 안에서만 계산하고 올리거나 저장하지 않아요. 오픈소스 hash-wasm 라이브러리를 CDN(jsDelivr)에서 받아 기기 안에서 실행해요.</div>
       </div>
     </div>
   </section>
@@ -578,188 +434,294 @@
     </div>
   </footer>
 
-  <!-- JS Logic -->
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
   <script>
-    // ── State ──────────────────────────────────────────────────────────────
-    let currentTab = 'text';         // 'text' | 'file'
-    let currentFile = null;          // File object or null
-    let lastHashes = { md5: '', sha1: '', sha256: '', sha512: '' };
+    const $ = id => document.getElementById(id);
+    const ALG = {
+      md5: { n: 'MD5', make: 'createMD5', block: 64, len: 32, sum: 'md5sum', mac: 'md5', ps: 'MD5' },
+      sha1: { n: 'SHA-1', make: 'createSHA1', block: 64, len: 40, sum: 'sha1sum', mac: 'shasum -a 1', ps: 'SHA1' },
+      sha256: { n: 'SHA-256', make: 'createSHA256', block: 64, len: 64, sum: 'sha256sum', mac: 'shasum -a 256', ps: 'SHA256' },
+      sha384: { n: 'SHA-384', make: 'createSHA384', block: 128, len: 96, sum: 'sha384sum', mac: 'shasum -a 384', ps: 'SHA384' },
+      sha512: { n: 'SHA-512', make: 'createSHA512', block: 128, len: 128, sum: 'sha512sum', mac: 'shasum -a 512', ps: 'SHA512' }
+    };
+    const IDS = Object.keys(ALG);
+    const EG = {
+      hello: { t: 'hello', a: 'sha256' },
+      utf: { t: 'Café 안녕', a: 'sha256' },
+      why: { t: 'hello', a: 'sha256', g: '5891b5b522d5df086d0ff0b110fbd9d21bb4fc7163af34d08286a2e846f6be03' },
+      hmac: { t: 'Hello, World!', a: 'sha256', k: "It's a Secret to Everybody", g: 'sha256=757107ea0eb2509fc211221cce984b8a37570b6d7586c22c46f4379c8b043e17' },
+      empty: { t: '', a: 'sha256' }
+    };
+    const st = { mode: 'text', algo: 'sha256', fmt: 'hex', os: 'linux', file: null, alt: null, eg: 'hello' };
+    const one = {}, stream = {};   // one-shot hashers for text; a second set for files, so the two never mix
+    let ready = false, res = null, res2 = null, job = 0, wait;
 
-    // ── Tab switching ──────────────────────────────────────────────────────
-    function switchTab(tab) {
-      currentTab = tab;
-      document.getElementById('panel-text').style.display = tab === 'text' ? 'block' : 'none';
-      document.getElementById('panel-file').style.display = tab === 'file' ? 'block' : 'none';
-      document.getElementById('tab-text').classList.toggle('active', tab === 'text');
-      document.getElementById('tab-file').classList.toggle('active', tab === 'file');
-      document.getElementById('tab-text').setAttribute('aria-selected', tab === 'text');
-      document.getElementById('tab-file').setAttribute('aria-selected', tab === 'file');
-      clearOutputs();
-      if (tab === 'text') {
-        const val = document.getElementById('text-input').value;
-        if (val) computeFromText(val);
-      } else if (tab === 'file' && currentFile) {
-        computeFromFile(currentFile);
+    const T = (k, v) => sfT(k).replace(/\{(\w+)\}/g, (m, n) => v && n in v ? v[n] : m);
+    const enc = s => new TextEncoder().encode(s);
+    const num = n => n.toLocaleString('en-US');
+    const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+    const unhex = s => Uint8Array.from(s.match(/../g) || [], x => parseInt(x, 16));
+    const b64 = b => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s); };
+    const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const show = b => !b ? '' : st.fmt === 'b64' ? b64(b) : st.fmt === 'HEX' ? hex(b).toUpperCase() : hex(b);
+    const size = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : n < 1073741824 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1073741824).toFixed(2) + ' GB';
+    const press = (box, v) => box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v || b.dataset.eg) === v));
+
+    // ── Hashing ──────────────────────────────────────────────────────────
+    function dig(a, ...parts) { const h = one[a]; h.init(); parts.forEach(p => h.update(p)); return h.digest('binary'); }
+    // RFC 2104: H(K ^ opad, H(K ^ ipad, data))
+    function pads(a, key) {
+      const k = new Uint8Array(ALG[a].block); k.set(key.length > k.length ? dig(a, key) : key);
+      return [k.map(x => x ^ 0x36), k.map(x => x ^ 0x5c)];
+    }
+    function mac(a, key, data) { if (!key) return dig(a, data); const [i, o] = pads(a, key); return dig(a, o, dig(a, i, data)); }
+    const all = (key, data) => Object.fromEntries(IDS.map(a => [a, mac(a, key, data)]));
+
+    function readKey() {   // null = plain hash, undefined = the key is wrong
+      const v = $('key').value, f = $('keyFmt').value;
+      $('keyErr').textContent = '';
+      if (!v) return null;
+      if (f === 'text') return enc(v);
+      const c = v.replace(/\s/g, '');
+      if (f === 'hex') {
+        const h = c.replace(/^0x/i, ''), bad = h.match(/[^0-9a-f]/i);
+        if (!bad && h.length % 2 === 0 && h) return unhex(h);
+        $('keyErr').textContent = bad ? T('x_e_keyhex', { c: bad[0] }) : sfT('x_e_keyodd');
+      } else {
+        try { const b = unb64(c); if (b.length) return b; } catch (e) { /* said below */ }
+        $('keyErr').textContent = sfT('x_e_key64');
       }
+      return undefined;
     }
 
-    // ── Text input ─────────────────────────────────────────────────────────
-    function onTextInput() {
-      const val = document.getElementById('text-input').value;
-      if (!val) { clearOutputs(); return; }
-      computeFromText(val);
+    // First letter in the other case, or the last character moved by one
+    function oneChange(t) {
+      if (!t) return 'a';
+      const m = t.match(/[a-z]/i);
+      if (m) { const c = m[0]; return t.slice(0, m.index) + (c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase()) + t.slice(m.index + 1); }
+      const cs = Array.from(t), l = cs.length - 1; cs[l] = cs[l] === '\n' ? ' ' : String.fromCodePoint(cs[l].codePointAt(0) + (cs[l] === '9' ? -1 : 1));
+      return cs.join('');
     }
 
-    // Each new job replaces the one before it, so a slow file can never overwrite a newer result
-    let job = 0;
+    function run(slow) {
+      job++; clearTimeout(wait); $('prog').hidden = true; $('srcErr').textContent = '';
+      if (!ready) return;
+      const key = readKey();
+      if (st.mode === 'text') {
+        const t = $('text-input').value;
+        if (st.alt === null) $('alt').value = oneChange(t);
+        res = key === undefined ? null : all(key, enc(t));
+        res2 = res && all(key, enc($('alt').value));
+        return render();
+      }
+      res = res2 = null; render();
+      if (st.file && key !== undefined) wait = setTimeout(() => hashFile(st.file, key), slow ? 400 : 0);
+    }
 
-    async function hashChunks(size, readChunk) {
-      const id = ++job;
-      const status = document.getElementById('hash-status');
-      status.textContent = '';
+    // Read in pieces and give the page a turn between them. A newer job stops this one.
+    async function hashFile(file, key) {
+      const id = ++job, step = 2 * 1024 * 1024, outer = {}, a1 = {}, a2 = {};
+      const turn = () => new Promise(r => setTimeout(r));
+      const end = (a, h) => { const d = h.digest('binary'); return key ? dig(a, outer[a], d) : d; };
+      let seen = performance.now();
       try {
-        const names = ['md5', 'sha1', 'sha256', 'sha512'];
-        const H = window.hashwasm;
-        const hashers = await Promise.all([H.createMD5(), H.createSHA1(), H.createSHA256(), H.createSHA512()]);
-        const step = 8 * 1024 * 1024;
-        for (let at = 0; at < size; at += step) {
-          const chunk = await readChunk(at, Math.min(at + step, size));
-          if (id !== job) return;
-          hashers.forEach(h => h.update(chunk));
-          if (size > step) {
-            status.textContent = sfT('x_reading') + ' ' + Math.floor(Math.min(at + step, size) / size * 100) + '%';
-            await new Promise(r => setTimeout(r));
+        IDS.forEach(a => { stream[a].init(); if (key) { const p = pads(a, key); stream[a].update(p[0]); outer[a] = p[1]; } });
+        for (let at = 0; ; at += step) {
+          const last = at + step >= file.size;
+          const chunk = new Uint8Array(await file.slice(at, Math.min(at + step, file.size)).arrayBuffer());
+          for (const a of IDS) {
+            if (id !== job) return;
+            const h = stream[a];
+            if (!last) { h.update(chunk); if (performance.now() - seen > 24) { await turn(); seen = performance.now(); } continue; }
+            const mark = h.save(), other = chunk.length ? chunk.slice() : new Uint8Array(1);
+            if (chunk.length) other[other.length - 1] ^= 1;
+            h.update(chunk); a1[a] = end(a, h);
+            h.load(mark); h.update(other); a2[a] = end(a, h);
           }
+          if (id !== job) return;
+          if (last) break;
+          const p = Math.floor((at + step) / file.size * 100);
+          $('prog').hidden = false; $('bar').value = p; $('pct').textContent = p + '%';
         }
         if (id !== job) return;
-        status.textContent = '';
-        lastHashes = Object.fromEntries(names.map((n, i) => [n, hashers[i].digest()]));
-        rerender();
+        res = a1; res2 = a2; $('prog').hidden = true; render();
       } catch (e) {
-        if (id === job) status.textContent = sfT('x_hash_fail');
+        if (id !== job) return;
+        $('prog').hidden = true; $('srcErr').textContent = sfT('x_e_read'); render();
       }
     }
 
-    function computeFromText(text) {
-      const data = new TextEncoder().encode(text);
-      return hashChunks(data.length, (a, b) => data.subarray(a, b));
+    // ── Drawing ──────────────────────────────────────────────────────────
+    const nameOf = a => ($('key').value ? 'HMAC-' : '') + ALG[a].n;
+    const clip = s => { const a = Array.from(s.replace(/\n/g, '↵')); return a.length > 16 ? a.slice(0, 15).join('') + '…' : a.join(''); };
+
+    function render() {
+      const text = st.mode === 'text', t = $('text-input').value, d = res && res[st.algo], a = st.algo;
+      press($('mode'), st.mode); press($('fmt'), st.fmt); press($('os'), st.os); press($('egs'), st.eg);
+      $('text-input').hidden = !text; $('drop').hidden = text; $('altBox').hidden = !text;
+      $('dropSay').textContent = st.file ? st.file.name + ' (' + size(st.file.size) + ')' : sfT('x_drop');
+      const bytes = enc(t).length, chars = Array.from(t).length;
+      $('size').textContent = !text ? (st.file ? '' : sfT('x_nofile'))
+        : !t ? sfT('x_isempty')
+        : T('x_size', { c: num(chars), b: num(bytes) }) + (/\n$/.test(t) ? ' ' + sfT('x_endnl') : /^\s|\s$/.test(t) ? ' ' + sfT('x_endsp') : '');
+      const s = show(d);
+      $('bigName').textContent = nameOf(a);
+      $('big').textContent = s || '—';
+      $('big').className = 'big' + (s ? '' : ' none') + (s.length > 96 ? ' xl' : s.length > 64 ? ' long' : '');
+      $('copyBig').disabled = !d;
+      $('rows').innerHTML = IDS.map(i => `<div class="row"><button type="button" data-a="${i}" aria-pressed="${i === a}">${ALG[i].n}</button><code id="out-${i}">${show(res && res[i]) || '—'}</code><button type="button" class="btn btn-ghost" data-copy="${i}" aria-label="${T('x_copy_a', { a: ALG[i].n })}"${res ? '' : ' disabled'}>${sfT('x_copy')}</button></div>`).join('');
+      $('algoNote').textContent = a === 'md5' || a === 'sha1' ? T('x_weak', { a: ALG[a].n }) : '';
+      drawFlip(d, res2 && res2[a], text, t); verdict(text, t); command(text, t, bytes);
+      SFTool.set(nameOf(a), s || '—', !!d);
     }
 
-    // ── File input ─────────────────────────────────────────────────────────
-    function onFileSelected(file) {
-      if (!file) return;
-      currentFile = file;
-
-      // Show file info
-      document.getElementById('file-name-display').textContent = file.name;
-      document.getElementById('file-size-display').textContent = formatBytes(file.size);
-      document.getElementById('file-info').classList.add('visible');
-
-      computeFromFile(file);
+    function drawFlip(d, e, text, t) {
+      const box = $('bits'); $('flip').hidden = !d;
+      if (!d) { box.innerHTML = ''; return; }
+      let n = 0, h = '';
+      d.forEach((x, i) => { for (let k = 7; k >= 0; k--) { const on = ((x ^ e[i]) >> k) & 1; n += on; h += on ? '<i class="on"></i>' : '<i></i>'; } });
+      box.innerHTML = h;
+      const from = clip(t) || sfT('x_nothing'), to = clip($('alt').value) || sfT('x_nothing'), v = { n, all: d.length * 8, p: Math.round(n / d.length / 8 * 100) };
+      const p = $('flipSay'), b = document.createElement('b'); p.textContent = '';
+      b.textContent = n ? T('x_flipped', v) : sfT('x_noflip');
+      p.append(text ? (from === to ? sfT('x_yours') : from + ' → ' + to) + ': ' : sfT(st.file.size ? 'x_onebit' : 'x_onebyte') + ' ', b);
     }
 
-    function computeFromFile(file) {
-      clearOutputs();
-      // Read in pieces, so the size of the file does not matter
-      hashChunks(file.size, async (a, b) => new Uint8Array(await file.slice(a, b).arrayBuffer()));
-    }
-
-    // ── Render outputs ─────────────────────────────────────────────────────
-    function rerender() {
-      const upper = document.getElementById('uppercase-toggle').checked;
-      const transform = upper ? (s) => s.toUpperCase() : (s) => s.toLowerCase();
-
-      document.getElementById('out-md5').value    = lastHashes.md5    ? transform(lastHashes.md5)    : '';
-      document.getElementById('out-sha1').value   = lastHashes.sha1   ? transform(lastHashes.sha1)   : '';
-      document.getElementById('out-sha256').value = lastHashes.sha256 ? transform(lastHashes.sha256) : '';
-      document.getElementById('out-sha512').value = lastHashes.sha512 ? transform(lastHashes.sha512) : '';
-    }
-
-    function clearOutputs() {
-      job++;
-      document.getElementById('hash-status').textContent = '';
-      lastHashes = { md5: '', sha1: '', sha256: '', sha512: '' };
-      ['out-md5', 'out-sha1', 'out-sha256', 'out-sha512'].forEach(id => {
-        document.getElementById(id).value = '';
+    // ── Compare with a hash someone gave you ─────────────────────────────
+    function parseGiven(raw) {
+      const out = [];
+      raw.split(/\r?\n/).forEach(line => {
+        for (const w of line.split(/[\s=:,*()"']+/)) {
+          const a = /^[0-9a-f]+$/i.test(w) && IDS.find(i => ALG[i].len === w.length);
+          if (a) out.push({ a, h: w.toLowerCase(), line });
+        }
+        for (const w of line.trim().split(/\s+/)) {   // Base64 form, as in an integrity attribute
+          const c = w.replace(/^(sha(1|256|384|512)|md5)[-=:]/i, '');
+          if (!/^[A-Za-z0-9+/_-]{22,86}={0,2}$/.test(c) || c.replace(/[0-9a-f=]/gi, '').length < 3) continue;   // almost all hex: a typo in a hex hash
+          try { const b = unb64(c), a = IDS.find(i => ALG[i].len === b.length * 2); if (a) out.push({ a, h: hex(b), line }); } catch (e) { /* not Base64 */ }
+        }
       });
+      return out;
     }
 
-    // ── Clear all ──────────────────────────────────────────────────────────
-    function clearAll() {
-      document.getElementById('text-input').value = '';
-      document.getElementById('file-input').value = '';
-      document.getElementById('file-info').classList.remove('visible');
-      document.getElementById('file-name-display').textContent = '';
-      document.getElementById('file-size-display').textContent = '';
-      currentFile = null;
-      clearOutputs();
+    function verdict(text, t) {
+      const raw = $('given').value.trim(), box = $('verdict'), err = $('givenErr');
+      box.hidden = true; err.textContent = '';
+      if (!raw) return;
+      const list = parseGiven(raw);
+      if (!list.length) {
+        const w = raw.replace(/^\w{3,6}[=:]/, '').split(/\s+/)[0], bad = w.match(/[^0-9a-f]/i);
+        err.textContent = bad ? T('x_e_char', { c: bad[0] }) : T('x_e_len', { n: w.length });
+        return;
+      }
+      if (!res) { err.textContent = sfT(text ? 'x_e_keyfirst' : 'x_e_filefirst'); return; }
+      const hit = list.find(x => hex(res[x.a]) === x.h), a = (hit || list[0]).a;
+      let say = hit ? T('x_v_ok', { a: nameOf(a) }) : list.length > 1 ? T('x_v_none', { n: list.length }) : T('x_v_no', { a: nameOf(a) });
+      if (!hit) {
+        const why = list.length === 1 && reason(list[0], text, t);
+        say += ' ' + (why || sfT(text ? 'x_v_text' : 'x_v_file'));
+      } else if (list.length > 1) say += ' ' + hit.line.trim();
+      box.hidden = false; box.classList.toggle('ok', !!hit);
+      $('vIco').setAttribute('href', '/shared/icons.svg#' + (hit ? 'i-circle-check' : 'i-circle-x'));
+      $('vBig').textContent = sfT(hit ? 'x_match' : 'x_nomatch'); $('vSay').textContent = say;
     }
 
-    // ── Copy hash ──────────────────────────────────────────────────────────
-    function copyHash(outputId, btn) {
-      const val = document.getElementById(outputId).value;
-      if (!val) return;
-      navigator.clipboard.writeText(val).then(() => {
-        const orig = btn.textContent;
-        btn.textContent = sfT('x_copied');
-        btn.classList.add('copied');
-        setTimeout(() => {
-          btn.textContent = orig;
-          btn.classList.remove('copied');
-        }, 1800);
-      }).catch(() => {
-        // Fallback for older browsers
-        const ta = document.createElement('textarea');
-        ta.value = val;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        btn.textContent = sfT('x_copied');
-        btn.classList.add('copied');
-        setTimeout(() => {
-          btn.textContent = sfT('x_copy');
-          btn.classList.remove('copied');
-        }, 1800);
+    // Try the usual slips and say which one gives the other hash
+    function reason(g, text, t) {
+      const key = readKey(), is = d => hex(mac(g.a, key, d)) === g.h;
+      if (hex(dig(g.a, new Uint8Array())) === g.h) return sfT('x_w_empty');
+      if (!text) return '';
+      const u16 = new Uint8Array(t.length * 2); for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); u16[2 * i] = c & 255; u16[2 * i + 1] = c >> 8; }
+      const lf = t.replace(/\n+$/, '');
+      const tries = [['x_w_nl', enc(t + '\n')], ['x_w_crnl', enc(t + '\r\n')], ['x_w_nonl', enc(lf)], ['x_w_crlf', enc(t.replace(/\n/g, '\r\n'))], ['x_w_trim', enc(t.trim())],
+        ['x_w_lower', enc(t.toLowerCase())], ['x_w_upper', enc(t.toUpperCase())], ['x_w_quote', enc('"' + t + '"')], ['x_w_u16', u16], ['x_w_bom', new Uint8Array([0xef, 0xbb, 0xbf, ...enc(t)])]];
+      const f = tries.find(x => is(x[1]));
+      if (f) return sfT(f[0]);
+      if (key && hex(dig(g.a, enc(t))) === g.h) return sfT('x_w_nokey');
+      return '';
+    }
+
+    // ── The same answer in a terminal ────────────────────────────────────
+    function command(text, t, bytes) {
+      const A = ALG[st.algo], key = readKey(), ps = st.os === 'ps', sh = s => "'" + s.replace(/'/g, "'\\''") + "'", q = s => "'" + s.replace(/['‘’‚‛]/g, '$&$&') + "'";
+      const fn = st.file ? st.file.name : 'file.iso', path = ps ? q('.\\' + fn) : sh(/^-/.test(fn) ? './' + fn : fn);
+      const plainKey = key && $('keyFmt').value === 'text' && /^[ -~]+$/.test($('key').value);
+      const long = text && bytes > 4000;
+      let c = '';
+      if (key !== undefined && !long) {
+        if (ps) {
+          const bin = (s, b) => /^[ -~]*$/.test(s) ? `[Text.Encoding]::UTF8.GetBytes(${q(s)})` : `[Convert]::FromBase64String('${b64(b)}')`;
+          const make = key ? `$h = New-Object Security.Cryptography.HMAC${A.ps}\n$h.Key = ${plainKey ? bin($('key').value) : bin('\n', key)}` : `$h = [Security.Cryptography.${A.ps}]::Create()`;
+          if (!text && !key) c = `(Get-FileHash -LiteralPath ${path} -Algorithm ${A.ps}).Hash.ToLower()`;
+          else c = make + '\n' + (text ? `$d = $h.ComputeHash(${t ? bin(t, enc(t)) : '[byte[]]@()'})` : `$f = [IO.File]::OpenRead((Resolve-Path -LiteralPath ${path}).Path)\n$d = $h.ComputeHash($f); $f.Close()`) + "\n[BitConverter]::ToString($d).Replace('-', '').ToLower()";
+        } else {
+          const tool = key ? `openssl dgst -${st.algo} ` + (plainKey ? `-hmac ${sh($('key').value)}` : `-mac HMAC -macopt hexkey:${hex(key)}`) : st.os === 'mac' ? A.mac : A.sum;
+          const feed = /[^\P{C}\n]/u.test(t) ? `printf '%s' '${b64(enc(t))}' | base64 --decode` : `printf '%s' ${sh(t)}`;
+          c = text ? `${feed} | ${tool}` : `${tool} ${path}`;
+        }
+      }
+      $('cmd').textContent = c;
+      $('cmdSay').textContent = long ? sfT('x_c_long') : !c ? sfT('x_e_keyfirst') : (text ? '' : sfT('x_c_dir') + ' ') + T('x_c_out', { a: nameOf(st.algo) });
+      $('copyCmd').disabled = !c;
+      $('save').hidden = text || !res || !!key;
+      if (!$('save').hidden) $('save').textContent = T('x_save', { f: '.' + st.algo });
+    }
+
+    // ── Events ───────────────────────────────────────────────────────────
+    function example(id) {
+      const e = EG[id];
+      Object.assign(st, { mode: 'text', algo: e.a, alt: null, eg: id });
+      $('text-input').value = e.t; $('key').value = e.k || ''; $('keyFmt').value = 'text'; $('given').value = e.g || '';
+      run();
+    }
+    function takeFile(f) {
+      if (!f) return;
+      st.file = f; st.mode = 'file'; st.eg = '';
+      run();
+    }
+    const seg = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) f(b.dataset.v); });
+
+    async function start() {
+      SFTool.bar({ watch: '#big', text: sfT('x_copy'), copy: () => res && show(res[st.algo]) });
+      $('egs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { example(b.dataset.eg); if (EG[b.dataset.eg].g) $('verdict').scrollIntoView({ block: 'nearest' }); } });
+      seg('mode', v => { st.mode = v; st.eg = ''; run(); });
+      seg('fmt', v => { st.fmt = v; render(); });
+      seg('os', v => { st.os = v; render(); });
+      $('rows').addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.copy) return SFTool.copy(b, show(res[b.dataset.copy]));
+        st.algo = b.dataset.a; render(); $('rows').querySelector(`[data-a="${st.algo}"]`).focus({ preventScroll: true });
       });
+      $('text-input').addEventListener('input', () => { st.eg = ''; st.alt = null; run(); });
+      $('alt').addEventListener('input', () => { st.alt = $('alt').value; st.eg = ''; run(); });
+      $('given').addEventListener('input', () => {
+        st.eg = '';
+        const g = parseGiven($('given').value);
+        if (g.length) st.algo = (res && g.find(x => hex(res[x.a]) === x.h) || g[0]).a;
+        render();
+      });
+      ['key', 'keyFmt'].forEach(id => $(id).addEventListener('input', () => { st.eg = ''; run(true); }));
+      $('file-input').addEventListener('change', e => { takeFile(e.target.files[0]); e.target.value = ''; });
+      $('stop').addEventListener('click', () => { job++; st.file = null; $('prog').hidden = true; render(); });
+      const top = $('top');
+      ['dragenter', 'dragover'].forEach(n => top.addEventListener(n, e => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); $('drop').classList.add('over'); }));
+      ['dragleave', 'drop'].forEach(n => top.addEventListener(n, () => $('drop').classList.remove('over')));
+      top.addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); takeFile(e.dataTransfer.files[0]); } });
+      $('copyBig').addEventListener('click', () => SFTool.copy($('copyBig'), show(res[st.algo])));
+      $('copyCmd').addEventListener('click', () => SFTool.copy($('copyCmd'), $('cmd').textContent));
+      $('save').addEventListener('click', () => {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([hex(res[st.algo]) + '  ' + st.file.name + '\n']));
+        a.download = st.file.name + '.' + st.algo; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      });
+      document.addEventListener('sfLangChanged', () => { if (ready) render(); });
+      try {
+        for (const a of IDS) { one[a] = await hashwasm[ALG[a].make](); stream[a] = await hashwasm[ALG[a].make](); }
+        ready = true; example('hello');
+      } catch (e) { $('srcErr').textContent = sfT('x_e_lib'); $('big').textContent = '—'; }
     }
-
-    // ── Helpers ────────────────────────────────────────────────────────────
-    function formatBytes(bytes) {
-      if (bytes === 0) return '0 B';
-      const units = ['B', 'KB', 'MB', 'GB'];
-      const i = Math.floor(Math.log(bytes) / Math.log(1024));
-      return (bytes / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + ' ' + units[i];
-    }
-
-    // ── Drag-and-drop ──────────────────────────────────────────────────────
-    const dropZone = document.getElementById('drop-zone');
-
-    dropZone.addEventListener('dragenter', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
-    dropZone.addEventListener('dragover',  (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
-    dropZone.addEventListener('dragleave', (e) => { dropZone.classList.remove('drag-over'); });
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('drag-over');
-      const file = e.dataTransfer.files[0];
-      if (file) {
-        // Switch to file tab if not already there
-        if (currentTab !== 'file') switchTab('file');
-        onFileSelected(file);
-      }
-    });
-
-    // Keyboard accessibility for drop zone
-    dropZone.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        document.getElementById('file-input').click();
-      }
-    });
+    document.addEventListener('DOMContentLoaded', start);
+    function toggleFaq(btn) { btn.closest('.faq-item').classList.toggle('open'); }
   </script>
-
   <script>
     window.SF_PAGE_I18N = {
       en: {
@@ -777,16 +739,80 @@
         vultr_sub: "Get $300 free credit — valid for 30 days",
         vultr_cta: "Claim your credit →",
         footer_copy: "© 2026 StackFreeks",
-        x_file_drop_zone: "File drop zone",
-        x_md5_hash_output: "MD5 hash output",
-        x_sha_1_hash_output: "SHA-1 hash output",
-        x_sha_256_hash_output: "SHA-256 hash output",
-        x_sha_512_hash_output: "SHA-512 hash output",
+        x_try: "Try:",
+        x_eg_utf: "Accents",
+        x_eg_why: "Why no match?",
+        x_eg_hmac: "Webhook",
+        x_eg_empty: "Empty",
+        x_mode: "What to hash",
+        x_text: "Text",
+        x_file: "File",
         x_text_to_hash: "Text to hash",
-        x_toggle_uppercase_lowercase_display: "Toggle uppercase/lowercase display",
-        x_type_or_paste_text_here: "Type or paste text here…",
-        x_reading: "Reading the file…",
-        x_hash_fail: "Could not read this file. Check that it still exists and try again."
+        x_type: "Type or paste text",
+        x_choose: "Choose a file to hash",
+        x_drop: "Choose a file, or drop it here. It stays on your device.",
+        x_nofile: "Any type and any size. Big files are read in small pieces.",
+        x_stop: "Stop",
+        x_isempty: "The box is empty, so this is the hash of empty text (0 bytes).",
+        x_size: "{c} characters, {b} bytes (UTF-8).",
+        x_endnl: "It ends with a line break, and that counts.",
+        x_endsp: "It starts or ends with a space, and that counts.",
+        x_copy: "Copy",
+        x_copy_a: "Copy {a}",
+        x_k_on: "bit changed",
+        x_k_off: "bit stayed",
+        x_alt: "Change it and watch",
+        x_flipped: "{n} of {all} bits changed ({p}%)",
+        x_noflip: "the same text, so no bit changed",
+        x_yours: "Both texts",
+        x_nothing: "(empty)",
+        x_onebit: "One bit changed at the end of this file:",
+        x_onebyte: "One byte added to this empty file:",
+        x_given: "Check it against a hash you were given",
+        x_given_ph: "Paste the hash here",
+        x_match: "Match",
+        x_nomatch: "No match",
+        x_v_ok: "The {a} is the same, so the content is the same.",
+        x_v_no: "The {a} is different.",
+        x_v_none: "None of the {n} hashes in the list is the same.",
+        x_v_text: "Check for a missing letter, a space or a line break.",
+        x_v_file: "Do not open the file. Download it again from the official site, and check that the hash is for this exact version.",
+        x_w_nl: "It is the hash of this text with a line break at the end. The echo command adds one. Use printf or echo -n.",
+        x_w_crnl: "It is the hash of this text with a Windows line break at the end.",
+        x_w_nonl: "It is the hash of this text without the line break at the end.",
+        x_w_crlf: "It is the hash of this text with Windows line breaks (CRLF).",
+        x_w_trim: "It is the hash of this text without the spaces around it.",
+        x_w_lower: "It is the hash of this text in lower case.",
+        x_w_upper: "It is the hash of this text in upper case.",
+        x_w_quote: "It is the hash of this text with double quotes around it.",
+        x_w_u16: "It is the hash of this text saved as UTF-16, not UTF-8.",
+        x_w_bom: "It is the hash of this text with a UTF-8 mark (BOM) in front.",
+        x_w_nokey: "It is the plain hash, made without the secret key.",
+        x_w_empty: "It is the hash of nothing (0 bytes). The other side probably hashed an empty text or file.",
+        x_all: "All five hashes",
+        x_fmt: "How to write the hash",
+        x_weak: "{a} is broken for security: two different files can be made with the same hash. Use it only to spot damage or to match an old list.",
+        x_pw: "Do not store passwords with these. They are fast, so guessing is fast too. Use Argon2id, scrypt or bcrypt.",
+        x_cmd: "Get the same hash in a terminal",
+        x_os: "Terminal",
+        x_c_out: "Paste it into the terminal. It prints the {a} above in lowercase hex.",
+        x_c_dir: "Run it in the folder that holds the file.",
+        x_c_long: "This text is too long for one command. Save it as a file and use the File tab.",
+        x_copy_cmd: "Copy command",
+        x_save: "Save {f} file",
+        x_hm: "HMAC: add a secret key",
+        x_key: "Secret key (empty = plain hash)",
+        x_keyfmt: "Key is written as",
+        x_hm_say: "Webhooks from GitHub and others sign the message this way. The key is not saved or sent.",
+        x_e_keyhex: "\"{c}\" is not a hex character. Use 0-9 and a-f, or change the key type to Text.",
+        x_e_keyodd: "Hex needs two characters for each byte. One is missing.",
+        x_e_key64: "This is not Base64. Copy the whole key, or change the key type to Text.",
+        x_e_keyfirst: "Fix the secret key first.",
+        x_e_filefirst: "Choose a file first. The check starts when its hash is ready.",
+        x_e_char: "\"{c}\" cannot be in a hash. A hash uses only 0-9 and a-f.",
+        x_e_len: "This has {n} characters. MD5 has 32, SHA-1 40, SHA-256 64, SHA-384 96 and SHA-512 128. Copy the whole hash.",
+        x_e_read: "This file could not be read. If it is a folder, choose a file inside it. If it moved or changed, choose it again.",
+        x_e_lib: "The hashing code did not load. Check your connection or ad blocker, then reload the page."
       },
       ko: {
         cat_converters: "변환 & 인코딩",
@@ -803,28 +829,84 @@
         vultr_sub: "$300 무료 크레딧 — 30일 유효 (기간 한정)",
         vultr_cta: "크레딧 받기 →",
         footer_copy: "© 2026 StackFreeks",
-        x_file_drop_zone: "파일 끌어다 놓는 영역",
-        x_md5_hash_output: "MD5 해시 결과",
-        x_sha_1_hash_output: "SHA-1 해시 결과",
-        x_sha_256_hash_output: "SHA-256 해시 결과",
-        x_sha_512_hash_output: "SHA-512 해시 결과",
-        x_text_to_hash: "해시할 텍스트",
-        x_toggle_uppercase_lowercase_display: "대문자/소문자 표시 전환",
-        x_type_or_paste_text_here: "텍스트를 입력하거나 붙여넣으세요…",
-        x_reading: "파일 읽는 중…",
-        x_hash_fail: "파일을 읽을 수 없습니다. 파일이 그대로 있는지 확인하고 다시 해 보세요."
+        x_try: "예시:",
+        x_eg_utf: "한글",
+        x_eg_why: "왜 다르지?",
+        x_eg_hmac: "웹훅",
+        x_eg_empty: "빈 글",
+        x_mode: "해시할 것",
+        x_text: "글",
+        x_file: "파일",
+        x_text_to_hash: "해시할 글",
+        x_type: "글을 입력하거나 붙여 넣으세요",
+        x_choose: "해시할 파일 고르기",
+        x_drop: "파일을 고르거나 여기에 끌어다 놓으세요. 파일은 기기 밖으로 나가지 않아요.",
+        x_nofile: "종류와 크기는 상관없어요. 큰 파일은 조금씩 나눠 읽어요.",
+        x_stop: "멈추기",
+        x_isempty: "칸이 비어 있어서 빈 글(0바이트)의 해시를 보여 줘요.",
+        x_size: "{c}글자, {b}바이트 (UTF-8).",
+        x_endnl: "끝에 줄바꿈이 있고, 그것도 계산에 들어가요.",
+        x_endsp: "앞이나 끝에 빈칸이 있고, 그것도 계산에 들어가요.",
+        x_copy: "복사",
+        x_copy_a: "{a} 복사",
+        x_k_on: "바뀐 비트",
+        x_k_off: "그대로인 비트",
+        x_alt: "바꿔 보세요",
+        x_flipped: "{all}비트 중 {n}비트가 바뀜 ({p}%)",
+        x_noflip: "같은 글이라 바뀐 비트가 없어요",
+        x_yours: "두 글",
+        x_nothing: "(빈 글)",
+        x_onebit: "이 파일 끝의 1비트만 바꾸면:",
+        x_onebyte: "이 빈 파일에 1바이트를 더하면:",
+        x_given: "받은 해시와 견주기",
+        x_given_ph: "해시를 붙여 넣으세요",
+        x_match: "일치해요",
+        x_nomatch: "달라요",
+        x_v_ok: "{a} 값이 같아요. 내용도 같다는 뜻이에요.",
+        x_v_no: "{a} 값이 달라요.",
+        x_v_none: "목록의 해시 {n}개 중 같은 것이 없어요.",
+        x_v_text: "빠진 글자, 빈칸, 줄바꿈이 있는지 보세요.",
+        x_v_file: "파일을 열지 마세요. 공식 사이트에서 다시 내려받고, 이 버전의 해시가 맞는지 보세요.",
+        x_w_nl: "끝에 줄바꿈이 하나 붙은 글의 해시예요. echo 명령이 줄바꿈을 붙여요. printf나 echo -n을 쓰세요.",
+        x_w_crnl: "끝에 윈도우 줄바꿈이 붙은 글의 해시예요.",
+        x_w_nonl: "끝의 줄바꿈을 뺀 글의 해시예요.",
+        x_w_crlf: "줄바꿈이 윈도우 방식(CRLF)인 글의 해시예요.",
+        x_w_trim: "앞뒤 빈칸을 뺀 글의 해시예요.",
+        x_w_lower: "모두 소문자로 쓴 글의 해시예요.",
+        x_w_upper: "모두 대문자로 쓴 글의 해시예요.",
+        x_w_quote: "큰따옴표로 감싼 글의 해시예요.",
+        x_w_u16: "UTF-8이 아니라 UTF-16으로 저장한 글의 해시예요.",
+        x_w_bom: "앞에 UTF-8 표시(BOM)가 붙은 글의 해시예요.",
+        x_w_nokey: "비밀 키 없이 만든 보통 해시예요.",
+        x_w_empty: "아무것도 없는 0바이트의 해시예요. 상대가 빈 글이나 빈 파일을 해시했을 거예요.",
+        x_all: "해시 다섯 가지",
+        x_fmt: "해시 표기 방식",
+        x_weak: "{a}: 보안용으로는 깨졌어요. 해시가 같은 다른 파일을 만들 수 있어요. 손상 확인이나 옛 목록과 맞출 때만 쓰세요.",
+        x_pw: "이 해시로 비밀번호를 저장하지 마세요. 빨라서 맞혀 보기도 빨라요. Argon2id, scrypt, bcrypt를 쓰세요.",
+        x_cmd: "터미널에서 같은 해시 얻기",
+        x_os: "터미널",
+        x_c_out: "터미널에 붙여 넣으세요. 위의 {a} 값이 소문자 16진수로 나와요.",
+        x_c_dir: "파일이 있는 폴더에서 실행하세요.",
+        x_c_long: "명령 하나에 넣기에는 글이 길어요. 파일로 저장하고 '파일'을 고르세요.",
+        x_copy_cmd: "명령 복사",
+        x_save: "{f} 파일로 저장",
+        x_hm: "HMAC: 비밀 키 넣기",
+        x_key: "비밀 키 (비우면 보통 해시)",
+        x_keyfmt: "키 표기",
+        x_hm_say: "GitHub 같은 웹훅이 이 방식으로 메시지에 서명해요. 키는 저장하거나 보내지 않아요.",
+        x_e_keyhex: "\"{c}\" 글자는 16진수가 아니에요. 0-9와 a-f만 쓰거나 키 표기를 '글'로 바꾸세요.",
+        x_e_keyodd: "16진수는 1바이트에 두 글자예요. 한 글자가 빠졌어요.",
+        x_e_key64: "Base64가 아니에요. 키를 끝까지 복사했는지 보거나 키 표기를 '글'로 바꾸세요.",
+        x_e_keyfirst: "비밀 키부터 고쳐 주세요.",
+        x_e_filefirst: "파일을 먼저 고르세요. 해시가 나오면 바로 견줘요.",
+        x_e_char: "\"{c}\" 글자는 해시에 들어갈 수 없어요. 해시는 0-9와 a-f만 써요.",
+        x_e_len: "{n}글자예요. MD5는 32, SHA-1은 40, SHA-256은 64, SHA-384는 96, SHA-512는 128글자예요. 해시를 끝까지 복사하세요.",
+        x_e_read: "파일을 읽지 못했어요. 폴더라면 안의 파일을 고르세요. 옮겼거나 바뀌었다면 다시 고르세요.",
+        x_e_lib: "해시 계산 코드를 받지 못했어요. 인터넷 연결이나 광고 차단기를 확인하고 새로고침하세요."
       }
     };
   </script>
   <script src="/shared/i18n.js?v=20261223b"></script>
-  <script>
-    function toggleFaq(btn) {
-      const item = btn.closest('.faq-item');
-      item.classList.toggle('open');
-    }
-  </script>
-
   <script src="/shared/card.js?v=20261209d" defer></script>
-
 </body>
 </html>

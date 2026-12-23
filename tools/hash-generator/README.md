@@ -2,19 +2,15 @@
 
 > Live: https://tools.stackfreeks.com/tools/hash-generator/
 
-Generate MD5, SHA-1, SHA-256, and SHA-512 hashes from text or files. Free, works in your browser.
+MD5, SHA-1, SHA-256, SHA-384, SHA-512 and HMAC for text or files, in the browser.
 
 ## Features
-- MD5, SHA-1, SHA-256, SHA-512 — all shown simultaneously
-- Text input (live) and file input (drag-and-drop)
-- Uppercase/lowercase toggle
-- No data sent to server
+- Five hashes at once, as hex, uppercase hex or Base64
+- Bit map: which bits change when one letter changes
+- Check against a given hash or a SHA256SUMS list. For text, tries the usual reasons for a mismatch (line break, CRLF, UTF-16, case)
+- Files of any size, read in 2 MB pieces with progress and Stop
+- The same answer as a Linux, macOS or PowerShell command; saves a `.sha256` file
 
-## Tech Stack
-- Pure HTML/CSS/JavaScript
-- MD5: spark-md5 (CDN)
-- SHA-*: Web Crypto API (crypto.subtle)
-- Deployed on Cloudflare Pages
-
-## Part of StackFreeks Tools
-[tools.stackfreeks.com](https://tools.stackfreeks.com)
+## Tech
+- Pure HTML/CSS/JavaScript, hash-wasm 4.12.0 (CDN, with integrity)
+- HMAC is built on the plain hashes (RFC 2104) so the state can be saved for the one-bit test
