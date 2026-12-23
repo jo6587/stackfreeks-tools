@@ -2,48 +2,31 @@
 
 **Live tool:** [tools.stackfreeks.com/tools/uuid-generator/](https://tools.stackfreeks.com/tools/uuid-generator/)
 
-A free, browser-based UUID v4 generator. No sign-up, no server round-trips — everything runs locally in your browser using the Web Crypto API.
+Makes v4, v7 and v5 UUIDs and reads the ones you paste. Everything runs in the browser.
 
-## Features
+## What it does
 
-- **Single generate** — one click to produce a fresh UUID v4 displayed in a large, readable box
-- **Bulk generate** — generate 1–100 UUIDs at once with a scrollable list
-- **Uppercase toggle** — switch between lowercase (default) and uppercase hex characters
-- **Braces toggle** — wrap the UUID in `{...}` for compatibility with Microsoft tools (GUID format)
-- **One-click copy** — copy individual UUIDs or the entire bulk list as newline-separated text
-- **Bilingual UI** — English / 한국어 toggle (EN default, KO available)
+- **v4** — 122 random bits from `crypto.getRandomValues()`
+- **v7** — 48-bit time in ms, a 12-bit counter, 62 random bits. RFC 9562 section 6.2, Method 1: the counter starts below 2048, a full counter moves the time on by 1 ms, and the last time is kept if the clock goes back. Every v7 made in one open page is larger than the one before
+- **v5** — SHA-1 of a namespace and a name (`crypto.subtle`, so https or localhost only)
+- **Reader** — v1 to v8, Nil, Max and old variants. Accepts capitals, braces, `urn:uuid:` and no dashes. Shows time, clock sequence and node where the version has them
+- **Picture** — all 128 bits, coloured by field
+- **Many at once** — 1 to 1,000 as lines, SQL, JSON or CSV. A wrong number gives a message and an empty list, never a different count
+- **Code** — PostgreSQL, MySQL, MariaDB, JavaScript, Python, Go, Java, C#
+- **Chance of a match** — `1 - exp(-n(n-1) / (2 * 2^bits))`, 122 bits for v4 and 74 for v7 in one millisecond
 
-## Technology
+## Standard
 
-| Concern | Implementation |
-|---|---|
-| UUID generation | `crypto.randomUUID()` (Web Crypto API) |
-| Clipboard | `navigator.clipboard.writeText()` |
-| i18n | `/shared/i18n.js` + `window.SF_PAGE_I18N` |
-| Styling | Pure CSS with design token variables |
-| Build | None — static HTML/CSS/JS only |
+[RFC 9562](https://www.rfc-editor.org/rfc/rfc9562) (May 2024). It replaced RFC 4122.
 
-## UUID v4 Primer
+## Checking it
 
-UUID v4 follows [RFC 4122](https://www.rfc-editor.org/rfc/rfc4122) (updated by RFC 9562). Format:
+Read the RFC 9562 Appendix A and B values, compare v5 with Python `uuid.uuid5`, and check that a list of 1,000 v7 values is already sorted, also with a stopped clock.
 
-```
-xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx
-```
-
-- Position 13 is always `4` (version indicator)
-- Position 17 is `8`, `9`, `a`, or `b` (variant bits)
-- The remaining **122 bits are cryptographically random**
-- Collision probability ≈ 1 in 5.3 × 10³⁶
-
-## File Structure
+## Files
 
 ```
 tools/uuid-generator/
-├── index.html   # Complete tool (all HTML/CSS/JS inline)
+├── index.html   # Tool page (all CSS/JS inline)
 └── README.md    # This file
 ```
-
-## Part of StackFreeks Tools
-
-Built as part of the [StackFreeks Tools](https://tools.stackfreeks.com) suite — free developer utilities focused on server, VPS, and infrastructure workflows.
