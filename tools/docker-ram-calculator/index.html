@@ -84,7 +84,12 @@
     .container-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
     .container-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 80px 44px; gap: 8px; align-items: end; }
     .container-row.has-custom { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 90px 80px 44px; }
-    .row-err { grid-column: 1 / -1; order: 2; color: var(--danger); font-size: var(--fs-s); }
+    .container-row :is(input, select) { height: 46px; }
+    .src-box td + td { white-space: nowrap; }
+    .row-note { grid-column: 1 / -1; order: 2; color: var(--text-2); font-size: var(--fs-s); }
+    .row-note:empty, .ans-note:empty { display: none; }
+    .ans-note { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); color: var(--text-1); font-size: var(--fs-s); }
+    .row-err { grid-column: 1 / -1; color: var(--danger); font-size: var(--fs-s); }
     .row-err:empty { display: none; }
     .container-row label { display: block; font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 4px; }
     .badge-rec { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--success-fg); background: var(--success); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
@@ -101,7 +106,7 @@
   {"@context":"https://schema.org","@type":"WebApplication","name":"Docker RAM Calculator","description":"Estimate RAM requirements for Docker containers and get a recommended VPS plan. Add containers, set replicas and find the right server size.","url":"https://tools.stackfreeks.com/tools/docker-ram-calculator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are the RAM values accurate for every use case?","acceptedAnswer":{"@type":"Answer","text":"The values are typical idle/low-load estimates for common images. Real usage depends on your workload, configuration, and data volume. Use this calculator as a starting baseline — add 20–40 % headroom for production workloads."}},{"@type":"Question","name":"Why is OS overhead fixed at 512 MB?","acceptedAnswer":{"@type":"Answer","text":"A minimal Linux distribution (Ubuntu Server, Debian, etc.) typically uses 200–400 MB of RAM at rest. The 512 MB figure accounts for the kernel, system daemons (sshd, cron, journald), and some headroom for OS-level I/O buffers."}},{"@type":"Question","name":"What does Docker overhead include?","acceptedAnswer":{"@type":"Answer","text":"The 256 MB Docker overhead covers the dockerd daemon, containerd, the overlay2 filesystem layer, and internal Docker networking. This is a conservative estimate — on a busy host it may be higher."}},{"@type":"Question","name":"Why is the recommended RAM higher than the raw total?","acceptedAnswer":{"@type":"Answer","text":"You can only rent fixed sizes. Vultr Cloud Compute comes in 1, 2, 4, 8, 16, 32, 64 and 96 GB, so the calculator picks the smallest one that holds your raw total. If nothing is big enough, it says so and you need more than one server."}},{"@type":"Question","name":"Can I use this for Docker Swarm or Kubernetes?","acceptedAnswer":{"@type":"Answer","text":"Yes — the replica field directly maps to Docker Swarm replicas or Kubernetes pod counts on a single node. For multi-node clusters, calculate the per-node RAM by distributing replicas across nodes first, then use this tool for each node's footprint."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are the RAM values accurate for every use case?","acceptedAnswer":{"@type":"Answer","text":"The values are low-load estimates for common images with the settings named under each container. Elasticsearch and MongoDB take more on a bigger server unless you limit them, so copy the limits file or use the bigger size shown under the answer. Real usage depends on your workload, configuration, and data volume. Use this calculator as a starting baseline — add 20–40 % headroom for production workloads."}},{"@type":"Question","name":"Why is OS overhead fixed at 512 MB?","acceptedAnswer":{"@type":"Answer","text":"A minimal Linux distribution (Ubuntu Server, Debian, etc.) typically uses 200–400 MB of RAM at rest. The 512 MB figure accounts for the kernel, system daemons (sshd, cron, journald), and some headroom for OS-level I/O buffers."}},{"@type":"Question","name":"What does Docker overhead include?","acceptedAnswer":{"@type":"Answer","text":"The 256 MB Docker overhead covers the dockerd daemon, containerd, the overlay2 filesystem layer, and internal Docker networking. This is a conservative estimate — on a busy host it may be higher."}},{"@type":"Question","name":"Why is the recommended RAM higher than the raw total?","acceptedAnswer":{"@type":"Answer","text":"You can only rent fixed sizes. Vultr Cloud Compute comes in 1, 2, 4, 8, 16, 32, 64 and 96 GB, so the calculator picks the smallest one that holds your raw total. If nothing is big enough, it says so and you need more than one server."}},{"@type":"Question","name":"Can I use this for Docker Swarm or Kubernetes?","acceptedAnswer":{"@type":"Answer","text":"Yes — the replica field directly maps to Docker Swarm replicas or Kubernetes pod counts on a single node. For multi-node clusters, calculate the per-node RAM by distributing replicas across nodes first, then use this tool for each node's footprint."}}]}
   </script>
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
@@ -162,6 +167,7 @@
       </div>
       <div class="srv" id="srv" role="img"></div>
       <p class="srv-key" id="srvKey"></p>
+      <p class="ans-note" id="ansNote"></p>
       <p class="error-text" id="planNote" role="alert"></p>
     </div>
 
@@ -184,7 +190,7 @@
       </table>
 
       <p class="card-label" data-i18n="x_compose_label" style="margin-top:24px">Memory limits for Docker Compose</p>
-      <p class="hint" data-i18n="x_compose_hint">Save as compose.override.yaml next to your compose.yaml. The service names must match yours. The limit is twice the estimate, so a busy hour does not kill the container.</p>
+      <p class="hint" data-i18n="x_compose_hint">Save as compose.override.yaml next to your compose.yaml. The service names must match yours. The limit is twice the estimate, so a busy hour does not kill the container. For Elasticsearch the file also sets the heap and replaces your own ES_JAVA_OPTS.</p>
       <pre class="yaml" id="yaml" tabindex="0"></pre>
       <button class="btn btn-primary" type="button" id="copyYaml" data-i18n="x_copy_yaml">Copy limits</button>
 
@@ -278,21 +284,29 @@
   <section class="src-box" aria-labelledby="h-src">
     <div class="lang-en">
       <h2 id="h-src">Where the numbers come from</h2>
-      <p>Server RAM = (your containers + 512 MB for Linux + 256 MB for Docker) + 20% spare, then the next server size up. The memory per image is our own starting value, not an official figure. To check it, we started each official image once, empty and with default settings, and read <code>docker stats</code> after about a minute (2026-12-23, Docker Desktop).</p>
+      <p>Server RAM = (your containers + 512 MB for Linux + 256 MB for Docker) + 20% spare, then the next server size up. The memory per image is our own starting value, not an official figure. To check it, we started each official image once, empty and with default settings, and read <code>docker stats</code> after about a minute (Docker Desktop, 2026-12-23, Elasticsearch on 12-24). For the databases we also filled the cache: 220 MB of rows in MySQL 8.4, 240 MB in PostgreSQL 17, 590 MB in MongoDB, 40 MB in Redis (2026-12-24). That shows a full cache, not many users at once.</p>
       <div class="tbl"><table>
-        <tr><th>Image</th><th>Measured, empty</th><th>We count</th></tr>
-        <tr><td>nginx <small>(1.31)</small></td><td>19 MB</td><td>50 MB</td></tr>
-        <tr><td>Apache <small>(2.4)</small></td><td>6 MB</td><td>100 MB</td></tr>
-        <tr><td>MySQL <small>(26.10)</small></td><td>431 MB</td><td>500 MB</td></tr>
-        <tr><td>PostgreSQL <small>(19)</small></td><td>47 MB</td><td>200 MB</td></tr>
-        <tr><td>Redis <small>(8.12)</small></td><td>6 MB</td><td>50 MB</td></tr>
-        <tr><td>MongoDB <small>(9.0)</small></td><td>95 MB</td><td>300 MB</td></tr>
-        <tr><td>Node.js app <small>(26)</small></td><td>12 MB</td><td>150 MB</td></tr>
-        <tr><td>Python app <small>(3.15)</small></td><td>18 MB</td><td>120 MB</td></tr>
-        <tr><td>WordPress <small>(PHP 8.3)</small></td><td>33 MB</td><td>200 MB</td></tr>
-        <tr><td>Elasticsearch <small>(9.0, 512 MB heap)</small></td><td>989 MB</td><td>1000 MB</td></tr>
+        <tr><th>Image</th><th>Empty</th><th>With data</th><th>We count</th></tr>
+        <tr><td>nginx <small>(1.31)</small></td><td>19 MB</td><td>–</td><td>50 MB</td></tr>
+        <tr><td>Apache <small>(2.4)</small></td><td>6 MB</td><td>–</td><td>100 MB</td></tr>
+        <tr><td>MySQL <small>(26.10)</small></td><td>431 MB</td><td>575 MB</td><td>600 MB</td></tr>
+        <tr><td>PostgreSQL <small>(19)</small></td><td>47 MB</td><td>180 MB</td><td>200 MB</td></tr>
+        <tr><td>Redis <small>(8.12)</small></td><td>6 MB</td><td>57 MB</td><td>60 MB</td></tr>
+        <tr><td>MongoDB <small>(9.0)</small></td><td>95 MB</td><td>430 MB</td><td>450 MB</td></tr>
+        <tr><td>Node.js app <small>(26)</small></td><td>12 MB</td><td>–</td><td>150 MB</td></tr>
+        <tr><td>Python app <small>(3.15)</small></td><td>18 MB</td><td>–</td><td>120 MB</td></tr>
+        <tr><td>WordPress <small>(PHP 8.3)</small></td><td>33 MB</td><td>–</td><td>200 MB</td></tr>
+        <tr><td>Elasticsearch <small>(9.6, 512 MB heap)</small></td><td>1022 MB</td><td>–</td><td>1050 MB</td></tr>
       </table></div>
-      <p>A new empty container uses little, so most of our values leave room for real work. MySQL already takes about 430 MB with nothing in it, so for a busy database choose Custom and type a bigger number.</p>
+      <p>A new empty container uses little, so most of our values leave room for real work. MySQL already takes about 430 MB with nothing in it. For a database with many users choose Custom and type a bigger number.</p>
+      <h3>Settings that change the answer</h3>
+      <ul>
+        <li><b><a href="https://www.elastic.co/docs/reference/elasticsearch/jvm-settings" target="_blank" rel="noopener">Elasticsearch</a></b> sizes its heap from the memory it can see, half of it for a normal node, and took about 510 MB more in our tests with 512, 1000 and 1500 MB heaps. So we set the heap to 512 MB in the copied file. That is small. Elastic suggests the default size for production, which is the bigger server we name under the answer.</li>
+        <li><b><a href="https://www.mongodb.com/docs/manual/core/wiredtiger/" target="_blank" rel="noopener">MongoDB</a></b> uses half of (memory − 1 GB) for its cache, or 256 MB if that is more. It <a href="https://www.mongodb.com/docs/manual/reference/command/hostInfo/" target="_blank" rel="noopener">counts the container limit</a> as its memory, so the copied limit of 900 MB keeps the cache at 256 MB. We checked this on MongoDB 9.0.</li>
+        <li><b><a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-dedicated-server.html" target="_blank" rel="noopener">MySQL</a></b> and <b><a href="https://www.postgresql.org/docs/current/runtime-config-resource.html" target="_blank" rel="noopener">PostgreSQL</a></b> start with 128 MB for cached data on any server. They grow only if you change that. MySQL with innodb_dedicated_server on takes half or more of the server.</li>
+        <li><b><a href="https://redis.io/docs/latest/develop/reference/eviction/" target="_blank" rel="noopener">Redis</a></b> has no memory limit by default. It grows with your data.</li>
+        <li>Node.js, Python, WordPress and Apache grow with your code and your visitors. Measure them.</li>
+      </ul>
       <h3>Get your own numbers</h3>
       <ul>
         <li>Run <a href="https://docs.docker.com/reference/cli/docker/container/stats/" target="_blank" rel="noopener"><code>docker stats</code></a> on a server that is already working, at its busiest hour. Then choose Custom above and type that number.</li>
@@ -303,21 +317,29 @@
     </div>
     <div class="lang-ko">
       <h2>숫자의 근거</h2>
-      <p>서버 RAM = (컨테이너 합계 + Linux 512 MB + Docker 256 MB) + 여유 20%, 그다음 한 단계 큰 서버예요. 이미지별 메모리는 공식 값이 아니라 저희가 정한 시작값이에요. 공식 이미지를 기본 설정으로 비운 채 한 번씩 띄우고 1분쯤 뒤 <code>docker stats</code>로 재 봤어요(2026-12-23, Docker Desktop).</p>
+      <p>서버 RAM = (컨테이너 합계 + Linux 512 MB + Docker 256 MB) + 여유 20%, 그다음 한 단계 큰 서버예요. 이미지별 메모리는 공식 값이 아니라 저희가 정한 시작값이에요. 공식 이미지를 기본 설정으로 비운 채 한 번씩 띄우고 1분쯤 뒤 <code>docker stats</code>로 재 봤어요(Docker Desktop, 2026-12-23, Elasticsearch는 12-24). 데이터베이스는 캐시도 가득 채워 봤어요. MySQL 8.4에 220 MB, PostgreSQL 17에 240 MB, MongoDB에 590 MB, Redis에 40 MB를 넣었어요(2026-12-24). 캐시가 찬 값이지, 여러 사람이 한꺼번에 쓸 때의 값은 아니에요.</p>
       <div class="tbl"><table>
-        <tr><th>이미지</th><th>빈 상태에서 잰 값</th><th>계산에 쓰는 값</th></tr>
-        <tr><td>nginx <small>(1.31)</small></td><td>19 MB</td><td>50 MB</td></tr>
-        <tr><td>Apache <small>(2.4)</small></td><td>6 MB</td><td>100 MB</td></tr>
-        <tr><td>MySQL <small>(26.10)</small></td><td>431 MB</td><td>500 MB</td></tr>
-        <tr><td>PostgreSQL <small>(19)</small></td><td>47 MB</td><td>200 MB</td></tr>
-        <tr><td>Redis <small>(8.12)</small></td><td>6 MB</td><td>50 MB</td></tr>
-        <tr><td>MongoDB <small>(9.0)</small></td><td>95 MB</td><td>300 MB</td></tr>
-        <tr><td>Node.js app <small>(26)</small></td><td>12 MB</td><td>150 MB</td></tr>
-        <tr><td>Python app <small>(3.15)</small></td><td>18 MB</td><td>120 MB</td></tr>
-        <tr><td>WordPress <small>(PHP 8.3)</small></td><td>33 MB</td><td>200 MB</td></tr>
-        <tr><td>Elasticsearch <small>(9.0, 512 MB heap)</small></td><td>989 MB</td><td>1000 MB</td></tr>
+        <tr><th>이미지</th><th>빈 상태</th><th>데이터 넣은 뒤</th><th>계산에 쓰는 값</th></tr>
+        <tr><td>nginx <small>(1.31)</small></td><td>19 MB</td><td>–</td><td>50 MB</td></tr>
+        <tr><td>Apache <small>(2.4)</small></td><td>6 MB</td><td>–</td><td>100 MB</td></tr>
+        <tr><td>MySQL <small>(26.10)</small></td><td>431 MB</td><td>575 MB</td><td>600 MB</td></tr>
+        <tr><td>PostgreSQL <small>(19)</small></td><td>47 MB</td><td>180 MB</td><td>200 MB</td></tr>
+        <tr><td>Redis <small>(8.12)</small></td><td>6 MB</td><td>57 MB</td><td>60 MB</td></tr>
+        <tr><td>MongoDB <small>(9.0)</small></td><td>95 MB</td><td>430 MB</td><td>450 MB</td></tr>
+        <tr><td>Node.js app <small>(26)</small></td><td>12 MB</td><td>–</td><td>150 MB</td></tr>
+        <tr><td>Python app <small>(3.15)</small></td><td>18 MB</td><td>–</td><td>120 MB</td></tr>
+        <tr><td>WordPress <small>(PHP 8.3)</small></td><td>33 MB</td><td>–</td><td>200 MB</td></tr>
+        <tr><td>Elasticsearch <small>(9.6, 512 MB heap)</small></td><td>1022 MB</td><td>–</td><td>1050 MB</td></tr>
       </table></div>
       <p>빈 컨테이너는 조금만 써서, 대부분의 값에는 실제로 일할 여유를 두었어요. MySQL은 비어 있어도 430 MB쯤 써요. 데이터베이스가 바쁘면 직접 입력에 더 큰 값을 넣으세요.</p>
+      <h3>답을 바꾸는 설정</h3>
+      <ul>
+        <li><b><a href="https://www.elastic.co/docs/reference/elasticsearch/jvm-settings" target="_blank" rel="noopener">Elasticsearch</a></b>는 보이는 메모리를 보고 힙을 정해요. 보통 노드는 절반이고, 힙 512, 1000, 1500 MB로 재 보니 힙 말고도 510 MB쯤 더 썼어요. 그래서 복사하는 파일에서 힙을 512 MB로 정했어요. 작은 값이에요. Elastic은 실제 서비스에는 기본 크기를 권하고, 그때 필요한 서버는 답 아래에 적어 둬요.</li>
+        <li><b><a href="https://www.mongodb.com/docs/manual/core/wiredtiger/" target="_blank" rel="noopener">MongoDB</a></b>는 (메모리 − 1 GB)의 절반과 256 MB 중 큰 쪽을 캐시로 써요. <a href="https://www.mongodb.com/docs/manual/reference/command/hostInfo/" target="_blank" rel="noopener">컨테이너 한도를 자기 메모리로 보기</a> 때문에, 복사한 한도 900 MB면 캐시가 256 MB에 머물러요. MongoDB 9.0에서 확인했어요.</li>
+        <li><b><a href="https://dev.mysql.com/doc/refman/8.4/en/innodb-dedicated-server.html" target="_blank" rel="noopener">MySQL</a></b>과 <b><a href="https://www.postgresql.org/docs/current/runtime-config-resource.html" target="_blank" rel="noopener">PostgreSQL</a></b>은 서버 크기와 상관없이 데이터 캐시 128 MB로 시작해요. 직접 바꿨을 때만 커져요. MySQL에서 innodb_dedicated_server를 켜면 서버의 절반 이상을 써요.</li>
+        <li><b><a href="https://redis.io/docs/latest/develop/reference/eviction/" target="_blank" rel="noopener">Redis</a></b>에는 기본 메모리 한도가 없어요. 데이터만큼 커져요.</li>
+        <li>Node.js, Python, WordPress, Apache는 코드와 방문자 수에 따라 커져요. 직접 재 보세요.</li>
+      </ul>
       <h3>내 서버 값 재기</h3>
       <ul>
         <li>이미 돌고 있는 서버에서 가장 바쁜 시간에 <a href="https://docs.docker.com/reference/cli/docker/container/stats/" target="_blank" rel="noopener"><code>docker stats</code></a>를 실행하고, 그 값을 위의 직접 입력에 넣으세요.</li>
@@ -340,7 +362,7 @@
             <span>Are the RAM values accurate for every use case?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">The values are typical idle/low-load estimates for common images. Real usage depends on your workload, configuration, and data volume. Use this calculator as a starting baseline — add 20–40 % headroom for production workloads.</div>
+          <div class="faq-a">The values are low-load estimates for common images with the settings named under each container. Elasticsearch and MongoDB take more on a bigger server unless you limit them, so copy the limits file or use the bigger size shown under the answer. Real usage depends on your workload, configuration, and data volume. Use this calculator as a starting baseline — add 20–40 % headroom for production workloads.</div>
         </div>
 
         <div class="faq-item">
@@ -387,7 +409,7 @@
             <span>RAM 값이 모든 경우에 정확한가요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">제공된 수치는 일반적인 이미지의 유휴/저부하 시 예상값입니다. 실제 사용량은 워크로드, 설정, 데이터 양에 따라 다릅니다. 이 계산기를 기초 기준으로 사용하고, 프로덕션 환경에서는 20~40% 여유분을 추가하세요.</div>
+          <div class="faq-a">제공된 수치는 컨테이너마다 아래에 적은 설정으로 부하가 적을 때의 예상값입니다. Elasticsearch와 MongoDB는 따로 묶지 않으면 서버가 클수록 메모리를 더 쓰니, 한도 파일을 복사해 쓰거나 답 아래에 적힌 더 큰 서버를 고르세요. 실제 사용량은 워크로드, 설정, 데이터 양에 따라 다릅니다. 이 계산기를 기초 기준으로 사용하고, 프로덕션 환경에서는 20~40% 여유분을 추가하세요.</div>
         </div>
 
         <div class="faq-item">
@@ -486,15 +508,25 @@ window.SF_PAGE_I18N = {
   en: {
         x_st_web: "Nginx + Postgres",
         x_compose_label: "Memory limits for Docker Compose",
-        x_compose_hint: "Save as compose.override.yaml next to your compose.yaml. The service names must match yours. The limit is twice the estimate, so a busy hour does not kill the container.",
+        x_compose_hint: "Save as compose.override.yaml next to your compose.yaml. The service names must match yours. The limit is twice the estimate, so a busy hour does not kill the container. For Elasticsearch the file also sets the heap and replaces your own ES_JAVA_OPTS.",
         x_copy_yaml: "Copy limits",
         x_seg_sys: "OS + Docker",
         x_seg_buf: "spare",
         x_seg_free: "free",
         x_srv_say: "{u} of {c} used: your containers {a}, OS and Docker {b}, 20% spare {d}.",
         x_no_rows: "Add a container first.",
-    x_err_mb: "Enter the MB of the custom container as a number above 0.",
-    x_err_rep: "Enter the replicas as a whole number from 1.",
+    x_err_mb: "Enter MB as a number from 1 to 1000000.",
+    x_err_rep: "Enter Replicas as a whole number from 1 to 1000.",
+    x_row: "Container {n}{w}:",
+    x_remove: "Remove",
+    x_dflt: "This is with the settings in the copied file. On its default settings {i} takes more as the server grows, and you need {n}.",
+    x_dflt_same: "This is with the settings in the copied file. On its default settings {i} takes more as the server grows, but {n} still holds it.",
+    x_dflt_over: "more than {n}",
+    x_nt_es: "Counted with a 512 MB heap. The copied file sets it. For a bigger heap choose Custom and type the heap + 550 MB.",
+    x_nt_mongo: "Counted with a 256 MB cache. The copied limit keeps it there. For a bigger cache choose Custom.",
+    x_nt_my: "Counted with the default 128 MB buffer pool. If yours is bigger, choose Custom.",
+    x_nt_pg: "Counted with the default 128 MB shared_buffers. If yours is bigger, choose Custom.",
+    x_nt_redis: "Leaves about 40 MB for data. Redis sets no limit itself, so for more data choose Custom.",
     cat_vps_server: "VPS & Server",
     more_tools: "More server tools",
     all_in_cat: "All VPS & Server tools",
@@ -532,15 +564,25 @@ window.SF_PAGE_I18N = {
   ko: {
         x_st_web: "Nginx + Postgres",
         x_compose_label: "Docker Compose 메모리 한도",
-        x_compose_hint: "compose.yaml 옆에 compose.override.yaml로 저장하세요. 서비스 이름이 같아야 합니다. 바쁠 때 컨테이너가 꺼지지 않게 한도는 예상값의 두 배입니다.",
+        x_compose_hint: "compose.yaml 옆에 compose.override.yaml로 저장하세요. 서비스 이름이 같아야 합니다. 바쁠 때 컨테이너가 꺼지지 않게 한도는 예상값의 두 배입니다. Elasticsearch는 힙도 함께 정하고, 원래 쓰던 ES_JAVA_OPTS를 대신합니다.",
         x_copy_yaml: "한도 복사",
         x_seg_sys: "OS + Docker",
         x_seg_buf: "여유",
         x_seg_free: "빈 자리",
         x_srv_say: "{c} 중 {u} 사용: 컨테이너 {a}, OS와 Docker {b}, 여유 20% {d}.",
         x_no_rows: "컨테이너를 먼저 추가하세요.",
-    x_err_mb: "직접 입력한 컨테이너의 MB를 0보다 큰 수로 입력하세요.",
-    x_err_rep: "복제 수는 1 이상의 정수로 입력하세요.",
+    x_err_mb: "MB는 1부터 1000000까지의 수로 입력하세요.",
+    x_err_rep: "복제 수는 1부터 1000까지의 정수로 입력하세요.",
+    x_row: "컨테이너 {n}{w}:",
+    x_remove: "지우기",
+    x_dflt: "복사한 파일의 설정으로 계산한 값입니다. 기본 설정으로 띄우면 서버가 클수록 메모리를 더 써서({i}) {n} 서버가 필요합니다.",
+    x_dflt_same: "복사한 파일의 설정으로 계산한 값입니다. 기본 설정으로 띄우면 서버가 클수록 메모리를 더 쓰지만({i}), {n} 서버에는 들어갑니다.",
+    x_dflt_over: "{n}보다 큰",
+    x_nt_es: "힙 512 MB로 센 값이고, 복사한 파일이 힙을 그렇게 정합니다. 더 큰 힙은 직접 입력에 힙 + 550 MB를 넣으세요.",
+    x_nt_mongo: "캐시 256 MB로 센 값이고, 복사한 한도가 캐시를 그대로 묶습니다. 더 큰 캐시는 직접 입력을 고르세요.",
+    x_nt_my: "기본값인 버퍼 풀 128 MB로 센 값입니다. 더 크게 정했다면 직접 입력을 고르세요.",
+    x_nt_pg: "기본값인 shared_buffers 128 MB로 센 값입니다. 더 크게 정했다면 직접 입력을 고르세요.",
+    x_nt_redis: "데이터가 들어갈 자리는 40 MB쯤입니다. Redis에는 기본 한도가 없으니 데이터가 더 많으면 직접 입력을 고르세요.",
     cat_vps_server: "VPS & 서버",
     more_tools: "서버 툴 더 보기",
     all_in_cat: "VPS & 서버 전체",
@@ -580,17 +622,19 @@ window.SF_PAGE_I18N = {
 
   <script>
 // ── Image presets ──
+// note: what the number depends on. env: the setting that makes it true, sent with the copied file.
+// byDefault: MB the image takes when nobody sets it and the server has gb of RAM (it grows with the server).
 const IMAGES = [
   { label: 'nginx',           mb: 50   },
   { label: 'Apache',          mb: 100  },
-  { label: 'MySQL',           mb: 500  },
-  { label: 'PostgreSQL',      mb: 200  },
-  { label: 'Redis',           mb: 50   },
-  { label: 'MongoDB',         mb: 300  },
+  { label: 'MySQL',           mb: 600, note: 'x_nt_my' },
+  { label: 'PostgreSQL',      mb: 200, note: 'x_nt_pg' },
+  { label: 'Redis',           mb: 60, note: 'x_nt_redis' },
+  { label: 'MongoDB',         mb: 450, note: 'x_nt_mongo', byDefault: gb => Math.max(256, (gb - 1) * 512) + 190 },
   { label: 'Node.js app',     mb: 150  },
   { label: 'Python app',      mb: 120  },
   { label: 'WordPress',       mb: 200  },
-  { label: 'Elasticsearch',   mb: 1000 },
+  { label: 'Elasticsearch',   mb: 1050, note: 'x_nt_es', env: 'ES_JAVA_OPTS: "-Xms512m -Xmx512m"', byDefault: gb => Math.min(gb / 2, 31) * 1024 + 520 },
   { label: 'Custom',          mb: null }
 ];
 
@@ -610,7 +654,7 @@ const IMG_LABEL_KEY = { 'Node.js app': 'x_node_app', 'Python app': 'x_python_app
 function T(key, en) { return window.sfT ? window.sfT(key) : en; }
 function imgText(img) {
   const base = IMG_LABEL_KEY[img.label] ? T(IMG_LABEL_KEY[img.label], img.label) : img.label;
-  return base + (img.mb !== null ? ' (~' + (img.mb >= 1000 ? (img.mb / 1000) + 'GB' : img.mb + 'MB') + ')' : '');
+  return base + (img.mb !== null ? ' (~' + img.mb + 'MB' + ')' : '');
 }
 
 function imgOptions(selectedLabel) {
@@ -650,13 +694,26 @@ function serviceNames(rows) {
 function composeYaml(rows) {
   const names = serviceNames(rows);
   return 'services:\n' + rows.map((r, i) =>
-    `  ${names[i]}:\n    deploy:\n      replicas: ${r.rep}\n      resources:\n        reservations:\n          memory: ${Math.ceil(r.mb)}M\n        limits:\n          memory: ${Math.ceil(r.mb * 2)}M`).join('\n') + '\n';
+    `  ${names[i]}:\n${imageOf(r.image).env ? `    environment:\n      ${imageOf(r.image).env}\n` : ''}    deploy:\n      replicas: ${r.rep}\n      resources:\n        reservations:\n          memory: ${Math.ceil(r.mb)}M\n        limits:\n          memory: ${Math.ceil(r.mb * 2)}M`).join('\n') + '\n';
+}
+
+const imageOf = label => IMAGES.find(i => i.label === label);
+// The server these containers need when their own default settings are left alone: smallest plan that still holds them.
+function defaultPlan(rows) {
+  return PLANS.find(p => rows.reduce((sum, r) => { const d = imageOf(r.image).byDefault; return sum + (d ? d(p.ram) : r.mb) * r.rep; }, OS_OVERHEAD_MB + DOCKER_OVERHEAD_MB) * (1 + BUFFER_FACTOR) <= p.ram * 1024);
+}
+function defaultNote(rows, recPlan) {
+  const names = [...new Set(rows.filter(r => imageOf(r.image).byDefault).map(r => r.image))];
+  if (!names.length) return '';
+  const p = defaultPlan(rows), biggest = PLANS[PLANS.length - 1].ram;
+  const key = p && p === recPlan ? 'x_dflt_same' : 'x_dflt';
+  return T(key, SF_PAGE_I18N.en[key]).replace('{i}', names.join(', ')).replace('{n}', p ? p.ram + ' GB' : T('x_dflt_over', SF_PAGE_I18N.en.x_dflt_over).replace('{n}', biggest + ' GB'));
 }
 
 const CRATE = ['var(--camp-mustard)', 'var(--water)', 'var(--orange)', 'var(--good)', 'var(--camp-kraft)', 'var(--ren-core)'];
 function drawServer(rows, bufferMb, rawMb, plan) {
   const cap = plan ? plan.ram * 1024 : rawMb, box = document.getElementById('srv');
-  const seg = (mb, cls, text, c) => `<i class="${cls}" style="flex:${mb} 0 0;${c ? '--c:' + c : ''}">${mb / cap > 0.13 ? escHtml(text) : ''}</i>`;
+  const seg = (mb, cls, text, c) => `<i class="${cls}" style="flex:${mb} 0 0;${c ? '--c:' + c : ''}">${mb / cap * box.clientWidth > text.length * 8 + 12 ? escHtml(text) : ''}</i>`;
   let h = '';
   rows.forEach((r, i) => {
     const each = r.rep <= 12;  // more copies than that share one crate
@@ -668,7 +725,7 @@ function drawServer(rows, bufferMb, rawMb, plan) {
   const say = T('x_srv_say', '{u} of {c} used: your containers {a}, OS and Docker {b}, 20% spare {d}.')
     .replace('{u}', fmtMb(rawMb)).replace('{c}', fmtMb(cap)).replace('{a}', fmtMb(rawMb - bufferMb - OS_OVERHEAD_MB - DOCKER_OVERHEAD_MB)).replace('{b}', fmtMb(OS_OVERHEAD_MB + DOCKER_OVERHEAD_MB)).replace('{d}', fmtMb(bufferMb));
   box.setAttribute('aria-label', say);
-  document.getElementById('srvKey').innerHTML = rows.map((r, i) => `<span><i style="--c:${CRATE[i % CRATE.length]}"></i>${escHtml(r.name || r.image)}${r.rep > 1 ? ' ×' + r.rep : ''} ${fmtMb(r.mb * r.rep)}</span>`).join('') + '<br>' + escHtml(say);
+  document.getElementById('srvKey').innerHTML = rows.map((r, i) => `<span><i style="--c:${CRATE[i % CRATE.length]}"></i>${escHtml(r.name || r.image)}${r.rep > 1 ? ' ×' + r.rep : ''} ${fmtMb(r.mb * r.rep)}</span>`).join('') + `<span><i style="--c:var(--steel)"></i>${escHtml(T('x_seg_sys', 'OS + Docker'))} ${fmtMb(OS_OVERHEAD_MB + DOCKER_OVERHEAD_MB)}</span><br>` + escHtml(say);
 }
 
 let yamlText = '';
@@ -695,29 +752,30 @@ function buildRowHTML(id, name, image, replicas, customMb) {
   const isCustom = image === 'Custom';
   return `
     <div>
-      <label data-i18n="tool_name_lbl">Name</label>
+      <label for="name-${id}" data-i18n="tool_name_lbl">Name</label>
       <input type="text" value="${escHtml(name)}" placeholder="${T('tool_name_ph', 'e.g. nginx')}" data-i18n-placeholder="tool_name_ph"
              oninput="recalc()" id="name-${id}" />
     </div>
     <div class="field-image">
-      <label data-i18n="tool_image_lbl">Image</label>
+      <label for="img-${id}" data-i18n="tool_image_lbl">Image</label>
       <select id="img-${id}" onchange="onImageChange(${id})">${imgOptions(image)}</select>
     </div>
     ${isCustom ? `<div id="custom-wrap-${id}">
-      <label data-i18n="tool_custom_ph">MB</label>
-      <input type="number" id="custom-${id}" value="${escHtml(String(customMb))}" placeholder="MB" data-i18n-placeholder="tool_custom_ph" min="1" oninput="recalc()" />
+      <label for="custom-${id}" data-i18n="tool_custom_ph">MB</label>
+      <input type="number" id="custom-${id}" value="${escHtml(String(customMb))}" placeholder="MB" data-i18n-placeholder="tool_custom_ph" min="1" max="1000000" aria-describedby="err-${id}" oninput="recalc()" />
     </div>` : `<div id="custom-wrap-${id}" style="display:none;">
-      <label data-i18n="tool_custom_ph">MB</label>
-      <input type="number" id="custom-${id}" value="" placeholder="MB" data-i18n-placeholder="tool_custom_ph" min="1" oninput="recalc()" />
+      <label for="custom-${id}" data-i18n="tool_custom_ph">MB</label>
+      <input type="number" id="custom-${id}" value="" placeholder="MB" data-i18n-placeholder="tool_custom_ph" min="1" max="1000000" aria-describedby="err-${id}" oninput="recalc()" />
     </div>`}
     <div class="field-replicas">
-      <label data-i18n="tool_replicas_lbl">Replicas</label>
-      <input type="number" id="rep-${id}" value="${replicas}" min="1" oninput="recalc()" />
+      <label for="rep-${id}" data-i18n="tool_replicas_lbl">Replicas</label>
+      <input type="number" id="rep-${id}" value="${replicas}" min="1" max="1000" aria-describedby="err-${id}" oninput="recalc()" />
+    </div>
+    <div class="field-remove" style="display:flex;align-items:flex-end;">
+      <button class="btn-remove" onclick="removeRow(${id})" title="${T('x_remove', 'Remove')}" aria-label="${T('x_remove', 'Remove')}">×</button>
     </div>
     <p class="row-err" id="err-${id}" role="alert"></p>
-    <div class="field-remove" style="display:flex;align-items:flex-end;">
-      <button class="btn-remove" onclick="removeRow(${id})" title="${T('x_remove', 'Remove')}">×</button>
-    </div>
+    <p class="row-note" id="note-${id}"></p>
   `;
 }
 
@@ -746,7 +804,7 @@ function getRowMb(id) {
   if (!sel) return 0;
   const box = document.getElementById('custom-' + id);
   if (sel.value === 'Custom') {
-    const v = parseFloat(box.value), ok = v > 0;
+    const v = Number(box.value), ok = v >= 1 && v <= 1000000;
     box.setAttribute('aria-invalid', String(!ok));
     return ok ? v : null;
   }
@@ -758,7 +816,7 @@ function getRowMb(id) {
 function getRowReplicas(id) {
   const el = document.getElementById('rep-' + id);
   if (!el) return 1;
-  const v = Number(el.value), ok = v >= 1 && v % 1 === 0;
+  const v = Number(el.value), ok = v >= 1 && v <= 1000 && v % 1 === 0;
   el.setAttribute('aria-invalid', String(!ok));
   return ok ? v : null;
 }
@@ -776,13 +834,16 @@ function recalc() {
   let containerMb = 0;
   let bad = '';
   const rows = [];
-  ids.forEach(id => {
+  ids.forEach((id, at) => {
     const mb = getRowMb(id), rep = getRowReplicas(id);
     const why = mb === null ? 'x_err_mb' : rep === null ? 'x_err_rep' : '';
     document.getElementById('err-' + id).textContent = why ? T(why, SF_PAGE_I18N.en[why]) : '';
-    if (mb === null) bad = bad || 'x_err_mb';
-    else if (rep === null) bad = bad || 'x_err_rep';
-    else {
+    const img = imageOf(document.getElementById('img-' + id).value);
+    document.getElementById('note-' + id).textContent = img.note ? T(img.note, SF_PAGE_I18N.en[img.note]) : '';
+    if (why) {
+      const name = document.getElementById('name-' + id).value.trim();
+      bad = bad || T('x_row', SF_PAGE_I18N.en.x_row).replace('{n}', at + 1).replace('{w}', () => name ? ' (' + name + ')' : '') + ' ' + T(why, SF_PAGE_I18N.en[why]);
+    } else {
       containerMb += mb * rep;
       rows.push({ mb, rep, name: document.getElementById('name-' + id).value.trim(), image: document.getElementById('img-' + id).value });
     }
@@ -790,8 +851,8 @@ function recalc() {
   // A blank or impossible number has no answer: say which box, do not guess.
   if (bad) {
     ['sumContainers', 'sumBuffer', 'rawTotal', 'totalRam'].forEach(k => { document.getElementById(k).textContent = '—'; });
-    document.getElementById('planNote').textContent = T(bad, SF_PAGE_I18N.en[bad]);
-    ['vpsTableBody', 'srv', 'srvKey', 'ansPlan'].forEach(k => { document.getElementById(k).innerHTML = ''; });
+    document.getElementById('planNote').textContent = bad;
+    ['vpsTableBody', 'srv', 'srvKey', 'ansPlan', 'ansNote'].forEach(k => { document.getElementById(k).innerHTML = ''; });
     yamlText = document.getElementById('yaml').textContent = '';
     document.getElementById('copyYaml').disabled = true;
     SFTool.set(document.getElementById('planNote').textContent, '—', false);
@@ -809,6 +870,7 @@ function recalc() {
   document.getElementById('totalRam').textContent      = recPlan ? recPlan.ram : Math.ceil(rawMb / 1024);
   document.getElementById('planNote').textContent = recPlan ? '' : SF_VULTR.label(null);
   document.getElementById('ansPlan').textContent = recPlan ? SF_VULTR.label(recPlan) : '';
+  document.getElementById('ansNote').textContent = defaultNote(rows, recPlan);
   drawServer(rows, bufferMb, rawMb, recPlan);
   yamlText = rows.length ? composeYaml(rows) : '';
   document.getElementById('yaml').textContent = yamlText || T('x_no_rows', 'Add a container first.');
@@ -831,6 +893,9 @@ function recalc() {
     tbody.appendChild(tr);
   });
 }
+
+// The labels in the picture depend on its width
+addEventListener('resize', recalc);
 
 // FAQ accordion
 function toggleFaq(btn) {

@@ -19,14 +19,14 @@ Estimate the total RAM needed for a set of Docker containers and get a recommend
 |----------------|-------------|
 | nginx          | 50 MB       |
 | Apache         | 100 MB      |
-| MySQL          | 400 MB      |
+| MySQL          | 600 MB      |
 | PostgreSQL     | 200 MB      |
-| Redis          | 50 MB       |
-| MongoDB        | 300 MB      |
+| Redis          | 60 MB       |
+| MongoDB        | 450 MB      |
 | Node.js app    | 150 MB      |
 | Python app     | 120 MB      |
 | WordPress      | 200 MB      |
-| Elasticsearch  | 1000 MB     |
+| Elasticsearch  | 1050 MB     |
 | Custom         | user input  |
 
 ## Calculation formula
