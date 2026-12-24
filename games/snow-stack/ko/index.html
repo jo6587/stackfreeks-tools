@@ -352,9 +352,15 @@
   }
   function group(html, cls) { const g = document.createElementNS(NS, 'g'); g.innerHTML = html; if (cls) g.setAttribute('class', cls); return g; }
 
+  // 얼굴과 모자를 쓸 눈덩이: 맨 위 세 단에서 얇은 조각은 건너뛴다. 두 단까지인데 모두 얇으면 눈 더미가 쓴다
+  function headAt(L) {
+    const n = L.length - 1, min = n < 3 ? 36 : Math.max(...L.slice(-3).map(l => l.w)) * 0.3, b = L[0];
+    let i = n; while (i && L[i].w < min) i--;
+    return i ? L[i] : { x: b.x + b.w / 2 - 60, y: b.y, w: 120, base: true };
+  }
   // 맨 위 눈덩이의 얼굴만 다시 그린다. 눈은 움직이는 눈덩이를 따라간다
   function drawFace() {
-    const t = S.layers[S.layers.length - 1];
+    const t = headAt(S.layers);
     $('face').innerHTML = count() < 1 ? '' : face(t.x, t.y, t.w, S.mood, 0);
   }
   function drawPiece() {
@@ -366,7 +372,7 @@
     look(S.piece.x);
   }
   function look(px) {
-    const t = S.layers[S.layers.length - 1], e = $('face').querySelector('.eyes');
+    const t = headAt(S.layers), e = $('face').querySelector('.eyes');
     if (e) e.setAttribute('transform', `translate(${(Math.max(-1, Math.min(1, (px - t.x) / 160)) * 6).toFixed(1)} 0)`);
   }
   // 시작 전 시범: 눈덩이가 지나가다 겹치면 손가락이 누르고 톡 떨어진다(판 상태는 그대로 둔다)
@@ -520,7 +526,7 @@
     if (S.phase !== 'play') return;
     S.phase = 'over'; S.end = why;
     say(why === 'miss' ? '앗, 빗나갔어요!' : '시간 끝!', `${count()}단까지 쌓았어요.`);
-    if (why === 'time') { const t = S.layers[S.layers.length - 1]; $('top-hat').innerHTML = `<g class="hat-in">${hat(t.x, t.y, t.w)}</g>`; }
+    if (why === 'time') { const t = headAt(S.layers); $('top-hat').innerHTML = `<g class="hat-in">${hat(t.x, t.y, t.w)}</g>`; }
     $('drop').disabled = true;
     const r = round;
     setTimeout(() => { if (r === round) showResult(); }, why === 'miss' ? 900 : 500);
@@ -530,7 +536,8 @@
   // 폭과 어긋난 자리는 판에서 나온 그대로다. 저장 그림도 이 그림을 쓴다
   function worstAt(L) { let k = 0; L.forEach((l, i) => { if (l.cut > 0 && l.cut > (L[k].cut || 0)) k = i; }); return k; }
   function artSvg(L) {
-    const n = L.length - 1, lv = gradeOf(n), night = lv > 1, bad = worstAt(L);
+    const n = L.length - 1, lv = gradeOf(n), night = lv > 1, bad = worstAt(L), t = headAt(L);
+    const topAt = v => Math.min(L[n].y, t.y - Math.max(14, t.w * 0.6) * v);  // 모자 끝과 맨 위 조각 가운데 높은 쪽
     const sky = ['--water', '--camp-kraft', '--camp-ink', '--camp-ink', '--camp-ink'][lv];
     let s = `<rect width="400" height="275" style="fill:var(${sky})"/>`;
     if (!night) s += `<circle cx="${lv ? 262 : 268}" cy="${lv ? 150 : 48}" r="${lv ? 34 : 20}" style="fill:var(${lv ? '--orange' : '--camp-mustard'});stroke:var(--camp-ink)" stroke-width="2"/>`;
@@ -540,20 +547,23 @@
       (lv === 3 || lv === 4 ? '<path d="M-10 290V214q18-18 38-4q22-22 48 0q26-16 44 4q30-14 50 2q24-18 52 0q26-16 52 0q26-20 56-2q28-14 50 2q18-10 40 0V290z" style="fill:var(--camp-ticket)"/>' :
       '<path d="M-10 232Q100 216 210 230T410 226V290H-10Z" style="fill:var(--camp-ticket)"/><path d="M12 240L40 196L68 240Z" style="fill:var(--orange)"/><path d="M40 196L34 240H47Z" style="fill:var(--camp-ink-2)"/><path d="M262 188L246 216H278ZM262 206L240 240H284Z" fill="#7d9a6a"/>') + '</g>';
     // 옆 작은 탑: 모든 단. 받침까지 n+1개
-    const low = R.GROUND + 8, high = L[n].y - Math.max(14, L[n].w * 0.6) * 0.8;
+    const low = R.GROUND + 8, high = topAt(0.8);
     const minX = Math.min(L[0].x - 46, ...L.map(l => l.x)), maxX = Math.max(L[0].x + L[0].w + 46, ...L.map(l => l.x + l.w)), k = Math.min(156 / (low - high), 72 / (maxX - minX));
+    // 가장 많이 깎인 칸이 너무 작아 노란색이 안 보이면 노란 화살표로 가리킨다
+    const c = L[bad], arrow = bad && Math.min(c.w, ballH(c.w)) * k < 6 ? `<path d="M${(Math.max(c.x + c.w, L[bad - 1].x + L[bad - 1].w) + 3 / k).toFixed(1)} ${(c.y + ballH(c.w) / 2).toFixed(1)}l${(10 / k).toFixed(1)} ${(-6 / k).toFixed(1)}v${(12 / k).toFixed(1)}z" style="fill:var(--camp-mustard);stroke:var(--camp-ink)" stroke-width="3" stroke-linejoin="round"/>` : '';
     s += '<rect x="302" y="72" width="88" height="193" rx="8" style="fill:var(--camp-sand);stroke:var(--camp-ink)" stroke-width="2"/>' +
       `<text x="346" y="259" text-anchor="middle" font-size="${n > 99 ? 17 : 20}" style="fill:var(--camp-ink);font-family:Jua,sans-serif">전체 ${n}단</text>` +
-      `<g id="mini" class="thin" transform="translate(${(346 - (minX + maxX) / 2 * k).toFixed(2)} ${(238 - low * k).toFixed(2)}) scale(${k.toFixed(4)})">${pile(L[0])}${L.slice(1).map((l, i) => `<g class="u">${ball(l.x, l.y, l.w, { worst: i + 1 === bad })}</g>`).join('')}${hat(L[n].x, L[n].y, L[n].w)}</g>`;
+      `<g id="mini" class="thin" transform="translate(${(346 - (minX + maxX) / 2 * k).toFixed(2)} ${(238 - low * k).toFixed(2)}) scale(${k.toFixed(4)})">${pile(L[0])}${L.slice(1).map((l, i) => `<g class="u">${ball(l.x, l.y, l.w, { worst: i + 1 === bad })}</g>`).join('')}${hat(t.x, t.y, t.w)}${arrow}</g>`;
     // 큰 눈사람: 맨 위 세 단. 세 단이 안 되면 눈 더미까지
-    if (n > 3) s += '<text x="48" y="265" text-anchor="middle" font-size="20" style="fill:var(--camp-ink);font-family:Jua,sans-serif">맨 위 3단</text>';
-    const T = L.slice(1).slice(-3), low3 = n < 3, t = L[n], bl = low3 ? R.GROUND + 8 : T[0].y + ballH(T[0].w), bh = t.y - Math.max(14, t.w * 0.6) * 0.72;
+    const from = Math.max(1, Math.min(n - 2, L.indexOf(t) - 1));  // 머리 아래 몸통 한 단은 꼭 보인다
+    if (from > 1) s += '<text x="48" y="265" text-anchor="middle" font-size="20" style="fill:var(--camp-ink);font-family:Jua,sans-serif">맨 위 ' + (n - from + 1) + '단</text>';
+    const T = L.slice(from), low3 = n < 3, bl = low3 ? R.GROUND + 8 : T[0].y + ballH(T[0].w), bh = topAt(0.72);
     const W3 = low3 ? [{ x: L[0].x - 46, w: L[0].w + 92 }].concat(T) : T, x0 = Math.min(...W3.map(l => l.x)), x1 = Math.max(...W3.map(l => l.x + l.w)), z = Math.min(212 / (bl - bh), 176 / (x1 - x0));
     s += `<g class="big" transform="translate(${(176 - (x0 + x1) / 2 * z).toFixed(2)} ${(256 - bl * z).toFixed(2)}) scale(${z.toFixed(4)})">`;
     if (low3) s += pile(L[0]);
     T.forEach(l => { s += ball(l.x, l.y, l.w, { perfect: l.perfect && l !== t }); });
     const h = ballH(t.w), sx = t.x + t.w * 0.16, sw = t.w * 0.68, sy = t.y + h * 1.03, q = t.w / 100;
-    if (n) s += `<path d="M${(sx + sw * 0.72).toFixed(1)} ${sy.toFixed(1)}l${(8 * q).toFixed(1)} ${(30 * q).toFixed(1)}h${(14 * q).toFixed(1)}l${(-6 * q).toFixed(1)} ${(-32 * q).toFixed(1)}z" style="fill:var(--camp-brick);stroke:var(--camp-ink)" stroke-width="3" stroke-linejoin="round"/><rect x="${sx.toFixed(1)}" y="${(sy - 5 * q).toFixed(1)}" width="${sw.toFixed(1)}" height="${(11 * q).toFixed(1)}" rx="${(5 * q).toFixed(1)}" style="fill:var(--camp-brick);stroke:var(--camp-ink)" stroke-width="3"/>`;
+    if (n && !t.base) s += `<path d="M${(sx + sw * 0.72).toFixed(1)} ${sy.toFixed(1)}l${(8 * q).toFixed(1)} ${(30 * q).toFixed(1)}h${(14 * q).toFixed(1)}l${(-6 * q).toFixed(1)} ${(-32 * q).toFixed(1)}z" style="fill:var(--camp-brick);stroke:var(--camp-ink)" stroke-width="3" stroke-linejoin="round"/><rect x="${sx.toFixed(1)}" y="${(sy - 5 * q).toFixed(1)}" width="${sw.toFixed(1)}" height="${(11 * q).toFixed(1)}" rx="${(5 * q).toFixed(1)}" style="fill:var(--camp-brick);stroke:var(--camp-ink)" stroke-width="3"/>`;
     return s + (n ? face(t.x, t.y, t.w, 'happy', 0) : '') + hat(t.x, t.y, t.w) + '</g>';
   }
   function fixLines(svg) {  // 크게·작게 그려도 펜 선 굵기는 그대로
@@ -573,7 +583,7 @@
       n, name: GRADES[g].name, line: GRADES[g].line,
       why: [o.end === 'miss' ? `${o.side}으로 완전히 빗나가서 끝났어요.` : '30초를 다 쓰고 끝났어요.',
         o.perfects ? `딱! ${o.perfects}번${o.chain > 1 ? `(이어서 ${o.chain}번)` : ''}.` : '',
-        bad > 0 ? `가장 많이 깎인 곳은 ${bad}단, 작은 탑의 노란 칸이에요.` : ''].filter(Boolean).join(' '),
+        bad > 0 ? `가장 많이 깎인 곳은 ${bad}단, 작은 탑에 노랗게 표시했어요.` : ''].filter(Boolean).join(' '),
       best: o.prev > n ? `내 최고 ${o.prev}단까지 ${o.prev - n}단 남았어요.` : n && o.prev === n ? `내 최고 ${n}단과 같아요.` : n ? `내 최고 기록이에요${o.prev ? `. 전보다 ${n - o.prev}단 높아요` : ''}.` : '',
       next: next ? `${next.min - n}단 더 쌓으면 「${next.name}」` : '가장 높은 등급! 이제 내 기록을 넘어요',
     };
