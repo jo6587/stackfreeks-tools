@@ -114,7 +114,7 @@ systemctl() { local a="$*"; case "$DOWN:$a" in "unit-soon:is-active -q php8.3-fp
   *"$WEBD"*) case "$a" in "disable --now"*) rm -f "$X/up" "$X/en";; disable*) rm -f "$X/en";; stop*) rm -f "$X/up";; "enable --now"*) : > "$X/en"; : > "$X/up"; log "OPEN $a";; enable*) : > "$X/en";; *) : > "$X/up"; log "OPEN $a";; esac;; esac; }
 export -f php log id hostname sleep ip mount rsync a2enmod a2dismod install readlink unshare conf nginx apache2 apache2ctl ss curl systemctl tick pm2 docker xargs mysql psql runuser ssh crontab mv mkdir date mysqldump pol run pwsql getent
 `;
-const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vps-php-')).replace(/\\/g, '/');
+const root = fs.mkdtempSync(path.join(process.platform === 'win32' ? os.tmpdir() : os.homedir(), 'vps-php-')) /* Linux의 /tmp는 도구가 옮기지 않는 자리라 홈에 만든다 */.replace(/\\/g, '/');
 const posix = p => process.platform === 'win32' ? p.replace(/^([A-Za-z]):/, (_, d) => '/' + d.toLowerCase()) : p;
 let k = 0;
 const SEE = web => { const x = api.plan(conf(web, '', [])).flatMap(s => s.steps).find(x => x.id === 'see'); return x && x.cmd.match(/<< 'SEE'\n([\s\S]*?)\nSEE\n/)[1]; };
