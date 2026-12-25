@@ -33,61 +33,77 @@
   <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
   <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
   <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+  <link rel="stylesheet" href="/shared/tool-ui.css?v=20261223a">
 
   <style>
-    /* Redis Memory Estimator — tool-specific only; the shell lives in /shared/sf.css */
+    /* Redis Memory Calculator: tool-specific only; the shell lives in /shared/sf.css */
     .tool { padding-bottom: 8px; }
-    .tool-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-    .card-label { font-size: 15px; font-weight: 600; color: var(--text-1); margin-bottom: 16px; }
-    .form-group { margin-bottom: 14px; }
-    .form-group:last-child { margin-bottom: 0; }
-    .form-group label { display: block; margin-bottom: 6px; }
-    .form-group input, .form-group select { width: 100%; }
-    .hint { font-size: 13px; color: var(--text-3); margin-top: 6px; line-height: 1.5; }
-
-    .total-row { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; }
-    .total-label { font-size: 13px; color: var(--text-3); font-weight: 500; margin-bottom: 4px; }
-    .total-val { font-size: var(--fs-2xl); font-weight: 650; letter-spacing: -0.02em; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .total-unit { font-size: 14px; color: var(--text-3); margin-left: 4px; }
-
-    .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
-    .summary-cell { padding: 12px 14px; min-width: 0; }
-    .summary-cell:nth-child(even) { border-left: 1px solid var(--border); }
-    .summary-cell:nth-child(n+3) { border-top: 1px solid var(--border); }
-    .summary-label { font-size: 13px; color: var(--text-3); margin-bottom: 4px; }
-    .summary-val { font-size: 16px; font-weight: 600; color: var(--text-1); font-variant-numeric: tabular-nums; }
-    .summary-val.accent { color: var(--accent-text); }
-
-    .plan-box { background: var(--accent-soft); border: 1px solid var(--accent-soft-2); border-radius: var(--radius); padding: 16px 18px; }
-    .plan-box-label { font-size: 13px; font-weight: 600; color: var(--accent-text); margin-bottom: 6px; }
-    .plan-box-title { font-size: 16px; font-weight: 600; color: var(--text-1); margin-bottom: 4px; font-variant-numeric: tabular-nums; }
-    .plan-box-desc { font-size: 13px; color: var(--text-2); line-height: 1.5; margin-bottom: 14px; }
-
-    .field-err { font-size: var(--fs-xs); color: var(--danger); margin-top: 6px; }
-    .field-err:empty { display: none; }
-    .conf-box { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
-    .conf-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: var(--fs-xs); color: var(--text-2); }
-    .conf-head .copy-btn { min-height: 44px; min-width: 72px; flex: none; }
-    .conf-box pre { margin: 8px 0 0; font-size: var(--fs-s); white-space: pre-wrap; }
-    .disclaimer { font-size: 13px; color: var(--text-3); margin-top: 14px; line-height: 1.6; padding-top: 14px; border-top: 1px solid var(--border); }
+    .tool > .card { display: block; padding: 18px; }
+    .tool > .card:hover { transform: none; }
+    .tool > .card + .card { margin-top: 16px; }
+    .tool h2 { margin-bottom: 8px; font-size: var(--fs-l); }
+    .calc { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 12px 28px; align-items: start; }
+    .calc > * { min-width: 0; }
+    .out { grid-column: 2; grid-row: 1 / 3; }
+    .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: start; }
+    .f { min-width: 0; }
+    .f.wide { grid-column: 1 / -1; }
+    .two.three { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .three .f { grid-column: span 3; }
+    .three .f:nth-child(n + 3) { grid-column: span 2; }
+    .f[hidden], .vultr-inline[hidden] { display: none; }
+    .f label { display: block; margin-bottom: 4px; color: var(--text-1); font-size: var(--fs-s); }
+    .f :is(input, select) { width: 100%; font-variant-numeric: tabular-nums; }
+    .f .error-text { margin-top: 4px; font-size: var(--fs-s); }
+    .f .error-text:empty { display: none; }
+    .chk { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: var(--fs-s); cursor: pointer; }
+    .chk[hidden] { display: none; }
+    .chk input { width: 20px; height: 20px; flex: none; }
+    .hint { color: var(--text-2); font-size: var(--fs-s); line-height: 1.5; }
+    .hint a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 3px; }
+    .more .hint { margin-top: 6px; }
+    .ans-l { color: var(--text-2); font-size: var(--fs-s); }
+    .ans-r { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+    #ans { font-family: var(--font-d); font-size: 46px; line-height: 1.05; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    #ans small { font-size: 24px; }
+    #sub { margin-top: 2px; font-size: var(--fs-s); line-height: 1.5; }
+    #pic { display: block; width: 100%; margin: 8px 0 6px; }
+    #pic text { fill: var(--text-1); font-family: var(--font); font-size: 13px; }
+    .key { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--text-2); font-size: var(--fs-xs); }
+    .key span { display: inline-flex; align-items: center; gap: 5px; }
+    .key i { width: 12px; height: 12px; border: 1px solid var(--camp-ink); border-radius: 3px; background: var(--c); }
+    pre { margin: 6px 0 0; padding: 12px 14px; overflow-x: auto; border-radius: 8px; background: var(--surface-2); color: var(--text-1); font-family: var(--font-mono); font-size: 13px; line-height: 1.6; white-space: pre; }
+    .step { margin-top: 18px; }
+    .step-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .step-h h3 { font-size: var(--fs-m); }
+    .step-h .btn { flex: none; }
+    .step p { margin-top: 4px; }
+    #calc .aff-note { margin-top: 14px; }
+    .vultr-inline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 12px 14px; border: 2px solid var(--line-2); border-radius: 8px; font-size: var(--fs-s); line-height: 1.5; }
+    .vultr-inline p { flex: 1 1 200px; }
+    .vultr-inline b { display: block; font-size: var(--fs-m); }
     .about-section p { color: var(--text-2); font-size: var(--fs-s); line-height: 1.7; max-width: 72ch; }
     .about-section p + p { margin-top: 12px; }
     .related-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-
-    @media (max-width: 768px) {
-      .tool-grid { grid-template-columns: 1fr; }
+    .src-box :is(th, td):not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .src-box .tbl { margin-bottom: 12px; }
+    @media (max-width: 760px) {
+      .tool-head .badges { display: none; }
+      .tool-head { padding-top: 8px; padding-bottom: 10px; }
+      .tool-head .tool-head-text :is(h1, .h1) { font-size: 25px; line-height: 1.15; }
+      .tool > .card { padding: 12px; }
+      .calc { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 10px; }
+      .out { grid-column: 1; grid-row: auto; }
+      .eg-row { flex-wrap: nowrap; margin-bottom: 8px; overflow-x: auto; }
+      .eg-row button { flex: none; }
     }
-    @media (max-width: 640px) {
-      .summary-grid { grid-template-columns: 1fr; }
-      .summary-cell:nth-child(even) { border-left: 0; }
-      .summary-cell:nth-child(n+2) { border-top: 1px solid var(--border); }
-    }
+    @media (max-width: 480px) { #ans { font-size: 36px; } #ans small { font-size: 19px; } .ans-r .btn { padding: 6px 14px; } }
   </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"WebApplication","name":"Redis Memory Calculator","description":"Estimate Redis memory usage from key count, data type, and value size. See the total in MB/GB and get a matching Vultr VPS or managed database plan.","url":"https://tools.stackfreeks.com/tools/redis-memory-estimator/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
   </script>
   <script type="application/ld+json">
-  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How accurate is this Redis memory estimate?","acceptedAnswer":{"@type":"Answer","text":"Within 8% of INFO memory in our test of 31 datasets on Redis 7.4.12 with default settings (23 December 2026). Your numbers will move if key and value sizes vary a lot, if you changed the listpack limits, or on another Redis version. Load a sample of real data and check INFO memory before sizing production."}},{"@type":"Question","name":"Why does Redis need more memory than the raw data size?","acceptedAnswer":{"@type":"Answer","text":"Every key carries fixed overhead beyond your actual bytes: a dictionary entry pointer, a Redis object (robj) header, and — for string values — SDS (Simple Dynamic String) header bytes. Collection types add further per-element overhead for hash table buckets, list nodes, or skiplist pointers. The memory allocator (jemalloc) also rounds each allocation up to a fixed size class."}},{"@type":"Question","name":"Why do hashes, sets, and sorted sets have different overhead than strings?","acceptedAnswer":{"@type":"Answer","text":"It depends on size. A small hash, set or sorted set is packed into one block (listpack) and adds only about 2 bytes per item. Past 512 hash fields or 128 members, or when an item is longer than 64 bytes, Redis switches to a hash table, and a sorted set also gets a skiplist. That adds roughly 40 to 80 bytes per member, which is why large sorted sets cost the most."}},{"@type":"Question","name":"Does this account for Redis replication or AOF/RDB persistence?","acceptedAnswer":{"@type":"Answer","text":"No. This calculator only estimates the in-memory dataset size on a single primary node. Replicas each hold a full copy of the dataset in their own memory, and RDB/AOF persistence writes to disk, not RAM — although fork()-based RDB snapshotting can temporarily increase memory usage during the save. Budget separately for replicas and for a safety margin during background saves."}},{"@type":"Question","name":"How much memory should I add for growth and headroom?","acceptedAnswer":{"@type":"Answer","text":"Plan for 2x. The Redis administration guide says a write-heavy instance can use up to 2 times its normal memory while saving an RDB file or rewriting the AOF. This tool doubles the dataset first and then picks the smallest plan that fits. A pure cache with persistence turned off can run with less."}}]}
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How accurate is this Redis memory estimate?","acceptedAnswer":{"@type":"Answer","text":"In our test it was within 5% of the memory a real server used: 108 datasets on each of Redis 7.4, 8.2, 8.8, 8.10 and 8.12 (24 December 2026, default settings, one size per dataset). Another 310 hashes with random field name and value sizes were within 8% on 7.4 and 8.12. Large sorted sets on 8.12 are the exception: the same members can take half as much or half as much again, depending on how you add them. The page shows a range for those. In 896 random cases kept aside to test it, 893 stayed inside the range for every way of filling, and the other three went up to 5% past it. Load a sample of real data and check INFO memory before you buy a server."}},{"@type":"Question","name":"Why does Redis need more memory than the raw data size?","acceptedAnswer":{"@type":"Answer","text":"Every key has a cost beyond your bytes: a header, a slot in the key table and, for a longer value, its own block. Since Redis 8.2 the header, the key name and a short value share one block, which saves about 20 to 30 bytes a key. A TTL adds about 32 to 37 bytes a key on 7.4 and about 22 to 31 bytes from 8.2. The memory allocator (jemalloc) also rounds each block up to a fixed size."}},{"@type":"Question","name":"Why do hashes, sets, and sorted sets have different overhead than strings?","acceptedAnswer":{"@type":"Answer","text":"It depends on size. A small hash, set or sorted set is packed into one block (listpack) and adds only a few bytes per item. Past 512 hash fields or 128 members, or when a single field name, value or member is longer than 64 bytes, a hash or set becomes a hash table. A large sorted set becomes a skiplist up to Redis 8.10 and a B-tree in 8.12. One million 16-byte members take about 97 MB on 7.4 and 33 MB on 8.12."}},{"@type":"Question","name":"Does this account for Redis replication or AOF/RDB persistence?","acceptedAnswer":{"@type":"Answer","text":"No. This calculator only estimates the in-memory dataset size on a single primary node. Replicas each hold a full copy of the dataset in their own memory, and RDB/AOF persistence writes to disk, not RAM — although fork()-based RDB snapshotting can temporarily increase memory usage during the save. Budget separately for replicas and for a safety margin during background saves."}},{"@type":"Question","name":"How much memory should I add for growth and headroom?","acceptedAnswer":{"@type":"Answer","text":"Plan for 2x. The Redis administration guide says a write-heavy instance can use up to 2 times its normal memory while saving an RDB file or rewriting the AOF. This tool doubles the dataset, adds 256 MB for the system and then picks the smallest plan that fits. A pure cache with persistence turned off can run with less."}}]}
   </script>
 
   <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
@@ -133,107 +149,92 @@
   </header>
 
   <!-- Tool body -->
-  <main id="main" tabindex="-1" class="tool wrap-tool">
-    <div class="tool-grid">
-
-    <!-- Input card -->
-    <div class="card-box">
-      <p class="card-label" data-i18n="tool_input_label">Dataset</p>
-
-      <div class="form-group">
-        <label data-i18n="tool_keycount_lbl">Number of keys</label>
-        <input type="number" id="keyCount" value="1000000" min="1" step="1" oninput="recalc()" />
-        <p class="field-err" id="keyCountErr" role="alert"></p>
+  <main id="main" tabindex="-1" class="tool wrap-tool ui44">
+    <div class="card" id="calc">
+      <div class="eg-row" id="eg" role="group" aria-label="Examples" data-i18n-aria="x_eg">
+        <button type="button" data-e="cache" aria-pressed="true" data-i18n="x_cache">Cache, 1M keys</button>
+        <button type="button" data-e="session" aria-pressed="false" data-i18n="x_session">Sessions</button>
+        <button type="button" data-e="board" aria-pressed="false" data-i18n="x_board">Leaderboard</button>
+        <button type="button" data-e="queue" aria-pressed="false" data-i18n="x_queue">Job queue</button>
       </div>
-
-      <div class="form-group">
-        <label data-i18n="tool_type_lbl">Data type</label>
-        <select id="dataType" onchange="onTypeChange()">
-          <option value="string">String</option>
-          <option value="hash">Hash</option>
-          <option value="list">List</option>
-          <option value="set">Set</option>
-          <option value="zset">Sorted Set (ZSet)</option>
-        </select>
+      <div class="calc">
+        <div class="two" id="shape">
+          <div class="f"><label for="dataType" data-i18n="tool_type_lbl">Data type</label>
+            <select id="dataType">
+              <option value="string">String</option>
+              <option value="hash">Hash</option>
+              <option value="list">List</option>
+              <option value="set">Set</option>
+              <option value="zset">Sorted Set</option>
+            </select></div>
+          <div class="f"><label for="keyCount" data-i18n="tool_keycount_lbl">Number of keys</label><input id="keyCount" inputmode="numeric" autocomplete="off" value="1000000" aria-describedby="keyCountErr"><p class="error-text" id="keyCountErr" role="alert"></p></div>
+          <div class="f" id="fieldBox" hidden><label for="fieldSize" data-i18n="f_field">Field (bytes)</label><input id="fieldSize" inputmode="numeric" autocomplete="off" value="20" aria-describedby="fieldSizeErr"><p class="error-text" id="fieldSizeErr" role="alert"></p></div>
+          <div class="f wide" id="sizeBox"><label for="valSize" id="valSizeLbl" data-i18n="tool_valsize_string_lbl">Average value size (bytes)</label><input id="valSize" inputmode="numeric" autocomplete="off" value="100" aria-describedby="valSizeErr"><p class="error-text" id="valSizeErr" role="alert"></p></div>
+          <div class="f" id="elementsGroup" hidden><label for="elements" id="elementsLbl" data-i18n="tool_elements_hash">Fields per key</label><input id="elements" inputmode="numeric" autocomplete="off" value="10" aria-describedby="elementsErr"><p class="error-text" id="elementsErr" role="alert"></p></div>
+        </div>
+        <div class="out">
+          <p class="ans-l" data-i18n="tool_total_label">Redis needs about</p>
+          <div class="ans-r"><p id="ans" role="status">179.4 <small>MB</small></p><button class="btn btn-primary" type="button" id="copyConf" data-i18n="b_conf">Copy maxmemory</button></div>
+          <p id="sub"></p>
+          <label class="chk" id="bigBox" hidden><input type="checkbox" id="big"><span id="bigText"></span></label>
+          <svg id="pic" role="img"></svg>
+          <p class="key" id="key"></p>
+        </div>
+        <div class="more">
+          <div class="two">
+            <div class="f"><label for="ver" data-i18n="f_ver">Redis version</label>
+              <select id="ver">
+                <option value="3">8.12</option>
+                <option value="2">8.8, 8.10</option>
+                <option value="1">8.2</option>
+                <option value="0">7.4</option>
+              </select></div>
+            <div class="f"><label for="ttlPct" data-i18n="f_ttl">Keys with a TTL (%)</label><input id="ttlPct" inputmode="decimal" autocomplete="off" value="100" aria-describedby="ttlPctErr h-ttl"><p class="error-text" id="ttlPctErr" role="alert"></p></div>
+            <div class="f wide"><label for="keyNameLen" data-i18n="tool_keylen_lbl">Average key name length (bytes)</label><input id="keyNameLen" inputmode="numeric" autocomplete="off" value="20" aria-describedby="keyNameLenErr"><p class="error-text" id="keyNameLenErr" role="alert"></p></div>
+          </div>
+          <p class="hint" id="h-ttl"></p>
+          <label class="chk"><input type="checkbox" id="evict" checked><span data-i18n="f_evict">It is a cache: Redis may delete old keys when full</span></label>
+          <p class="hint" data-i18n="tool_input_hint"></p>
+        </div>
       </div>
-
-      <div class="form-group">
-        <label data-i18n="tool_keylen_lbl">Avg key name length (bytes)</label>
-        <input type="number" id="keyNameLen" value="20" min="1" step="1" oninput="recalc()" />
-        <p class="field-err" id="keyNameLenErr" role="alert"></p>
+      <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
+      <div class="vultr-inline" id="planBox">
+        <p><b id="planTitle"></b><span id="planDesc"></span></p>
+        <a id="planCta" href="https://www.vultr.com/?ref=9907834-9J" class="btn btn-primary btn-vultr-sm" rel="nofollow sponsored" target="_blank" data-i18n="tool_vultr_cta">Get this plan on Vultr →</a>
       </div>
-
-      <div class="form-group">
-        <label id="valSizeLbl" data-i18n="tool_valsize_string_lbl">Avg value size (bytes)</label>
-        <input type="number" id="valSize" value="100" min="0" step="1" oninput="recalc()" />
-        <p class="field-err" id="valSizeErr" role="alert"></p>
-      </div>
-
-      <div class="form-group" id="elementsGroup" style="display:none;">
-        <label id="elementsLbl" data-i18n="tool_elements_lbl">Avg fields/members per key</label>
-        <input type="number" id="elements" value="5" min="1" step="1" oninput="recalc()" />
-        <p class="field-err" id="elementsErr" role="alert"></p>
-        <p class="hint" data-i18n="tool_elements_hint">Fields per hash, items per list, members per set/sorted set.</p>
-      </div>
-
-      <p class="hint" data-i18n="tool_input_hint">Uses Redis 7.4 defaults. Checked against a real 7.4.12 server, within 8%.</p>
     </div>
 
-    <!-- Results card -->
-    <div class="card-box">
-      <p class="card-label" data-i18n="tool_results_label">Memory Estimate</p>
-
-      <p class="field-err" id="resultErr" data-i18n="tool_fix_input" hidden>Fix the marked field to see the estimate.</p>
-      <div id="resultBody">
-      <div class="total-row">
-        <div class="total-label" data-i18n="tool_total_label">Estimated Redis memory</div>
-        <div>
-          <span class="total-val" id="totalVal">0</span>
-          <span class="total-unit" id="totalUnit">MB</span>
-        </div>
+    <div class="card">
+      <h2 data-i18n="t_apply">Set the limit on your server</h2>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_conf">In redis.conf</h3><button class="btn btn-secondary" type="button" data-copy="confOut" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_conf">Often /etc/redis/redis.conf. Replace the old maxmemory lines, then restart Redis. The number is the estimate (the high end of a range) plus 20% and 2 MB for an empty server.</p>
+        <pre id="confOut" tabindex="0"></pre>
       </div>
-
-      <div class="summary-grid">
-        <div class="summary-cell">
-          <div class="summary-label" data-i18n="tool_breakdown_raw">Raw key/value bytes</div>
-          <div class="summary-val" id="sumRaw">0 MB</div>
-        </div>
-        <div class="summary-cell">
-          <div class="summary-label" data-i18n="tool_breakdown_overhead">Redis overhead</div>
-          <div class="summary-val" id="sumOverhead">0 MB</div>
-        </div>
-        <div class="summary-cell">
-          <div class="summary-label" data-i18n="tool_breakdown_enc">Stored as</div>
-          <div class="summary-val" id="sumEnc">raw</div>
-        </div>
-        <div class="summary-cell">
-          <div class="summary-label" data-i18n="tool_breakdown_perkey">Avg bytes / key</div>
-          <div class="summary-val accent" id="sumPerKey">0 B</div>
-        </div>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_live">Or now, without a restart</h3><button class="btn btn-secondary" type="button" data-copy="cLive" data-i18n="b_copy">Copy</button></div>
+        <p class="hint" data-i18n="h_live">The last line saves it to redis.conf. It fails if Redis was started without a config file.</p>
+        <pre id="cLive" tabindex="0"></pre>
       </div>
-
-      <div class="plan-box">
-        <div class="plan-box-label" data-i18n="tool_plan_label">Suggested Vultr Plan</div>
-        <div class="plan-box-title" id="planTitle">1 GB Cloud Compute</div>
-        <div class="plan-box-desc" id="planDesc">Rounded up for headroom — Redis also needs RAM for fork()-based snapshots and connection buffers.</div>
-        <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
-        <a id="planCta" href="https://www.vultr.com/?ref=9907834-9J"
-           class="btn btn-primary btn-vultr-plan"
-           rel="nofollow sponsored"
-           target="_blank"
-           data-i18n="tool_vultr_cta">Get this plan on Vultr →</a>
-      </div>
-
-      <div class="conf-box">
-        <div class="conf-head"><span data-i18n="tool_conf_label">Paste into redis.conf (cache, 20% room)</span>
-        <button type="button" class="btn btn-secondary copy-btn" onclick="copyConf(this)" data-i18n="tool_copy">Copy</button></div>
-        <pre id="confOut"></pre>
-      </div>
-      </div>
-      <p class="disclaimer" data-i18n="tool_disclaimer">Estimate only. Real Redis memory usage depends on your Redis version, key/value encoding (listpack vs. hashtable/skiplist), fragmentation, and workload. Always verify with <code>INFO memory</code> on representative data before sizing production.</p>
+      <p class="hint step" id="h-evict"></p>
     </div>
 
-  </div>
+    <div class="card">
+      <h2 data-i18n="t_measure">Check it with your own data</h2>
+      <p class="hint" data-i18n="h_measure">Load a sample, run these, and type what you see above.</p>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_total">Memory, key count and TTL share</h3><button class="btn btn-secondary" type="button" data-copy="cInfo" data-i18n="b_copy">Copy</button></div>
+        <pre id="cInfo" tabindex="0">redis-cli INFO memory | grep used_memory_human
+redis-cli INFO keyspace</pre>
+        <p class="hint" data-i18n="h_info">db0:keys=1000,expires=400 means 40% of the keys have a TTL.</p>
+      </div>
+      <div class="step">
+        <div class="step-h"><h3 data-i18n="s_one">One key</h3><button class="btn btn-secondary" type="button" data-copy="cOne" data-i18n="b_copy">Copy</button></div>
+        <pre id="cOne" tabindex="0">redis-cli MEMORY USAGE your:key SAMPLES 0
+redis-cli OBJECT ENCODING your:key</pre>
+        <p class="hint" data-i18n="h_one">Put your own key name in place of your:key. SAMPLES 0 counts every item, so it can be slow on a very large key.</p>
+      </div>
+    </div>
   </main>
 
   <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
@@ -256,14 +257,14 @@
     <div class="lang-en">
       <h2 class="guide-title">About this Redis memory calculator</h2>
       <p>Redis stores every value in RAM, so knowing how much memory your dataset needs before you deploy is critical for choosing the right VPS or managed database plan — and for avoiding surprise evictions or out-of-memory errors in production. This Redis sizing calculator estimates total memory usage from your key count, data type, and average value size, following the way Redis 7.4 stores each type in memory.</p>
-      <p><strong>Formula.</strong> Per key: a 24-byte dictionary entry, a bucket pointer, the key name, a 16-byte object header and the value, each rounded up to a jemalloc size class. Small hashes (up to 512 fields), sets and sorted sets (up to 128 members) whose items are at most 64 bytes are packed into one listpack with about 2 bytes per item. Larger ones switch to a hash table or skiplist, which costs several times more. The limits are the defaults in the <a href="https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/memory-optimization/" target="_blank" rel="noopener">Redis memory optimization guide</a>.</p>
-      <p><strong>Check.</strong> We loaded 31 datasets into Redis 7.4.12 on 23 December 2026 and compared the result with <code>INFO memory</code>. The estimate was within 8%. Hash size is split evenly between field name and value, and sorted set scores are counted as integers.</p>
-      <p><strong>Not covered.</strong> Sets made only of integers use less (intset). Replicas, client buffers, streams, modules and fragmentation come on top.</p>
+      <p><strong>Versions.</strong> It started with Redis 7.4 and now covers 7.4, 8.2, 8.8, 8.10 and 8.12. Pick yours in the form. Newer versions mostly need less for the same data, and the second bar shows how much.</p>
+      <p><strong>Formula.</strong> Per key: the header, a slot in the key table, the key name, the value and the TTL, each block rounded up to a jemalloc size class. Small hashes (up to 512 fields), sets and sorted sets (up to 128 members) whose items are at most 64 bytes are packed into one listpack. Larger ones switch to a hash table, skiplist or B-tree. The limits are the defaults in the <a href="https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/memory-optimization/" target="_blank" rel="noopener">Redis memory optimization guide</a>.</p>
       <p>It's useful for backend engineers sizing a cache layer, session store, or leaderboard before launch, DevOps teams right-sizing a Vultr VPS or Vultr Managed Database for Redis/Valkey, and anyone who has asked "how much memory does Redis need for 1 million keys?" The tool covers the five core Redis data types — String, Hash, List, Set, and Sorted Set — since each has meaningfully different per-key and per-element memory overhead.</p>
     </div>
     <div class="lang-ko">
       <h2 class="guide-title">Redis 메모리 계산기 소개</h2>
       <p>Redis는 모든 값을 메모리(RAM)에 저장하기 때문에, 배포 전에 데이터셋에 필요한 메모리 용량을 파악하는 것이 적절한 VPS·매니지드 데이터베이스 플랜을 고르고 운영 중 예기치 못한 축출(eviction)이나 메모리 부족 오류를 피하는 데 중요합니다. 이 계산기는 키 개수, 데이터 타입, 평균 값 크기를 입력받아 Redis 7.4가 타입마다 실제로 저장하는 구조와 jemalloc 할당 크기를 반영한 근사치를 계산합니다.</p>
+      <p>처음에는 Redis 7.4만 다뤘고 이제 7.4, 8.2, 8.8, 8.10, 8.12를 골라 볼 수 있어요. 같은 데이터도 새 버전에서는 대체로 덜 들고, 두 번째 막대가 그 차이를 보여 줘요.</p>
       <p>캐시 레이어, 세션 스토어, 리더보드를 배포 전에 산정하는 백엔드 엔지니어, Vultr VPS나 Vultr Managed Database(Redis/Valkey)를 적정 사이즈로 구성하려는 DevOps 팀, "Redis에서 키 100만 개에 메모리가 얼마나 필요한가"를 궁금해하는 모든 사람에게 유용합니다. String, Hash, List, Set, Sorted Set 5가지 핵심 데이터 타입을 지원하며, 타입별로 오버헤드가 다르게 계산됩니다.</p>
     </div>
 </section>
@@ -279,15 +280,15 @@
         </div>
         <div class="guide-card">
           <h3>2. Pick a data type</h3>
-          <p>Choose String, Hash, List, Set, or Sorted Set. Each has different per-key and per-element overhead.</p>
+          <p>Choose String, Hash, List, Set, or Sorted Set, and your Redis version. Both change the size of a key.</p>
         </div>
         <div class="guide-card">
           <h3>3. Set average sizes</h3>
-          <p>Enter your average key name length and value size in bytes. For collections, also set fields/members per key.</p>
+          <p>Enter the average value size and key name length in bytes, and how many keys have a TTL. For collections, also set the items per key. For a hash, the field name and the value have a box each.</p>
         </div>
         <div class="guide-card">
           <h3>4. Get your plan</h3>
-          <p>The plan holds twice your dataset, so background saves have room. Copy the maxmemory line into redis.conf.</p>
+          <p>The plan holds twice your dataset plus 256 MB, so background saves have room. Copy the maxmemory lines into redis.conf.</p>
         </div>
       </div>
     </div>
@@ -301,19 +302,56 @@
         </div>
         <div class="guide-card">
           <h3>2. 데이터 타입 선택</h3>
-          <p>String, Hash, List, Set, Sorted Set 중 선택하세요. 타입마다 오버헤드가 다릅니다.</p>
+          <p>String, Hash, List, Set, Sorted Set 중에서 고르고 Redis 버전도 고르세요. 둘 다 키 크기를 바꿔요.</p>
         </div>
         <div class="guide-card">
           <h3>3. 평균 크기 설정</h3>
-          <p>평균 키 이름 길이와 값 크기(바이트)를 입력하세요. 컬렉션 타입은 키당 필드/멤버 수도 설정합니다.</p>
+          <p>평균 값 크기와 키 이름 길이(바이트), TTL이 있는 키의 비율을 넣으세요. 컬렉션은 키당 항목 수도 넣어요. 해시는 필드 이름과 값을 따로 넣어요.</p>
         </div>
         <div class="guide-card">
           <h3>4. 플랜 확인</h3>
-          <p>여유분을 위해 가장 가까운 상위 Vultr 플랜으로 올림 계산됩니다. 클릭하면 바로 서버를 프로비저닝할 수 있습니다.</p>
+          <p>데이터의 2배에 256MB를 더해 들어가는 가장 작은 플랜이에요. maxmemory 두 줄은 redis.conf에 붙여 넣으세요.</p>
         </div>
       </div>
     </div>
 </section>
+
+  <section class="src-box" aria-labelledby="h-src">
+    <div class="lang-en">
+      <h2 id="h-src">What this is based on</h2>
+      <p><code>total = keys × (value + key name + Redis itself + TTL × share of keys with one)</code>, each block rounded up to the size the allocator hands out. We read how each version stores a key in its source code, loaded 108 datasets into each of five real servers (7.4.12, 8.2.13, 8.8.6, 8.10.5 and 8.12.2) on 24 December 2026 and compared the growth of <code>used_memory</code>. All were within 5%, except large sorted sets on 8.12.</p>
+      <h3>Bytes per key: measured (this page)</h3>
+      <div class="tbl"><table><thead><tr><th scope="col">Key (20-byte name)</th><th scope="col">7.4</th><th scope="col">7.4, TTL</th><th scope="col">8.12</th><th scope="col">8.12, TTL</th></tr></thead><tbody><tr><td>String, 100 bytes</td><td>184 (184)</td><td>217 (217)</td><td>166 (166)</td><td>188 (188)</td></tr><tr><td>Hash, 5 fields of 20 + 20 bytes</td><td>332 (330)</td><td>366 (365)</td><td>313 (311)</td><td>335 (335)</td></tr><tr><td>List, 5 items of 40 bytes</td><td>300 (298)</td><td>334 (333)</td><td>280 (279)</td><td>303 (303)</td></tr><tr><td>Set, 5 members of 20 bytes</td><td>204 (202)</td><td>238 (237)</td><td>185 (183)</td><td>208 (207)</td></tr><tr><td>Sorted set, 5 members of 20 bytes</td><td>236 (234)</td><td>270 (269)</td><td>217 (215)</td><td>240 (239)</td></tr><tr><td>Sorted set, 200 members of 20 bytes</td><td>21,704 (21,464)</td><td>21,722 (21,496)</td><td>11,494 (11,118)</td><td>11,517 (11,140)</td></tr></tbody></table></div>
+      <p>8.12 is the default because it is the newest stable version on that day. Redis still maintains 7.4, 8.2, 8.8 and 8.10.</p>
+      <ul>
+        <li>Limits: <a href="https://redis.io/docs/latest/develop/get-started/faq/" target="_blank" rel="noopener">up to 2^32 keys</a>, <a href="https://redis.io/docs/latest/develop/data-types/strings/" target="_blank" rel="noopener">512 MB per string</a>, <a href="https://redis.io/docs/latest/develop/using-commands/keyspace/" target="_blank" rel="noopener">512 MB per key name</a>.</li>
+        <li><a href="https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/memory-optimization/" target="_blank" rel="noopener">Memory optimization</a>: when small collections are packed into a listpack.</li>
+        <li><a href="https://redis.io/docs/latest/operate/oss_and_stack/management/admin/" target="_blank" rel="noopener">Administration</a>: up to 2x memory while saving. <a href="https://redis.io/docs/latest/develop/reference/eviction/" target="_blank" rel="noopener">Key eviction</a>: maxmemory and its policies.</li>
+        <li><a href="https://github.com/redis/redis/releases" target="_blank" rel="noopener">Redis releases</a> and <a href="https://endoflife.date/redis" target="_blank" rel="noopener">support dates</a>.</li>
+      </ul>
+      <h3>When it does not fit</h3>
+      <p>The estimate uses average sizes, but the longest item decides how a hash, set or sorted set is stored: one field name, value or member over 64 bytes switches that key to the larger form. Tick the box under the answer if some of yours are that long. It then counts every key as switched, so if only a few are, the result can be up to twice the real size. Sets of whole numbers and strings that are numbers take less. Scores are counted as whole numbers below 2^31. For a while after the key table has doubled, short strings with a TTL used up to 22% more. The maxmemory line has room for that.</p>
+      <p>Since 8.12 a large sorted set is a B-tree, and the way you fill it changes its size. For 200 members of 16 bytes we measured, against adding them one by one in mixed order: one ZADD with all of them 20% less, rising scores 12% more, falling scores 27% more, every score changed three times 17% less. After a restart from an RDB file every set has the size of rising score order, so a small one-ZADD set grows. Scores with decimals took up to 12% more and are not in the range.</p>
+      <p>Replicas, client buffers, streams, modules, TTLs on single hash fields and fragmentation come on top. We have not measured 7.2, 8.4, 8.6 or Valkey.</p>
+    </div>
+    <div class="lang-ko">
+      <h2>무엇을 기준으로 하나요</h2>
+      <p><code>총량 = 키 개수 × (값 + 키 이름 + Redis가 쓰는 몫 + TTL × TTL이 있는 키의 비율)</code>이고, 블록마다 할당자가 내주는 크기로 올려 잡아요. 버전마다 키를 어떻게 저장하는지 소스 코드에서 읽고, 2026-12-24에 실제 서버 다섯 대(7.4.12, 8.2.13, 8.8.6, 8.10.5, 8.12.2)에 데이터를 108가지씩 넣어 늘어난 <code>used_memory</code>와 견줬어요. 8.12의 큰 소티드 셋만 빼고 모두 5% 안에서 맞았어요.</p>
+      <h3>키당 바이트: 잰 값 (이 페이지)</h3>
+      <div class="tbl"><table><thead><tr><th scope="col">키 (이름 20바이트)</th><th scope="col">7.4</th><th scope="col">7.4, TTL</th><th scope="col">8.12</th><th scope="col">8.12, TTL</th></tr></thead><tbody><tr><td>문자열, 100바이트</td><td>184 (184)</td><td>217 (217)</td><td>166 (166)</td><td>188 (188)</td></tr><tr><td>해시, 필드 5개(이름 20 + 값 20바이트)</td><td>332 (330)</td><td>366 (365)</td><td>313 (311)</td><td>335 (335)</td></tr><tr><td>리스트, 40바이트 항목 5개</td><td>300 (298)</td><td>334 (333)</td><td>280 (279)</td><td>303 (303)</td></tr><tr><td>셋, 20바이트 멤버 5개</td><td>204 (202)</td><td>238 (237)</td><td>185 (183)</td><td>208 (207)</td></tr><tr><td>소티드 셋, 20바이트 멤버 5개</td><td>236 (234)</td><td>270 (269)</td><td>217 (215)</td><td>240 (239)</td></tr><tr><td>소티드 셋, 20바이트 멤버 200개</td><td>21,704 (21,464)</td><td>21,722 (21,496)</td><td>11,494 (11,118)</td><td>11,517 (11,140)</td></tr></tbody></table></div>
+      <p>8.12를 기본으로 둔 까닭은 그날 가장 새 안정판이기 때문이에요. Redis는 7.4, 8.2, 8.8, 8.10도 아직 관리해요.</p>
+      <ul>
+        <li>한도: <a href="https://redis.io/docs/latest/develop/get-started/faq/" target="_blank" rel="noopener">키는 2^32개까지</a>, <a href="https://redis.io/docs/latest/develop/data-types/strings/" target="_blank" rel="noopener">문자열 하나는 512MB까지</a>, <a href="https://redis.io/docs/latest/develop/using-commands/keyspace/" target="_blank" rel="noopener">키 이름도 512MB까지</a>.</li>
+        <li><a href="https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/memory-optimization/" target="_blank" rel="noopener">메모리 아끼기</a>: 작은 컬렉션을 언제 listpack으로 묶는지.</li>
+        <li><a href="https://redis.io/docs/latest/operate/oss_and_stack/management/admin/" target="_blank" rel="noopener">운영</a>: 저장하는 동안 최대 2배. <a href="https://redis.io/docs/latest/develop/reference/eviction/" target="_blank" rel="noopener">키 지우기</a>: maxmemory와 정책.</li>
+        <li><a href="https://github.com/redis/redis/releases" target="_blank" rel="noopener">Redis 릴리스</a>와 <a href="https://endoflife.date/redis" target="_blank" rel="noopener">지원 기간</a>.</li>
+      </ul>
+      <h3>맞지 않는 때</h3>
+      <p>평균 크기로 계산하지만, 해시·셋·소티드 셋의 저장 방식은 가장 긴 항목이 정해요. 필드 이름·값·멤버 중 하나라도 64바이트를 넘으면 그 키는 더 큰 방식으로 바뀌어요. 그렇게 긴 것이 있으면 답 아래 칸에 표시하세요. 표시하면 모든 키가 바뀐 것으로 계산하니, 몇 개만 바뀌었다면 실제의 두 배까지 나올 수 있어요. 정수만 든 셋과 숫자인 문자열은 덜 써요. 점수는 2^31보다 작은 정수로 봐요. 키 표가 두 배로 커진 직후에는 TTL이 있는 짧은 문자열이 잠깐 최대 22% 더 썼어요. maxmemory 줄에는 그만큼 여유가 있어요.</p>
+      <p>8.12부터 큰 소티드 셋은 B-트리라서 넣는 방법에 따라 크기가 달라요. 16바이트 멤버 200개를 하나씩 섞인 순서로 넣은 것과 견줘 재 보니 ZADD 한 번에 전부는 20% 덜, 점수가 커지는 순서는 12% 더, 작아지는 순서는 27% 더, 모든 점수를 세 번 바꾼 뒤는 17% 덜 썼어요. RDB 파일로 재시작하면 어떻게 넣었든 점수가 커지는 순서로 넣은 크기가 돼요. 그래서 ZADD 한 번에 넣어 작던 셋은 커져요. 소수점이 있는 점수는 최대 12% 더 썼고, 범위에는 넣지 않았어요.</p>
+      <p>복제본, 클라이언트 버퍼, 스트림, 모듈, 해시 필드에 따로 건 TTL, 단편화는 따로 더해야 해요. 7.2, 8.4, 8.6과 Valkey는 재 보지 않았어요.</p>
+    </div>
+  </section>
 
   <!-- FAQ -->
   <section class="faq">
@@ -325,7 +363,7 @@
             <span>How accurate is this Redis memory estimate?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">Within 8% of INFO memory in our test of 31 datasets on Redis 7.4.12 with default settings (23 December 2026). Your numbers will move if key and value sizes vary a lot, if you changed the listpack limits, or on another Redis version. Load a sample of real data and check INFO memory before sizing production.</div>
+          <div class="faq-a">In our test it was within 5% of the memory a real server used: 108 datasets on each of Redis 7.4, 8.2, 8.8, 8.10 and 8.12 (24 December 2026, default settings, one size per dataset). Another 310 hashes with random field name and value sizes were within 8% on 7.4 and 8.12. Large sorted sets on 8.12 are the exception: the same members can take half as much or half as much again, depending on how you add them. The page shows a range for those. In 896 random cases kept aside to test it, 893 stayed inside the range for every way of filling, and the other three went up to 5% past it. Load a sample of real data and check INFO memory before you buy a server.</div>
         </div>
 
         <div class="faq-item">
@@ -333,7 +371,7 @@
             <span>Why does Redis need more memory than the raw data size?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">Every key carries fixed overhead beyond your actual bytes: a dictionary entry pointer, a Redis object (robj) header, and — for string values — SDS (Simple Dynamic String) header bytes. Collection types add further per-element overhead for hash table buckets, list nodes, or skiplist pointers. The memory allocator (jemalloc) also rounds each allocation up to a fixed size class.</div>
+          <div class="faq-a">Every key has a cost beyond your bytes: a header, a slot in the key table and, for a longer value, its own block. Since Redis 8.2 the header, the key name and a short value share one block, which saves about 20 to 30 bytes a key. A TTL adds about 32 to 37 bytes a key on 7.4 and about 22 to 31 bytes from 8.2. The memory allocator (jemalloc) also rounds each block up to a fixed size.</div>
         </div>
 
         <div class="faq-item">
@@ -341,7 +379,7 @@
             <span>Why do hashes, sets, and sorted sets have different overhead than strings?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">It depends on size. A small hash, set or sorted set is packed into one block (listpack) and adds only about 2 bytes per item. Past 512 hash fields or 128 members, or when an item is longer than 64 bytes, Redis switches to a hash table, and a sorted set also gets a skiplist. That adds roughly 40 to 80 bytes per member, which is why large sorted sets cost the most.</div>
+          <div class="faq-a">It depends on size. A small hash, set or sorted set is packed into one block (listpack) and adds only a few bytes per item. Past 512 hash fields or 128 members, or when a single field name, value or member is longer than 64 bytes, a hash or set becomes a hash table. A large sorted set becomes a skiplist up to Redis 8.10 and a B-tree in 8.12. One million 16-byte members take about 97 MB on 7.4 and 33 MB on 8.12.</div>
         </div>
 
         <div class="faq-item">
@@ -357,7 +395,7 @@
             <span>How much memory should I add for growth and headroom?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">Plan for 2x. The Redis administration guide says a write-heavy instance can use up to 2 times its normal memory while saving an RDB file or rewriting the AOF. This tool doubles the dataset first and then picks the smallest plan that fits. A pure cache with persistence turned off can run with less.</div>
+          <div class="faq-a">Plan for 2x. The Redis administration guide says a write-heavy instance can use up to 2 times its normal memory while saving an RDB file or rewriting the AOF. This tool doubles the dataset, adds 256 MB for the system and then picks the smallest plan that fits. A pure cache with persistence turned off can run with less.</div>
         </div>
 
     </div>
@@ -370,7 +408,7 @@
             <span>이 Redis 메모리 예측은 얼마나 정확한가요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">Redis 7.4.12 기본 설정에서 데이터 31가지를 재 보니 INFO memory와 8% 안에서 맞았습니다(2026-12-23). 실제 사용량은 Redis 버전, 키/값 인코딩 임계값(listpack vs hashtable 등), 할당자 단편화에 따라 달라집니다. 이 값은 정확한 수치가 아닌 초기 예산으로 활용하고, 프로덕션 사이징 전에는 실제 데이터로 INFO memory 또는 MEMORY USAGE로 반드시 검증하세요.</div>
+          <div class="faq-a">Redis 7.4, 8.2, 8.8, 8.10, 8.12에 데이터를 108가지씩 넣어 재 보니 실제 서버가 쓴 메모리와 5% 안에서 맞았어요(2026-12-24, 기본 설정, 데이터마다 크기는 한 가지). 필드 이름과 값의 크기를 무작위로 정한 해시 310가지는 7.4와 8.12에서 8% 안이었어요. 8.12의 큰 소티드 셋은 예외예요. 같은 멤버라도 넣는 방법에 따라 절반만 쓰기도 하고 절반을 더 쓰기도 해요. 그래서 범위로 보여 줘요. 따로 남겨 둔 무작위 896가지로 시험하니 893가지는 어떻게 넣어도 범위 안이었고, 나머지 셋은 최대 5% 벗어났어요. 서버를 사기 전에 실제 데이터 일부를 넣고 INFO memory로 확인하세요.</div>
         </div>
 
         <div class="faq-item">
@@ -378,7 +416,7 @@
             <span>왜 Redis는 원본 데이터 크기보다 더 많은 메모리가 필요한가요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">모든 키는 실제 데이터 바이트 외에 고정 오버헤드를 갖습니다: 딕셔너리 엔트리 포인터, Redis 객체(robj) 헤더, 그리고 문자열 값의 경우 SDS(Simple Dynamic String) 헤더 바이트입니다. 컬렉션 타입은 해시 테이블 버킷, 리스트 노드, 스킵리스트 포인터 등 요소별 추가 오버헤드를 갖습니다. 메모리 할당자(jemalloc)도 할당을 고정 크기 단위로 반올림하여 보통 10% 정도를 추가로 사용합니다.</div>
+          <div class="faq-a">키마다 내 데이터 말고도 드는 것이 있어요. 헤더, 키 표의 자리, 그리고 값이 길면 따로 쓰는 블록이에요. Redis 8.2부터는 헤더, 키 이름, 짧은 값을 한 블록에 담아서 키당 20~30바이트쯤 줄었어요. TTL은 7.4에서 키당 32~37바이트쯤, 8.2부터는 22~31바이트쯤 더 써요. 메모리 할당자(jemalloc)도 블록마다 정해진 크기로 올려 잡아요.</div>
         </div>
 
         <div class="faq-item">
@@ -386,7 +424,7 @@
             <span>해시, 셋, 소티드 셋은 왜 문자열과 오버헤드가 다른가요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">크기에 따라 다릅니다. 작은 해시·셋·소티드 셋은 한 덩어리(listpack)로 묶여 항목당 2바이트쯤만 더 씁니다. 해시 필드 512개나 멤버 128개를 넘거나 항목이 64바이트보다 길면 해시 테이블로 바뀌고, 소티드 셋은 스킵리스트도 더해집니다.</div>
+          <div class="faq-a">크기에 따라 달라요. 작은 해시·셋·소티드 셋은 한 덩어리(listpack)로 묶여 항목당 몇 바이트만 더 써요. 해시 필드 512개나 멤버 128개를 넘거나 필드 이름·값·멤버 중 하나라도 64바이트보다 길면 해시와 셋은 해시 테이블이 돼요. 큰 소티드 셋은 8.10까지는 스킵리스트, 8.12에서는 B-트리예요. 16바이트 멤버 100만 개가 7.4에서는 97MB쯤, 8.12에서는 33MB쯤이에요.</div>
         </div>
 
         <div class="faq-item">
@@ -402,7 +440,7 @@
             <span>여유분(헤드룸)은 얼마나 추가해야 하나요?</span>
             <span class="faq-icon">+</span>
           </button>
-          <div class="faq-a">2배를 잡으세요. Redis 공식 문서는 쓰기가 많은 서버가 RDB 저장이나 AOF 재작성 중에 평소의 최대 2배 메모리를 쓸 수 있다고 적습니다. 이 도구는 데이터 크기를 2배로 잡은 뒤 들어가는 가장 작은 플랜을 고릅니다.</div>
+          <div class="faq-a">2배를 잡으세요. Redis 공식 문서는 쓰기가 많은 서버가 RDB 저장이나 AOF 재작성 중에 평소의 최대 2배 메모리를 쓸 수 있다고 적어요. 이 도구는 데이터를 2배로 잡고 시스템 몫 256MB를 더한 뒤 들어가는 가장 작은 플랜을 골라요.</div>
         </div>
 
     </div>
@@ -462,7 +500,8 @@
   </footer>
 
 <!-- Page-specific i18n -->
-  <script src="/shared/vultr-plans.js?v=20261223a"></script>
+  <script src="/shared/tool-ui.js?v=20261223a"></script>
+  <script src="/shared/vultr-plans.js?v=20261223b"></script>
 <script>
 window.SF_PAGE_I18N = {
   en: {
@@ -474,32 +513,80 @@ window.SF_PAGE_I18N = {
     badge_free: "Free",
     badge_signup: "No sign-up",
     badge_browser: "Runs in your browser",
-    tool_input_label: "Dataset",
-    tool_keycount_lbl: "Number of keys",
     tool_type_lbl: "Data type",
-    tool_keylen_lbl: "Avg key name length (bytes)",
-    tool_valsize_string_lbl: "Avg value size (bytes)",
-    tool_valsize_elem_lbl: "Avg item/member size (bytes)",
-    tool_elements_lbl: "Avg fields/members per key",
-    tool_elements_hint: "Fields per hash, items per list, members per set/sorted set.",
-    tool_input_hint: "Uses Redis 7.4 defaults. Checked against a real 7.4.12 server, within 8%.",
-    tool_results_label: "Memory Estimate",
-    tool_total_label: "Estimated Redis memory",
-    tool_breakdown_raw: "Raw key/value bytes",
-    tool_breakdown_overhead: "Redis overhead",
-    tool_valsize_hash_lbl: "Avg field name + value size (bytes)",
-    tool_breakdown_enc: "Stored as",
-    tool_err_whole: "Enter a whole number, minimum",
-    tool_fix_input: "Fix the marked field to see the estimate.",
+    tool_keycount_lbl: "Number of keys",
+    tool_valsize_string_lbl: "Average value size (bytes)",
+    tool_valsize_elem_lbl: "One item (bytes)",
+    tool_valsize_hash_lbl: "Value (bytes)",
+    f_field: "Field (bytes)",
+    f_big: "Some {w} are over 64 bytes: then up to {n} ({e}).",
+    f_big2: "Some {w} are over 64 bytes, or some keys have over {k} {m}: then up to {n} ({e}).",
+    w_hash: "field names or values",
+    w_set: "members",
+    w_zset: "members",
+    i_hash: "fields",
+    i_set: "members",
+    i_zset: "members",
+    n_room: "maxmemory below already has room for that.",
+    n_less: "Keys with all items at 64 bytes or less and at most {k} {m} need less (listpack)",
+    n_page: "New sets are at the low end, and changing scores can move them to the high end",
+    tool_elements_hash: "Fields per key",
+    tool_elements_list: "Items per key",
+    tool_elements_set: "Members per key",
+    tool_keylen_lbl: "Average key name length (bytes)",
+    f_ver: "Redis version",
+    f_ttl: "Keys with a TTL (%)",
+    f_evict: "It is a cache: Redis may delete old keys when full",
+    h_ttl: "A TTL (expiry time) costs {n} bytes per key here.",
+    tool_input_hint: "Default settings. Checked against real servers of each version.",
+    tool_total_label: "Redis needs about",
+    sub: "{n} per key, stored as {e}",
+    n_btree: "How you fill it decides: about {m} when members arrive one by one in mixed order. Low end: one ZADD with all members. High end: score order. A restart moves small sets up too.",
+    n_btree2: "How you fill it decides: about {m} when members arrive one by one in mixed order. Score order, changing scores or a restart can move it to either end.",
+    bar: "Redis {v} needs about",
+    p_this: "Redis {v}: {n}",
+    p_more: "Same data on Redis {v}: {n} ({p}% more)",
+    p_less: "Same data on Redis {v}: {n} ({p}% less)",
+    p_same: "Same data on Redis {v}: {n} (the same)",
+    p_aria: "One key takes {n}:",
+    k_data: "Your data",
+    k_name: "Key name",
+    k_extra: "Redis itself",
+    k_ttl: "TTL",
+    x_eg: "Examples",
+    x_cache: "Cache, 1M keys",
+    x_session: "Sessions",
+    x_board: "Leaderboard",
+    x_queue: "Job queue",
+    e_empty: "Enter a number.",
+    e_num: "Use digits only, like 1000000.",
+    e_int: "Enter a whole number.",
+    e_min: "Must be {n} or more.",
+    e_max: "Must be {n} or less.",
+    e_keys: "Redis holds at most {n} keys (2^32).",
+    e_items: "One key holds at most {n} items.",
+    e_512: "Redis allows at most 512 MB ({n} bytes).",
+    e_names: "{k} different names need at least {n} B each.",
+    tool_fix_input: "Fix the marked field to see the answer.",
+    b_conf: "Copy maxmemory",
+    b_copy: "Copy",
+    per_month: "/month",
+    tool_plan_need: "Room for {n}: twice the data, because saving under heavy writes can use up to 2x, plus 256 MB for the system.",
     tool_plan_none: "Too big for one server: split it with Redis Cluster",
-    tool_plan_need: "Twice the dataset, because a save under heavy writes can use up to 2x memory:",
-    tool_conf_label: "Paste into redis.conf (cache, 20% room)",
-    tool_copy: "Copy",
-    tool_copied: "Copied",
-    tool_breakdown_perkey: "Avg bytes / key",
-    tool_plan_label: "Suggested Vultr Plan",
     tool_vultr_cta: "Get this plan on Vultr →",
-    tool_disclaimer: "Estimate only. Real Redis memory usage depends on your Redis version, key/value encoding (listpack vs. hashtable/skiplist), fragmentation, and workload. Always verify with INFO memory on representative data before sizing production.",
+    t_apply: "Set the limit on your server",
+    s_conf: "In redis.conf",
+    h_conf: "Often /etc/redis/redis.conf. Replace the old maxmemory lines, then restart Redis. The number is the estimate (the high end of a range) plus 20% and 2 MB for an empty server.",
+    s_live: "Or now, without a restart",
+    h_live: "The last line saves it to redis.conf. It fails if Redis was started without a config file.",
+    h_lru: "allkeys-lru: when the limit is reached, Redis deletes the keys not used for the longest time. Pick it only for data you can load again.",
+    h_no: "noeviction: when the limit is reached, writes fail with an error and nothing is deleted.",
+    t_measure: "Check it with your own data",
+    h_measure: "Load a sample, run these, and type what you see above.",
+    s_total: "Memory, key count and TTL share",
+    h_info: "db0:keys=1000,expires=400 means 40% of the keys have a TTL.",
+    s_one: "One key",
+    h_one: "Put your own key name in place of your:key. SAMPLES 0 counts every item, so it can be slow on a very large key.",
     vultr_sub: "Get $300 free credit — valid for 30 days (limited-time offer)"
   },
   ko: {
@@ -511,40 +598,88 @@ window.SF_PAGE_I18N = {
     badge_free: "무료",
     badge_signup: "가입 없음",
     badge_browser: "브라우저에서 실행",
-    tool_input_label: "데이터셋",
-    tool_keycount_lbl: "키 개수",
     tool_type_lbl: "데이터 타입",
-    tool_keylen_lbl: "평균 키 이름 길이 (바이트)",
+    tool_keycount_lbl: "키 개수",
     tool_valsize_string_lbl: "평균 값 크기 (바이트)",
-    tool_valsize_elem_lbl: "평균 항목/멤버 크기 (바이트)",
-    tool_elements_lbl: "키당 평균 필드/멤버 수",
-    tool_elements_hint: "해시의 필드, 리스트의 항목, 셋/소티드 셋의 멤버 수.",
-    tool_input_hint: "Redis 7.4 기본 설정 기준입니다. 실제 7.4.12 서버와 견줘 8% 안에서 맞았습니다.",
-    tool_results_label: "메모리 예상",
-    tool_total_label: "예상 Redis 메모리",
-    tool_breakdown_raw: "원본 키/값 바이트",
-    tool_breakdown_overhead: "Redis 오버헤드",
-    tool_valsize_hash_lbl: "평균 필드 이름 + 값 크기 (바이트)",
-    tool_breakdown_enc: "저장 방식",
-    tool_err_whole: "정수로 입력하세요. 최소",
-    tool_fix_input: "표시된 칸을 고치면 결과가 나옵니다.",
-    tool_plan_none: "서버 한 대로는 부족합니다. Redis Cluster로 나누세요",
-    tool_plan_need: "쓰기가 많을 때 저장하면 최대 2배를 쓰므로 데이터의 2배로 잡았습니다:",
-    tool_conf_label: "redis.conf에 붙여 넣기 (캐시용, 여유 20%)",
-    tool_copy: "복사",
-    tool_copied: "복사됨",
-    tool_breakdown_perkey: "키당 평균 바이트",
-    tool_plan_label: "추천 Vultr 플랜",
-    tool_vultr_cta: "Vultr에서 이 플랜 선택 →",
-    tool_disclaimer: "참고용 예상치입니다. 실제 Redis 메모리 사용량은 Redis 버전, 키/값 인코딩(listpack vs. hashtable/skiplist), 단편화, 워크로드에 따라 달라집니다. 프로덕션 사이징 전 실제 데이터로 INFO memory를 통해 반드시 확인하세요.",
+    tool_valsize_elem_lbl: "항목 하나 (바이트)",
+    tool_valsize_hash_lbl: "값(바이트)",
+    f_field: "필드(바이트)",
+    f_big: "64바이트를 넘는 {w}도 있어요: 그러면 최대 {n} ({e}).",
+    f_big2: "64바이트를 넘는 {w}, 또는 {m} {k}개를 넘는 키도 있어요: 그러면 최대 {n} ({e}).",
+    w_hash: "필드 이름이나 값",
+    w_set: "멤버",
+    w_zset: "멤버",
+    i_hash: "필드",
+    i_set: "멤버",
+    i_zset: "멤버",
+    n_room: "maxmemory에는 그 몫까지 넣었어요.",
+    n_less: "항목이 모두 64바이트 이하이고 {m} {k}개 이하인 키는 덜 써요(listpack)",
+    n_page: "새로 넣은 셋은 낮은 쪽이고, 점수가 바뀌면 높은 쪽까지 갈 수 있어요",
+    tool_elements_hash: "키당 필드 수",
+    tool_elements_list: "키당 항목 수",
+    tool_elements_set: "키당 멤버 수",
+    tool_keylen_lbl: "평균 키 이름 길이 (바이트)",
+    f_ver: "Redis 버전",
+    f_ttl: "TTL이 있는 키 (%)",
+    f_evict: "캐시예요: 가득 차면 오래된 키를 지워도 돼요",
+    h_ttl: "여기서 TTL(만료 시간)은 키당 {n}바이트를 써요.",
+    tool_input_hint: "기본 설정 기준이에요. 버전마다 실제 서버로 확인했어요.",
+    tool_total_label: "Redis에 필요한 메모리",
+    sub: "키당 {n}, 저장 방식 {e}",
+    n_btree: "넣는 방법에 따라 달라요. 하나씩 섞인 순서로 넣으면 약 {m}예요. ZADD 한 번에 다 넣으면 낮은 쪽, 점수 순서로 넣으면 높은 쪽이에요. 재시작하면 작던 셋도 커져요.",
+    n_btree2: "넣는 방법에 따라 달라요. 하나씩 섞인 순서로 넣으면 약 {m}예요. 점수 순서로 넣거나 점수가 자주 바뀌거나 재시작하면 양쪽 끝까지 움직일 수 있어요.",
+    bar: "Redis {v}에 필요한 메모리",
+    p_this: "Redis {v}: {n}",
+    p_more: "같은 데이터, Redis {v}: {n} ({p}% 더)",
+    p_less: "같은 데이터, Redis {v}: {n} ({p}% 덜)",
+    p_same: "같은 데이터, Redis {v}: {n} (같아요)",
+    p_aria: "키 하나에 {n}:",
+    k_data: "내 데이터",
+    k_name: "키 이름",
+    k_extra: "Redis가 쓰는 몫",
+    k_ttl: "TTL",
+    x_eg: "예시",
+    x_cache: "캐시, 키 100만 개",
+    x_session: "세션",
+    x_board: "순위표",
+    x_queue: "작업 큐",
+    e_empty: "숫자를 넣어 주세요.",
+    e_num: "1000000처럼 숫자만 넣어 주세요.",
+    e_int: "소수점 없는 숫자를 넣어 주세요.",
+    e_min: "{n} 이상이어야 해요.",
+    e_max: "{n} 이하여야 해요.",
+    e_keys: "Redis는 키를 {n}개(2^32)까지만 담아요.",
+    e_items: "키 하나에는 항목을 {n}개까지만 담아요.",
+    e_512: "Redis는 512MB({n}바이트)까지만 받아요.",
+    e_names: "서로 다른 이름 {k}개를 만들려면 하나에 {n}바이트 이상이어야 해요.",
+    tool_fix_input: "표시된 칸을 고치면 답이 나와요.",
+    b_conf: "maxmemory 복사",
+    b_copy: "복사",
+    per_month: "/월",
+    tool_plan_need: "메모리 {n} 기준이에요. 쓰기가 많을 때 저장하면 최대 2배를 쓰므로 데이터의 2배에 시스템 몫 256MB를 더했어요.",
+    tool_plan_none: "서버 한 대로는 부족해요. Redis Cluster로 나누세요",
+    tool_vultr_cta: "Vultr에서 이 플랜 보기 →",
+    t_apply: "서버에 한도 걸기",
+    s_conf: "redis.conf에 넣기",
+    h_conf: "보통 /etc/redis/redis.conf예요. 예전 maxmemory 줄을 바꾼 뒤 Redis를 다시 켜세요. 숫자는 예상치(범위면 높은 쪽)에 20%와 빈 서버 몫 2MB를 더한 거예요.",
+    s_live: "다시 켜지 않고 바로 걸기",
+    h_live: "마지막 줄이 redis.conf에 저장해요. 설정 파일 없이 켠 Redis에서는 그 줄만 실패해요.",
+    h_lru: "allkeys-lru: 한도에 닿으면 가장 오래 안 쓴 키부터 지워요. 다시 불러올 수 있는 데이터에만 쓰세요.",
+    h_no: "noeviction: 한도에 닿으면 쓰기가 오류로 실패하고 아무것도 지우지 않아요.",
+    t_measure: "내 데이터로 확인하기",
+    h_measure: "데이터 일부를 넣고 돌린 뒤, 나온 값을 위 칸에 넣어 보세요.",
+    s_total: "메모리, 키 개수, TTL 비율",
+    h_info: "db0:keys=1000,expires=400이면 키의 40%에 TTL이 있어요.",
+    s_one: "키 하나",
+    h_one: "your:key 자리에 내 키 이름을 넣으세요. SAMPLES 0은 항목을 모두 세므로 아주 큰 키에서는 느릴 수 있어요.",
     vultr_sub: "최대 $300 무료 크레딧 — 30일 유효 (기간 한정 혜택)"
   }
 };
 </script>
 
 <script>
-// Model of Redis 7.4 on 64-bit Linux, following its real storage layout.
-// Compared with INFO memory on a real 7.4.12 server (31 datasets, 2026-12-23): within 8%.
+// What a key needs in Redis 7.4 to 8.12 on 64-bit Linux, following the real storage layout of each version.
+// Compared with used_memory of real servers on 2026-12-24; the numbers are in the "What this is based on" box.
 // Every allocation is rounded up to a jemalloc size class: 8-byte steps to 64, then 4 steps per doubling.
 function alloc(n) {
   if (n <= 0) return 0;
@@ -553,120 +688,287 @@ function alloc(n) {
   return Math.ceil(n / step) * step;
 }
 // SDS string: header by length + bytes + trailing NUL
-const sds = len => alloc(len + 1 + (len < 32 ? 1 : len < 256 ? 3 : len < 65536 ? 5 : 9));
-// Hash table bucket pointers per entry (the table size is a power of two)
-const buckets = n => n > 0 ? 8 * Math.pow(2, Math.max(2, Math.ceil(Math.log2(n)))) / n : 0;
+const sdsLen = len => len + 1 + (len < 32 ? 1 : len < 256 ? 3 : len < 65536 ? 5 : 9);
+const sds = len => alloc(sdsLen(len));
+// Hash table: bucket pointers per entry (the table size is a power of two)
+const slots = n => Math.pow(2, Math.max(2, Math.ceil(Math.log2(n))));
+const buckets = n => n > 0 ? 8 * slots(n) / n : 0;
+// A bucket that holds one entry points straight at it; every further entry needs a 16-byte link
+const links = n => n > 0 ? 16 * (1 - (1 - Math.exp(-n / slots(n))) * slots(n) / n) : 0;
 // One listpack entry: header + bytes + back length
 const lpEntry = len => len + (len < 64 ? 1 : len < 4096 ? 2 : 5) + (len < 126 ? 1 : 2);
 const LISTPACK_MAX = { hash: 512, set: 128, zset: 128 }; // *-max-listpack-entries defaults
 const LISTPACK_VALUE = 64;                               // *-max-listpack-value defaults
 const LIST_NODE_BYTES = 8192;                            // list-max-listpack-size -2
+// What changed: 8.2 one block for key name, header and short value; 8.8 one block per hash field and per skiplist node; 8.12 B-tree
+const V82 = 1, V88 = 2, V812 = 3;
 
-// -> { bytes per key, how Redis stores it }
-function keyCost(type, keys, keyLen, n, size) {
-  const base = 24 + buckets(keys) + sds(keyLen); // dictEntry + bucket + key name
-  if (type === 'string') {
-    return size <= 44 ? { bytes: base + alloc(16 + 3 + size + 1), enc: 'embstr' }
-                      : { bytes: base + 16 + sds(size), enc: 'raw' };
-  }
-  const head = base + 16; // robj
+// The key itself: name, header, a short string value, and what a TTL adds. -> { name, head, value, ttl, enc }
+function keyPart(v, keys, keyLen, size, timed) { // size: string value, or -1 for the other types; timed: keys with a TTL
+  const short = size >= 0 && size <= 44;
+  if (v < V82) return {
+    name: sds(keyLen), head: 24 + buckets(keys) + (short ? alloc(20 + size) - size : 16),
+    value: size < 0 ? 0 : short ? size : sds(size), ttl: 24 + buckets(timed), enc: short ? 'embstr' : 'raw'
+  };
+  const block = function (ttl) {
+    const inOne = short && (v < V88 ? 16 + keyLen + 3 + (ttl ? 8 : 0) : 17 + keyLen + 2) + 4 + size <= 64;
+    const own = 17 + (ttl || keyLen >= 128 ? 8 : 0) + sdsLen(keyLen);
+    return { inOne: inOne, bytes: inOne ? alloc(own + 4 + size) : alloc(own) + (size < 0 ? 0 : sds(size)) };
+  };
+  const a = block(false), b = block(true), value = size < 0 ? 0 : a.inOne ? size : sds(size);
+  return { name: sdsLen(keyLen), head: a.bytes - value - sdsLen(keyLen) + buckets(keys) + links(keys), value: value,
+    ttl: b.bytes - a.bytes + buckets(timed) + links(timed), enc: a.inOne ? 'embstr' : 'raw' };
+}
+const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8].map(l => [l, 0.75 * Math.pow(0.25, l - 1)]); // share of skiplist nodes per height
+
+// What a list, hash, set or sorted set needs besides the key. -> { bytes, enc }
+function itemsPart(v, type, n, size, field, big) { // field: name of a hash field; big: the keys do not fit a listpack although the averages would
   if (type === 'list') {
     const one = lpEntry(size);
-    if (7 + n * one <= LIST_NODE_BYTES) return { bytes: head + alloc(7 + n * one), enc: 'listpack' };
+    if (7 + n * one <= LIST_NODE_BYTES) return { bytes: alloc(7 + n * one), enc: 'listpack' };
     const per = Math.max(1, Math.floor((LIST_NODE_BYTES - 7) / one)), rest = n % per;
-    return { bytes: head + 40 + Math.ceil(n / per) * 32 + Math.floor(n / per) * alloc(7 + per * one) + (rest ? alloc(7 + rest * one) : 0), enc: 'quicklist' };
+    return { bytes: 40 + Math.ceil(n / per) * 32 + Math.floor(n / per) * alloc(7 + per * one) + (rest ? alloc(7 + rest * one) : 0), enc: 'quicklist' };
   }
-  const part = type === 'hash' ? size / 2 : size; // hash: size covers field name + value, split evenly
-  if (n <= LISTPACK_MAX[type] && part <= LISTPACK_VALUE) {
-    const one = type === 'hash' ? 2 * lpEntry(part) : lpEntry(part) + (type === 'zset' ? 6 : 0); // 32-bit integer score
-    return { bytes: head + alloc(7 + n * one), enc: 'listpack' };
+  const part = size, longest = type === 'hash' ? Math.max(field, size) : size; // one field name or value over the limit is enough
+  if (n <= LISTPACK_MAX[type] && longest <= LISTPACK_VALUE && !big) {
+    const one = type === 'hash' ? lpEntry(field) + lpEntry(size) : lpEntry(part) + (type === 'zset' ? 6 : 0); // 32-bit integer score
+    return { bytes: alloc(7 + n * one), enc: 'listpack' };
   }
-  const table = head + 56 + n * buckets(n);
-  if (type === 'hash') return { bytes: table + n * (24 + 2 * sds(part)), enc: 'hashtable' };
-  if (type === 'set') return { bytes: table + n * (sds(part) + 6.4), enc: 'hashtable' };
-  return { bytes: table + 688 + n * (24 + sds(part) + 45), enc: 'skiplist' };
+  // A table that has just doubled keeps the old one until enough commands have touched the key. The first table after a listpack is made in the right size.
+  const half = slots(n) / 2, fresh = !big && longest <= LISTPACK_VALUE && half <= LISTPACK_MAX[type];
+  const table = 56 + 8 * slots(n) + (n > 4 && n < half * 1.56 && !fresh ? 8 * half : 0), link = links(n);
+  if (type === 'set') return { bytes: table + n * (sds(part) + link), enc: 'hashtable' };
+  if (type === 'hash') {
+    if (v < V88) return { bytes: table + n * (24 + sds(field) + sds(size)), enc: 'hashtable' };
+    const one = sdsLen(field) + size + 4 <= 128 ? alloc(sdsLen(field) + size + 4) : alloc(Math.max(field + 4, sdsLen(field)) + 8) + sds(size);
+    return { bytes: table + n * (one + link), enc: 'hashtable' };
+  }
+  if (v < V88) return { bytes: table + 688 + n * (24 + sds(part) + 45), enc: 'skiplist' };
+  if (v < V812) return { bytes: table + 688 + n * (link + LEVELS.reduce((s, l) => s + l[1] * alloc(16 + 16 * l[0] + sdsLen(part)), 0)), enc: 'skiplist' };
+  return btree(n, part);
+}
+// Sorted sets that do not fit a listpack are, since 8.12, a B-tree: pages of up to 4096 bytes plus a member index of 4 bytes per slot.
+// Measured on 8.12.2 with MEMORY USAGE. What counts is content = members * (size + 8) + 56. While it fits one page, the page grows
+// in jemalloc steps and the way of filling hardly matters. Beyond that a page splits, and bytes / content lies between LOW and HIGH
+// over every way of filling: one ZADD, one by one, mixed, rising or falling scores, changed scores, restart. MID: one by one, mixed order.
+const BT_C = [2000, 2600, 3300, 4096, 4500, 5000, 5700, 6700, 8200, 10500, 14000, 20000, 32000, 60000, 150000, 1000000], BT_SIZE = [8, 16, 32, 64, 110, 319]; // rows, columns
+const BT_LOW = [[1.37, 1.37, 1.37, 1.37, 1.37, 1.37], [1.23, 1.24, 1.24, 1.24, 1.24, 1.24], [1.23, 1.18, 1.18, 1.18, 1.18, 1.18], [1.25, 1.16, 1.17, 0.98, 0.97, 0.99], [1.28, 1.15, 1.17, 1.23, 1.22, 1.25], [1.21, 1.12, 1.15, 1.18, 1.17, 1.17], [1.12, 1.1, 1.14, 1.17, 1.17, 1.15], [1.08, 1.08, 1.1, 1.12, 1.11, 1.12], [1.07, 1.07, 1.09, 1.1, 1.09, 1.12], [1.03, 1.04, 1.05, 1.07, 1.06, 1.09], [1.02, 1.01, 1.04, 1.04, 1.05, 1.08], [1.02, 0.99, 1.02, 1.03, 1.03, 1.05], [1.02, 0.99, 1.01, 1.02, 1.01, 1.01], [1, 0.98, 1, 1, 1.01, 1.02], [1.05, 1.01, 0.99, 0.99, 1.01, 1.01], [1.02, 1, 0.99, 0.99, 1.01, 1.01]];
+const BT_MID = [[3.18, 3.18, 3.18, 3.18, 3.18, 3.18], [2.82, 2.64, 2.64, 2.64, 2.64, 2.64], [2.48, 2.42, 2.42, 2.42, 2.42, 2.42], [2.02, 2.06, 2.05, 1.39, 1.42, 1.51], [1.99, 1.95, 1.93, 1.36, 1.38, 1.59], [1.88, 1.83, 1.82, 1.3, 1.33, 1.48], [1.65, 1.73, 1.72, 1.28, 1.28, 1.36], [1.46, 1.58, 1.54, 1.25, 1.26, 1.34], [1.32, 1.41, 1.39, 1.28, 1.27, 1.34], [1.28, 1.26, 1.28, 1.26, 1.23, 1.32], [1.25, 1.19, 1.21, 1.23, 1.22, 1.25], [1.24, 1.18, 1.16, 1.23, 1.2, 1.22], [1.22, 1.15, 1.14, 1.16, 1.17, 1.19], [1.23, 1.16, 1.14, 1.14, 1.15, 1.17], [1.18, 1.14, 1.13, 1.14, 1.14, 1.16], [1.16, 1.11, 1.12, 1.12, 1.14, 1.15]];
+const BT_HIGH = [[5.17, 5.17, 5.17, 5.17, 5.17, 5.17], [4.81, 3.99, 3.99, 3.99, 3.99, 3.99], [3.84, 3.84, 3.84, 3.84, 3.84, 3.84], [3.16, 3.23, 3.06, 2.43, 2.33, 2.26], [2.94, 2.98, 3.06, 2.43, 2.33, 3.08], [2.94, 2.98, 2.72, 2.22, 2.23, 3.08], [2.82, 2.65, 2.56, 2.04, 2.05, 2.82], [2.57, 2.47, 2.43, 1.82, 2.37, 2.34], [2.35, 2.36, 2.06, 1.99, 2.12, 2.17], [2.04, 2.11, 1.89, 1.88, 2.02, 2.17], [1.95, 1.88, 1.8, 1.66, 1.58, 1.65], [1.68, 1.72, 1.6, 1.63, 1.56, 1.65], [1.55, 1.52, 1.44, 1.39, 1.46, 1.57], [1.61, 1.53, 1.34, 1.37, 1.43, 1.48], [1.47, 1.38, 1.34, 1.36, 1.38, 1.46], [1.42, 1.34, 1.31, 1.31, 1.38, 1.41]];
+// Members of 320 bytes or more sit outside the pages: bytes needed on top of their own block
+const BT_N = [1, 2, 3, 5, 10, 20, 40, 80, 129, 200, 300, 500, 1000, 3000, 10000, 100000, 1000000];
+const BT_LONG = [448, 224, 151, 90, 62, 43, 38, 36, 40.7, 39.3, 36.7, 34.6, 32.9, 32.2, 31.6, 30.9, 29.8];
+function btree(n, part) {
+  const at = function (list, x) { // place of x in a list, on a log scale
+    x = Math.min(Math.max(x, list[0]), list[list.length - 1]);
+    const i = Math.min(list.findIndex(v => v >= x) || 1, list.length - 1);
+    return [i, Math.log(x / list[i - 1]) / Math.log(list[i] / list[i - 1])];
+  };
+  const index = Math.pow(2, Math.max(5, Math.ceil(Math.log2(n / 0.875)))) * (n > 2e6 ? 6 : 4), content = n * (part + 8) + 56;
+  let r, one = false;
+  if (part > 319) {
+    const [i, a] = at(BT_N, n), own = n * (alloc(part) + BT_LONG[i - 1] * (1 - a) + BT_LONG[i] * a);
+    r = [own * 0.97, own, own * 1.1];
+  } else if (content <= 4040 && (n <= LISTPACK_MAX.zset || part > LISTPACK_VALUE)) {
+    one = true;
+    const page = x => Math.min(4096, alloc(Math.max(224, x))), low = page(content), high = page(content + 140);
+    r = [low, Math.min(high, Math.max(low, page(n * (part + 2.5) + 188))), high].map(x => x + 240);
+  } else {
+    const [i, a] = at(BT_C, content), [k, b] = at(BT_SIZE, part);
+    r = [BT_LOW, BT_MID, BT_HIGH].map(function (t) { const row = q => t[q][k - 1] * (1 - b) + t[q][k] * b; return content * (row(i - 1) * (1 - a) + row(i) * a) + 240; });
+  }
+  // Sizes that differ can push a nearly full page over the edge in some keys: maxmemory (peak) counts those as split
+  const peak = one && content > 3400 && n > 1 ? Math.max(index + r[2], index + content * 3.1) : index + r[2];
+  return { low: index + r[0], bytes: index + r[1], high: index + r[2], peak: peak, one: one, enc: 'btree' };
 }
 
-const T = (key, en) => window.sfT ? window.sfT(key) : en;
+// -> { name, head, value, ttl (for a key that has one), enc }, bytes per key
+function keyCost(v, type, keys, keyLen, n, size, timed, field, big) {
+  const k = keyPart(v, keys, keyLen, type === 'string' ? size : -1, timed);
+  if (type === 'string') return k;
+  const x = itemsPart(v, type, n, size, field, big);
+  k.value = x.bytes; k.enc = x.enc; k.low = x.low || x.bytes; k.high = x.high || x.bytes; k.peak = x.peak || k.high; k.page = x.one;
+  return k;
+}
+const $ = id => document.getElementById(id);
+const T = (key, o) => sfT(key).replace(/\{(\w+)\}/g, (m, k) => o && k in o ? o[k] : m);
+const fmt = (n, d) => n.toLocaleString('en-US', { maximumFractionDigits: d || 0 });
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const MB512 = 512 * 1024 * 1024;
+const VERSION = ['7.4', '8.2', '8.8', '8.12'];
+// Presets. evict: a cache may lose keys, the others may not.
+const EG = {
+  cache: { dataType: 'string', keyCount: 1000000, fieldSize: 20, valSize: 100, elements: 10, keyNameLen: 20, ttlPct: 100, evict: true },
+  session: { dataType: 'hash', keyCount: 50000, fieldSize: 20, valSize: 20, elements: 10, keyNameLen: 40, ttlPct: 100, evict: false },
+  board: { dataType: 'zset', keyCount: 1, valSize: 16, elements: 1000000, keyNameLen: 20, ttlPct: 0, evict: false },
+  queue: { dataType: 'list', keyCount: 1, valSize: 200, elements: 100000, keyNameLen: 20, ttlPct: 0, evict: false }
+};
 
-function onTypeChange() {
-  const type = document.getElementById('dataType').value;
-  const coll = type !== 'string';
-  document.getElementById('elementsGroup').style.display = coll ? '' : 'none';
-  const lbl = document.getElementById('valSizeLbl');
-  const key = type === 'hash' ? 'tool_valsize_hash_lbl' : coll ? 'tool_valsize_elem_lbl' : 'tool_valsize_string_lbl';
-  lbl.setAttribute('data-i18n', key);
-  lbl.textContent = T(key, { hash: 'Avg field name + value size (bytes)', string: 'Avg value size (bytes)' }[type] || 'Avg item/member size (bytes)');
-  if (window.sfLang && typeof sfLang.apply === 'function') sfLang.apply();
-  recalc();
+function bytes(b) {
+  const u = ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB'];
+  let i = 0;
+  while (i < u.length - 1 && Number(b.toFixed(i > 2 ? 2 : 1)) >= 1024) { b /= 1024; i++; }
+  return fmt(b, i > 2 ? 2 : i ? 1 : 0) + ' ' + u[i];
 }
 
-function fmtBytes(bytes) {
-  if (bytes >= 1024 * 1024 * 1024) return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
-  if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-  if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB';
-  return Math.round(bytes) + ' B';
+// Read a number, or say below the field why it cannot be used.
+function readField(id, min, max, tooBig, decimal) {
+  const el = $(id), s = el.value.trim().replace(/^\d{1,3}(,\d{3})+$/, m => m.replace(/,/g, '')), n = Number(s);
+  let msg = '';
+  if (s === '') msg = T('e_empty');
+  else if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)) msg = T('e_num');
+  else if (n < min) msg = T('e_min', { n: fmt(min) });
+  else if (n > max) msg = T(tooBig, { n: fmt(max) });
+  else if (!decimal && n % 1) msg = T('e_int');
+  return say(id, msg) ? null : n;
+}
+function say(id, msg) {
+  $(id + 'Err').textContent = msg;
+  $(id).setAttribute('aria-invalid', msg ? 'true' : 'false');
+  return msg;
+}
+// How many bytes it takes to give n things different names
+const nameBytes = n => { let b = 0; while (Math.pow(256, b) < n) b++; return b; };
+
+// Official limits: 2^32 keys, 512 MB per key name and per string, 2^32 - 1 items in a collection.
+function read() {
+  const type = $('dataType').value, coll = type !== 'string', hash = type === 'hash';
+  const keys = readField('keyCount', 1, 4294967296, 'e_keys');
+  let keyLen = readField('keyNameLen', 1, MB512, 'e_512');
+  const n = coll ? readField('elements', 1, 4294967295, 'e_items') : 1;
+  let size = readField('valSize', 0, MB512, 'e_512'), field = hash ? readField('fieldSize', 0, MB512, 'e_512') : 0;
+  const ttl = readField('ttlPct', 0, 100, 'e_max', true);
+  if (keys !== null && keyLen !== null && keyLen < nameBytes(keys) && say('keyNameLen', T('e_names', { k: fmt(keys), n: nameBytes(keys) }))) keyLen = null;
+  if (coll && type !== 'list' && n !== null) { // members of a set and fields of a hash are all different
+    const least = nameBytes(n), id = hash ? 'fieldSize' : 'valSize', x = hash ? field : size;
+    if (x !== null && x < least && say(id, T('e_names', { k: fmt(n), n: least }))) size = null;
+  }
+  return [keys, keyLen, n, size, field, ttl].includes(null) ? null : { type: type, field: field, keys: keys, keyLen: keyLen, n: n, size: size, ttl: ttl };
 }
 
-// Read a whole number, or say next to the field why it cannot be used.
-function readField(id, min) {
-  const el = document.getElementById(id), msg = document.getElementById(id + 'Err');
-  const v = el.value.trim() === '' ? NaN : Number(el.value);
-  const ok = Number.isInteger(v) && v >= min;
-  msg.textContent = ok ? '' : T('tool_err_whole', 'Enter a whole number, minimum') + ' ' + min + '.';
-  el.setAttribute('aria-invalid', String(!ok));
-  return ok ? v : null;
+// -> bytes of the average key, split the way the bar shows it
+function costOf(v, d) {
+  const share = d.ttl / 100, c = keyCost(v, d.type, d.keys, d.keyLen, d.n, d.size, Math.round(d.keys * share), d.field, d.big);
+  const one = c.name + c.head + c.value + c.ttl * share, data = d.n * (d.size + d.field);
+  const lo = d.type === 'string' ? 0 : (c.low - c.value) * d.keys, hi = d.type === 'string' ? 0 : (c.high - c.value) * d.keys;
+  // Just after the key table has doubled, the old one is still there for a while. Keys with a TTL have a table of their own.
+  const old = [d.keys, Math.round(d.keys * share)].reduce((s, k) => s + (k > 4 && k < slots(k) * 0.75 ? 4 * slots(k) : 0), 0);
+  return { peak: one * d.keys + (d.type === 'string' ? 0 : (c.peak - c.value) * d.keys) + old, one: one, total: one * d.keys, low: one * d.keys + lo, high: one * d.keys + hi, enc: c.enc, page: c.page, ttl: c.ttl * share, ttlFull: c.ttl, data: data, extra: one - data - d.keyLen - c.ttl * share };
 }
 
-let confText = '';
-function recalc() {
-  const type = document.getElementById('dataType').value;
-  const keys = readField('keyCount', 1), keyLen = readField('keyNameLen', 1), size = readField('valSize', 0);
-  const n = type === 'string' ? 1 : readField('elements', 1);
-  const ok = [keys, keyLen, size, n].every(v => v !== null);
-  document.getElementById('resultBody').hidden = !ok;
-  document.getElementById('resultErr').hidden = ok;
-  if (!ok) return;
-
-  const cost = keyCost(type, keys, keyLen, n, size);
-  const total = cost.bytes * keys, raw = (keyLen + n * size) * keys;
-  const [val, unit] = fmtBytes(total).split(' ');
-  document.getElementById('totalVal').textContent = val;
-  document.getElementById('totalUnit').textContent = unit;
-  document.getElementById('sumRaw').textContent = fmtBytes(raw);
-  document.getElementById('sumOverhead').textContent = fmtBytes(total - raw);
-  document.getElementById('sumEnc').textContent = cost.enc;
-  document.getElementById('sumPerKey').textContent = fmtBytes(cost.bytes);
-
-  // Redis docs: up to 2x memory while saving under heavy writes
-  const needGb = 2 * total / Math.pow(1024, 3);
-  const plan = SF_VULTR.pick(needGb);
-  document.getElementById('planTitle').textContent = plan
-    ? plan.ram + ' GB RAM · ' + plan.cpu + ' vCPU · $' + plan.price + '/mo'
-    : T('tool_plan_none', 'Too big for one server: split it with Redis Cluster');
-  document.getElementById('planDesc').textContent =
-    T('tool_plan_need', 'Twice the dataset, because a save under heavy writes can use up to 2x memory:') + ' ' + fmtBytes(2 * total) + '.';
-  document.getElementById('planCta').hidden = !plan;
-  confText = 'maxmemory ' + Math.ceil(total * 1.2 / 1048576) + 'mb\nmaxmemory-policy allkeys-lru';
-  document.getElementById('confOut').textContent = confText;
+// "16.8 MB", or "14.9–25.9 MB" when the way of filling decides
+function span(c) {
+  if (c.low === c.high) return bytes(c.total);
+  const a = bytes(c.low), b = bytes(c.high), u = a.slice(a.lastIndexOf(' '));
+  return (b.endsWith(u) ? a.slice(0, -u.length) : a) + '–' + b;
 }
 
-function copyConf(btn) {
-  navigator.clipboard.writeText(confText).then(() => {
-    btn.textContent = T('tool_copied', 'Copied');
-    setTimeout(() => { btn.textContent = T('tool_copy', 'Copy'); }, 1500);
+// Two bars on one scale: this version and the one to compare with.
+function draw(rows, d) {
+  const W = Math.max(260, Math.round($('pic').clientWidth || 340)), H = 24, S = 48, max = Math.max(...rows.map(r => r.c.one));
+  let out = '';
+  rows.forEach(function (r, k) {
+    const y = k * S + 17;
+    let x = 0;
+    out += '<text x="0" y="' + (y - 4) + '">' + esc(r.label) + '</text>';
+    [[r.c.data, 'orange'], [d.keyLen, 'butter'], [r.c.extra, 'water'], [r.c.ttl, 'camp-brick']].forEach(function (p) {
+      const w = p[0] / max * (W - 4);
+      if (w > 0) out += '<rect x="' + (2 + x).toFixed(1) + '" y="' + y + '" width="' + Math.max(0.5, w - 1.5).toFixed(1) + '" height="' + H + '" fill="var(--' + p[1] + ')"/>';
+      x += w;
+    });
+    out += '<rect x="1" y="' + y + '" width="' + (x + 2).toFixed(1) + '" height="' + H + '" fill="none" stroke="var(--line)" stroke-width="2"/>';
+  });
+  const h = rows.length * S, c = rows[0].c, s = $('pic');
+  s.setAttribute('viewBox', '0 0 ' + W + ' ' + h); s.setAttribute('height', h); s.innerHTML = out;
+  const parts = [['orange', 'k_data', c.data], ['butter', 'k_name', d.keyLen], ['water', 'k_extra', c.extra], ['camp-brick', 'k_ttl', c.ttl]];
+  s.setAttribute('aria-label', T('p_aria', { n: bytes(c.one) }) + ' ' + parts.map(p => T(p[1]) + ' ' + bytes(p[2])).join(', '));
+  $('key').innerHTML = parts.map(p => '<span><i style="--c:var(--' + p[0] + ')"></i>' + esc(T(p[1]) + ' ' + bytes(p[2])) + '</span>').join('');
+}
+
+let conf = '';
+// A value changed: a button that still says "Copied" goes back to its own words at once.
+function calm() {
+  document.querySelectorAll('main button').forEach(function (b) {
+    if (!b.dataset.t) return;
+    clearTimeout(b._t); delete b.dataset.t; b.textContent = T(b.dataset.i18n || 'b_conf');
   });
 }
+function recalc(e) {
+  if (!e || e.type !== 'resize') calm();
+  const type = $('dataType').value, coll = type !== 'string', v = Number($('ver').value), evict = $('evict').checked;
+  $('elementsGroup').hidden = !coll;
+  $('sizeBox').classList.toggle('wide', !coll);
+  $('fieldBox').hidden = type !== 'hash';
+  $('shape').classList.toggle('three', type === 'hash');
+  const lbl = (id, key) => { $(id).dataset.i18n = key; $(id).textContent = T(key); };
+  lbl('valSizeLbl', type === 'hash' ? 'tool_valsize_hash_lbl' : coll ? 'tool_valsize_elem_lbl' : 'tool_valsize_string_lbl');
+  if (coll) lbl('elementsLbl', type === 'hash' ? 'tool_elements_hash' : type === 'list' ? 'tool_elements_list' : 'tool_elements_set');
+  $('h-evict').textContent = T(evict ? 'h_lru' : 'h_no');
 
-// FAQ accordion
-function toggleFaq(btn) {
-  const item = btn.parentElement;
-  item.classList.toggle('open');
+  const d = read(), ok = !!d;
+  if (d) d.big = $('big').checked && !!LISTPACK_MAX[type];
+  $('copyConf').disabled = !ok;
+  document.querySelectorAll('[data-copy="confOut"], [data-copy="cLive"]').forEach(b => { b.disabled = !ok; });
+  $('pic').style.display = $('key').style.display = ok ? '' : 'none';
+  $('planBox').hidden = !ok;
+  if (!ok) {
+    conf = '';
+    $('ans').textContent = '—';
+    $('sub').textContent = $('confOut').textContent = $('cLive').textContent = T('tool_fix_input');
+    $('h-ttl').textContent = '';
+    $('bigBox').hidden = true;
+    SFTool.set(T('tool_total_label'), '—', false);
+    return;
+  }
+  const c = costOf(v, d), other = v === 0 ? 3 : 0, o = costOf(other, d), diff = Math.round((o.total / c.total - 1) * 100);
+  // Averages hide the longest item and the fullest key. One of them over a limit, and the whole key is stored in the larger way.
+  const max = LISTPACK_MAX[type], longest = Math.max(d.size, d.field), fits = max && d.n <= max && longest <= LISTPACK_VALUE;
+  const other2 = fits ? costOf(v, Object.assign({}, d, { big: !d.big })) : null, many = d.n > max / 2, likely = fits && !d.big && (longest > LISTPACK_VALUE / 2 || many);
+  const high = likely ? Math.max(c.peak, other2.peak) : c.peak; // what maxmemory and the plan are made for
+  $('bigBox').hidden = !fits;
+  if (fits) $('bigText').textContent = T(many ? 'f_big2' : 'f_big', { w: T('w_' + type), k: max, m: T('i_' + type), n: span(d.big ? c : other2), e: (d.big ? c : other2).enc }) + (likely ? ' ' + T('n_room') : '');
+  const total = span(c), at = total.lastIndexOf(' ');
+  $('ans').innerHTML = total.slice(0, at) + ' <small>' + total.slice(at + 1) + '</small>';
+  $('sub').textContent = T('sub', { n: bytes(c.one), e: c.enc }) + (c.enc === 'btree' && c.low !== c.high ? '. ' + T(c.page ? 'n_page' : d.n > max && d.n < 1000 && d.size <= 64 ? 'n_btree' : 'n_btree2', { m: bytes(c.total) }) : '');
+  if (max && !fits && d.n <= 2 * max && longest <= 2 * LISTPACK_VALUE) // just past a limit: the shorter or emptier keys are smaller
+    $('sub').textContent += (/[.]$/.test($('sub').textContent) ? ' ' : '. ') + T('n_less', { k: max, m: T('i_' + type) });
+  draw([{ label: T('p_this', { v: VERSION[v], n: total }), c: c },
+    { label: T(diff > 0 ? 'p_more' : diff < 0 ? 'p_less' : 'p_same', { v: VERSION[other], n: span(o), p: fmt(Math.abs(diff)) }), c: o }], d);
+  $('h-ttl').textContent = T('h_ttl', { n: fmt(c.ttlFull) });
+
+  // Redis docs: up to 2x memory while saving under heavy writes. 256 MB for the system is our own choice.
+  const need = 2 * high + 256 * 1048576, plan = SF_VULTR.pick(need / Math.pow(1024, 3));
+  $('planTitle').textContent = plan ? 'Vultr ' + plan.ram + ' GB RAM, ' + plan.cpu + ' vCPU, $' + plan.price + T('per_month') : T('tool_plan_none');
+  $('planDesc').textContent = T('tool_plan_need', { n: bytes(need) });
+  $('planCta').hidden = !plan;
+
+  const mb = Math.ceil(high * 1.2 / 1048576) + 2, policy = evict ? 'allkeys-lru' : 'noeviction';
+  conf = 'maxmemory ' + mb + 'mb\nmaxmemory-policy ' + policy;
+  $('confOut').textContent = conf;
+  $('cLive').textContent = 'redis-cli CONFIG SET maxmemory ' + mb + 'mb\nredis-cli CONFIG SET maxmemory-policy ' + policy + '\nredis-cli CONFIG REWRITE';
+  SFTool.set(T('bar', { v: VERSION[v] }), total, true);
 }
 
-// Init
-onTypeChange();
+function press(on) { document.querySelectorAll('#eg button').forEach(b => b.setAttribute('aria-pressed', b === on ? 'true' : 'false')); }
+function edited() { press(null); recalc(); }
+function toggleFaq(btn) { btn.parentElement.classList.toggle('open'); }
+
+$('eg').addEventListener('click', function (e) {
+  const b = e.target.closest('button'); if (!b) return;
+  const x = EG[b.dataset.e];
+  Object.keys(x).forEach(id => { if (id === 'evict') $(id).checked = x[id]; else $(id).value = x[id]; });
+  $('big').checked = false;
+  press(b); recalc();
+});
+['keyCount', 'keyNameLen', 'fieldSize', 'valSize', 'elements', 'ttlPct'].forEach(id => $(id).addEventListener('input', edited));
+['dataType', 'evict', 'big'].forEach(id => $(id).addEventListener('change', edited));
+$('ver').addEventListener('change', recalc); // the example stays, only the server changes
+$('copyConf').addEventListener('click', function () { SFTool.copy(this, conf); });
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', function () { SFTool.copy(b, $(b.dataset.copy).textContent); }));
+window.addEventListener('resize', recalc);
 document.addEventListener('sfLangChanged', recalc);
+function start() { SFTool.bar({ watch: '#ans', text: T('b_conf'), copy: () => conf }); recalc(); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 </script>
 
 <!-- 10. i18n -->

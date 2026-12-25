@@ -592,7 +592,11 @@
             const img = i32(box);
             if (!c) c = nclx('image_get_nclx_color_profile', img);
             const w = L._heif_image_get_width(img, 10), rows = L._heif_image_get_height(img, 10), src = L._heif_image_get_plane_readonly(img, 10, box), stride = i32(box);
-            const bad = L._heif_image_get_decoding_warnings(img, 0, 0, 0), pre = alpha && L._heif_image_handle_is_premultiplied_alpha(h);
+            // Warnings that mean missing picture data. Not counted, as the picture is whole: 152 = the file names its colours in two places
+            // and they differ (many Sony photos), 137 = the box with the picture size is missing
+            const notes = L._heif_image_get_decoding_warnings(img, 0, 0, 0), note = alloc(12 * notes + 12);
+            L._heif_image_get_decoding_warnings(img, 0, note, notes);
+            const bad = Array.from({ length: notes }, (x, i) => i32(note + 12 * i + 4)).some(k => k !== 152 && k !== 137), pre = alpha && L._heif_image_handle_is_premultiplied_alpha(h);
             const wide = !icc && c && (hdr || c.primaries === 9), fix = wide && toSrgb(c, deep ? L._heif_image_get_bits_per_pixel_range(img, 10) : 8);
             postMessage({ w: w, h: rows, icc: icc, c: c, hdr: hdr, wide: wide });
             let clear = false;
@@ -613,7 +617,7 @@
               }
               postMessage({ y: y, rows: out }, [out.buffer]);
             }
-            postMessage({ end: true, count: n, clear: clear, bad: bad > 0, exif: exif });
+            postMessage({ end: true, count: n, clear: clear, bad: bad, exif: exif });
           } catch (e) {
             postMessage({ fail: e.heif || { code: /memory|alloc|OOM/i.test(e && e.message || e) ? 6 : 0, text: String(e && e.message || e) } });
           }
