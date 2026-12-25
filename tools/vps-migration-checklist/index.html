@@ -295,16 +295,31 @@ systemctl is-active nginx
 systemctl disable --now nginx</pre>
         <h3>2. The copy of the new server's own database can be lost</h3>
         <p>This matters only if the new server had a database with the same name before the move. If the step that loads the database ran twice within one second, the second run wrote over that copy.</p>
-        <p>As root, list the tables in each copy with these commands, the first for MySQL or MariaDB, the second for PostgreSQL. The oldest folder should hold the tables and rows that the new server had first. If it holds the old server's data, or there is no copy, do not run block undo3. Keep /root/before-move and both servers. Use a backup or snapshot of the new server from before the move. We know no other way to get that data back.</p>
-        <pre tabindex="0">grep -H "CREATE TABLE" /root/before-move/*/mysql-*.sql
-for f in /root/before-move/*/pg-*.pgdump; do echo "$f"; pg_restore -l "$f" | grep "TABLE DATA"; done</pre>
+        <p>As root, run the first command for MySQL or MariaDB, the second for PostgreSQL. They show the start and the end of the rows in each table of each copy. Two copies can have the same table names, so look at the rows: the site address, user names, the newest posts. The oldest folder should hold the rows that the new server had first. If it holds the old server's data, or there is no copy, do not run block undo3. Keep /root/before-move and both servers. Use a backup or snapshot of the new server from before the move. We know no other way to get that data back.</p>
+        <pre tabindex="0">for f in /root/before-move/*/mysql-*.sql; do echo "== $f"; awk '/^INSERT INTO/{on=1;k=0} on{if(k++&lt;2)print substr($0,1,200)} on&amp;&amp;/;$/{if(length($0)&gt;200)print "  ... "substr($0,length($0)-199);else if(k&gt;2)print "  ... "$0;on=0}' "$f"; done
+for f in /root/before-move/*/pg-*.pgdump; do echo "== $f"; pg_restore -a -f - "$f" | awk '/^COPY /{print;on=1;n=0;next} on&amp;&amp;/^\\\.$/{if(n&gt;1)print "  ... "l;print "  rows: "n;on=0} on{l=substr($0,1,200);if(!n++)print "  "l}'; done</pre>
         <h3>3. Some files can be missing or readable, even if every step said OK</h3>
         <p>Before you delete the old server, run these commands on it as root. If your site is in another folder, write that instead of /var/www.</p>
-        <p>The first two commands list files with PHP code that a new server may show as plain text: files that start with the short tag &lt;?, and files that do not end in .php. Open each one by its address on the new server. If you see code, block that file or turn PHP on for it, and change the passwords in it. The third command lists links. If a link points outside the folders you moved, copy what it points to by hand. The fourth lists .ssh folders. The old plan left these out, so copy the ones your apps use.</p>
-        <pre tabindex="0">grep -rlE '&lt;\?([[:space:]]|$)' /var/www
-grep -rlI '&lt;?php' /var/www --exclude='*.php'
+        <p>The first two commands list files with PHP code that a new server may show as plain text: .php files with the short tag &lt;?, like &lt;?echo, and files with PHP code that do not end in .php. The second can also name a file that has no PHP in it. Open each one by its address on the new server. If you see code, block that file or turn PHP on for it, and change the passwords in it. The third command lists links. If a link points outside the folders you moved, copy what it points to by hand. The fourth lists .ssh folders. The old plan left these out, so copy the ones your apps use.</p>
+        <pre tabindex="0">LC_ALL=C grep -rlaiP '&lt;\?(?!php\b|xml|=)' /var/www --include='*.php'
+LC_ALL=C grep -rlIiP '&lt;\?(?!xml|xpacket)([\sa-z_=$/#(@{!;\\]|$)' /var/www --exclude='*.php'
 find /var/www /srv /opt -type l -printf '%p -> %l\n'
 find /var/www /srv /opt -name .ssh</pre>
+        <h3>4. Extra file permissions (ACL) did not come along</h3>
+        <p>This matters only if someone gave a user or group extra access to a file with setfacl. The copy left that out without a word. An app may then fail to read or write a file. In some cases a group can read a file on the new server that it could not read on the old one.</p>
+        <p>Run these on the old server as root. If acl.txt is empty, nothing was lost. If it names files, install acl on the new server too, copy acl.txt there and run <code>setfacl --restore=acl.txt</code>. This sets the owner and permissions of every file in the list back to what they are on the old server. If a password or key was in a file that others could read, change it.</p>
+        <pre tabindex="0">apt-get install -y acl
+getfacl -R -s -p /var/www /srv /opt > acl.txt
+cat acl.txt</pre>
+        <h3>5. Node.js: some PM2 apps kept running on the old server, or did not move</h3>
+        <p>Run these on the old server, the first as root.</p>
+        <pre tabindex="0">pm2 jlist | tail -n 1 | node -e 'for (const a of JSON.parse(require("fs").readFileSync(0))) if (a.pm2_env.cron_restart) console.log(a.name, a.pm2_env.cron_restart)'
+ps -eo user:32,args | grep '[P]M2.*God Daemon'
+ls -d /home/*/.pm2</pre>
+        <ul>
+          <li><b>The first command</b> lists apps that PM2 starts on a schedule (cron_restart). pm2 stop does not end them, so they may still run on the old server and write there. If your visitors use the new server, remove each one on the old server: <code>pm2 delete NAME</code>, then <code>pm2 save --force</code>. Then look for rows, files or mails that it made on the old server after the move.</li>
+          <li><b>The other two</b> show who else uses PM2. The plan moved and stopped only the apps of root. If you see another user, start that user's apps on the new server. Copy what they wrote on the old server after the move. Then stop them there: <code>su - NAME -c 'pm2 delete all && pm2 save --force'</code>.</li>
+        </ul>
       </div>
       <details lang="ko">
         <summary>한국어로 보기</summary>
@@ -338,16 +353,31 @@ systemctl is-active nginx
 systemctl disable --now nginx</pre>
         <h3>2. 새 서버에 원래 있던 데이터베이스의 사본이 사라졌을 수 있어요</h3>
         <p>옮기기 전부터 새 서버에 같은 이름의 데이터베이스가 있었던 경우에만 해당해요. 데이터베이스를 넣는 단계가 1초 안에 두 번 돌았다면, 두 번째가 그 사본을 덮어썼어요.</p>
-        <p>root로 이 명령을 실행해서 사본마다 어떤 테이블이 있는지 보세요. 첫째는 MySQL·MariaDB, 둘째는 PostgreSQL용이에요. 가장 오래된 폴더에 새 서버가 처음에 갖고 있던 테이블과 내용이 있어야 해요. 옛 서버의 자료가 들어 있거나 사본이 없으면 undo3 블록을 실행하지 마세요. /root/before-move와 두 서버를 그대로 두고, 옮기기 전에 만든 새 서버의 백업이나 스냅샷을 쓰세요. 그것 말고 되찾는 방법은 저희도 몰라요.</p>
-        <pre tabindex="0">grep -H "CREATE TABLE" /root/before-move/*/mysql-*.sql
-for f in /root/before-move/*/pg-*.pgdump; do echo "$f"; pg_restore -l "$f" | grep "TABLE DATA"; done</pre>
+        <p>root로 실행하세요. 첫째는 MySQL·MariaDB, 둘째는 PostgreSQL용이에요. 사본마다 각 테이블에 든 자료의 처음과 끝을 보여 줘요. 두 사본의 테이블 이름이 같을 수 있으니 사이트 주소, 사용자 이름, 가장 새로운 글 같은 내용을 보세요. 가장 오래된 폴더에 새 서버가 처음에 갖고 있던 내용이 있어야 해요. 옛 서버의 자료가 들어 있거나 사본이 없으면 undo3 블록을 실행하지 마세요. /root/before-move와 두 서버를 그대로 두고, 옮기기 전에 만든 새 서버의 백업이나 스냅샷을 쓰세요. 그것 말고 되찾는 방법은 저희도 몰라요.</p>
+        <pre tabindex="0">for f in /root/before-move/*/mysql-*.sql; do echo "== $f"; awk '/^INSERT INTO/{on=1;k=0} on{if(k++&lt;2)print substr($0,1,200)} on&amp;&amp;/;$/{if(length($0)&gt;200)print "  ... "substr($0,length($0)-199);else if(k&gt;2)print "  ... "$0;on=0}' "$f"; done
+for f in /root/before-move/*/pg-*.pgdump; do echo "== $f"; pg_restore -a -f - "$f" | awk '/^COPY /{print;on=1;n=0;next} on&amp;&amp;/^\\\.$/{if(n&gt;1)print "  ... "l;print "  rows: "n;on=0} on{l=substr($0,1,200);if(!n++)print "  "l}'; done</pre>
         <h3>3. 모든 단계가 OK라고 했어도 빠진 파일이나 밖에서 읽히는 파일이 있을 수 있어요</h3>
         <p>옛 서버를 지우기 전에, 옛 서버에서 root로 이 명령을 실행하세요. 사이트가 다른 폴더에 있으면 /var/www 대신 그 폴더를 쓰세요.</p>
-        <p>앞의 두 명령은 새 서버에서 글로 보일 수 있는 PHP 코드 파일을 찾아요. 짧은 태그 &lt;?로 시작하는 파일과, 이름이 .php로 끝나지 않는 파일이에요. 나온 파일을 새 서버 주소로 하나씩 열어 보세요. 코드가 보이면 그 파일을 막거나 PHP로 처리되게 하고, 안에 든 비밀번호를 바꾸세요. 셋째 명령은 링크를 찾아요. 옮긴 폴더 밖을 가리키는 링크가 있으면, 가리키는 자료를 직접 복사하세요. 넷째는 .ssh 폴더를 찾아요. 전의 계획은 .ssh를 옮기지 않았으니, 앱이 쓰는 것은 직접 복사하세요.</p>
-        <pre tabindex="0">grep -rlE '&lt;\?([[:space:]]|$)' /var/www
-grep -rlI '&lt;?php' /var/www --exclude='*.php'
+        <p>앞의 두 명령은 새 서버에서 글로 보일 수 있는 PHP 코드 파일을 찾아요. &lt;?echo처럼 짧은 태그 &lt;?를 쓴 .php 파일과, PHP 코드가 있는데 이름이 .php로 끝나지 않는 파일이에요. 둘째 명령에는 PHP가 없는 파일도 나올 수 있어요. 나온 파일을 새 서버 주소로 하나씩 열어 보세요. 코드가 보이면 그 파일을 막거나 PHP로 처리되게 하고, 안에 든 비밀번호를 바꾸세요. 셋째 명령은 링크를 찾아요. 옮긴 폴더 밖을 가리키는 링크가 있으면, 가리키는 자료를 직접 복사하세요. 넷째는 .ssh 폴더를 찾아요. 전의 계획은 .ssh를 옮기지 않았으니, 앱이 쓰는 것은 직접 복사하세요.</p>
+        <pre tabindex="0">LC_ALL=C grep -rlaiP '&lt;\?(?!php\b|xml|=)' /var/www --include='*.php'
+LC_ALL=C grep -rlIiP '&lt;\?(?!xml|xpacket)([\sa-z_=$/#(@{!;\\]|$)' /var/www --exclude='*.php'
 find /var/www /srv /opt -type l -printf '%p -> %l\n'
 find /var/www /srv /opt -name .ssh</pre>
+        <h3>4. 파일에 따로 준 권한(ACL)은 따라오지 않았어요</h3>
+        <p>setfacl로 어떤 사용자나 그룹에게 권한을 더 준 파일이 있을 때만 해당해요. 복사할 때 말없이 빠졌어요. 그러면 앱이 파일을 못 읽거나 못 쓸 수 있어요. 옛 서버에서는 못 읽던 그룹이 새 서버에서 파일을 읽게 되는 경우도 있어요.</p>
+        <p>옛 서버에서 root로 실행하세요. acl.txt가 비어 있으면 빠진 것이 없어요. 파일이 나오면 새 서버에도 acl을 깔고, acl.txt를 옮긴 뒤 <code>setfacl --restore=acl.txt</code>를 실행하세요. 목록에 있는 파일의 주인과 권한이 모두 옛 서버와 같아져요. 다른 사람이 읽을 수 있었던 파일에 비밀번호나 키가 있었다면 바꾸세요.</p>
+        <pre tabindex="0">apt-get install -y acl
+getfacl -R -s -p /var/www /srv /opt > acl.txt
+cat acl.txt</pre>
+        <h3>5. Node.js: 옛 서버에서 계속 돌거나 옮겨지지 않은 PM2 앱이 있을 수 있어요</h3>
+        <p>옛 서버에서 실행하세요. 첫째 명령은 root로 하세요.</p>
+        <pre tabindex="0">pm2 jlist | tail -n 1 | node -e 'for (const a of JSON.parse(require("fs").readFileSync(0))) if (a.pm2_env.cron_restart) console.log(a.name, a.pm2_env.cron_restart)'
+ps -eo user:32,args | grep '[P]M2.*God Daemon'
+ls -d /home/*/.pm2</pre>
+        <ul>
+          <li><b>첫째 명령</b>은 PM2가 정한 시각마다 켜는 앱(cron_restart)을 보여 줘요. pm2 stop으로는 끝나지 않아서, 옛 서버에서 아직 돌며 자료를 쓰고 있을 수 있어요. 방문자가 새 서버를 쓴다면 옛 서버에서 하나씩 지우세요: <code>pm2 delete 이름</code>, 그다음 <code>pm2 save --force</code>. 그리고 옮긴 뒤에 그 앱이 옛 서버에서 만든 자료, 파일, 메일이 있는지 보세요.</li>
+          <li><b>나머지 두 명령</b>은 PM2를 쓰는 다른 계정을 보여 줘요. 계획은 root의 앱만 옮기고 멈췄어요. 다른 계정이 나오면 그 계정의 앱을 새 서버에서 켜고, 옮긴 뒤에 옛 서버에서 쓴 자료를 복사하세요. 그다음 옛 서버에서 멈추세요: <code>su - 이름 -c 'pm2 delete all && pm2 save --force'</code></li>
+        </ul>
       </details>
     </details>
 
