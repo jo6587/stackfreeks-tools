@@ -336,7 +336,10 @@ class H(BaseHTTPRequestHandler):
             self.cors()
             return self.end_headers()
         if path == "/event":
-            if not count(body):
+            # 우리 시험이 판 수로 섞이지 않게 한다(2026-12-22 하루에 미니앱 시험 42판이 세어졌다). 로컬 서버(127.0.0.1)에서는 자동 시험도 센다
+            o = self.headers.get("Origin") or ""
+            real = o in ORIGINS and (o.startswith("http://127.0.0.1") or not BOT.search(self.headers.get("User-Agent") or ""))
+            if real and not count(body):
                 return self.reply(422, {"error": "bad event"})
             self.send_response(204)
             self.cors()

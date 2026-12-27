@@ -13,9 +13,9 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 URL = f"http://127.0.0.1:{srv.server_port}"
 
 
-def call(path, body=None):
+def call(path, body=None, origin="https://tools.stackfreeks.com", ua="Mozilla/5.0"):
     req = Request(URL + path, data=json.dumps(body).encode() if body is not None else None,
-                  headers={"Content-Type": "application/json", "Origin": "https://tools.stackfreeks.com"})
+                  headers={"Content-Type": "application/json", "Origin": origin, "User-Agent": ua})
     try:
         with urlopen(req) as r:
             raw = r.read()
@@ -166,6 +166,19 @@ class T(unittest.TestCase):
         self.assertIn({"game": "age-guess", "start": 2, "done": 1, "share": 1}, rows)
         self.assertEqual(call("/stats?days=0")[0], 400)
         self.assertEqual(call("/stats?days=x")[0], 400)
+
+    def test_events_skip_our_tests(self):
+        ev = {"game": "own-test", "kind": "done"}
+        self.assertEqual(call("/event", ev, origin="http://localhost:5197")[0], 204)  # 미니앱 개발 서버
+        for ua in ("Mozilla/5.0 HeadlessChrome/158.0.0.0 Safari/537.36", "Mozilla/5.0 Chrome-Lighthouse"):
+            self.assertEqual(call("/event", ev, ua=ua)[0], 204)
+        self.assertNotIn("own-test", [r["game"] for r in call("/stats?days=7")[1]["rows"]])
+        server.ORIGINS.add("http://127.0.0.1:8801")
+        try:
+            call("/event", ev, origin="http://127.0.0.1:8801", ua="HeadlessChrome")  # serve_local.py의 자동 시험은 센다
+        finally:
+            server.ORIGINS.discard("http://127.0.0.1:8801")
+        self.assertIn({"game": "own-test", "start": 0, "done": 1, "share": 0}, call("/stats?days=7")[1]["rows"])
 
     def test_event_rows_capped(self):
         old = server.MAX_EVENT_ROWS
