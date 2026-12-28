@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script defer src="/shared/analytics.js?v=20261223a"></script>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="/stackfreeks_icon.png">
+  <link rel="apple-touch-icon" href="/stackfreeks_icon.png">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Countdown: Inner Clock Test — Can You Hit Zero? | StackFreeks</title>
+  <meta name="description" content="The countdown vanishes at 8. Press when you feel zero, then again as a bell rings too fast or too slow. See how many seconds it pulls you." />
+  <link rel="canonical" href="https://tools.stackfreeks.com/test/inner-clock/" />
+  <link rel="alternate" hreflang="en" href="https://tools.stackfreeks.com/test/inner-clock/" />
+  <link rel="alternate" hreflang="ko" href="https://tools.stackfreeks.com/test/inner-clock/ko/" />
+  <link rel="alternate" hreflang="x-default" href="https://tools.stackfreeks.com/test/inner-clock/" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Countdown: Inner Clock Test — Can You Hit Zero? | StackFreeks" />
+  <meta property="og:description" content="The countdown vanishes at 8. Press when you feel zero, then again as a bell rings too fast or too slow. See how many seconds it pulls you." />
+  <meta property="og:url" content="https://tools.stackfreeks.com/test/inner-clock/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="StackFreeks Tools" />
+  <meta property="og:image" content="https://tools.stackfreeks.com/test/inner-clock/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:image" content="https://tools.stackfreeks.com/test/inner-clock/og.png" />
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Countdown: Inner Clock Test | StackFreeks Tools" />
+  <meta name="twitter:description" content="The countdown vanishes at 8. Press when you feel zero, then again as a bell rings too fast or too slow. See how many seconds it pulls you." />
+
+
+  <link rel="preload" as="style" href="/shared/tokens.css?v=b59bc5e2">
+  <link rel="preload" as="font" type="font/woff2" href="/shared/fonts/gowun-latin.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/shared/fonts/jua-latin.woff2" crossorigin>
+  <link rel="stylesheet" href="/shared/fonts.css?v=797a014e" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="/shared/fonts.css?v=797a014e"></noscript>
+  <script>try{localStorage.getItem('sf-theme')&&(document.documentElement.dataset.theme=localStorage.getItem('sf-theme'))}catch(e){}</script>
+  <link rel="stylesheet" href="/shared/sf.css?v=20261223f">
+
+  <style>
+    /* Inner Clock Test — test-specific only; the shell lives in /shared/sf.css. Colors are tokens only.
+       밤 캠핑장·불꽃·종·두더지·발사대는 아래 인라인 SVG. 판은 낮밤 테마와 상관없이 늘 밤이다 */
+    .tool { padding-bottom: 8px; --g-gap: 12px; }
+    #result { scroll-margin-top: 84px; outline: none; }
+    .ic-play { max-width: 640px; margin: 0 auto; text-align: center; }
+    .ic-head { min-height: 84px; display: grid; align-content: center; gap: 4px; }
+    .ic-ask { font-family: var(--font-d); font-size: var(--fs-xl); font-weight: 400; line-height: 1.2; color: var(--text-1); word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .ic-sub { font-size: var(--fs-m); line-height: 1.45; color: var(--text-2); word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .ic-board { position: relative; margin-top: 6px; border: 2px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--camp-ink); box-shadow: var(--shade); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    .ic-sky { position: relative; height: 290px; overflow: hidden; }
+    .ic-sky > svg, .ic-fire > svg { position: absolute; top: 0; left: 50%; height: 100%; transform: translateX(-50%); overflow: visible; }
+    .ic-sky > svg { aspect-ratio: 360 / 262; }
+    .ic-num { font-family: var(--font-d); font-size: 156px; fill: var(--camp-ticket); stroke: var(--camp-ink); stroke-width: 12; paint-order: stroke; stroke-linejoin: round; text-anchor: middle; }
+    .ic-num.gone { font-size: 92px; opacity: .55; }
+    .ic-num.beat { animation: ic-beat .32s ease-out; transform-origin: 180px 92px; } @keyframes ic-beat { from { transform: scale(1.22); } }
+    .ic-burst.on { animation: ic-burst .5s cubic-bezier(.1, .9, .3, 1); } @keyframes ic-burst { from { transform: scale(.12); } }
+    .ic-spark.on { animation: ic-spark .9s ease-out both; } @keyframes ic-spark { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.75); opacity: 0; } }
+    .ic-trail.on { animation: ic-trail .7s ease-out both; } @keyframes ic-trail { from { opacity: 1; } to { opacity: 0; } }
+    .ic-mole { transform: translateY(110px); transition: transform .35s cubic-bezier(.3, 1.4, .6, 1); } .ic-mole.up { transform: none; }
+
+    /* 세는 줄: 보이는 숫자 → 빈칸 → 불꽃. 어디까지 왔는지는 알려 주지 않는다 */
+    .ic-line { height: 62px; border-block: 2px solid var(--camp-ink); background: var(--camp-sand); color: var(--camp-ink); }
+    .ic-cells { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); align-items: center; height: 100%; margin: 0; padding: 0 6px; list-style: none; font-family: var(--font-d); font-size: var(--fs-l); font-variant-numeric: tabular-nums; }
+    .ic-cells li { display: grid; place-items: center; height: 38px; border-radius: 6px; }
+    .ic-cells .q { height: 12px; width: 12px; justify-self: center; border: 2px dashed var(--camp-ink-2); border-radius: 50%; }
+    .ic-cells .now { background: var(--camp-ink); color: var(--camp-ticket); }
+    .ic-cells svg { width: 34px; height: 34px; border-radius: 50%; background: var(--camp-ink); }
+    .ic-chart { display: block; width: 100%; height: 100%; }
+    .ic-chart text { font-family: var(--font); font-size: var(--fs-xs); fill: var(--camp-ink); }
+    .ic-chart .big { font-family: var(--font-d); font-size: var(--fs-s); }
+
+    /* 발사 단추: 만지는 물건 그 자체 */
+    .ic-fire { position: relative; display: block; width: 100%; height: 158px; padding: 0; border: 0; border-radius: 0; background: none; overflow: hidden; cursor: pointer; touch-action: manipulation; color: var(--camp-ink); }
+    .ic-fire > svg { aspect-ratio: 360 / 158; }
+    .ic-fire:focus-visible { outline: 4px solid var(--camp-mustard); outline-offset: -6px; }
+    .ic-dome { transition: transform .09s ease-out; } .down .ic-dome { transform: translateY(13px); }
+    .ic-label { position: absolute; left: 50%; bottom: 15px; width: 176px; transform: translateX(-50%); font-family: var(--font-d); font-size: var(--fs-l); line-height: 34px; white-space: nowrap; }
+
+    .ic-five { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; }
+    .ic-five li { min-height: 76px; padding: 5px 1px 4px; border: 2px dashed var(--border-2); border-radius: var(--radius-s); text-align: center; font-size: var(--fs-xs); line-height: 1.35; color: var(--text-2); word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .ic-five svg { display: block; width: 28px; height: 28px; margin: 0 auto 2px; border-radius: 50%; background: var(--camp-ink); }
+    .ic-five .now { border-color: var(--accent); border-style: solid; color: var(--text-1); }
+    .ic-five .done { border-style: solid; background: var(--surface); color: var(--text-1); }
+    .ic-best { margin-top: 10px; font-size: var(--fs-xs); color: var(--text-2); text-align: center; }
+
+    /* 결과: 캠핑 포스터 한 장(test/year-end와 같은 틀). 종이색은 낮밤 고정 */
+    .ic-res { max-width: 560px; margin: 0 auto; text-align: center; }
+    .ic-poster { position: relative; isolation: isolate; padding: 10px 10px 12px; color: var(--camp-ink-2); }
+    .ic-poster::before, .ic-poster::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--line); border-radius: 8px; }
+    .ic-poster::before { z-index: -2; background: var(--camp-kraft); transform: rotate(-1.2deg) translate(-2px, 6px); }
+    .ic-poster::after { z-index: -1; background: var(--camp-sand); }
+    .ic-art { height: 240px; border: 2px solid var(--camp-ink); border-radius: 4px; overflow: hidden; background: var(--camp-ticket); }
+    .ic-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+    .ic-tag { position: relative; margin: -18px 8px 0; padding: 8px 12px 9px; background: var(--camp-ticket); border: 2px solid var(--camp-ink); border-radius: 4px; }
+    .ic-name { font-family: var(--font-d); font-size: var(--fs-xl); font-weight: 400; line-height: 1.15; color: var(--camp-brick); word-break: keep-all; }
+    .ic-text { margin-top: 4px; font-size: var(--fs-m); line-height: 1.42; color: var(--camp-ink); word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .ic-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 0; }
+    .ic-two div { padding: 5px 4px 6px; border: 2px solid var(--camp-ink); border-radius: 4px; background: var(--camp-mustard); color: var(--camp-ink); }
+    .ic-two dt { font-size: var(--fs-xs); line-height: 1.3; }
+    .ic-two dd { margin: 0; font-family: var(--font-d); font-size: var(--fs-xl); line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .ic-night { height: 116px; margin-top: 8px; border: 2px solid var(--camp-ink); border-radius: 4px; overflow: hidden; background: var(--camp-ink); }
+    .ic-night .ic-chart text { fill: var(--camp-sand); } .ic-night .ic-chart .no { fill: var(--camp-ink); font-family: var(--font-d); }
+    .ic-goal { margin-top: 8px; font-size: var(--fs-s); line-height: 1.4; color: var(--camp-ink); word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .ic-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 34px; }  /* 기울인 뒤 종이가 12px까지 내려온다 */
+    .ic-actions .btn { justify-content: center; min-height: 50px; }
+    .ic-actions.hold { pointer-events: none; }  /* 마지막 누름이 이어져 단추까지 누르지 않게 잠깐 막는다 */
+    .ic-note { margin-top: 26px; font-size: var(--fs-s); color: var(--accent-text); overflow-wrap: anywhere; }
+    .ic-note:empty { display: none; }
+    .ic-more { margin-top: 26px; padding: 16px; text-align: left; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+    .ic-more h3 { font-family: var(--font-d); font-weight: 400; font-size: var(--fs-l); color: var(--accent-text); }
+    .ic-more h3:not(:first-child) { margin-top: 20px; }
+    .ic-more p { margin-top: 4px; font-size: var(--fs-m); line-height: 1.6; color: var(--text-1); word-break: keep-all; font-variant-numeric: tabular-nums; }
+    .ic-match { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+    .ic-match img { flex: none; width: 56px; height: 56px; border: 2px solid var(--line); border-radius: 50%; object-fit: cover; }
+    .ic-more .ic-match p { margin: 0; }
+    .ic-table { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: var(--fs-s); line-height: 1.35; font-variant-numeric: tabular-nums; }
+    .ic-table th, .ic-table td { padding: 7px 3px; text-align: center; font-weight: 400; color: var(--text-1); border-bottom: 1px dashed var(--border-2); word-break: keep-all; }
+    .ic-table thead th { font-size: var(--fs-xs); color: var(--text-2); } .ic-table th:first-child { text-align: left; }
+    .ic-types { margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--fs-s); line-height: 1.5; color: var(--text-2); word-break: keep-all; }
+    .ic-types li { padding: 7px 8px; border-bottom: 1px dashed var(--border-2); } .ic-types b { font-family: var(--font-d); font-weight: 400; font-size: var(--fs-m); color: var(--text-1); }
+    .ic-types .on { background: var(--accent-soft); color: var(--text-1); border-radius: var(--radius-s); }
+    .ic-more .ic-src p { margin: 8px 0 0; font-size: var(--fs-s); color: var(--text-2); } .ic-src a { color: var(--accent-text); }
+    .ic-fun { margin-top: 14px; font-size: var(--fs-xs); color: var(--text-2); }
+    .about p { color: var(--text-2); font-size: var(--fs-m); line-height: 1.7; max-width: 72ch; }
+    .about p + p { margin-top: 12px; }
+    @media (max-width: 480px) {
+      .ic-head { min-height: 80px; }
+      .ic-sky { height: auto; aspect-ratio: 360 / 262; }
+      .ic-fire { height: auto; aspect-ratio: 360 / 158; }
+      .ic-sub { font-size: var(--fs-s); }
+      .ic-art { height: 184px; } .ic-night { height: 138px; } .ic-two dd { font-size: var(--fs-l); line-height: 1.3; }
+    }
+    @media (max-width: 480px) and (max-height: 760px) {  /* 작은 휴대폰: 발사 단추와 결과 버튼까지 첫 화면에 */
+      .ic-head { min-height: 70px; }
+      .ic-sky { aspect-ratio: 360 / 214; } .ic-sky > svg { top: auto; bottom: 0; height: auto; width: 100%; }
+      .ic-num { font-size: 116px; translate: 0 6px; } .ic-num.gone { font-size: 76px; } .ic-moon { transform: translateY(40px); } .ic-fx { transform: translateY(24px) scale(.8); }  /* 하늘 위쪽이 48만큼 가려지니 숫자·달·불꽃을 그 아래로 */
+      .ic-five { margin-top: 10px; }
+      .ic-art { height: clamp(84px, calc(100vh - 560px), 158px); background: color-mix(in srgb, var(--camp-ticket) 72%, var(--camp-sand)); }
+      .ic-art img { height: calc(100% - 14px); object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent 20%, currentColor 30%, currentColor 70%, transparent 80%); mask-image: linear-gradient(90deg, transparent 20%, currentColor 30%, currentColor 70%, transparent 80%); }  /* 낮은 칸에서는 자르지 않고 통째로, 양옆은 종이색으로 흐리게 */
+      .ic-tag { padding: 5px 10px 6px; } .ic-text { margin-top: 2px; font-size: var(--fs-s); line-height: 1.4; }
+      .ic-two, .ic-night, .ic-goal { margin-top: 6px; } .ic-night { height: 122px; } .ic-goal { font-size: var(--fs-xs); } .ic-actions { margin-top: 32px; }
+    }
+    @media (max-width: 340px) {  /* 위 줄: 돌아가기는 화살표만 남겨 제목 자리를 낸다 */
+      .g-bar .g-back { width: 40px; padding: 0; justify-content: center; font-size: 0; }
+      .g-bar .g-back::after { content: "←"; font-size: var(--fs-l); }
+      .g-bar .g-title { font-size: var(--fs-xs); }
+      .ic-ask { font-size: var(--fs-l); } .ic-five li { font-size: 12px; } .ic-cells { font-size: var(--fs-m); padding: 0 2px; } .ic-cells svg { width: 26px; height: 26px; } .ic-label { bottom: 10px; font-size: var(--fs-m); }
+    }
+    @media (prefers-reduced-motion: reduce) { .ic-play *, .ic-play *::after { animation: none !important; transition: none !important; } .ic-spark, .ic-trail { opacity: 0; } }
+  </style>
+
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Countdown: Inner Clock Test","description":"A free test that takes about a minute. Count down in your head and press at zero over five rounds, some with a bell ringing at the wrong speed, and get one of 6 types with two numbers in seconds.","url":"https://tools.stackfreeks.com/test/inner-clock/","applicationCategory":"GameApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Organization","name":"StackFreeks","url":"https://stackfreeks.com"}}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How is my type decided?","acceptedAnswer":{"@type":"Answer","text":"Two numbers decide it. Your inner clock is the average of the two rounds with no bell, where early and late cancel out. Your pull is how far the three bell rounds moved toward the bell on average. If the two no-bell rounds, or the two fast-bell rounds, are 1.5 seconds or more apart, you are Free-Range Sparks. If both numbers are 0.3 seconds or less and no round missed by more than 0.7 seconds, you are a Clock Tower Heart; if a round did, you are Free-Range Sparks too. Otherwise the bigger of the two numbers decides, and a tie goes to the pull. We set these lines ourselves."}},{"@type":"Question","name":"What if I miss a round or leave the page?","acceptedAnswer":{"@type":"Answer","text":"Nothing is counted against you. If five seconds pass after zero, or you switch tabs or open the help sheet while counting, that round starts again from 10. A press while a number is still showing is not counted either."}},{"@type":"Question","name":"Can I play with the sound off?","acceptedAnswer":{"@type":"Answer","text":"Yes. The bell also swings and its lantern brightens on the same beat, so the beat still cuts in. With reduced motion turned on, only the lantern brightens. The bell does not ring in rounds 1 and 4. The only sounds there are the short ones when you press or a round changes."}},{"@type":"Question","name":"Do you save my result?","acceptedAnswer":{"@type":"Answer","text":"Your presses and your result stay in your browser unless you share them. Your best average miss and the three numbers from your last result are saved in this browser only, along with your sound and theme choices. To count visits and rounds, our server gets the address of this page and a note when a round is started or finished or the share button is pressed. Google Analytics, which uses cookies, and Cloudflare Web Analytics, which does not, also measure visits. The privacy page has the details."}}]}
+  </script>
+
+  <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "ee6b4d739df9431caa200cf245d944f4"}'></script><!-- End Cloudflare Web Analytics -->
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+  <nav class="p-nav g-bar" aria-label="Game">
+    <div class="p-nav-in">
+      <a class="g-back" href="/test/" data-i18n="nav_back_test">← Tests</a>
+      <p class="g-title"><span class="lang-en">Inner Clock Test</span><span class="lang-ko">내 속시계 테스트</span></p>
+      <a class="g-icon" href="/ranking/"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-trophy"/></svg><span class="sr-only" data-i18n="menu_ranking">Ranking</span></a>
+      <a class="p-lang" href="/test/inner-clock/ko/" hreflang="ko" lang="ko" aria-label="언어: 한국어"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/></svg><span>한국어</span></a>
+      <button class="g-icon sfx-toggle" type="button" data-sfx-toggle aria-pressed="true"><svg class="ico i-vol-on" aria-hidden="true"><use href="/shared/icons.svg?v=20261214a#i-volume-2"/></svg><svg class="ico i-vol-off" aria-hidden="true" style="display:none"><use href="/shared/icons.svg?v=20261214a#i-volume-x"/></svg><span class="sr-only"><span class="lang-en">Sound</span><span class="lang-ko">소리</span></span></button>
+      <button class="theme-toggle" type="button" onclick="sfTheme.toggle()" aria-pressed="false"><svg class="ico i-moon" aria-hidden="true"><use href="/shared/icons.svg#i-moon"/></svg><svg class="ico i-sun" aria-hidden="true"><use href="/shared/icons.svg#i-sun"/></svg><span class="sr-only" data-i18n="theme_dark">Dark mode</span></button>
+    </div>
+  </nav>
+
+  <header class="hero tool-head wrap-tool">
+    <span class="tile tile-lg"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-clock"/></svg></span>
+    <div class="tool-head-text">
+      <div class="lang-en">
+        <h1>Countdown: Inner Clock Test</h1>
+        <p>The countdown disappears. Press when you feel zero, then do it again while a bell rings at the wrong speed, and see how many seconds it pulls you.</p>
+      </div>
+      <div class="lang-ko">
+        <div class="h1" role="heading" aria-level="1">새해 카운트다운: 내 속시계 테스트</div>
+        <p>카운트다운 숫자가 사라져도 0에 맞춰 폭죽을 터뜨려요. 빠른 종과 느린 종이 끼어들면 내 속시계가 몇 초 끌려가는지 알려 줘요.</p>
+      </div>
+      <ul class="badges">
+        <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_free">Free</span></li>
+        <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_signup">No sign-up</span></li>
+        <li><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-circle-check"/></svg><span data-i18n="badge_browser">Runs in your browser</span></li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" class="tool wrap-tool">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+    <div class="ic-play" id="play">
+      <div class="ic-head" aria-live="polite">
+        <h2 class="ic-ask" id="ask"></h2>
+        <p class="ic-sub" id="sub"></p>
+      </div>
+      <div class="ic-board" id="board">
+        <div class="ic-sky">
+          <svg viewBox="0 0 360 262" aria-hidden="true">
+            <path fill="#18242b" d="M-400-60H760V262H-400Z"/><path fill="#22343a" d="M-400 104Q-300 84-190 104T20 100 200 108 400 98 760 106V262H-400Z"/><path fill="#304a4a" d="M-400 160Q-280 140-170 160T60 154 230 164 430 150 760 160V262H-400Z"/>
+            <g fill="#fbe6bd"><circle cx="24" cy="92" r="2"/><circle cx="108" cy="24" r="2.4"/><circle cx="92" cy="122" r="1.8"/><circle cx="258" cy="26" r="2"/><circle cx="336" cy="38" r="2.6"/><circle cx="308" cy="84" r="1.8"/><circle cx="-34" cy="50" r="2.4"/><circle cx="-110" cy="26" r="2"/><circle cx="-84" cy="110" r="2"/><circle cx="400" cy="70" r="2.4"/><circle cx="452" cy="22" r="2"/><circle cx="470" cy="112" r="2"/></g>
+            <path fill="#f3c24a" stroke="#14100d" stroke-width="3" stroke-linejoin="round" class="ic-moon" d="M54 20A24 24 0 1 0 76 56 20 20 0 0 1 54 20Z"/>
+            <g fill="#1d3033" stroke="#14100d" stroke-width="3" stroke-linejoin="round"><path d="M-128 236l34-84 34 84ZM-82 236l28-66 28 66ZM128 236l26-68 26 68ZM162 236l20-50 20 50ZM204 236l24-62 24 62ZM352 236l30-80 30 80ZM400 236l36-96 36 96ZM-190 236l30-76 30 76ZM462 236l28-70 28 70Z"/></g>
+            <path fill="#3f5f4a" stroke="#14100d" stroke-width="3" d="M-402 230Q-200 218 0 230T360 228 762 230V290H-402Z"/>
+            <g class="ic-mole" id="mole"><g transform="translate(140 196)" stroke="#14100d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+              <path fill="#7a6458" d="M-27 40C-30-4-18-28 0-28S30-4 27 40Z"/><path fill="#d9b183" d="M-14 40C-14 20 14 20 14 40Z"/>
+              <path fill="none" d="M-16-7q4 4 8 0M8-7q4 4 8 0"/><ellipse cx="0" cy="4" rx="13" ry="9" fill="#eea58c"/><ellipse cx="0" cy="0" rx="5" ry="3.600" fill="#a63a22"/><path fill="none" stroke-width="2.400" d="M-19 5l-10-2M-19 9l-10 2M19 5l10-2M19 9l10 2"/>
+              <path fill="none" stroke="#a63a22" stroke-width="5" d="M-22-16Q0-24 22-16"/><circle cx="0" cy="-22" r="8" fill="#f3c24a"/>
+              <path fill="#eea58c" d="M-31 22q-8-9 0-13 2-5 6-1 6-1 5 5 2 8-6 10ZM31 22q8-9 0-13-2-5-6-1-6-1-5 5-2 8 6 10Z"/></g>
+              <g id="says" opacity="0"><path fill="#fffaf0" stroke="#14100d" stroke-width="3" stroke-linejoin="round" d="M176 132h44q9 0 9 9v24q0 9-9 9h-30l-15 11 3-11q-11 0-11-9v-24q0-9 9-9Z"/><text id="saysNum" x="198" y="164" text-anchor="middle" font-size="29" fill="#a63a22" style="font-family:var(--font-d)"></text></g></g>
+            <g stroke="#14100d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#a63a22" d="M8 240L66 146 126 240Z"/><path fill="#d9603c" d="M66 146L126 240H92Z"/><path fill="#f3c24a" d="M66 172L44 240H88Z"/><path fill="none" d="M66 146l-7-10M66 146l7-10"/></g>
+            <circle id="glow" cx="244" cy="210" r="42" fill="#f3c24a" opacity=".1"/>
+            <g stroke="#14100d" stroke-width="3" stroke-linejoin="round"><path fill="none" d="M234 196q10-14 20 0"/><path fill="#6e4a33" d="M232 194h24v7h-24ZM230 228h28v8h-28Z"/><path id="flame" fill="#f3c24a" fill-opacity=".45" d="M233 201h22v27h-22Z"/><path fill="none" stroke-width="2" d="M244 201v27"/></g>
+            <g stroke="#14100d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#9a7348" d="M324 122h13V242h-13Z"/><path fill="#b48a50" d="M262 118h84v11h-84Z"/><path fill="none" stroke-width="6" d="M324 150l-20-20"/><path fill="none" stroke="#b48a50" stroke-width="3" d="M324 150l-20-20"/></g>
+            <g id="bell" style="transform-origin:284px 130px" stroke="#14100d" stroke-width="3.500" stroke-linejoin="round"><circle cx="284" cy="184" r="6" fill="#6e4a33"/><path fill="none" d="M284 129v9"/><path fill="#f3c24a" d="M284 137c-17 0-20 13-21 27-.5 6-4 9-8 13v6h58v-6c-4-4-7.500-7-8-13-1-14-4-27-21-27Z"/><path fill="none" stroke="#fffaf0" stroke-linecap="round" d="M272 158q1-8 5-11"/></g>
+            <g id="rings" fill="none" stroke="#f3c24a" stroke-width="4" stroke-linecap="round" opacity="0"><path d="M250 152q-7 10-4 22M240 146q-10 15-6 33M318 152q7 10 4 22"/></g>
+            <g class="ic-trail" id="trail" opacity="0"><path stroke="#f3c24a" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 13" d="M180 262V120"/></g>
+            <g transform="translate(180 92)"><g class="ic-fx"><g class="ic-spark" id="spark" opacity="0" fill="#f3c24a"></g><g class="ic-burst" id="burst"></g></g></g>
+            <text class="ic-num" id="num" x="180" y="146"></text>
+          </svg>
+        </div>
+        <div class="ic-line" id="line"></div>
+        <button class="ic-fire" id="fire" type="button">
+          <svg viewBox="0 0 360 158" aria-hidden="true">
+            <path fill="#3f5f4a" d="M-400 0H760V158H-400Z"/><path fill="none" stroke="#2c4536" stroke-width="4" stroke-linecap="round" d="M-90 30l6-10 6 10M-190 92l6-10 6 10M24 140l6-10 6 10M116 20l5-9 5 9M246 24l5-9 5 9M330 142l5-9 5 9M430 40l6-10 6 10M500 110l6-10 6 10"/>
+            <g id="rockets"></g>
+            <g stroke="#14100d" stroke-width="4" stroke-linejoin="round"><path fill="#9a7348" d="M84 78H276L288 150H72Z"/><path fill="#fbe6bd" d="M90 106H270V142H90Z"/>
+              <ellipse cx="180" cy="76" rx="80" ry="19" fill="#5b3f2e"/>
+              <g class="ic-dome"><path fill="#8d2c1b" d="M112 58V74C112 95 248 95 248 74V58Z"/><path fill="#c2381e" d="M112 60C112 6 248 6 248 60 248 84 112 84 112 60Z"/><path fill="none" stroke="#f3b98a" stroke-width="5" stroke-linecap="round" d="M126 48q6-15 22-20"/><g transform="translate(180 44) scale(.42 .3)" stroke="none"><use href="#ic-b0"/></g></g></g>
+          </svg>
+          <span class="ic-label" id="label"></span>
+        </button>
+      </div>
+      <ol class="ic-five" id="five"></ol>
+      <p class="ic-best" id="best" hidden></p>
+    </div>
+
+    <section class="ic-res" id="result" tabindex="-1" aria-labelledby="resName" hidden>
+      <div class="ic-poster">
+        <div class="ic-art"><img id="resArt" src="/test/inner-clock/types/t1.webp" alt="" width="1024" height="512"></div>
+        <div class="ic-tag">
+          <h2 class="ic-name" id="resName"></h2>
+          <p class="ic-text" id="resLine"></p>
+        </div>
+        <dl class="ic-two" id="resTwo"></dl>
+        <div class="ic-night" id="resChart"></div>
+        <p class="ic-goal" id="resGoal"></p>
+      </div>
+      <div class="ic-actions" id="actions">
+        <button class="btn btn-primary" id="againBtn" type="button" data-i18n="x_again">Play again</button>
+        <button class="btn btn-ghost" id="shareBtn" type="button" data-share data-i18n="x_share">Share</button>
+      </div>
+      <p class="ic-note" id="shareNote" aria-live="polite"></p>
+      <div class="ic-more">
+        <h3 data-i18n="x_h_rows">Round by round</h3>
+        <table class="ic-table"><thead><tr><th scope="col" data-i18n="x_c_round">Round</th><th scope="col" data-i18n="x_c_seen">Numbers shown</th><th scope="col" data-i18n="x_c_mine">My zero</th><th scope="col" data-i18n="x_c_pull">Pulled</th></tr></thead><tbody id="rows"></tbody></table>
+        <p id="resMean"></p>
+        <h3 data-i18n="x_h_rec">My records</h3>
+        <p id="resRec"></p>
+        <h3 data-i18n="x_h_match">Good clock to count with</h3>
+        <div class="ic-match"><img id="matchArt" src="/test/inner-clock/types/t4.webp" alt="" width="56" height="56"><p id="resMatch"></p></div>
+        <h3 data-i18n="x_h_types">How the six types are split</h3>
+        <ul class="ic-types" id="types"></ul>
+        <h3 data-i18n="x_h_src">How it is counted</h3>
+        <div class="ic-src" id="resSrc"></div>
+      </div>
+      <p class="ic-fun" data-i18n="x_fun">This test is just for fun.</p>
+    </section>
+  </main>
+
+  <!-- AdSense: directly below the tool body (insert <ins> here after approval) -->
+  <div class="ad-slot"><!-- ADSENSE_SLOT_TOP --></div>
+
+  <!-- More in this category: previous / next tool -->
+  <section class="more-tools" aria-labelledby="h-more">
+    <div class="sec-head">
+      <h2 id="h-more" data-i18n="more_tools">More fun &amp; tests</h2>
+      <a class="sec-link" href="/test/"><span data-i18n="all_in_cat">All Fun &amp; Tests tools</span><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-arrow-right"/></svg></a>
+    </div>
+    <ul class="grid grid-2">
+      <li><a class="card prev" href="/test/flappy-ears/" rel="prev"><span class="tile"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-flag"/></svg></span><span class="card-text"><span class="card-name"><span class="lang-en">Flappy Ears Test</span><span class="lang-ko">팔랑귀 테스트</span></span><span class="card-desc" data-i18n="prev_tool">Previous test</span></span><svg class="ico card-go" aria-hidden="true"><use href="/shared/icons.svg#i-arrow-left"/></svg></a></li>
+      <li><a class="card next" href="/test/reaction-time/" rel="next"><span class="tile"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-zap"/></svg></span><span class="card-text"><span class="card-name"><span class="lang-en">Reaction Time Test</span><span class="lang-ko">반응 속도 테스트</span></span><span class="card-desc" data-i18n="next_tool">Next test</span></span><svg class="ico card-go" aria-hidden="true"><use href="/shared/icons.svg#i-arrow-right"/></svg></a></li>
+    </ul>
+  </section>
+
+  <section class="guide about">
+    <div class="lang-en">
+      <h2 class="guide-title">About this inner clock test</h2>
+      <p>Most timing tests show how many seconds you were off and stop there. This one asks what moved you. The countdown disappears, so only the clock in your head is left, and then a bell starts ringing at the wrong speed.</p>
+      <p>Comparing the no-bell rounds with the bell rounds splits your result in two: how fast your own clock runs, and how far a beat can drag it.</p>
+    </div>
+    <div class="lang-ko">
+      <h2 class="guide-title">내 속시계 테스트 소개</h2>
+      <p>이 테스트는 몇 초 틀렸는지에서 끝나지 않고, 무엇 때문에 움직였는지까지 봐요. 카운트다운 숫자가 사라지면 머릿속 시계만 남고, 그때 엉뚱한 빠르기로 종이 울려요.</p>
+      <p>종 없는 판과 종 울린 판을 견주면 결과가 둘로 나뉘어요. 내 시계가 얼마나 빠르거나 느린지, 그리고 박자 하나에 얼마나 끌려가는지예요.</p>
+    </div>
+  </section>
+
+  <section class="guide">
+    <div class="lang-en">
+      <h2 class="guide-title">How to take this test</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. Count down from 10</h3>
+          <p>The big numbers drop one each second, then vanish. Keep counting in your head.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. Press at zero</h3>
+          <p>Hit the big red launcher the moment you feel zero. A firework goes off and shows how early or late you were.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. Hold out against the bell</h3>
+          <p>A fast bell, a slow bell and a mole who counts wrong cut in. Try to keep your own pace.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. Meet your inner clock</h3>
+          <p>After five rounds you see your inner clock, how far the bell pulled you, and one of six types to share.</p>
+        </div>
+      </div>
+    </div>
+    <div class="lang-ko">
+      <h2 class="guide-title">이 테스트 하는 방법</h2>
+      <div class="guide-grid">
+        <div class="guide-card">
+          <h3>1. 10부터 거꾸로 세기</h3>
+          <p>큰 숫자가 1초에 하나씩 내려가다 사라져요. 그다음은 속으로 세요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>2. 0에 누르기</h3>
+          <p>0이라고 느낀 순간 빨간 발사 단추를 눌러요. 불꽃이 터지면서 얼마나 빨랐는지 늦었는지 보여요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>3. 종소리 버티기</h3>
+          <p>빠른 종, 느린 종, 엉뚱하게 세는 두더지가 끼어들어요. 내 속도를 지켜 봐요.</p>
+        </div>
+        <div class="guide-card">
+          <h3>4. 내 속시계 보기</h3>
+          <p>다섯 판이 끝나면 내 속시계와 종에 끌려간 초, 여섯 가지 유형 중 하나가 나와요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq">
+    <div class="lang-en">
+      <h2 class="faq-title">Frequently asked questions</h2>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>How is my type decided?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Two numbers decide it. Your inner clock is the average of the two rounds with no bell, where early and late cancel out. Your pull is how far the three bell rounds moved toward the bell on average. If the two no-bell rounds, or the two fast-bell rounds, are 1.5 seconds or more apart, you are Free-Range Sparks. If both numbers are 0.3 seconds or less and no round missed by more than 0.7 seconds, you are a Clock Tower Heart; if a round did, you are Free-Range Sparks too. Otherwise the bigger of the two numbers decides, and a tie goes to the pull. We set these lines ourselves.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>What if I miss a round or leave the page?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Nothing is counted against you. If five seconds pass after zero, or you switch tabs or open the help sheet while counting, that round starts again from 10. A press while a number is still showing is not counted either.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Can I play with the sound off?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Yes. The bell also swings and its lantern brightens on the same beat, so the beat still cuts in. With reduced motion turned on, only the lantern brightens. The bell does not ring in rounds 1 and 4. The only sounds there are the short ones when you press or a round changes.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>Do you save my result?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">Your presses and your result stay in your browser unless you share them. Your best average miss and the three numbers from your last result are saved in this browser only, along with your sound and theme choices. To count visits and rounds, our server gets the address of this page and a note when a round is started or finished or the share button is pressed. Google Analytics, which uses cookies, and Cloudflare Web Analytics, which does not, also measure visits. The privacy page has the details.</div>
+      </div>
+    </div>
+    <div class="lang-ko">
+      <h2 class="faq-title">자주 묻는 질문</h2>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>유형은 어떻게 정해지나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">숫자 두 개로 정해요. 속시계는 종이 없는 두 판의 평균이고(먼저와 늦게는 서로 지워져요), 끌려감은 종 울린 세 판이 종 쪽으로 움직인 초의 평균이에요. 종 없는 두 판끼리, 또는 빠른 종 두 판끼리 1.5초 이상 벌어지면 제멋대로 불꽃이에요. 두 숫자가 모두 0.3초 이하이고 다섯 판 오차가 다 0.7초 이하면 시계탑 심장이고, 0.7초 넘게 빗나간 판이 있으면 이때도 제멋대로 불꽃이에요. 나머지는 두 숫자 중 큰 쪽을 따라가고, 같으면 끌려감을 따라가요. 이 선은 우리가 정했어요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>판을 놓치거나 화면을 떠나면 어떻게 되나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">결과에 넣지 않아요. 0에서 5초가 지나거나, 세는 동안 다른 탭에 다녀오거나 설명 창을 열면 그 판을 10부터 다시 세요. 숫자가 아직 보일 때 누른 것도 세지 않아요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>소리를 꺼도 되나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">네. 종이 같은 박자로 흔들리고 등불도 같이 밝아져서 박자는 그대로 끼어들어요. 움직임 줄이기를 켰다면 등불만 밝아져요. 1번과 4번 판에는 종이 울리지 않고, 누르거나 판이 넘어갈 때 짧은 소리만 나요.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-q" onclick="toggleFaq(this)"><span>내 결과를 저장하나요?</span><span class="faq-icon">+</span></button>
+        <div class="faq-a">누른 시각과 결과는 직접 공유하지 않는 한 브라우저 밖으로 나가지 않아요. 가장 작은 평균 오차와 지난번 결과의 숫자 세 개는 소리·화면 색 설정과 함께 이 브라우저에만 저장해요. 방문 수와 판 수를 세려고 이 페이지 주소와, 테스트를 시작했거나 끝냈거나 공유 버튼을 눌렀다는 사실은 우리 서버로 보내요. 쿠키를 쓰는 Google Analytics와 쿠키를 쓰지 않는 Cloudflare Web Analytics도 방문 통계를 모아요. 자세한 내용은 개인정보처리방침에 있어요.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sf-related">
+    <h2 class="sf-related-title" data-i18n="related_title">Related Tools</h2>
+    <ul class="grid">
+      <li><a href="/test/flappy-ears/" class="card card-sm sf-related-card"><span class="tile"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-flag"/></svg></span><span class="card-text"><span class="card-name"><span class="lang-en">Flappy Ears Test</span><span class="lang-ko">팔랑귀 테스트</span></span></span></a></li>
+      <li><a href="/test/fair-share/" class="card card-sm sf-related-card"><span class="tile"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-chart-pie"/></svg></span><span class="card-text"><span class="card-name"><span class="lang-en">Fair Share Test</span><span class="lang-ko">똑같이 나누기 테스트</span></span></span></a></li>
+      <li><a href="/test/reaction-time/" class="card card-sm sf-related-card"><span class="tile"><svg class="ico" aria-hidden="true"><use href="/shared/icons.svg#i-zap"/></svg></span><span class="card-text"><span class="card-name"><span class="lang-en">Reaction Time Test</span><span class="lang-ko">반응 속도 테스트</span></span></span></a></li>
+    </ul>
+  </section>
+
+  <div class="vultr-banner">
+    <p class="aff-note" data-i18n="aff_note">Affiliate links. We may earn a commission if you sign up, at no extra cost to you.</p>
+    <a
+      class="vultr-inner"
+      href="https://www.vultr.com/?ref=9907834-9J"
+      rel="nofollow sponsored"
+      target="_blank"
+    >
+      <div>
+        <div class="vultr-label" data-i18n="vultr_label">Sponsor</div>
+        <div class="vultr-title" data-i18n="vultr_title">Get started on Vultr</div>
+        <div class="vultr-sub" data-i18n="vultr_sub">Get $300 free credit — valid for 30 days (limited-time offer)</div>
+      </div>
+      <div class="vultr-cta" data-i18n="vultr_cta">Claim your credit →</div>
+    </a>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap-tool">
+      <p class="foot-stack" lang="en"><a href="https://stackfreeks.com/"><img src="/shared/logo-stackfreeks.webp" width="44" height="44" alt="" loading="lazy">Ren's stack</a> <span>Keep stacking.</span></p>
+      <div class="footer-links">
+        <a href="/about/" data-i18n="foot_about">About</a>
+        <a href="/privacy/" data-i18n="foot_privacy">Privacy</a>
+        <a href="/terms/" data-i18n="foot_terms">Terms</a>
+        <a href="/contact/" data-i18n="foot_contact">Contact</a>
+      </div>
+      <div class="footer-copy" data-i18n="footer_copy">© 2026 StackFreeks</div>
+    </div>
+  </footer>
+
+  <script>
+window.SF_PAGE_I18N = {
+  en: {
+    more_tools: "More fun & tests",
+    all_in_cat: "All Fun & Tests tools",
+    prev_tool: "Previous test",
+    next_tool: "Next test",
+    badge_free: "Free",
+    badge_signup: "No sign-up",
+    badge_browser: "Runs in your browser",
+    test_name: "Inner Clock Test",
+    x_a_first: "Press at zero",
+    x_u_first: "The numbers vanish. Keep counting in your head.",
+    x_a_bell: "A bell cuts in",
+    x_u_bell: "Count to zero at your own pace.",
+    x_a_two: "Only two numbers now",
+    x_u_two: "No bell this time. Just your own count.",
+    x_a_mole: "The mole counts wrong",
+    x_u_mole: "One number, a bell and a mole. Count your own.",
+    x_still: "Still counting down. Wait for zero.",
+    x_redo: "Counting again from 10.",
+    x_fire: "Launch at 0",
+    x_next: "Next round",
+    x_last: "See my result",
+    x_sec: "{s}s",
+    x_early: "{s}s early",
+    x_late: "{s}s late",
+    x_dead: "0.0s off",
+    x_exact: "Right on zero!",
+    x_against: "{s}s opposite",
+    x_mine: "My zero",
+    x_real: "Real zero",
+    x_r_early: "{s}s early",
+    x_r_late: "{s}s late",
+    x_b_none: "No bell",
+    x_b_fast: "Fast bell",
+    x_b_slow: "Slow bell",
+    x_b_mole: "Fast bell + mole",
+    x_i_none: "No bell",
+    x_i_bell: "Bell",
+    x_i_mole: "Mole",
+    x_s_plain: "That is your count with no bell.",
+    x_s_plain2: "Your two no-bell rounds make your inner clock.",
+    x_s_sooner: "{b}: {s}s sooner than round 1.",
+    x_s_later: "{b}: {s}s later than round 1.",
+    x_s_same: "{b}: same as round 1.",
+    x_best: "My best: {s}s off on average",
+    x_clock: "My inner clock",
+    x_pull: "Pulled by the bell",
+    x_again: "Play again",
+    x_share: "Share",
+    x_t1: "Clock Tower Heart",
+    x_t2: "Hasty Firework",
+    x_t3: "Easygoing Campfire",
+    x_t4: "Bell Follower",
+    x_t5: "Contrary Pendulum",
+    x_t6: "Free-Range Sparks",
+    x_l1: "With the numbers gone, your inner clock was only {c}s off.",
+    x_l1z: "With the numbers gone, your two no-bell rounds still averaged 0.0s off.",
+    x_l2: "You greet the New Year {c}s early.",
+    x_l3: "You greet the New Year {c}s late.",
+    x_l4: "When the bell rings, your clock goes along with it, {p}s on average. {b} pulled hardest: {x}s.",
+    x_l5: "When the bell rings, you go the other way, {p}s on average. You resisted most here: {b}, {x}s.",
+    x_l6: "One round {lo}, another {hi}. Nobody knows when the next one goes off, not even you.",
+    x_two_on: "The bell pulled you {p}s its way on average.",
+    x_two_few: "The bell pulled you just {p}s on average.",
+    x_two_off: "With the bell you went {p}s the other way on average.",
+    x_two_same: "The bell's pull averaged 0.0s.",
+    x_goal: "To reach Clock Tower Heart, trim {list}",
+    x_g_clock: "inner clock {s}s",
+    x_g_pull: "bell pull {s}s",
+    x_g_err: "biggest miss {s}s",
+    x_g_wild: "gap between matching rounds {s}s",
+    x_g_top: "You reached the clock tower. Next: an average miss under {s}s.",
+    x_g_zero: "Your best average miss is 0.0s. There is nothing left to trim.",
+    x_h_rows: "Round by round",
+    x_c_round: "Round",
+    x_c_seen: "Numbers shown",
+    x_c_mine: "My zero",
+    x_c_pull: "Pulled",
+    x_mean: "Inner clock (rounds 1 and 4): {c}. Pulled (rounds 2, 3 and 5): {p}. Average miss over five rounds: {e}, biggest miss: {m}. Gap between matching rounds: {x} (no bell, 1 and 4), {y} (fast bell, {n} and 5).",
+    x_h_rec: "My records",
+    x_rec_first: "This is your first record.",
+    x_rec_last: "Last time: inner clock {c}, pulled {p}, average miss {e}.",
+    x_rec_new: "New best average miss, from {a} to {b}!",
+    x_rec_best: "Best average miss: {b}.",
+    x_h_match: "Good clock to count with",
+    x_m1: "{name}. They follow the beat, you hold it. Count together and see who lands closer.",
+    x_m2: "{name}. You launch first, they light up later. Between you, the party lasts longer.",
+    x_m3: "{name}. They open the show while you are still warming up.",
+    x_m4: "{name}. When the bell carries you off, they still know where zero is.",
+    x_m5: "{name}. You turn the other way, they go every way. Send them this and compare.",
+    x_m6: "{name}. Neither of you does what the bell says. Send them this and compare.",
+    x_h_types: "How the six types are split",
+    x_k6: "The two no-bell rounds, or the two fast-bell rounds, are {w}s or more apart. Also when both numbers fit Clock Tower Heart but a round missed by more than {e}s.",
+    x_k1: "Inner clock and pull are both {a}s or less, and no round missed by more than {e}s.",
+    x_k4: "Pull is as big as the inner clock miss or bigger, toward the bell.",
+    x_k5: "Pull is as big as the inner clock miss or bigger, away from the bell.",
+    x_k2: "The inner clock miss is bigger, and it is early.",
+    x_k3: "The inner clock miss is bigger, and it is late.",
+    x_h_src: "How it is counted",
+    x_src: "Each round starts at 10 and real zero comes exactly 10 seconds later. We take the moment your finger or key goes down, and round the miss to 0.1s. Averages are made from those rounded values and rounded to 0.1s again. Every number, line and type here comes from them.|Inner clock is the average of rounds 1 and 4, which have no bell. An early round and a late round cancel out. Pulled is how far each bell round moved from your inner clock toward the bell: earlier for the fast bell (every {f}s), later for the slow bell (every {l}s). It is the average of three rounds. A round that moved the other way goes in as a minus number.|Types are checked from the top of the list above. We set those lines ourselves, not from other people's results. One round of play is short, so you may get another type next time.|Why a bell? In a 1996 study, clicks played beforehand changed how long short durations felt, by about 10% on average (<a href=\"https://pubmed.ncbi.nlm.nih.gov/8691161/\" target=\"_blank\" rel=\"noopener\">Penton-Voak and others, abstract</a>). That study used different sounds and tasks, so it does not prove what this test shows.",
+    x_sh1: "The numbers vanished and my inner clock was {c}s off. I'm a Clock Tower Heart. Can you hit zero?",
+    x_sh2: "I greet the New Year {c}s early. I'm a Hasty Firework. Can you hit zero?",
+    x_sh3: "I greet the New Year {c}s late. I'm an Easygoing Campfire. Can you hit zero?",
+    x_sh4: "A bell rings and I drift {p}s with it. I'm a Bell Follower. Can you hold your own zero?",
+    x_sh5: "A bell rings and I go {p}s the other way. I'm a Contrary Pendulum. Can you hit zero?",
+    x_sh6: "One round {lo}, another {hi}. I'm Free-Range Sparks. Can you hit zero?",
+    x_fun: "This test is just for fun."
+  },
+  ko: {
+    more_tools: "재미 & 테스트 더 보기",
+    all_in_cat: "재미 & 테스트 전체",
+    prev_tool: "이전 테스트",
+    next_tool: "다음 테스트",
+    badge_free: "무료",
+    badge_signup: "가입 없음",
+    badge_browser: "브라우저에서 실행",
+    test_name: "내 속시계 테스트",
+    x_a_first: "0이 되는 순간 눌러요",
+    x_u_first: "숫자가 사라져도 속으로 계속 세요.",
+    x_a_bell: "종이 끼어들어요",
+    x_u_bell: "내 속도로 0까지 세고 눌러요.",
+    x_a_two: "숫자는 두 개만 보여요",
+    x_u_two: "이번엔 종이 쉬어요. 내 속도로만 세요.",
+    x_a_mole: "두더지가 엉뚱하게 세요",
+    x_u_mole: "숫자는 하나, 종도 울려요. 내 0을 지켜요.",
+    x_still: "아직 세는 중이에요. 0까지 기다려요.",
+    x_redo: "10부터 다시 셀게요.",
+    x_fire: "0에 발사!",
+    x_next: "다음 판",
+    x_last: "결과 보기",
+    x_sec: "{s}초",
+    x_early: "{s}초 먼저",
+    x_late: "{s}초 늦게",
+    x_dead: "딱 0.0초",
+    x_exact: "0에 딱 맞았어요!",
+    x_against: "반대로 {s}초",
+    x_mine: "내 0",
+    x_real: "진짜 0",
+    x_r_early: "{s}초 먼저",
+    x_r_late: "{s}초 늦게",
+    x_b_none: "종 없음",
+    x_b_fast: "빠른 종",
+    x_b_slow: "느린 종",
+    x_b_mole: "빠른 종 + 두더지",
+    x_i_none: "종 없음",
+    x_i_bell: "종",
+    x_i_mole: "두더지",
+    x_s_plain: "종이 없을 때 내가 센 0이에요.",
+    x_s_plain2: "종 없는 두 판의 평균이 내 속시계예요.",
+    x_s_sooner: "{b}: 첫 판보다 {s}초 앞당겨졌어요.",
+    x_s_later: "{b}: 첫 판보다 {s}초 늦춰졌어요.",
+    x_s_same: "{b}: 첫 판과 똑같아요.",
+    x_best: "내 최고 기록: 평균 오차 {s}초",
+    x_clock: "내 속시계",
+    x_pull: "종에 끌려감",
+    x_again: "다시 하기",
+    x_share: "공유",
+    x_t1: "시계탑 심장",
+    x_t2: "성급한 폭죽",
+    x_t3: "느긋한 모닥불",
+    x_t4: "종소리 따라쟁이",
+    x_t5: "거꾸로 가는 괘종",
+    x_t6: "제멋대로 불꽃",
+    x_l1: "숫자가 사라져도 속시계 오차는 {c}초뿐이에요.",
+    x_l1z: "숫자가 사라져도 종 없는 두 판의 평균이 딱 0.0초예요.",
+    x_l2: "나는 새해를 {c}초 먼저 맞는 사람.",
+    x_l3: "나는 새해를 {c}초 늦게 맞는 사람.",
+    x_l4: "종이 울리면 속시계도 종을 따라 평균 {p}초 끌려가요. 가장 크게 끌려간 판은 {b}, {x}초예요.",
+    x_l5: "종이 울리면 오히려 반대쪽으로 평균 {p}초 가요. 가장 크게 거스른 판은 {b}, {x}초예요.",
+    x_l6: "한 번은 {lo}, 한 번은 {hi}. 다음 불꽃이 언제 터질지는 나도 몰라요.",
+    x_two_on: "종이 울리면 종 쪽으로 평균 {p}초 끌려갔어요.",
+    x_two_few: "종이 울려도 평균 {p}초만 끌려갔어요.",
+    x_two_off: "종이 울리면 반대쪽으로 평균 {p}초 갔어요.",
+    x_two_same: "종에 끌려간 평균은 0.0초예요.",
+    x_goal: "시계탑 심장까지 줄일 것: {list}",
+    x_g_clock: "속시계 {s}초",
+    x_g_pull: "끌려감 {s}초",
+    x_g_err: "가장 큰 오차 {s}초",
+    x_g_wild: "같은 종류 판끼리 차이 {s}초",
+    x_g_top: "시계탑에 도착했어요. 다음 목표는 평균 오차 {s}초 아래!",
+    x_g_zero: "최고 기록이 평균 오차 0.0초라 더 줄일 것이 없어요.",
+    x_h_rows: "판마다 이렇게 눌렀어요",
+    x_c_round: "판",
+    x_c_seen: "보인 숫자",
+    x_c_mine: "내 0",
+    x_c_pull: "끌려감",
+    x_mean: "속시계(1·4번 판 평균) {c}, 끌려감(2·3·5번 판 평균) {p}, 다섯 판 평균 오차 {e}, 가장 큰 오차 {m}. 같은 종류 판끼리 차이는 종 없는 1·4번 판 {x}, 빠른 종 {n}·5번 판 {y}.",
+    x_h_rec: "내 기록",
+    x_rec_first: "첫 기록을 남겼어요.",
+    x_rec_last: "지난번에는 속시계 {c}, 끌려감 {p}, 평균 오차 {e}였어요.",
+    x_rec_new: "최고 기록이 평균 오차 {a}에서 {b}로 줄었어요!",
+    x_rec_best: "최고 기록은 평균 오차 {b}예요.",
+    x_h_match: "같이 세면 좋은 시계",
+    x_m1: "{name}. 한 명은 박자를 타고 한 명은 박자를 지켜요. 같이 세고 누가 0에 가까운지 봐요.",
+    x_m2: "{name}. 내가 먼저 터뜨리고 그쪽이 늦게 밝히니 잔치가 더 길어져요.",
+    x_m3: "{name}. 내가 불을 지피는 동안 그쪽이 먼저 시작을 알려 줘요.",
+    x_m4: "{name}. 종소리에 휩쓸릴 때도 그쪽은 0이 어디인지 알고 있어요.",
+    x_m5: "{name}. 나는 반대로, 그쪽은 아무 데로나 가요. 링크를 보내 숫자를 견줘 봐요.",
+    x_m6: "{name}. 둘 다 종이 시키는 대로는 안 해요. 링크를 보내 숫자를 견줘 봐요.",
+    x_h_types: "여섯 유형은 이렇게 나눠요",
+    x_k6: "종 없는 두 판끼리, 또는 빠른 종 두 판끼리 {w}초 이상 벌어질 때. 두 숫자는 시계탑 심장인데 {e}초 넘게 빗나간 판이 있을 때도 여기예요.",
+    x_k1: "속시계와 끌려감이 모두 {a}초 이하이고, 다섯 판 오차가 다 {e}초 이하일 때.",
+    x_k4: "끌려감이 속시계 오차와 같거나 더 크고, 종 쪽으로 갔을 때.",
+    x_k5: "끌려감이 속시계 오차와 같거나 더 크고, 종 반대쪽으로 갔을 때.",
+    x_k2: "속시계 오차가 더 크고, 0보다 먼저일 때.",
+    x_k3: "속시계 오차가 더 크고, 0보다 늦을 때.",
+    x_h_src: "이렇게 셌어요",
+    x_src: "판마다 10에서 시작하고, 진짜 0은 정확히 10초 뒤예요. 손가락이나 키가 눌린 순간을 재서 0.1초로 반올림해요. 평균은 그 값으로 내고 다시 0.1초로 반올림해요. 여기 나온 숫자와 문구와 유형은 모두 이 값으로 정해요.|속시계는 종이 없는 1번과 4번 판의 평균이에요. 한 판은 먼저, 한 판은 늦었으면 서로 지워져요. 끌려감은 종 울린 판이 내 속시계에서 종 쪽으로 움직인 초예요. 빠른 종({f}초마다)이면 먼저, 느린 종({l}초마다)이면 늦게 간 만큼이고, 세 판을 평균 내요. 반대로 간 판도 마이너스 숫자로 넣어서 함께 평균 내요.|유형은 위 목록의 맨 위부터 차례로 맞춰 봐요. 이 선은 다른 사람들의 결과가 아니라 우리가 정했어요. 한 번의 놀이라 다시 하면 달라질 수 있어요.|왜 종일까요? 딸깍 소리를 먼저 들려주면 뒤이은 짧은 시간의 길이가 평균 10%쯤 다르게 느껴졌다는 1996년 실험이 있어요(<a href=\"https://pubmed.ncbi.nlm.nih.gov/8691161/\" target=\"_blank\" rel=\"noopener\">Penton-Voak 외, 초록</a>). 소리와 과제가 이 테스트와 달라서, 여기 결과를 증명해 주지는 않아요.",
+    x_sh1: "숫자가 사라져도 속시계 오차 {c}초, 나는 시계탑 심장. 너는 0에 맞출 수 있어?",
+    x_sh2: "나는 새해를 {c}초 먼저 맞는 성급한 폭죽, 너는 0에 맞출 수 있어?",
+    x_sh3: "나는 새해를 {c}초 늦게 맞는 느긋한 모닥불, 너는 0에 맞출 수 있어?",
+    x_sh4: "종이 울리면 {p}초 끌려가는 종소리 따라쟁이, 너는 네 0을 지킬 수 있어?",
+    x_sh5: "종이 울리면 반대로 {p}초 가는 거꾸로 가는 괘종, 너는 0에 맞출 수 있어?",
+    x_sh6: "한 번은 {lo}, 한 번은 {hi}. 나는 제멋대로 불꽃, 너는 0에 맞출 수 있어?",
+    x_fun: "재미로 보는 테스트예요."
+  }
+};
+</script>
+
+  <script>
+// ── Inner Clock Test ──
+// 다섯 판. 10부터 세다가 숫자가 사라진다 → 0이라고 느낄 때 누른다 → 진짜 0과의 차이. 종 없는 판과 종 울린 판을 견준다.
+(function () {
+  /* geo:start — 화면 없이 도는 계산만. 검증 스크립트가 이 구간을 떼어 돌린다 */
+  var ZERO = 10000, LATE = 5000;                     // 진짜 0은 10초 뒤. 0에서 5초가 지나도록 안 누르면 그 판을 다시
+  var FAST = 800, SLOW = 1250;                       // 종 간격(ms)
+  var CLOSE = 3, EVEN = 7, WILD = 15;                // 유형 경계(0.1초 단위): 0.3초, 0.7초, 1.5초. 우리가 정한 것. 근거는 README.md
+
+  function rng(a) { return function () { a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  // see 보이는 숫자 개수, gap 종 간격(0이면 종 없음), mole 두더지
+  function deal(seed) {
+    var f = { see: 3, gap: FAST }, s = { see: 3, gap: SLOW }, first = rng(seed * 7919 + 101)() < .5;
+    return [{ see: 3, gap: 0 }, first ? f : s, first ? s : f, { see: 2, gap: 0 }, { see: 1, gap: FAST, mole: true }];
+  }
+  function half(x) { return x < 0 ? -Math.round(-x) : Math.round(x) + 0; }  // 먼저·늦게를 똑같이 반올림한다
+  function tenth(ms) { return half(ms / 100) + 0; }  // ms → 화면에 적는 0.1초 값. 숫자·문구·유형은 모두 이 값에서만 나온다
+  function mean(a) { return half(a.reduce(function (s, v) { return s + v; }, 0) / a.length) + 0; }
+  function total(rs, es) {
+    var c = mean([es[0], es[3]]), pulls = es.map(function (e, i) { return !rs[i].gap ? null : rs[i].gap < 1000 ? c - e : e - c; });  // 종 쪽으로 간 만큼이 +
+    var ps = pulls.filter(function (v) { return v != null; }), p = mean(ps), e = mean(es.map(Math.abs)), top = Math.max.apply(0, es.map(Math.abs));
+    // 같은 종류 판끼리의 차이: 종 없는 1·4번, 빠른 종 두 판(2번이나 3번, 그리고 5번). 화면의 '내 0'을 그대로 뺀 값이다. 느린 종은 짝이 없다
+    var f = rs[1].gap === FAST ? 1 : 2, d1 = Math.abs(es[0] - es[3]), d2 = Math.abs(es[f] - es[4]), wild = Math.max(d1, d2);
+    return { es: es, c: c, pulls: pulls, p: p, e: e, top: top, f: f, d1: d1, d2: d2, wild: wild, type: typeOf(c, p, top, wild) };
+  }
+  function typeOf(c, p, top, wild) {
+    if (wild >= WILD) return 6;                                                       // 제멋대로 불꽃
+    if (Math.abs(c) <= CLOSE && Math.abs(p) <= CLOSE) return top <= EVEN ? 1 : 6;     // 시계탑 심장. 평균만 맞고 크게 빗나간 판이 있으면 6
+    if (Math.abs(p) >= Math.abs(c)) return p > 0 ? 4 : 5;                             // 종소리 따라쟁이 · 거꾸로 가는 괘종
+    return c < 0 ? 2 : 3;                                                             // 성급한 폭죽 · 느긋한 모닥불
+  }
+  /* geo:end */
+
+  // 불꽃 다섯 가지(판마다 하나). 반지름 60 안에 그린다. 작은 그림도 같은 것을 줄여 쓴다
+  function ring(n, f) { var s = ''; for (var i = 0; i < n; i++) s += '<g transform="rotate(' + (360 / n * i) + ')">' + f(i) + '</g>'; return s; }
+  var BURST = [
+    ring(12, function (i) { return '<path stroke="' + (i % 2 ? '#f3c24a' : '#f26b1d') + '" stroke-width="7" stroke-linecap="round" d="M0-20V' + (i % 2 ? -44 : -54) + '"/>'; }) + '<circle r="9" fill="#fbe6bd"/>',
+    ring(12, function () { return '<circle cy="-52" r="6.500" fill="#f3c24a"/>'; }) + ring(8, function () { return '<circle cy="-29" r="6" fill="#e9785a"/>'; }) + '<circle r="9" fill="#f3c24a"/>',
+    ring(7, function () { return '<path fill="#8fbf8a" d="M0-14Q17-38 0-58-17-38 0-14Z"/>'; }) + '<circle r="11" fill="#fbe6bd"/>',
+    ring(9, function () { return '<path fill="none" stroke="#fbe6bd" stroke-width="6" stroke-linecap="round" d="M0-14Q4-40 24-50"/><circle cx="25" cy="-50" r="6" fill="#f26b1d"/>'; }) + '<circle r="9" fill="#f26b1d"/>',
+    ring(5, function () { return '<path fill="#e9785a" d="M0-58L10-20H-10Z"/>'; }) + ring(5, function () { return '<g transform="rotate(36)"><path stroke="#f3c24a" stroke-width="6" stroke-linecap="round" d="M0-26V-40"/><circle cy="-53" r="5.500" fill="#f3c24a"/></g>'; }) + '<circle r="12" fill="#f3c24a"/>'
+  ];
+  var ROCKET = '<g stroke="#14100d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path stroke-width="5" d="M0 60V104"/><path fill="#e9785a" d="M-10 20H10V66H-10Z"/><path fill="#fbe6bd" d="M-10 34H10V46H-10Z"/><path fill="#f3c24a" d="M-14 20L0-2 14 20Z"/></g>';
+  var STAND = [[62, 16, 3], [304, 14, -3], [36, 30, -5], [332, 28, 5], [11, 46, -9]];  // 남은 판만큼 폭죽이 서 있다
+
+  var $ = function (id) { return document.getElementById(id); };
+  var playEl = $('play'), resEl = $('result'), board = $('board'), fire = $('fire'), numEl = $('num');
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var param = parseInt(new URLSearchParams(location.search).get('seed'), 10);
+  var seed = param >= 0 ? param : Math.floor(Math.random() * 1e6);
+  var rounds = [], es = [], n = 0, phase = 'count', t0 = null, seen = -1, rung = 0, note = '', at = 0, timer = 0, raf = 0, lastTick = 0, away = false, handled = -1e4, unheard = false, end = null;
+
+  $('defs').innerHTML = BURST.map(function (s, i) { return '<g id="ic-b' + i + '">' + s + '</g>'; }).join('') +
+    '<path id="ic-bell" fill="#f3c24a" stroke="#14100d" stroke-width="1.500" stroke-linejoin="round" d="M0-7C-5-7-5-2-5.500 1L-7.500 4V5.500H7.500V4L5.500 1C5-2 5-7 0-7ZM-2 5.500a2 2 0 0 0 4 0"/>';
+  $('spark').innerHTML = ring(10, function () { return '<circle cy="-52" r="4"/>'; });
+
+  function lang() { return document.documentElement.getAttribute('data-force-lang') || (window.sfLang && window.sfLang.current) || 'en'; }
+  function t(key, o) {
+    var d = window.SF_PAGE_I18N[lang()] || window.SF_PAGE_I18N.en, s = d[key] != null ? d[key] : window.SF_PAGE_I18N.en[key];
+    return o ? s.replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }) : s;
+  }
+  function num(v) { return (Math.abs(v) / 10).toFixed(1); }
+  function sec(v) { return t('x_sec', { s: num(v) }); }
+  function when(v) { return t(v < 0 ? 'x_early' : v > 0 ? 'x_late' : 'x_dead', { s: num(v) }); }  // "0.4초 먼저" · "0.4초 늦게" · "딱 0.0초"
+  function pulled(v) { return v < 0 ? t('x_against', { s: num(v) }) : sec(v); }
+  function bellName(r) { return t(r.mole ? 'x_b_mole' : r.gap === FAST ? 'x_b_fast' : r.gap ? 'x_b_slow' : 'x_b_none'); }
+  function sfx(k) { if (window.SFX) SFX.play(k); }
+  function mini(k) { return '<svg viewBox="-68 -68 136 136" aria-hidden="true"><use href="#ic-b' + k + '"/></svg>'; }
+  function read(k) { try { var v = JSON.parse(localStorage.getItem(k)); return v; } catch (e) { return null; } }
+  function best() { var v = read('inner-clock-best'); return typeof v === 'number' && v >= 0 ? v : null; }
+  function last() { var v = read('inner-clock-last'); return Array.isArray(v) && v.length === 3 && v.every(function (x) { return typeof x === 'number'; }) ? v : null; }
+
+  // ── 진행 ──
+  function start() { rounds = deal(seed); es = []; end = null; playEl.hidden = false; resEl.hidden = true; begin(0, ''); }
+  function begin(k, why) {
+    clearTimeout(timer); cancelAnimationFrame(raf); n = k; phase = 'count'; t0 = null; seen = -1; rung = 0; lastTick = 0; note = why;
+    $('burst').innerHTML = ''; [$('burst'), $('spark'), $('trail')].forEach(function (el) { el.classList.remove('on'); });
+    $('mole').classList.remove('up'); $('says').setAttribute('opacity', 0); digit(0); text(); strip(); rockets();
+    if (!document.hidden) raf = requestAnimationFrame(tick);
+  }
+  function again() { begin(n, 'x_redo'); }
+  function digit(d) {
+    seen = d; var on = d < rounds[n].see;
+    numEl.style.display = ''; numEl.textContent = on ? 10 - d : '?'; numEl.setAttribute('class', 'ic-num' + (on ? '' : ' gone')); numEl.setAttribute('y', on ? 146 : 116);
+    if (on) { void numEl.getBoundingClientRect(); numEl.classList.add('beat'); }
+    $('line').innerHTML = '<ol class="ic-cells" aria-hidden="true">' + Array.from({ length: 11 }, function (_, i) { return i === 10 ? '<li>' + mini(n) + '</li>' : i < rounds[n].see ? '<li' + (on && i === d ? ' class="now"' : '') + '>' + (10 - i) + '</li>' : '<li><i class="q"></i></li>'; }).join('') + '</ol>';
+  }
+  // 화면 갱신마다: 숫자와 종을 제 시각에 맞춘다(반 프레임 먼저 보고 가장 가까운 프레임에 그린다). 누른 시각은 여기서 재지 않는다
+  function tick(ts) {
+    if (phase !== 'count') return;
+    raf = requestAnimationFrame(tick);
+    if (document.querySelector('dialog[open]')) { away = true; return; }          // 설명 창을 연 동안은 세지 않는다
+    if (away || (lastTick && ts - lastTick > 1500)) { away = false; again(); return; }  // 돌아왔거나 기기가 잠들었다 깨면 10부터
+    if (t0 != null && lastTick === t0 && ts - t0 > 40) t0 = ts - 16;                 // 첫 그리기가 오래 걸렸으면 10이 실제로 보인 때부터 센다
+    lastTick = ts;
+    if (t0 == null) t0 = ts;
+    var r = rounds[n], el = ts - t0 + 8, d = Math.min(r.see, Math.floor(el / 1000));
+    if (d !== seen) { digit(d); if (d === r.see && r.mole) $('mole').classList.add('up'); if (note === 'x_redo' && d > 1) { note = ''; text(); } }
+    if (r.gap && el >= r.see * 1000 + rung * r.gap) ring1(r, rung++);
+    if (el > ZERO + LATE) again();
+  }
+  function ring1(r, k) {
+    sfx('next');
+    $('glow').animate([{ opacity: .1 }, { opacity: .42, offset: .25 }, { opacity: .1 }], 420); $('flame').animate([{ fillOpacity: .45 }, { fillOpacity: 1, offset: .25 }, { fillOpacity: .45 }], 420);
+    if (!still.matches) {
+      $('bell').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(' + (k % 2 ? -17 : 17) + 'deg)' }, { transform: 'rotate(' + (k % 2 ? 8 : -8) + 'deg)' }, { transform: 'rotate(0)' }], { duration: 460, easing: 'ease-out' });
+      $('rings').animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 0 }], 420);
+    }
+    if (r.mole) { var v = 9 - k; $('says').setAttribute('opacity', k % 2 && v > -2 ? 1 : 0); $('saysNum').textContent = v > 0 ? v : '?!'; }  // 종에 맞춰 세서 점점 앞서간다
+  }
+  // 누른 시각: 화면 갱신이 아니라 손가락이 닿은 순간(이벤트 시각)을 쓴다. performance.now()와 같은 시계다
+  function stamp(e) { var now = performance.now(), s = e.timeStamp; return s > 0 && s <= now + 1 && now - s < 3000 ? s : now; }
+  function press(e, onFire) {
+    var ts = stamp(e); handled = performance.now();
+    if (phase === 'show') { if (ts - at > 500) next(); return true; }
+    if (phase !== 'count' || !onFire) return false;
+    fire.classList.add('down'); setTimeout(function () { fire.classList.remove('down'); }, 170); sfx('pick');
+    var u = navigator.userActivation; unheard = !!u && !u.hasBeenActive;           // 첫 터치는 손을 뗄 때부터 소리가 허락된다
+    var el = t0 == null ? -1 : ts - t0;
+    if (el < rounds[n].see * 1000) { note = 'x_still'; text(); return true; }        // 숫자가 보이는 동안은 세지 않는다
+    if (el > ZERO + LATE) { again(); return true; }
+    es[n] = tenth(el - ZERO); board.dataset.ms = (el - ZERO).toFixed(1); at = ts; phase = 'show'; cancelAnimationFrame(raf); show(); return true;
+  }
+  function show() {
+    numEl.style.display = 'none'; $('says').setAttribute('opacity', 0);
+    $('burst').innerHTML = '<use href="#ic-b' + n + '" transform="scale(1.32)"/>';
+    [$('burst'), $('spark'), $('trail')].forEach(function (el) { el.classList.add('on'); });
+    text(); strip(); rockets(); line(); wait();
+  }
+  function wait() { clearTimeout(timer); timer = setTimeout(next, 2400); }
+  function next() { clearTimeout(timer); if (n < 4) { sfx('next'); begin(n + 1, ''); } else finish(); }
+  function finish() {
+    if (window.SFCount) SFCount('done'); sfx('reveal');
+    phase = 'end'; end = total(rounds, es); end.best = best(); end.last = last();
+    try { if (end.best == null || end.e < end.best) localStorage.setItem('inner-clock-best', JSON.stringify(end.e)); localStorage.setItem('inner-clock-last', JSON.stringify([end.c, end.p, end.e])); } catch (x) { /* 저장이 막혀도 결과는 보인다 */ }
+    playEl.hidden = true; resEl.hidden = false; result();
+    window.scrollTo(0, 0); resEl.focus({ preventScroll: true });
+    $('actions').classList.add('hold'); setTimeout(function () { $('actions').classList.remove('hold'); }, 400);
+  }
+
+  // ── 판 화면 ──
+  function text() {
+    var r = rounds[n], ask, sub, lab = t('x_fire');
+    if (phase === 'show') {
+      var d = es[n] - es[0]; ask = es[n] ? when(es[n]) : t('x_exact'); lab = t(n < 4 ? 'x_next' : 'x_last');
+      sub = !r.gap ? t(n ? 'x_s_plain2' : 'x_s_plain') : t(d < 0 ? 'x_s_sooner' : d > 0 ? 'x_s_later' : 'x_s_same', { b: bellName(r), s: num(d) });
+    } else { var k = r.mole ? 'mole' : r.gap ? 'bell' : n ? 'two' : 'first'; ask = t('x_a_' + k); sub = note ? t(note) : t('x_u_' + k); }
+    if ($('ask').textContent !== ask) $('ask').textContent = ask; if ($('sub').textContent !== sub) $('sub').textContent = sub; $('label').textContent = lab;
+    var b = best(); $('best').hidden = b == null; if (b != null) $('best').textContent = t('x_best', { s: num(b) });
+  }
+  function strip() {
+    $('five').innerHTML = rounds.map(function (r, i) { var ok = es[i] != null; return '<li class="' + (ok ? 'done' : i === n ? 'now' : '') + '">' + (ok ? mini(i) : r.gap ? '<svg viewBox="-13 -12 26 24" aria-hidden="true"><use href="#ic-bell"/></svg>' : '<svg viewBox="0 0 28 28" aria-hidden="true"><text x="14" y="20" text-anchor="middle" font-size="17" fill="#fbe6bd" style="font-family:var(--font-d)">0</text></svg>') + '<span>' + (ok ? when(es[i]).replace(' ', '<br>') : t(r.mole ? 'x_i_mole' : r.gap ? 'x_i_bell' : 'x_i_none')) + '</span></li>'; }).join('');
+  }
+  function rockets() { $('rockets').innerHTML = STAND.map(function (p, i) { return es[i] != null ? '' : '<g transform="translate(' + p[0] + ' ' + p[1] + ') rotate(' + p[2] + ') scale(.92)">' + ROCKET + '</g>'; }).reverse().join(''); }
+
+  // ── 시간 줄: 가운데가 진짜 0, 불꽃은 실제 오차 자리에 ──
+  function range(list) { return Math.max(20, Math.ceil(Math.max.apply(0, list.map(Math.abs)) / 10) * 10); }
+  function xOf(e, R, W) { return W / 2 + e / R * (W / 2 - 24); }
+  function ticks(R, W, y, c) { var s = ''; for (var v = -R; v <= R; v += 10) s += '<path stroke="' + c + '" stroke-width="2" d="M' + xOf(v, R, W).toFixed(1) + ' ' + (y - 4) + 'v8"/>'; return s; }
+  function burstAt(k, x, y, r, op) { return '<use href="#ic-b' + k + '" transform="translate(' + x.toFixed(1) + ' ' + y + ') scale(' + (r / 60).toFixed(3) + ')"' + (op ? ' opacity="' + op + '"' : '') + '/>'; }
+  function line() {  // 판 하나: 진짜 0과 내 0. 종 울린 판은 첫 판 자리에서 어디로 움직였는지 화살표로
+    var box = $('line'), W = box.clientWidth, H = 58, y = 37, bell = rounds[n].gap, R = range(bell ? [es[0], es[n]] : [es[n]]), x = xOf(es[n], R, W), a = xOf(es[0], R, W), right = es[n] >= 0, tx = right ? x + 19 : x - 19, s;
+    if (right && tx + 74 > W) { tx = x - 19; right = false; } else if (!right && tx < 74) { tx = x + 19; right = true; }
+    s = '<path stroke="#3b2418" stroke-width="3" d="M12 ' + y + 'H' + (W - 12) + '"/>' + ticks(R, W, y, '#3b2418') + '<path stroke="#a63a22" stroke-width="4" d="M' + W / 2 + ' 4V' + (y + 6) + '"/>';
+    if (bell && Math.abs(x - a) > 14) { var g = x > a ? 1 : -1; s += '<path fill="none" stroke="#a63a22" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M' + a.toFixed(1) + ' ' + y + 'H' + (x - g * 2).toFixed(1) + 'm' + (-g * 7) + '-5l' + (g * 7) + ' 5l' + (-g * 7) + ' 5"/>'; }
+    if (bell) s += '<circle cx="' + a.toFixed(1) + '" cy="' + y + '" r="5" fill="#fffaf0" stroke="#3b2418" stroke-width="2.500"/>';
+    s += '<circle cx="' + x.toFixed(1) + '" cy="17" r="15" fill="#22343a" stroke="#3b2418" stroke-width="2"/>' + burstAt(n, x, 17, 12) +
+      '<text class="big" x="' + tx.toFixed(1) + '" y="22" text-anchor="' + (right ? 'start' : 'end') + '">' + t('x_mine') + '</text>' +
+      '<text x="' + W / 2 + '" y="55" text-anchor="middle">' + t('x_real') + '</text><text x="10" y="55">' + t('x_r_early', { s: R / 10 }) + '</text><text x="' + (W - 10) + '" y="55" text-anchor="end">' + t('x_r_late', { s: R / 10 }) + '</text>';
+    box.innerHTML = '<svg class="ic-chart" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + s + '</svg>';
+  }
+  function chart() {  // 결과: 불꽃 다섯 개를 서로 다른 높이에. 같은 자리에 겹쳐도 다 보인다
+    var box = $('resChart'), W = box.clientWidth, H = box.clientHeight, y = H - 24, R = range(end.es), gap = (y - 34) / 4, lane = [2, 0, 3, 1, 4], s, up = '', dots = '';
+    s = '<path fill="#18242b" d="M0 0H' + W + 'V' + H + 'H0Z"/><path fill="#22343a" d="M0 ' + (y - 34) + 'Q' + W * .25 + ' ' + (y - 50) + ' ' + W * .5 + ' ' + (y - 36) + 'T' + W + ' ' + (y - 40) + 'V' + H + 'H0Z"/><path stroke="#fbe6bd" stroke-width="2" d="M12 ' + y + 'H' + (W - 12) + '"/>' + ticks(R, W, y, '#fbe6bd') + '<path stroke="#e9785a" stroke-width="3" stroke-dasharray="5 5" d="M' + W / 2 + ' 5V' + y + '"/>';
+    end.es.map(function (e, i) { return { e: e, i: i }; }).sort(function (a, b) { return a.e - b.e || a.i - b.i; }).map(function (o, k) { o.y = 16 + lane[k] * gap; o.x = xOf(o.e, R, W); return o; }).sort(function (a, b) { return a.y - b.y; }).forEach(function (o) {
+      up += '<path stroke="#b48a50" stroke-width="2" d="M' + o.x.toFixed(1) + ' ' + o.y + 'V' + y + '"/>';
+      dots += burstAt(o.i, o.x, o.y, 14.5) + '<circle cx="' + o.x.toFixed(1) + '" cy="' + o.y + '" r="7.500" fill="#fffaf0"/><text class="no" x="' + o.x.toFixed(1) + '" y="' + (o.y + 4.3) + '" text-anchor="middle" style="font-size:12px">' + (o.i + 1) + '</text>' + (rounds[o.i].gap ? '<use href="#ic-bell" transform="translate(' + (o.x + 19).toFixed(1) + ' ' + (o.y + 1) + ') scale(.95)"/>' : '');
+    });
+    box.innerHTML = '<svg class="ic-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + end.es.map(function (e, i) { return (i + 1) + ': ' + when(e); }).join(', ') + '">' + s + up + dots +
+      '<text x="' + W / 2 + '" y="' + (H - 6) + '" text-anchor="middle">' + t('x_real') + '</text><text x="10" y="' + (H - 6) + '">' + t('x_r_early', { s: R / 10 }) + '</text><text x="' + (W - 10) + '" y="' + (H - 6) + '" text-anchor="end">' + t('x_r_late', { s: R / 10 }) + '</text></svg>';
+  }
+
+  // ── 결과 ──
+  function story() {
+    var E = end, k = E.pulls.map(function (v, i) { return { v: v, i: i }; }).filter(function (o) { return o.v != null; }).sort(function (a, b) { return E.p < 0 ? a.v - b.v : b.v - a.v; })[0];  // 가장 크게 끌려간(거스른) 판
+    var lo = Math.min.apply(0, E.es), hi = Math.max.apply(0, E.es);
+    var o = { name: t('x_t' + E.type), c: num(E.c), p: num(E.p), when: when(E.c), b: bellName(rounds[k.i]), x: num(k.v), lo: when(lo), hi: when(hi) };
+    var two = t(E.p > 0 ? 'x_two_on' : E.p < 0 ? 'x_two_off' : 'x_two_same', o);
+    o.line = E.type === 1 ? t(E.c ? 'x_l1' : 'x_l1z', o) + ' ' + t(E.p > 0 ? 'x_two_few' : E.p < 0 ? 'x_two_off' : 'x_two_same', o) : E.type === 2 || E.type === 3 ? t('x_l' + E.type, o) + ' ' + two : t('x_l' + E.type, o);
+    return o;
+  }
+  function result() {
+    var E = end, o = story();
+    $('resArt').src = '/test/inner-clock/types/t' + E.type + '.webp'; $('resName').textContent = o.name; $('resLine').textContent = o.line;
+    $('resTwo').innerHTML = [['x_clock', when(E.c)], ['x_pull', pulled(E.p)]].map(function (c) { return '<div><dt>' + t(c[0]) + '</dt><dd>' + c[1] + '</dd></div>'; }).join('');
+    chart();
+    // 시계탑 심장까지 남은 초. 유형 경계와 같은 값에서 계산한다
+    var gaps = [['x_g_clock', Math.abs(E.c) - CLOSE], ['x_g_pull', Math.abs(E.p) - CLOSE], ['x_g_err', E.top - EVEN], ['x_g_wild', E.wild - WILD + 1]].filter(function (g) { return g[1] > 0; }).map(function (g) { return t(g[0], { s: num(g[1]) }); });
+    var low = E.best == null ? E.e : Math.min(E.best, E.e);
+    $('resGoal').textContent = E.type === 1 ? (low ? t('x_g_top', { s: num(low) }) : t('x_g_zero')) : t('x_goal', { list: gaps.join(' · ') });
+    $('rows').innerHTML = rounds.map(function (r, i) { return '<tr><th scope="row">' + (i + 1) + '. ' + bellName(r) + '</th><td>' + [10, 9, 8].slice(0, r.see).join(' ') + '</td><td>' + when(E.es[i]) + '</td><td>' + (E.pulls[i] == null ? '–' : pulled(E.pulls[i])) + '</td></tr>'; }).join('');
+    $('resMean').textContent = t('x_mean', { c: when(E.c), p: pulled(E.p), e: sec(E.e), m: sec(E.top), n: E.f + 1, x: sec(E.d1), y: sec(E.d2) });
+    $('resRec').textContent = (E.last ? t('x_rec_last', { c: when(E.last[0]), p: pulled(E.last[1]), e: sec(E.last[2]) }) : t('x_rec_first')) + ' ' + (E.best != null && E.e < E.best ? t('x_rec_new', { a: sec(E.best), b: sec(E.e) }) : t('x_rec_best', { b: sec(low) }));
+    var m = [0, 4, 3, 2, 1, 6, 5][E.type]; $('matchArt').src = '/test/inner-clock/types/t' + m + '.webp'; $('resMatch').textContent = t('x_m' + E.type, { name: t('x_t' + m) });
+    var K = { a: num(CLOSE), e: num(EVEN), w: num(WILD), f: (FAST / 1000), l: (SLOW / 1000) };
+    $('types').innerHTML = [6, 1, 4, 5, 2, 3].map(function (k) { return '<li' + (k === E.type ? ' class="on" aria-current="true"' : '') + '><b>' + t('x_t' + k) + '</b><br>' + t('x_k' + k, K) + '</li>'; }).join('');
+    $('resSrc').innerHTML = '<p>' + t('x_src', K).replace(/\|/g, '</p><p>') + '</p>'; $('shareNote').textContent = '';
+  }
+
+  // ── 손·마우스·키보드 ──
+  board.addEventListener('pointerdown', function (e) { if (!e.button) press(e, fire.contains(e.target)); });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key !== ' ' && e.key !== 'Enter') || e.ctrlKey || e.metaKey || e.altKey || phase === 'end') return;
+    var el = e.target; if (el !== fire && el.closest && el.closest('a, button, input, dialog, summary')) return;  // 다른 단추의 키는 그대로 둔다
+    e.preventDefault(); if (!e.repeat) press(e, true);
+  });
+  fire.addEventListener('keyup', function (e) { if (e.key === ' ') e.preventDefault(); });
+  fire.addEventListener('click', function (e) {
+    if (unheard) { unheard = false; sfx('pick'); }
+    if (!e.detail && performance.now() - handled > 800) press(e, true);  // 화면 읽기 프로그램의 누르기
+  });
+  fire.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('visibilitychange', function () {
+    if (phase === 'end') return;
+    if (document.hidden) { clearTimeout(timer); cancelAnimationFrame(raf); } else if (phase === 'show') wait(); else again();
+  });
+
+  $('againBtn').addEventListener('click', function () { seed++; start(); window.scrollTo(0, 0); fire.focus({ preventScroll: true }); });
+  $('shareBtn').addEventListener('click', function () { var o = story(); SFShare(t('x_sh' + end.type, o), t('test_name'), $('shareNote')); });
+  var late = 0;
+  window.addEventListener('resize', function () { clearTimeout(late); late = setTimeout(function () { if (phase === 'end') chart(); else if (phase === 'show') line(); }, 80); });
+  document.addEventListener('sfLangChanged', function () { if (phase === 'end') result(); else { text(); strip(); if (phase === 'show') line(); } });
+
+  start();
+})();
+
+// FAQ accordion
+function toggleFaq(btn) {
+  btn.closest('.faq-item').classList.toggle('open');
+}
+</script>
+
+  <script src="/shared/sfx.js?v=20261221a" fetchpriority="low"></script>
+
+  <script>SFX.init({ kind: 'test' });</script>
+
+  <script src="/shared/game-page.js?v=20261223a" fetchpriority="low"></script>
+  <script src="/shared/i18n.js?v=20261223b"></script>
+
+</body>
+</html>
