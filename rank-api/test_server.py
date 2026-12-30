@@ -141,11 +141,11 @@ class T(unittest.TestCase):
     def test_camp_cat(self):
         def run(score):
             tok = call("/start", {"game": "camp-cat"})[1]["token"]
-            time.sleep(0.35)
+            time.sleep(0.45)  # 585점에 0.3 + 585×0.0001 = 0.3585초가 필요하다
             return call("/submit", {"token": tok, "game": "camp-cat", "nick": nk(), "device": str(uuid.uuid4()), "score": score})[1]
         self.assertEqual(run(0)["error"], "bad score")
         self.assertEqual(run(601)["error"], "bad score")  # 1초 20점 × 30초를 넘을 수 없다
-        self.assertEqual(run(300)["error"], "bad timing")  # 300점을 0.35초에 얻을 수 없다
+        self.assertEqual(run(300)["error"], "bad timing")  # 300점을 0.45초에 얻을 수 없다
         cfg = server.SCORES["camp-cat"]
         self.assertLess(cfg["min_sec"] + cfg["per"] * 585, 30)  # 가장 잘한 정직한 판(585점, 30초)은 시간 검사에 안 걸린다
         server.SCORES["camp-cat"] = {**cfg, "per": 0.0001}
@@ -156,6 +156,26 @@ class T(unittest.TestCase):
             server.SCORES["camp-cat"] = cfg
         rows = call("/top?game=camp-cat")[1]["rows"]
         self.assertEqual([r["score"] for r in rows], [585, 300])  # 큰 점수가 이긴다
+
+    def test_tent_door(self):
+        def run(score):
+            tok = call("/start", {"game": "tent-door"})[1]["token"]
+            time.sleep(0.35)
+            return call("/submit", {"token": tok, "game": "tent-door", "nick": nk(), "device": str(uuid.uuid4()), "score": score})[1]
+        self.assertEqual(run(0)["error"], "bad score")
+        self.assertEqual(run(311)["error"], "bad score")  # 최고점은 305점
+        self.assertEqual(run(200)["error"], "bad timing")  # 200점을 0.35초에 얻을 수 없다
+        cfg = server.SCORES["tent-door"]
+        self.assertLess(cfg["min_sec"] + cfg["per"] * 305, 40)  # 가장 잘한 정직한 판(305점, 40초)
+        self.assertLess(cfg["min_sec"] + cfg["per"] * 21, 14.6)  # 간식을 가장 빨리 다 잃은 정직한 판(많아야 21점, 14.6초)
+        server.SCORES["tent-door"] = {**cfg, "min_sec": 0.1, "per": 0.0001}
+        try:
+            self.assertEqual(run(21)["score"], 21)
+            self.assertEqual(run(305)["rank"], 1)
+        finally:
+            server.SCORES["tent-door"] = cfg
+        rows = call("/top?game=tent-door")[1]["rows"]
+        self.assertEqual([r["score"] for r in rows], [305, 21])  # 큰 점수가 이긴다
 
     def test_events(self):
         for kind in ("start", "start", "done", "share"):
