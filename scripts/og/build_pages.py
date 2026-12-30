@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """쪽마다 다른 공유 그림(og.png, 1200x630)을 만들고 그 쪽의 og:image·twitter:image를 바꾼다.
 
-그림은 쪽에 이미 있는 것만 쓴다: H1, 설명 첫 문장, 도구 아이콘(shared/icons.svg) 또는 테스트 그림(thumb.webp).
+그림은 쪽에 이미 있는 것만 쓴다: H1, 설명 첫 문장, 도구 아이콘(shared/icons.svg) 또는 테스트·게임 그림(thumb.webp).
 기본 그림(shared/og-default.png)을 쓰는 쪽만 고른다. 홈과 닫힌 도구 한국어판은 뺀다.
 
 Usage:  python scripts/og/build_pages.py            # 아직 기본 그림인 쪽 전부
@@ -69,7 +69,7 @@ def card(f):
     base = re.sub(r'/ko$', '', d)
     name = base.removeprefix('ko/')
     icon = re.search(r'class="tile tile-lg"[^>]*>.*?icons\.svg#([\w-]+)', s, re.S)
-    if base.startswith('test/') and (ROOT / base / 'thumb.webp').exists():
+    if base.startswith(('test/', 'games/')) and (ROOT / base / 'thumb.webp').exists():
         art, peek = f'<img class="pic" src="/{base}/thumb.webp" alt="">', True
     elif icon or name in LIST_ICON:
         art, peek = f'<svg viewBox="0 0 24 24"><use href="/shared/icons.svg#{icon[1] if icon else LIST_ICON[name]}"/></svg>', True
