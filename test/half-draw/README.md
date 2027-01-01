@@ -19,7 +19,7 @@ Carry on from them, unfold the paper and meet something like a cat with a squigg
 - Result: type, three unfolded sheets (tap a small one to enlarge it), nickname, seams joined, table, friends met, best seams and last result (saved on the device)
 - Share: a phone that can share files sends a picture made on the device, otherwise text and link. "Save the picture" downloads the same picture
 - Mouse, touch, pen, keyboard (arrows move the crayon, Space puts it down or lifts it); reduced motion supported
-- Soft test sounds from `/shared/sfx.js` (pick, next, reveal; silent until the first input)
+- Soft test sounds from `/shared/sfx.js` (pick; next for a joined seam, an unfolded sheet and the next sheet; reveal once, for the result; silent until the first input)
 - Full EN / KO; drawings never leave the browser (only anonymous start/done/share counts are sent)
 
 ## What is counted
