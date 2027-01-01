@@ -6,6 +6,7 @@
   - 게임 목록(games/, games/ko/): games
   - 테스트 목록(test/, test/ko/): test-groups(그룹 순서는 catalog.json groups 순서)
 새 게임·테스트는 catalog.json items에 한 줄 더하고 이 스크립트를 돌린다.
+catalog.json "noindex"는 검색에서 빼 둘 작품을 정한다(뜻과 푸는 법은 build_ko_pages.py 위쪽). 목록에는 영향이 없다.
 'NEW' 표시는 날짜가 지나면 바뀌어야 해서 여기서 굽지 않고 play.js가 data-added로 붙인다.
 
 Usage:  python scripts/build_catalog.py          # 다시 쓰기

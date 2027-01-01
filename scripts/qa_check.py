@@ -21,7 +21,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from build_ko_pages import has_ko
+from build_ko_pages import has_ko, has_noindex, set_noindex, work_pages
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://tools.stackfreeks.com"
@@ -594,6 +594,33 @@ def check_page(rel: str) -> tuple[list[str], list[str]]:
     return fails, warns
 
 
+def search_fails(cat, pages, sitemap):
+    """Games and tests: noindex and sitemap.xml must match catalog.json "noindex". pages = {"test/chimp/ko": html}."""
+    fails, want = [], work_pages(cat)
+    fails += [f"/{p}/ is in catalog.json but the page is missing" for p in want if p not in pages]
+    for p, html in sorted(pages.items()):
+        hidden, in_map = want.get(p), f"<loc>{BASE}/{p}/</loc>" in sitemap
+        if hidden is None:
+            fails.append(f"/{p}/ is not in catalog.json, so nothing says whether search may show it")
+        elif hidden:
+            if not has_noindex(html):
+                fails.append(f"/{p}/ is a new work (catalog.json noindex) but has no noindex (run scripts/build_ko_pages.py)")
+            if in_map:
+                fails.append(f"/{p}/ is a new work (catalog.json noindex) but is in sitemap.xml (run scripts/build_ko_pages.py)")
+        else:
+            if has_noindex(html):
+                fails.append(f"/{p}/ is already public but has noindex (run scripts/build_ko_pages.py)")
+            if not in_map:
+                fails.append(f"/{p}/ is already public but is not in sitemap.xml (run scripts/build_ko_pages.py)")
+    return fails
+
+
+def work_html():
+    """Every page under games/<id>/ and test/<id>/ (the two list pages are not works)."""
+    return {f.parent.relative_to(ROOT).as_posix(): f.read_text(encoding="utf-8")
+            for sec in ("games", "test") for f in (ROOT / sec).rglob("index.html") if f.parent not in (ROOT / sec, ROOT / sec / "ko")}
+
+
 def changed_slugs():
     def git(*a):
         return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.split()
@@ -661,6 +688,27 @@ def selftest():
     assert touch_badge_fails("<style>.q-opt::before { content: attr(data-n) }</style><div class='q-opt'></div>") == []  # not a button
     assert touch_badge_fails("<style>.q-opt::before { content: '' }</style><button class='q-opt'></button>") == []  # nothing shown
     assert len(touch_badge_fails("<style>.q-opt::before { content: '1' }</style><script>h += `<button class=\"q-opt\">`</script>")) == 1
+    # new works stay out of search, public ones stay in (2027-01-01)
+    item = lambda i, sec, added, en: {"id": i, "added": added, "url": {"ko": f"/{sec}/{i}/ko/", "en": f"/{sec}/{i}/{en}"}}
+    cat = {"noindex": {"from": "2027-01-01", "also": ["off"]},
+           "items": [item("old", "test", "2026-12-31", ""), item("new", "test", "2027-01-01", ""), item("off", "test", "2026-09-10", ""),
+                     item("oldg", "games", "2026-12-30", "ko/"), item("newg", "games", "2027-01-08", "ko/")]}
+    plain = '<head>\n  <link rel="canonical" href="x" />\n</head>'
+    hid = set_noindex(plain, True)
+    assert has_noindex(hid) and not has_noindex(plain) and set_noindex(hid, False) == plain and set_noindex(hid, True) == hid
+    assert has_noindex(set_noindex('<head><link href="x" rel="canonical"/></head>', True))  # generated /ko/ pages put href first
+    assert not has_noindex(set_noindex('<meta content="noindex, follow" name="robots">\n', False))
+    want = work_pages(cat)
+    html = {p: hid if h else plain for p, h in want.items()}
+    smap = "".join(f"<loc>{BASE}/{p}/</loc>" for p, h in want.items() if not h)
+    assert len(want) == 8 and search_fails(cat, html, smap) == [], search_fails(cat, html, smap)
+    for p, h in want.items():
+        loc = f"<loc>{BASE}/{p}/</loc>"
+        assert len(search_fails(cat, {**html, p: plain if h else hid}, smap)) == 1, p
+        assert len(search_fails(cat, html, smap + loc if h else smap.replace(loc, ""))) == 1, p
+    assert len(search_fails(cat, {**html, "games/lost/ko": hid}, smap)) == 1  # not in the catalog
+    opened = work_pages({**cat, "noindex": {"from": None, "also": ["off"]}})
+    assert [p for p, h in opened.items() if h] == ["test/off/ko", "test/off"]
     print("selftest OK")
     return 0
 
@@ -692,6 +740,11 @@ def main():
     for m in src:
         print(f"   FAIL {m}")
     bad += bool(src)
+    vis = search_fails(json.loads((ROOT / "catalog.json").read_text(encoding="utf-8")), work_html(), (ROOT / "sitemap.xml").read_text(encoding="utf-8"))
+    print(f"{'FAIL' if vis else 'PASS'}  games and tests: noindex and sitemap.xml match catalog.json")
+    for m in vis:
+        print(f"   FAIL {m}")
+    bad += bool(vis)
     for rel in pages:
         fails, warns = check_page(rel)
         print(f"{'FAIL' if fails else 'PASS'}  /{rel}")
