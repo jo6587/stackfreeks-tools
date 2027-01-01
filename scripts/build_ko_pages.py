@@ -11,6 +11,12 @@ are only listed in sitemap.xml.
 Also patches the English originals' hreflang alternate block to be reciprocal,
 and regenerates the Tools section of sitemap.xml with EN + KO entries.
 
+Search visibility of games and tests is decided in one place, catalog.json "noindex" (2027-01-01):
+  from  works whose `added` is this date or later are noindex and left out of sitemap.xml; null = no such works
+  also  ids of older works that were already noindex
+This script writes or removes the robots tag to match, and qa_check.py fails on any mismatch.
+To open every new work to search at once (Ren decides): set "from" to null and re-run this script.
+
 Usage:  python scripts/build_ko_pages.py
 Re-run this whenever a new tool is added.
 """
@@ -326,6 +332,31 @@ def patch_english_original(src_path, en_url, ko_url, ko_open=True):
     write_page(src_path, new_text)
 
 
+def work_pages(cat):
+    """{"test/chimp/ko": should it be noindex} for every game and test page in the catalog (see the top of this file)."""
+    rule, out = cat["noindex"], {}
+    for it in cat["items"]:
+        hidden = it["id"] in rule["also"] or bool(rule["from"] and it["added"] >= rule["from"])
+        for url in it["url"].values():
+            out[url.strip("/")] = hidden
+    return out
+
+
+def has_noindex(html):
+    return any("noindex" in m.get("content", "").lower() for m in make_soup(html).find_all("meta", attrs={"name": re.compile("^(robots|googlebot)$", re.I)}))
+
+
+def set_noindex(html, hidden):
+    """Same page with the robots tag added or removed; untouched when it already matches."""
+    if has_noindex(html) == hidden:
+        return html
+    if hidden:
+        new, n = re.subn(r'([ \t]*)<link\b[^>]*rel="canonical"[^>]*>', lambda m: m.group(0) + f'\n{m.group(1)}{NOINDEX}, follow" />', html, count=1)
+        assert n, "no canonical link to put the robots tag after"
+        return new
+    return re.sub(r'[ \t]*<meta\b(?=[^>]*name="(?:robots|googlebot)")(?=[^>]*noindex)[^>]*>[ \t]*\n?', "", html, flags=re.I)
+
+
 def handwritten_urls():
     """Canonical URLs of every hand-written page (home, games, guides, ranking, blog), sorted."""
     urls = []
@@ -412,6 +443,15 @@ def main():
     # tools/<slug>/ and, since 2026-12-08, the fun tests under test/<slug>/ (same page recipe)
     tool_dirs = sorted(p for sec in SECTIONS for p in (ROOT / sec).iterdir() if (p / "index.html").exists() and p.name != "ko")
     slugs = [f"{p.parent.name}/{p.name}" for p in tool_dirs]
+
+    for page, hidden in work_pages(json.loads((ROOT / "catalog.json").read_text(encoding="utf-8"))).items():
+        f = ROOT / page / "index.html"
+        if f.exists():  # a new test's ko/ page is made below, from the English one
+            html = f.read_text(encoding="utf-8")
+            if set_noindex(html, hidden) != html:
+                # not write_page: it refuses hand-written pages, and this one tag is ours to change there too
+                f.write_text(set_noindex(html, hidden), encoding="utf-8", newline="\r\n" if b"\r\n" in f.read_bytes() else "\n")
+                print(f"  {page}: noindex {'added' if hidden else 'removed'}")
 
     generated = 0
 
